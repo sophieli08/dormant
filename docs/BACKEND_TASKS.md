@@ -1,0 +1,240 @@
+# Backend tasks
+
+Your job is to make the app real. The frontend is built against fake data in two files:
+
+- **`src/lib/api.ts`**: every data function (spots, sessions, stats, friends)
+- **`src/lib/auth.tsx`**: log in, sign up, password reset, log out
+
+Replace the insides of those functions with Supabase calls. **Keep each function's name, arguments, and return type** (defined in `src/types/index.ts`), and the screens will just work. If you need to change a type, tell the frontend person first.
+
+Stack: [Supabase](https://supabase.com) (Postgres database, auth, storage, realtime). Docs: https://supabase.com/docs
+
+Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for each task.
+
+---
+
+## Task 1 — Set up Supabase
+
+- [ ] Create a free Supabase project. Invite your teammate to it (Organization → Team).
+- [ ] Install the client: `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage`
+- [ ] Create `.env` (not committed) and `.env.example` (committed, blank values):
+  ```
+  EXPO_PUBLIC_SUPABASE_URL=
+  EXPO_PUBLIC_SUPABASE_ANON_KEY=
+  ```
+  Use the project URL and the anon / publishable key from Project Settings → API. **Never** put the `service_role` / secret key in the app.
+- [ ] Create `src/lib/supabase.ts`:
+  ```ts
+  import 'react-native-url-polyfill/auto';
+  import AsyncStorage from '@react-native-async-storage/async-storage';
+  import { createClient } from '@supabase/supabase-js';
+
+  export const supabase = createClient(
+    process.env.EXPO_PUBLIC_SUPABASE_URL!,
+    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } },
+  );
+  ```
+  (`npx expo install react-native-url-polyfill` too.)
+- [ ] Save every SQL change as a file in `supabase/migrations/` so the schema is in git, not only in the dashboard.
+
+**Done when:** the app starts with your `.env` and `supabase.from('spots').select()` doesn't error.
+
+---
+
+## Task 2 — Database tables
+
+Starting point. Adjust as needed.
+
+```sql
+create table public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  full_name text not null default '',
+  avatar_url text,
+  weekly_goal_hours int not null default 10,
+  created_at timestamptz not null default now()
+);
+
+create table public.spots (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  short_name text not null,
+  about text,
+  image_url text,
+  address text,
+  latitude double precision,
+  longitude double precision,
+  opens_at time,
+  closes_at time,
+  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms'
+);
+
+create table public.study_sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  spot_id uuid not null references public.spots,
+  project text,
+  started_at timestamptz not null default now(),
+  ended_at timestamptz,                    -- null = in progress
+  paused_seconds int not null default 0
+);
+-- a user can only have one session running at a time
+create unique index one_active_session on public.study_sessions (user_id) where ended_at is null;
+
+create table public.friendships (
+  user_id uuid not null references public.profiles on delete cascade,
+  friend_id uuid not null references public.profiles on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id)
+);
+```
+
+**Done when:** all tables exist and the SQL is in `supabase/migrations/`.
+
+---
+
+## Task 3 — Security rules (RLS)
+
+Without these, anyone with the app could read or change everyone's data. Turn on Row Level Security for every table and add policies:
+
+- [ ] `profiles`: logged-in users can read all profiles; users can update only their own.
+- [ ] `spots`: logged-in users can read; nobody can write from the app (you add spots from the dashboard).
+- [ ] `study_sessions`: users can insert/update only their own; users can read their own **and their accepted friends'** sessions.
+- [ ] `friendships`: users can see and create rows where they're `user_id` or `friend_id`; only the `friend_id` side can accept.
+
+Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean` and use it in the policies.
+
+**Done when:** logged in as user A, you can't read user B's sessions unless A and B are friends. Test it with two accounts.
+
+---
+
+## Task 4 — Auth (Penn emails only)
+
+- [ ] **Block non-Penn emails on the server.** The app checks too, but that check can be bypassed. This one can't:
+  ```sql
+  create or replace function public.enforce_penn_email()
+  returns trigger language plpgsql security definer set search_path = '' as $$
+  begin
+    if new.email !~* '@([a-z0-9-]+\.)*upenn\.edu$' then
+      raise exception 'Please sign up with your Penn email (@upenn.edu)';
+    end if;
+    return new;
+  end; $$;
+
+  create trigger enforce_penn_email
+  before insert on auth.users
+  for each row execute function public.enforce_penn_email();
+  ```
+- [ ] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address.
+- [ ] **Auto-create a profile** when someone signs up:
+  ```sql
+  create or replace function public.handle_new_user()
+  returns trigger language plpgsql security definer set search_path = '' as $$
+  begin
+    insert into public.profiles (id, full_name)
+    values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''));
+    return new;
+  end; $$;
+
+  create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+  ```
+- [ ] **Rewrite `src/lib/auth.tsx`** with Supabase:
+  - `signUp` → `supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })`
+  - `signIn` → `supabase.auth.signInWithPassword(...)`
+  - `signOut` → `supabase.auth.signOut()`
+  - `sendPasswordReset` → `supabase.auth.resetPasswordForEmail(email, { redirectTo })`
+  - Set `user` from `supabase.auth.getSession()` on start and `supabase.auth.onAuthStateChange(...)` after that, so users stay logged in after closing the app.
+  - Throw readable errors. The screens show `error.message` to the user.
+- [ ] **Password reset link → app:** set `"scheme": "dormant"` in `app.json`, add `dormant://reset-password` to Authentication → URL Configuration → Redirect URLs, and on the `reset-password` screen call `supabase.auth.updateUser({ password })`. Coordinate with the frontend person on this one.
+
+**Done when:**
+- `you@gmail.com` can't sign up (error shows in the app)
+- `you@seas.upenn.edu` gets a confirmation email, can log in after confirming, and stays logged in after restarting the app
+- Password reset works end to end
+
+---
+
+## Task 5 — Study spots data
+
+- [ ] Create a public Storage bucket `spot-photos` and upload the spot photos (export them from Figma).
+- [ ] Add real rows to `spots`: Tangen Hall, Van Pelt-Dietrich Library Center, Biotech Commons, Huntsman Hall, Green Open Lounge (Hill), plus any others you want. Include real addresses, hours, and latitude/longitude.
+- [ ] Save the inserts as `supabase/seed.sql`.
+
+**Done when:** the Explore screen shows real spots with photos.
+
+---
+
+## Task 6 — Replace `src/lib/api.ts`, one function at a time
+
+Do them in this order. Each one can be its own PR. Update the "STATUS" comment at the top of `api.ts` as you go.
+
+| Function | What it should do |
+|---|---|
+| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. |
+| `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
+| `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
+| `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
+| `endSession(id, pausedSeconds)` | Set `ended_at = now()` and `paused_seconds`. |
+| `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
+| `getHomeStats()` | Day streak and hours this week (Task 8). |
+| `getHours(range)` | Totals and bars for week / month / all, plus % change vs. the previous period (Task 8). |
+| `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
+| `getFriendActivity()` | Friends' recently finished sessions, newest first. |
+| `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
+
+Session length = `ended_at - started_at - paused_seconds`.
+
+**Done when:** `src/lib/mock.ts` isn't imported anywhere and can be deleted.
+
+---
+
+## Task 7 — "N studying here" counts
+
+- [ ] `studyingCount` for a spot = number of sessions at that spot where `ended_at is null`. A database view is easiest:
+  ```sql
+  create view public.spot_counts with (security_invoker = false) as
+  select spot_id, count(*)::int as studying_count
+  from public.study_sessions where ended_at is null group by spot_id;
+  ```
+  (This view only exposes counts, not who is studying, so it's fine for it to bypass RLS.)
+- [ ] Auto-end forgotten sessions: if someone leaves a session running for over 12 hours, end it. Either check on app open, or use a scheduled job (Supabase → Integrations → Cron).
+- [ ] **Stretch:** use Supabase Realtime on `study_sessions` so the counts and "Friends studying now" update live without refreshing.
+
+---
+
+## Task 8 — Stats (streak, weekly hours, chart)
+
+Write these as Postgres functions and call them with `supabase.rpc('function_name', {...})`. This is faster and simpler than downloading every session to the phone.
+
+- [ ] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
+- [ ] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
+- [ ] `get_weekly_recap()` → your hours and your friends' average.
+
+**Done when:** after a few test sessions, the Home stats, Sessions chart, and Weekly Recap match what you'd calculate by hand.
+
+---
+
+## Task 9 — Friends
+
+The Figma file shows friends but no screen for *adding* friends yet. Agree with the frontend person on a simple one (e.g. search by name or Penn email → "Add", and a list of requests → "Accept").
+
+- [ ] Add to `api.ts`: `searchUsers(query)`, `sendFriendRequest(userId)`, `getFriendRequests()`, `acceptFriendRequest(userId)`
+- [ ] Only return users who are signed up (and therefore confirmed Penn emails).
+
+---
+
+## Stretch goals
+
+- [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
+- [ ] **Profile photos:** upload with `expo-image-picker` to a `avatars` bucket, save the URL in `profiles.avatar_url`.
+- [ ] **Weekly goal:** "Ryan Saito hit their weekly goal" in Friend Activity uses `profiles.weekly_goal_hours`.
+
+## Final checklist
+
+- [ ] Every table has RLS on (Supabase → Advisors → Security shows no warnings)
+- [ ] No secrets in git (`git log -p | grep -i service_role` finds nothing)
+- [ ] All SQL is in `supabase/migrations/` and `supabase/seed.sql`
+- [ ] Tested with two real Penn accounts who are friends with each other
