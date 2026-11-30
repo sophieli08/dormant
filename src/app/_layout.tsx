@@ -1,5 +1,50 @@
-import { Stack } from "expo-router";
+import { colors } from '@/constants/theme';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import {
+  Outfit_400Regular,
+  Outfit_500Medium,
+  Outfit_600SemiBold,
+  Outfit_700Bold,
+  useFonts,
+} from '@expo-google-fonts/outfit';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+
+SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts load
 
 export default function RootLayout() {
-  return <Stack />;
+  const [loaded, error] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold });
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync();
+  }, [loaded, error]);
+
+  if (!loaded && !error) return null;
+
+  return (
+    <AuthProvider>
+      <RootStack />
+    </AuthProvider>
+  );
+}
+
+function RootStack() {
+  const { user } = useAuth();
+
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+      {/* only reachable when logged OUT */}
+      <Stack.Protected guard={!user}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+
+      {/* only reachable when logged IN */}
+      <Stack.Protected guard={!!user}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="spot/[id]" />
+        <Stack.Screen name="session" options={{ gestureEnabled: false }} />
+      </Stack.Protected>
+    </Stack>
+  );
 }
