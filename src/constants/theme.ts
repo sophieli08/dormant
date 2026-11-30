@@ -1,0 +1,29 @@
+export const colors = {
+  cream: '#F3EFE5',   // app background
+  forest: '#183C30',  // buttons, active tab, big headings
+  sage: '#6C874F',    // subtitles, "online" dots, chart bars
+  brown: '#856849',   // spot names on cards
+  white: '#FFFFFF',
+  gray: '#D9D9D9',
+  border: '#173B30',
+};
+
+export const fonts = {
+  regular: 'Outfit_400Regular',
+  medium: 'Outfit_500Medium',
+  semibold: 'Outfit_600SemiBold',
+  bold: 'Outfit_700Bold',
+};
+
+export const size = {
+  logo: 34,   // "dormant"
+  h1: 30,     // "Good afternoon, Spark", "Lock in", "16.5h"
+  h2: 25,     // "Your campus", "Friends studying now"
+  title: 20,  // spot name on a card
+  body: 18,
+  small: 14,
+  tab: 12,    // tab bar labels
+};
+
+export const radius = { input: 15, card: 20, round: 999 };
+export const screenPadding = 27;
