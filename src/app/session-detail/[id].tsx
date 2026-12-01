@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { colors, fonts } from '@/constants/theme';
 import { getSession, updateSession } from '@/lib/api';
@@ -15,7 +16,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
 export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: loaded, error } = useApi(() => getSession(id), [id]);
+  const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
   const [saved, setSaved] = useState<StudySession>(); // the latest version after you save edits
   const session = saved ?? loaded;
 
@@ -28,7 +29,7 @@ export default function SessionDetail() {
       {session ? (
         <Details session={session} onSaved={setSaved} />
       ) : error ? (
-        <AppText color={colors.error}>{error.message}</AppText>
+        <ErrorMessage error={error} onRetry={reload} />
       ) : (
         <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
       )}
@@ -39,15 +40,19 @@ export default function SessionDetail() {
 function Details({ session, onSaved }: { session: StudySession; onSaved: (s: StudySession) => void }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<Error>();
   const [project, setProject] = useState(session.project ?? '');
   const [tag, setTag] = useState(session.projectTag ?? '');
   const [notes, setNotes] = useState(session.notes ?? '');
 
   async function save() {
     setSaving(true);
+    setSaveError(undefined);
     try {
       onSaved(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim(), notes: notes.trim() }));
       setEditing(false);
+    } catch (e) {
+      setSaveError(e as Error);
     } finally {
       setSaving(false);
     }
@@ -134,6 +139,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
         )}
       </View>
 
+      <ErrorMessage error={saveError} />
       {editing ? (
         <Button big title="Save Changes" icon="checkmark" onPress={save} loading={saving} />
       ) : (

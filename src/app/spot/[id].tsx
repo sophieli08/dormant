@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
 import { getSpot, startSession } from '@/lib/api';
@@ -21,7 +22,7 @@ const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialComm
 
 export default function SpotDetail() {
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
-  const { data: spot, error } = useApi(() => getSpot(id), [id]);
+  const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
 
@@ -55,7 +56,7 @@ export default function SpotDetail() {
 
       {!spot ? (
         error ? (
-          <AppText color={colors.error}>{error.message}</AppText>
+          <ErrorMessage error={error} onRetry={reload} />
         ) : (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
         )

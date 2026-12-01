@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { BarChart } from '@/components/BarChart';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { colors, size } from '@/constants/theme';
@@ -20,8 +21,8 @@ const RANGES: { value: HoursRange; label: string }[] = [
 
 export default function Sessions() {
   const [range, setRange] = useState<HoursRange>('week');
-  const { data: hours } = useApi(() => getHours(range), [range]);
-  const { data: recent, reload: reloadRecent } = useApi(() => getRecentSessions());
+  const { data: hours, error: hoursError, reload: reloadHours } = useApi(() => getHours(range), [range]);
+  const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
 
   // Tabs stay loaded in the background, so refresh the list every time this tab is opened
   // (e.g. right after you end a session).
@@ -36,8 +37,9 @@ export default function Sessions() {
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       {/* Total + change */}
+      <ErrorMessage error={hoursError} onRetry={reloadHours} />
       {!hours ? (
-        <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
+        !hoursError && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
       ) : (
         <>
           <View style={{ marginTop: 8 }}>
@@ -54,6 +56,8 @@ export default function Sessions() {
       <AppText weight="bold" size={24} style={{ marginTop: 8 }}>
         Recent Sessions
       </AppText>
+      <ErrorMessage error={recentError} onRetry={reloadRecent} />
+      {!recent && !recentError && <ActivityIndicator color={colors.forest} />}
       {recent?.length === 0 && <AppText color={colors.sage}>No sessions yet. Lock in!</AppText>}
       <View>
         {recent?.map((s, i) => (

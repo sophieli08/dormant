@@ -1,9 +1,14 @@
 /**
  * Every data call in the app goes through this file.
  *
- * STATUS: all functions return MOCK data from ./mock.ts
- * Backend: replace each function body with a Supabase query.
- * Keep the function names, arguments, and return types the same.
+ * STATUS: every function below still returns MOCK data from ./mock.ts
+ *   Spots:     getSpots, getSpot
+ *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
+ *              endSession, getSession, getRecentSessions
+ *   Stats:     getHomeStats, getHours
+ *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap
+ * Backend: replace each function body with a Supabase query (docs/BACKEND_TASKS.md, Task 6),
+ * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
 import type {
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,

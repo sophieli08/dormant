@@ -12,7 +12,7 @@ Spark Blue final project.
 
 | Screen | What it does |
 | --- | --- |
-| **Auth** | Log in, sign up (name → email → password → confirm), forgot/reset password. Penn emails only. |
+| **Auth** | Log in, sign up (one form: name, Penn email, password, confirm), forgot/reset password. Penn emails only. |
 | **Home** | Greeting, day streak, hours this week, **Lock in** button, campus spots, friends studying now. |
 | **Explore** | Search and browse study spots with distance and how many people are studying there. |
 | **Spot detail** | Photo, about, features (Wi-Fi, outlets, seating, group rooms), hours, location, **Start locking in**. |

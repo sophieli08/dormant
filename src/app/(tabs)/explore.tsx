@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
@@ -32,8 +33,8 @@ export default function Explore() {
         keyboardShouldPersistTaps="handled" // tap a card while the keyboard is open
         keyboardDismissMode="on-drag"       // scrolling hides the keyboard
         ListEmptyComponent={
-          !spots && !error ? (
-            <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+          !spots ? (
+            <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} animating={!error} />
           ) : (
             <AppText size={18} color={colors.sage} style={{ textAlign: 'center', marginTop: 40 }}>
               No study spots match &quot;{query}&quot;
@@ -42,11 +43,7 @@ export default function Explore() {
         }
       />
 
-      {error && (
-        <AppText color={colors.error} style={{ textAlign: 'center' }} onPress={reload}>
-          Couldn&apos;t load spots. Tap to try again.
-        </AppText>
-      )}
+      <ErrorMessage error={error} onRetry={reload} />
     </Screen>
   );
 }
