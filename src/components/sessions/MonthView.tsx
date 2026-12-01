@@ -1,10 +1,14 @@
 import { AppText } from '@/components/AppText';
 import { colors, squircle } from '@/constants/theme';
 import type { MonthSummary } from '@/types';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ChangeBadge, StatsCard, muted } from './shared';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const TILE_RADIUS = 8;
+const RING_GAP = 3; // space between a tapped day and its ring
 const SPOT_COLORS = [colors.forest, colors.sage, '#A9B99A', '#D6C9A8'];
 
 // How dark a day is: more hours = darker green
@@ -16,8 +20,16 @@ function shade(hours: number) {
   return { bg: colors.forest, text: colors.white };
 }
 
-// "Month": a calendar where each day's color shows how long you studied, then where the time went
+// "Month": a calendar where each day's color shows how long you studied, then where the time went.
+// Tap a day to see its hours and where you studied; tap it again to go back to the month.
 export function MonthView({ data }: { data: MonthSummary }) {
+  const [picked, setPicked] = useState<number | null>(null); // day of the month (1–31), or null = whole month
+  const pickedSpot = picked === null ? null : data.daySpots[picked - 1];
+
+  function headerLabel(day: number) {
+    const weekday = WEEKDAY_SHORT[(data.firstWeekday + day - 1) % 7];
+    return `${weekday}, ${data.monthLabel.slice(0, 3)} ${day} · ${data.daySpots[day - 1] ?? 'No studying'}`;
+  }
   // Lay the days out in weeks (Monday first), with empty slots before the 1st and after the last day
   const cells: (number | null)[] = [...Array(data.firstWeekday).fill(null), ...data.days.map((_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
@@ -26,9 +38,9 @@ export function MonthView({ data }: { data: MonthSummary }) {
 
   return (
     <StatsCard
-      label={data.monthLabel}
-      total={`${data.totalHours}h`}
-      right={<ChangeBadge pct={data.changePct} compareLabel={data.compareLabel} />}
+      label={picked === null ? data.monthLabel : headerLabel(picked)}
+      total={`${picked === null ? data.totalHours : data.days[picked - 1]}h`}
+      right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel={data.compareLabel} /> : undefined}
     >
       {/* calendar */}
       <View style={{ gap: 6 }}>
@@ -44,12 +56,22 @@ export function MonthView({ data }: { data: MonthSummary }) {
             {week.map((day, i) => {
               if (day === null) return <View key={i} style={styles.empty} />;
               const { bg, text } = shade(data.days[day - 1]);
+              const isPicked = picked === day;
               return (
-                <View key={i} style={[styles.day, { backgroundColor: bg }]}>
+                <Pressable
+                  key={i}
+                  onPress={() => setPicked(isPicked ? null : day)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${headerLabel(day)}: ${data.days[day - 1]} hours`}
+                  accessibilityState={{ selected: isPicked }}
+                  style={[styles.day, { backgroundColor: bg }]}
+                >
+                  {/* ring around the tapped day: its corners are the tile's + the gap, so the curves stay parallel */}
+                  {isPicked && <View pointerEvents="none" style={styles.ring} />}
                   <AppText weight="semibold" size={12} color={text}>
                     {day}
                   </AppText>
-                </View>
+                </Pressable>
               );
             })}
           </View>
@@ -60,14 +82,23 @@ export function MonthView({ data }: { data: MonthSummary }) {
       <View style={{ gap: 10 }}>
         <View style={styles.split}>
           {data.bySpot.map((s, i) => (
-            <View key={s.name} style={{ flex: s.hours / spotTotal, height: 10, borderRadius: 5, backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length] }} />
+            <View
+              key={s.name}
+              style={{
+                flex: s.hours / spotTotal,
+                height: 10,
+                borderRadius: 5,
+                backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length],
+                opacity: picked === null || s.name === pickedSpot ? 1 : 0.25,
+              }}
+            />
           ))}
         </View>
         <View style={styles.legend}>
           {data.bySpot.map((s, i) => (
-            <View key={s.name} style={styles.legendItem}>
+            <View key={s.name} style={[styles.legendItem, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
               <View style={[styles.legendDot, { backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length] }]} />
-              <AppText size={13} style={{ flex: 1 }} numberOfLines={1}>
+              <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
                 {s.name}
               </AppText>
               <AppText weight="bold" size={13}>
@@ -84,7 +115,17 @@ export function MonthView({ data }: { data: MonthSummary }) {
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   weekday: { flex: 1, textAlign: 'center' },
-  day: { flex: 1, height: 30, alignItems: 'center', justifyContent: 'center', ...squircle(8) },
+  day: { flex: 1, height: 30, alignItems: 'center', justifyContent: 'center', ...squircle(TILE_RADIUS) },
+  ring: {
+    position: 'absolute',
+    top: -RING_GAP,
+    right: -RING_GAP,
+    bottom: -RING_GAP,
+    left: -RING_GAP,
+    borderWidth: 2,
+    borderColor: colors.forest,
+    ...squircle(TILE_RADIUS + RING_GAP), // concentric, going outward: 8 + 3 = 11
+  },
   empty: { flex: 1, height: 30 },
   split: { flexDirection: 'row', gap: 3 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 16 },

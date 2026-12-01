@@ -24,6 +24,13 @@ export const fonts = {
   bold: 'Outfit_700Bold',
 };
 
+// All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
+// Change this one number to make every screen's text bigger or smaller.
+export const TEXT_SCALE = 0.9;
+export function textSize(n: number) {
+  return Math.max(11, Math.round(n * TEXT_SCALE));
+}
+
 export const size = {
   logo: 34,   // "dormant"
   h1: 30,     // "Good afternoon, Spark", "Lock in", "16.5h"

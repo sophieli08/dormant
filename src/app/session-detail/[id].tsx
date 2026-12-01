@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
-import { colors, fonts, radius, squircle } from '@/constants/theme';
+import { colors, fonts, radius, squircle, textSize } from '@/constants/theme';
 import { getSession, updateSession } from '@/lib/api';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
 import { listFrames } from '@/lib/timelapse';
@@ -98,7 +98,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <View style={{ flex: 1 }}>
             {editing ? (
               <>
-                <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold, fontSize: 20 }]} />
+                <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold, fontSize: textSize(20) }]} />
                 <TextInput value={tag} onChangeText={setTag} placeholder="Tag" placeholderTextColor={colors.sage} style={styles.input} />
               </>
             ) : (
@@ -186,5 +186,5 @@ const styles = StyleSheet.create({
     ...squircle(radius.input),
     backgroundColor: 'rgba(0,0,0,0.07)',
   },
-  input: { fontFamily: fonts.regular, fontSize: 16, color: colors.forest, paddingVertical: 2 },
+  input: { fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest, paddingVertical: 2 },
 });

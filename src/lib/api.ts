@@ -4,7 +4,7 @@
  * REAL (Supabase): getMyProfile, updateAvatar, removeAvatar
  * MOCK (./mock.ts): everything else
  *   Spots:     getSpots, getSpot
- *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
+ *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, skipBreak, updateSession,
  *              endSession, getSession, getRecentSessions
  *   Stats:     getHomeStats, getHours (week), getMonthSummary, getAllTimeSummary
  *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap, getLeaderboard
@@ -12,6 +12,7 @@
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
 import type {
+  StudyMode,
   AllTimeSummary,
   MonthSummary,
   LeaderboardEntry,
@@ -51,13 +52,14 @@ export async function getActiveSession(): Promise<StudySession | null> {
   return activeSession;
 }
 
-export async function startSession(spotId: string, project?: string): Promise<StudySession> {
+export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open'): Promise<StudySession> {
   if (activeSession) throw new Error('You already have a session running');
   const spot = await getSpot(spotId);
   activeSession = {
     id: String(Date.now()),
     spot: { id: spot.id, name: spot.name, image: spot.image },
     project,
+    mode,
     startedAt: new Date().toISOString(),
     endedAt: null,
     pausedSeconds: 0,
@@ -76,6 +78,14 @@ export async function pauseSession(sessionId: string): Promise<StudySession> {
   const s = current(sessionId);
   if (!s.pausedAt) activeSession = { ...s, pausedAt: new Date().toISOString() };
   return activeSession!;
+}
+
+// Focus mode: end the current break now. Moves the start time back by the time left in the break,
+// so the next focus block begins immediately (and stays in sync if you leave and come back).
+export async function skipBreak(sessionId: string, secondsLeft: number): Promise<StudySession> {
+  const s = current(sessionId);
+  activeSession = { ...s, startedAt: new Date(new Date(s.startedAt).getTime() - secondsLeft * 1000).toISOString() };
+  return activeSession;
 }
 
 export async function resumeSession(sessionId: string): Promise<StudySession> {
@@ -170,6 +180,8 @@ export async function getMonthSummary(): Promise<MonthSummary> {
     changePct: 8,
     firstWeekday: 6, // November 1, 2026 is a Sunday
     days,
+    // the spot you studied at most each day (fake: rotates through your usual spots)
+    daySpots: days.map((h, i) => (h === 0 ? null : ['Tangen', 'Van Pelt', 'Van Pelt', 'Tangen', 'Huntsman', 'Fisher'][i % 6])),
     bySpot: [
       { name: 'Van Pelt', hours: 25 },
       { name: 'Tangen', hours: 25 },

@@ -1,4 +1,4 @@
-import { colors, fonts } from '@/constants/theme';
+import { colors, fonts, textSize } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     fontFamily: fonts.regular,
-    fontSize: 20,
+    fontSize: textSize(18),
     color: colors.forest,
   },
 });

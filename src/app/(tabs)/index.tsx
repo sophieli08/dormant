@@ -78,7 +78,7 @@ export default function Home() {
         <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      <Button big title="Lock in" icon="play-circle-outline" onPress={handleLockIn} />
+      <Button big title="Lock in" icon="play" iconSize={32} onPress={handleLockIn} />
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>

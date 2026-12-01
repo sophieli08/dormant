@@ -1,4 +1,4 @@
-import { colors, fonts } from '@/constants/theme';
+import { colors, fonts, textSize } from '@/constants/theme';
 import { Text, TextProps } from 'react-native';
 
 type Props = TextProps & {
@@ -8,5 +8,5 @@ type Props = TextProps & {
 };
 
 export function AppText({ weight = 'regular', size = 16, color = colors.forest, style, ...rest }: Props) {
-  return <Text {...rest} style={[{ fontFamily: fonts[weight], fontSize: size, color }, style]} />;
+  return <Text {...rest} style={[{ fontFamily: fonts[weight], fontSize: textSize(size), color }, style]} />;
 }

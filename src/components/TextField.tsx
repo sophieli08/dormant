@@ -1,4 +1,4 @@
-import { colors, fonts, radius, squircle } from '@/constants/theme';
+import { colors, fonts, radius, squircle, textSize } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     fontFamily: fonts.regular,
-    fontSize: 18,
+    fontSize: textSize(18),
     color: colors.forest,
   },
 });

@@ -7,13 +7,14 @@ type Props = {
   title: string;
   onPress: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
+  iconSize?: number;    // default: 48 on big buttons, 22 on normal ones
   big?: boolean;        // the tall "Lock in" / "Start locking in" style
   outline?: boolean;    // see-through with a green border ("Edit Session")
   disabled?: boolean;
   loading?: boolean;    // shows a spinner instead of the text
 };
 
-export function Button({ title, onPress, icon, big = false, outline = false, disabled = false, loading = false }: Props) {
+export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false }: Props) {
   const inactive = disabled || loading;
   const textColor = outline ? colors.forest : colors.white;
   return (
@@ -26,7 +27,7 @@ export function Button({ title, onPress, icon, big = false, outline = false, dis
         <ActivityIndicator color={textColor} />
       ) : (
         <>
-          {icon && <Ionicons name={icon} size={big ? 48 : 22} color={textColor} />}
+          {icon && <Ionicons name={icon} size={iconSize ?? (big ? 48 : 22)} color={textColor} />}
           <AppText weight="bold" size={big ? 30 : 20} color={textColor}>
             {title}
           </AppText>

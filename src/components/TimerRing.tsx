@@ -7,11 +7,12 @@ type Props = {
   size: number;      // outer width and height
   progress: number;  // 0 → 1 (anything above 1 shows a full ring)
   thickness?: number;
+  color?: string;    // the filled part (default: sage green)
   children?: ReactNode; // shown in the middle
 };
 
 // A circular progress ring that fills clockwise from the top.
-export function TimerRing({ size, progress, thickness = 14, children }: Props) {
+export function TimerRing({ size, progress, thickness = 14, color = colors.sage, children }: Props) {
   const r = (size - thickness) / 2;
   const circumference = 2 * Math.PI * r;
   const filled = Math.min(Math.max(progress, 0), 1) * circumference;
@@ -26,7 +27,7 @@ export function TimerRing({ size, progress, thickness = 14, children }: Props) {
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={colors.sage}
+          stroke={color}
           strokeWidth={thickness}
           strokeLinecap="round"
           strokeDasharray={`${filled} ${circumference}`}
