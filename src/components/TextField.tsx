@@ -1,0 +1,62 @@
+import { colors, fonts, radius } from '@/constants/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import { AppText } from './AppText';
+
+type Props = TextInputProps & {
+  icon?: keyof typeof Ionicons.glyphMap;
+  secure?: boolean;   // password field: hides text and shows the eye button
+  error?: string;     // red message under the field
+};
+
+export function TextField({ icon, secure = false, error, ...inputProps }: Props) {
+  const [hidden, setHidden] = useState(true);
+
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={[styles.box, error ? { borderColor: colors.error } : null]}>
+        {icon && <Ionicons name={icon} size={20} color={colors.sage} />}
+        <TextInput
+          style={styles.input}
+          placeholderTextColor={colors.sage}
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry={secure && hidden}
+          {...inputProps}
+        />
+        {secure && (
+          <Pressable onPress={() => setHidden(!hidden)} hitSlop={10}>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.sage} />
+          </Pressable>
+        )}
+      </View>
+      {error && (
+        <AppText size={14} color={colors.error}>
+          {error}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 15,
+    backgroundColor: colors.white,
+    borderRadius: radius.input,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+  },
+  input: {
+    flex: 1,
+    height: '100%',
+    fontFamily: fonts.regular,
+    fontSize: 18,
+    color: colors.forest,
+  },
+});
