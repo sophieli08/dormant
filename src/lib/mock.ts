@@ -132,6 +132,7 @@ export const recentSessions: StudySession[] = [
     startedAt: at(0, 19, 15),
     endedAt: at(0, 23, 21),
     pausedSeconds: 0,
+    pausedAt: null,
   },
   {
     id: 's2',
@@ -139,5 +140,6 @@ export const recentSessions: StudySession[] = [
     startedAt: at(1, 14, 0),
     endedAt: at(1, 15, 6),
     pausedSeconds: 0,
+    pausedAt: null,
   },
 ];

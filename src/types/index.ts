@@ -32,7 +32,8 @@ export type StudySession = {
   notes?: string;
   startedAt: string;            // ISO date, e.g. "2026-11-29T19:15:00.000Z"
   endedAt: string | null;       // null = still running
-  pausedSeconds: number;
+pausedSeconds: number;        // total time spent paused (already finished pauses)
+  pausedAt: string | null;      // when the current pause started; null = running
 };
 
 export type HomeStats = { streakDays: number; hoursThisWeek: number };

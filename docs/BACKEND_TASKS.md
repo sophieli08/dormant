@@ -73,10 +73,13 @@ create table public.study_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   spot_id uuid not null references public.spots,
-  project text,
+  project text,                            -- "Dormant"
+  project_tag text,                        -- "Spark Work"
+  notes text,
   started_at timestamptz not null default now(),
   ended_at timestamptz,                    -- null = in progress
-  paused_seconds int not null default 0
+  paused_seconds int not null default 0,   -- total of finished pauses
+  paused_at timestamptz                    -- null = running; set while paused
 );
 -- a user can only have one session running at a time
 create unique index one_active_session on public.study_sessions (user_id) where ended_at is null;
@@ -177,7 +180,10 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
 | `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
-| `endSession(id, pausedSeconds)` | Set `ended_at = now()` and `paused_seconds`. |
+| `pauseSession(id)` | Set `paused_at = now()` (if not already paused). Return the session. |
+| `resumeSession(id)` | Add `now() - paused_at` (in seconds) to `paused_seconds`, set `paused_at = null`. Return the session. |
+| `updateSession(id, { project, projectTag })` | Update `project` / `project_tag`. Return the session. |
+| `endSession(id)` | Resume first if paused, then set `ended_at = now()`. |
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
 | `getHours(range)` | Totals and bars for week / month / all, plus % change vs. the previous period (Task 8). |
@@ -186,6 +192,8 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 | `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
 
 Session length = `ended_at - started_at - paused_seconds`.
+
+Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_seconds` → `pausedSeconds`, `paused_at` → `pausedAt`, `started_at` → `startedAt`, `ended_at` → `endedAt`. The timer screen computes elapsed time from `startedAt`, `pausedSeconds` and `pausedAt`, so a paused session stays paused after the app restarts.
 
 **Done when:** `src/lib/mock.ts` isn't imported anywhere and can be deleted.
 
