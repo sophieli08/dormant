@@ -33,8 +33,6 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
     borderRadius: radius.card,
-    borderWidth: 0.5,
-    borderColor: colors.border,
     overflow: 'hidden', // clips the photo to the rounded corners
   },
   image: { width: '100%', height: 160 },

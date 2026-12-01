@@ -41,8 +41,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     backgroundColor: 'rgba(0,0,0,0.14)',
     borderRadius: 999, // pill shape
-    borderWidth: 0.5,
-    borderColor: colors.brown,
   },
   input: {
     flex: 1,

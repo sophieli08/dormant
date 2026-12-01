@@ -113,5 +113,5 @@ function SessionRow({ session }: { session: StudySession }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   photo: { width: 100, height: 100, borderRadius: 20 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.forest },
+  divider: { height: 1, backgroundColor: colors.line },
 });

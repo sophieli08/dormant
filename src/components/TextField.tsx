@@ -49,8 +49,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     backgroundColor: colors.white,
     borderRadius: radius.input,
-    borderWidth: 0.5,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: 'transparent', // no outline; turns red when there's an error
   },
   input: {
     flex: 1,

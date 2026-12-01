@@ -19,7 +19,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         const focused = state.index === index;
         const title = descriptors[route.key].options.title;
         const [activeIcon, inactiveIcon] = icons[route.name as keyof typeof icons];
-        const color = focused ? colors.white : colors.forest;
 
         function onPress() {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -32,10 +31,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             onPress={onPress}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            style={[styles.tab, { paddingBottom: Math.max(insets.bottom, 10) }, focused && styles.active]}
+            style={[styles.tab, { paddingBottom: Math.max(insets.bottom, 10) }]}
           >
-            <Ionicons name={focused ? activeIcon : inactiveIcon} size={26} color={color} />
-            <AppText weight="semibold" size={12} color={color}>
+            {/* selected tab: white icon in a dark green rounded box */}
+            <View style={[styles.iconBox, focused && styles.iconBoxActive]}>
+              <Ionicons name={focused ? activeIcon : inactiveIcon} size={26} color={focused ? colors.white : colors.forest} />
+            </View>
+            <AppText weight={focused ? 'bold' : 'semibold'} size={13} color={colors.forest}>
               {title}
             </AppText>
           </Pressable>
@@ -48,19 +50,12 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingTop: 5,
+    paddingHorizontal: 8,
     backgroundColor: colors.white,
     borderTopWidth: 0.5,
-    borderTopColor: colors.border,
+    borderTopColor: colors.line,
   },
-  tab: {
-    width: 86,
-    alignItems: 'center',
-    gap: 2,
-    paddingTop: 10,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-  },
-  active: { backgroundColor: colors.forest },
+  tab: { flex: 1, alignItems: 'center', gap: 4, paddingTop: 8 },
+  iconBox: { width: 80, height: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 15 },
+  iconBoxActive: { backgroundColor: colors.forest },
 });

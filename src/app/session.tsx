@@ -223,11 +223,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 15,
-    borderWidth: 0.5,
-    borderColor: colors.sage,
     backgroundColor: colors.sageTint,
   },
-  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.forest },
+  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.line },
   input: { fontFamily: fonts.regular, fontSize: 18, color: colors.forest, paddingVertical: 2 },
   others: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
 });
