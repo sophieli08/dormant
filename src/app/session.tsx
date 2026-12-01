@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
-import { colors, concentric, fonts, screenPadding, squircle } from '@/constants/theme';
+import { colors, concentric, fonts, screenPadding, squircle, textSize } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -286,7 +286,7 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
         {editing ? (
           <>
             <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold }]} autoFocus />
-            <TextInput value={tag} onChangeText={setTag} placeholder="Tag (e.g. Spark Work)" placeholderTextColor={colors.sage} style={[styles.input, { fontSize: 15 }]} onSubmitEditing={save} />
+            <TextInput value={tag} onChangeText={setTag} placeholder="Tag (e.g. Spark Work)" placeholderTextColor={colors.sage} style={[styles.input, { fontSize: textSize(15) }]} onSubmitEditing={save} />
           </>
         ) : (
           <>
@@ -356,5 +356,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sageTint,
   },
   faceSmall: { position: 'absolute', top: 6, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.white },
-  input: { fontFamily: fonts.regular, fontSize: 18, color: colors.forest, paddingVertical: 2 },
+  input: { fontFamily: fonts.regular, fontSize: textSize(18), color: colors.forest, paddingVertical: 2 },
 });
