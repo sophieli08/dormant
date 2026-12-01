@@ -209,7 +209,7 @@ export default function StudySessionScreen() {
 
       {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
 
-      <TimelapseSection sessionId={s.id} paused={paused} />
+      <TimelapseSection sessionId={s.id} paused={paused} elapsedMs={elapsedMs} />
     </Screen>
   );
 }

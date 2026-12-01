@@ -30,7 +30,8 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
             onPress={() => toggle(o.value)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: on }}
-            style={({ pressed }) => [styles.chip, on && styles.on, pressed && { opacity: 0.7 }]}
+            style={[styles.chip, on && styles.on]}
+            hitSlop={{ top: 6, bottom: 6 }}
           >
             <AppText weight="semibold" size={15} color={on ? colors.white : colors.forest}>
               {o.label}

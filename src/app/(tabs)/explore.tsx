@@ -8,10 +8,11 @@ import { colors, size } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
+import { matchesFilters } from '@/lib/spots';
 import { useDebounce } from '@/lib/useDebounce';
-import type { SpotFilter } from '@/types';
+import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList } from 'react-native';
 
 const FILTERS: { value: SpotFilter; label: string }[] = [
@@ -25,7 +26,14 @@ export default function Explore() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SpotFilter[]>([]);
   const query = useDebounce(search); // waits until you stop typing
-  const { data: spots, error, reload } = useApi(() => getSpots(query, filters), [query, filters]);
+  const { data: allSpots, error, reload } = useApi(() => getSpots(query), [query]);
+  const spots = allSpots?.filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
+  const list = useRef<FlatList<Spot>>(null);
+
+  // new filters → start from the top of the list
+  useEffect(() => {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [filters]);
 
   function emptyMessage() {
     if (query && filters.length) return `No study spots match "${query}" with these filters`;
@@ -43,6 +51,7 @@ export default function Explore() {
       <FilterChips options={FILTERS} selected={filters} onChange={setFilters} />
 
       <FlatList
+        ref={list}
         data={spots}
         keyExtractor={(spot) => spot.id}
         renderItem={({ item }) => <SpotCard spot={item} onPress={() => router.push(`/spot/${item.id}`)} />}
