@@ -10,6 +10,7 @@ export const colors = {
   error: '#C0392B',   // error messages, "-13%"
   peach: '#DF997A',     // "Forgot password?" link
   sageLight: '#A3B899', // success check circle, "Open now"
+  pine: '#2C5B45',      // Weekly Recap card
   sageTint: 'rgba(160,188,154,0.5)', // see-through green: spot pill + project card on the timer
 };
 

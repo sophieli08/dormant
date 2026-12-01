@@ -182,13 +182,14 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
 | `pauseSession(id)` | Set `paused_at = now()` (if not already paused). Return the session. |
 | `resumeSession(id)` | Add `now() - paused_at` (in seconds) to `paused_seconds`, set `paused_at = null`. Return the session. |
-| `updateSession(id, { project, projectTag })` | Update `project` / `project_tag`. Return the session. |
+| `updateSession(id, { project, projectTag, notes })` | Update `project` / `project_tag` / `notes` on the running session **or a finished one** (the user's own only). Return the session. |
 | `endSession(id)` | Resume first if paused, then set `ended_at = now()`. |
+| `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
 | `getHours(range)` | Totals and bars for week / month / all, plus % change vs. the previous period (Task 8). |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
-| `getFriendActivity()` | Friends' recently finished sessions, newest first. |
+| `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
 | `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
 
 Session length = `ended_at - started_at - paused_seconds`.

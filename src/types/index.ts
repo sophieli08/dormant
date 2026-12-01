@@ -48,10 +48,11 @@ export type HoursSummary = {
 
 export type FriendActivity = {
   id: string;
-  avatar: ImageSourcePropType;
-  text: string;
-  detail: string;
-  ago: string;
+  people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
+  kind: 'session' | 'goal';     // picks the icon: 📖 session, 🎯 goal
+  action: string;               // "completed a study session"
+  detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
+  ago: string;                  // "4h ago"
 };
 
 export type WeeklyRecap = { yourHours: number; friendAverage: number };
