@@ -2,16 +2,21 @@ import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
-import { colors, size } from '@/constants/theme';
+import { colors, concentric, size } from '@/constants/theme';
 import { getFriendActivity, getFriendsStudying, getWeeklyRecap } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { Friend, FriendActivity } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-const PREVIEW = 4; // friends shown before "See All"
+const PREVIEW = 3; // friends shown before "See all"
+const muted = 'rgba(24,60,48,0.7)'; // softer dark green for second lines
+
+const CARD_RADIUS = 24;
+const CARD_PADDING = 14;
+const RECAP_PADDING = 12;
+const CHIP_HEIGHT = 30;
 
 export default function Friends() {
   const { data: studying, error: studyingError, reload: reloadStudying } = useApi(() => getFriendsStudying());
@@ -23,21 +28,29 @@ export default function Friends() {
   const hasMore = (studying?.length ?? 0) > PREVIEW;
 
   return (
-    <Screen scroll style={{ paddingTop: 12, gap: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12, gap: 14 }}>
       <AppText weight="bold" size={size.logo} style={{ marginBottom: 4 }}>
         Friends
       </AppText>
 
-      {/* Now Studying */}
+      {/* Now studying */}
       <Card
-        title={studying ? `Now Studying (${studying.length})` : 'Now Studying'}
+        title={
+          <AppText weight="bold" size={18}>
+            Now studying{' '}
+            {studying && (
+              <AppText weight="bold" size={18} color={colors.sage}>
+                {studying.length}
+              </AppText>
+            )}
+          </AppText>
+        }
         action={
           hasMore && (
-            <Pressable onPress={() => setShowAll(!showAll)} hitSlop={10} style={styles.inline}>
-              <AppText weight="bold" size={12}>
-                {showAll ? 'Show less' : 'See All'}
+            <Pressable onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
+              <AppText weight="semibold" size={13}>
+                {showAll ? 'Show less' : 'See all'}
               </AppText>
-              <Ionicons name={showAll ? 'chevron-up' : 'chevron-forward'} size={12} color={colors.forest} />
             </Pressable>
           )
         }
@@ -47,59 +60,62 @@ export default function Friends() {
         ) : !shown ? (
           <ActivityIndicator color={colors.forest} />
         ) : shown.length === 0 ? (
-          <AppText color={colors.sage}>None of your friends are studying right now.</AppText>
+          <AppText color={muted}>None of your friends are studying right now.</AppText>
         ) : (
           shown.map((f, i) => (
             <Fragment key={f.id}>
-              {i > 0 && <View style={[styles.divider, { marginLeft: 54 }]} />}
+              {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
               <FriendRow friend={f} />
             </Fragment>
           ))
         )}
       </Card>
 
-      {/* Friend Activity */}
-      <Card title="Friend Activity">
+      {/* Friend activity */}
+      <Card
+        title={
+          <AppText weight="bold" size={18}>
+            Friend activity
+          </AppText>
+        }
+      >
         {activityError ? (
           <ErrorMessage error={activityError} onRetry={reloadActivity} />
         ) : !activity ? (
           <ActivityIndicator color={colors.forest} />
         ) : activity.length === 0 ? (
-          <AppText color={colors.sage}>No activity yet.</AppText>
+          <AppText color={muted}>No activity yet.</AppText>
         ) : (
           activity.map((a, i) => (
             <Fragment key={a.id}>
-              {i > 0 && <View style={styles.divider} />}
+              {i > 0 && <View style={[styles.divider, { marginLeft: 54 }]} />}
               <ActivityRow item={a} />
             </Fragment>
           ))
         )}
       </Card>
 
-      {/* Weekly Recap */}
+      {/* Weekly recap */}
       <ErrorMessage error={recapError} onRetry={reloadRecap} />
       <View style={styles.recap}>
-        <AppText weight="bold" size={20} color={colors.white}>
-          Weekly Recap
+        <AppText weight="bold" size={18} color={colors.white} style={{ marginHorizontal: 4, marginTop: 4 }}>
+          Weekly recap
         </AppText>
-        <View style={styles.recapRow}>
-          <RecapStat icon="stats-chart-outline" value={recap?.yourHours} label="Your study time" />
-          <View style={styles.recapDivider} />
-          <RecapStat icon="people-outline" value={recap?.friendAverage} label="Friend average" />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <RecapTile value={recap?.yourHours} label="Your study time" />
+          <RecapTile value={recap?.friendAverage} label="Friend average" />
         </View>
       </View>
     </Screen>
   );
 }
 
-// Gray rounded box with a bold title (and an optional link on the right)
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+// White rounded card with a title row (and an optional button on the right)
+function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <View style={styles.card}>
-      <View style={[styles.inline, { justifyContent: 'space-between' }]}>
-        <AppText weight="bold" size={20}>
-          {title}
-        </AppText>
+      <View style={styles.titleRow}>
+        {title}
         {action}
       </View>
       {children}
@@ -109,83 +125,80 @@ function Card({ title, action, children }: { title: string; action?: ReactNode; 
 
 function FriendRow({ friend }: { friend: Friend }) {
   return (
-    <View style={[styles.inline, { gap: 12, paddingVertical: 6 }]}>
-      <Avatar source={friend.avatar} size={42} online />
+    <View style={styles.row}>
+      <Avatar source={friend.avatar} size={44} />
       <View style={{ flex: 1 }}>
         <AppText weight="bold" size={16} numberOfLines={1}>
           {friend.name}
         </AppText>
-        <View style={[styles.inline, { gap: 3 }]}>
-          <Ionicons name="location-outline" size={12} color={colors.forest} />
-          <AppText size={12} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {friend.studyingAt}
-          </AppText>
-        </View>
+        <AppText size={13} color={muted} numberOfLines={1}>
+          {friend.studyingAt}
+        </AppText>
       </View>
-      {friend.studyingForMin !== undefined && <AppText size={12}>{formatMinutes(friend.studyingForMin)}</AppText>}
+      {friend.studyingForMin !== undefined && (
+        <AppText weight="bold" size={14} color={colors.sage}>
+          {formatMinutes(friend.studyingForMin)}
+        </AppText>
+      )}
     </View>
   );
 }
 
 function ActivityRow({ item }: { item: FriendActivity }) {
-  const [first, second] = item.people;
+  const names = item.people.map((p) => p.name.split(' ')[0]).join(' & '); // "Ryan & Carol"
   return (
-    <View style={[styles.inline, { gap: 10, paddingVertical: 6, alignItems: 'flex-start' }]}>
-      {/* one photo, or two overlapping photos for a joint session */}
-      <View style={{ width: 40, height: 40 }}>
-        {second ? (
-          <>
-            <Image source={first.avatar} style={[styles.smallAvatar, { top: 0, left: 0 }]} />
-            <Image source={second.avatar} style={[styles.smallAvatar, styles.overlap]} />
-          </>
-        ) : (
-          <Image source={first.avatar} style={{ width: 38, height: 38, borderRadius: 19 }} />
-        )}
-      </View>
-
+    <View style={[styles.row, { alignItems: 'flex-start' }]}>
+      <Avatar source={item.people[0].avatar} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText size={12}>
-          <AppText weight="bold" size={12}>
-            {item.people.map((p) => p.name).join(' & ')}
+        <AppText size={14}>
+          <AppText weight="bold" size={14}>
+            {names}
           </AppText>{' '}
           {item.action}
         </AppText>
-        <View style={[styles.inline, { gap: 4 }]}>
-          <Ionicons name={item.kind === 'goal' ? 'locate-outline' : 'book-outline'} size={12} color={colors.forest} />
-          <AppText size={11} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {item.detail}
-          </AppText>
-        </View>
+        <AppText size={12} color={muted}>
+          {item.detail}
+        </AppText>
       </View>
-
-      <AppText size={11}>{item.ago}</AppText>
+      <AppText size={12} color={colors.sage}>
+        {item.ago}
+      </AppText>
     </View>
   );
 }
 
-function RecapStat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMap; value?: number; label: string }) {
+function RecapTile({ value, label }: { value?: number; label: string }) {
   return (
-    <View style={[styles.inline, { flex: 1, gap: 8, justifyContent: 'center' }]}>
-      <Ionicons name={icon} size={44} color={colors.white} />
-      <View>
-        <AppText weight="bold" size={26} color={colors.white}>
-          {value ?? '–'} hr
-        </AppText>
-        <AppText size={13} color={colors.white}>
-          {label}
-        </AppText>
-      </View>
+    <View style={styles.tile}>
+      <AppText weight="bold" size={26} color={colors.white}>
+        {value ?? '–'} hr
+      </AppText>
+      <AppText size={13} color="rgba(255,255,255,0.8)">
+        {label}
+      </AppText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  inline: { flexDirection: 'row', alignItems: 'center' },
-  card: { gap: 6, padding: 12, borderRadius: 15, backgroundColor: 'rgba(217,217,217,0.5)' },
+  card: { gap: 4, padding: CARD_PADDING, borderRadius: CARD_RADIUS, backgroundColor: colors.white },
+  // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },
+  chip: {
+    height: CHIP_HEIGHT,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: concentric(CARD_RADIUS, CARD_PADDING), // 24 − 14 = 10
+    backgroundColor: 'rgba(24,60,48,0.06)',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
-  smallAvatar: { position: 'absolute', width: 28, height: 28, borderRadius: 14 },
-  overlap: { top: 12, left: 12, borderWidth: 1.5, borderColor: '#E6E4DF' }, // second photo sits lower-right
-  recap: { minHeight: 180, gap: 16, padding: 16, borderRadius: 15, backgroundColor: colors.pine },
-  recapRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  recapDivider: { width: 1, alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.6)', marginHorizontal: 8 },
+  recap: { gap: 12, padding: RECAP_PADDING, borderRadius: CARD_RADIUS, backgroundColor: colors.pine },
+  tile: {
+    flex: 1,
+    gap: 2,
+    padding: 14,
+    borderRadius: concentric(CARD_RADIUS, RECAP_PADDING), // 24 − 12 = 12
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
 });

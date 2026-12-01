@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { colors } from '@/constants/theme';
+import { colors, concentric } from '@/constants/theme';
 import { listFrames, saveFrame } from '@/lib/timelapse';
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
@@ -54,6 +54,7 @@ export function TimelapseCamera({ sessionId, paused, everyMs }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { width: 96, height: 128, borderRadius: 15, overflow: 'hidden', backgroundColor: colors.forest },
+  // badge sits 6pt from the corner: radius 15 − 6 = 9, so it's 18 tall (a pill)
   preview: { flex: 1 },
   badge: {
     position: 'absolute',
@@ -62,9 +63,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    height: 18,
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: concentric(15, 6),
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },

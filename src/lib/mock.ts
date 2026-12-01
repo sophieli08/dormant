@@ -113,17 +113,17 @@ export const friendActivity: FriendActivity[] = [
     id: 'a1',
     people: [{ name: 'Ryan Saito', avatar: avatars.ryan }, { name: 'Carol Li', avatar: avatars.carol }],
     kind: 'session',
-    action: 'completed a study session',
+    action: 'finished a session',
     detail: '3.2h @ Biotech Commons · Designing Dormant',
-    ago: '4h ago',
+    ago: '4h',
   },
   {
     id: 'a2',
     people: [{ name: 'Sophie Li', avatar: avatars.sophie }, { name: 'Kevin Chen', avatar: avatars.kevin }],
     kind: 'session',
-    action: 'completed a study session',
+    action: 'finished a session',
     detail: '2.1h @ Blank Street · Developing Dormant',
-    ago: '9h ago',
+    ago: '9h',
   },
   {
     id: 'a3',
@@ -131,7 +131,7 @@ export const friendActivity: FriendActivity[] = [
     kind: 'goal',
     action: 'hit their weekly goal',
     detail: '10 hours this week',
-    ago: '16h ago',
+    ago: '16h',
   },
 ];
 

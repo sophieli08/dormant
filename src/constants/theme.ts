@@ -33,4 +33,11 @@ export const size = {
 };
 
 export const radius = { input: 15, card: 20, round: 999 };
+
+// Nested corners: a rounded box inside a rounded box should use
+//   inner radius = outer radius − the gap between them
+// so the two curves stay the same distance apart all the way around the corner.
+export function concentric(outerRadius: number, gap: number) {
+  return Math.max(outerRadius - gap, 0);
+}
 export const screenPadding = 27;
