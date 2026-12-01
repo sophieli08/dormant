@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BarChart } from '@/components/BarChart';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { SquircleImage } from '@/components/SquircleImage';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { colors, size } from '@/constants/theme';
 import { getHours, getRecentSessions } from '@/lib/api';
@@ -10,7 +11,7 @@ import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
 
 const RANGES: { value: HoursRange; label: string }[] = [
@@ -96,7 +97,7 @@ function SessionRow({ session }: { session: StudySession }) {
       onPress={() => router.push(`/session-detail/${session.id}`)}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
-      <Image source={session.spot.image} style={styles.photo} />
+      <SquircleImage source={session.spot.image} style={styles.photo} />
       <View style={{ flex: 1, gap: 8 }}>
         <AppText weight="bold" numberOfLines={2}>
           {session.spot.name}
@@ -112,6 +113,6 @@ function SessionRow({ session }: { session: StudySession }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  photo: { width: 100, height: 100, borderRadius: 20 },
+  photo: { width: 100, height: 100 },
   divider: { height: 1, backgroundColor: colors.line },
 });

@@ -1,3 +1,4 @@
+import type React from 'react';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { colors } from '@/constants/theme';
@@ -9,14 +10,16 @@ type Props = {
   message: string;
   buttonTitle: string;
   onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap; // default: a check mark
+  children?: React.ReactNode;           // extra content under the button
 };
 
 // Big check mark + title + message + button ("You're All Set!", "Password Reset!")
-export function SuccessMessage({ title, message, buttonTitle, onPress }: Props) {
+export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'checkmark-sharp', children }: Props) {
   return (
     <View style={{ gap: 20 }}>
       <View style={styles.circle}>
-        <Ionicons name="checkmark-sharp" size={110} color={colors.forest} />
+        <Ionicons name={icon} size={icon === 'checkmark-sharp' ? 110 : 84} color={colors.forest} />
       </View>
       <AppText weight="bold" size={30} style={styles.center}>
         {title}
@@ -25,6 +28,7 @@ export function SuccessMessage({ title, message, buttonTitle, onPress }: Props) 
         {message}
       </AppText>
       <Button title={buttonTitle} onPress={onPress} />
+      {children}
     </View>
   );
 }

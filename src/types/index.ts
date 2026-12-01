@@ -55,4 +55,11 @@ export type FriendActivity = {
   ago: string;                  // "4h ago"
 };
 
+export type Profile = {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null; // null = no picture yet (show the default)
+};
+
 export type WeeklyRecap = { yourHours: number; friendAverage: number };

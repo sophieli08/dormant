@@ -1,7 +1,8 @@
 /**
  * Every data call in the app goes through this file.
  *
- * STATUS: every function below still returns MOCK data from ./mock.ts
+ * REAL (Supabase): getMyProfile, updateAvatar, removeAvatar
+ * MOCK (./mock.ts): everything else
  *   Spots:     getSpots, getSpot
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
  *              endSession, getSession, getRecentSessions
@@ -11,10 +12,15 @@
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
 import type {
+  Profile,
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
   Spot, StudySession, WeeklyRecap,
 } from '@/types';
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Platform } from 'react-native';
 import * as mock from './mock';
+import { supabase } from './supabase';
 
 // pretend the internet takes 0.3s, so loading spinners get tested
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -166,4 +172,61 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
 export async function getWeeklyRecap(): Promise<WeeklyRecap> {
   await wait();
   return { yourHours: 16.5, friendAverage: 13.9 };
+}
+// ---------- Profile (REAL: Supabase) ----------
+
+async function currentUserId() {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('You need to log in again');
+  return id;
+}
+
+export async function getMyProfile(): Promise<Profile> {
+  const { data: auth } = await supabase.auth.getSession();
+  const user = auth.session?.user;
+  if (!user) throw new Error('You need to log in again');
+  const { data, error } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single();
+  if (error) throw new Error("Couldn't load your profile");
+  return { id: user.id, email: user.email ?? '', name: data.full_name, avatarUrl: data.avatar_url };
+}
+
+// Shrinks the photo, uploads it to the "avatars" bucket, saves its link on your profile,
+// and deletes your older pictures. Returns the new picture's link.
+export async function updateAvatar(localUri: string): Promise<string> {
+  const userId = await currentUserId();
+
+  // 1. square-ish 512px JPEG (~50 KB) instead of a 5 MB phone photo
+  const image = await ImageManipulator.manipulate(localUri).resize({ width: 512 }).renderAsync();
+  const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  const bytes =
+    Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
+
+  // 2. upload under a new name each time, so phones don't keep showing the old cached picture
+  const path = `${userId}/${Date.now()}.jpg`;
+  const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg' });
+  if (upload.error) throw new Error("Couldn't upload your picture. Try again.");
+  const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+
+  // 3. point your profile at it
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
+  if (error) throw new Error("Couldn't save your picture. Try again.");
+
+  // 4. clean up older pictures (if this fails, nothing breaks)
+  await deleteAvatarFiles(userId, path).catch(() => {});
+  return url;
+}
+
+export async function removeAvatar(): Promise<void> {
+  const userId = await currentUserId();
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
+  if (error) throw new Error("Couldn't remove your picture. Try again.");
+  await deleteAvatarFiles(userId).catch(() => {});
+}
+
+// Deletes every file in your avatars folder except `keep`
+async function deleteAvatarFiles(userId: string, keep?: string) {
+  const { data } = await supabase.storage.from('avatars').list(userId);
+  const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
+  if (old.length) await supabase.storage.from('avatars').remove(old);
 }

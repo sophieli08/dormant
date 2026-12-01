@@ -260,7 +260,7 @@ Only needed if we let users share their study timelapse with friends (frontend g
 ## Stretch goals
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
-- [ ] **Profile photos:** upload with `expo-image-picker` to a `avatars` bucket, save the URL in `profiles.avatar_url`.
+- [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures still come from mock data until `getFriendsStudying` / `getFriendActivity` read `profiles.avatar_url`.
 - [ ] **Weekly goal:** "Ryan Saito hit their weekly goal" in Friend Activity uses `profiles.weekly_goal_hours`.
 
 ## Final checklist

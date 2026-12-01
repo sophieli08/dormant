@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { SquircleImage } from '@/components/SquircleImage';
 import { colors } from '@/constants/theme';
 import { getSpot, startSession } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
@@ -10,7 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 // Icon + label for each feature a spot can have
 const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }> = {
@@ -62,7 +63,7 @@ export default function SpotDetail() {
         )
       ) : (
         <>
-          <Image source={spot.image} style={styles.photo} resizeMode="cover" />
+          <SquircleImage source={spot.image} style={styles.photo} />
 
           <View>
             <AppText weight="bold" size={34}>
@@ -161,7 +162,6 @@ const styles = StyleSheet.create({
   photo: {
     width: '100%',
     height: 185,
-    borderRadius: 20,
   },
   features: { flexDirection: 'row' },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
