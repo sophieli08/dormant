@@ -75,16 +75,31 @@ export async function resumeSession(sessionId: string): Promise<StudySession> {
 
 export async function updateSession(
   sessionId: string,
-  changes: { project?: string; projectTag?: string },
+  changes: { project?: string; projectTag?: string; notes?: string },
 ): Promise<StudySession> {
-  activeSession = { ...current(sessionId), ...changes };
-  return activeSession;
+  // the running session
+  if (activeSession?.id === sessionId) {
+    activeSession = { ...activeSession, ...changes };
+    return activeSession;
+  }
+  // or a finished one
+  const i = mock.recentSessions.findIndex((s) => s.id === sessionId);
+  if (i === -1) throw new Error('Session not found');
+  mock.recentSessions[i] = { ...mock.recentSessions[i], ...changes };
+  return mock.recentSessions[i];
 }
 
 export async function endSession(sessionId: string): Promise<void> {
   const s = await resumeSession(sessionId); // if paused, count the pause first
   mock.recentSessions.unshift({ ...s, endedAt: new Date().toISOString() });
   activeSession = null;
+}
+
+export async function getSession(id: string): Promise<StudySession> {
+  await wait();
+  const session = mock.recentSessions.find((s) => s.id === id);
+  if (!session) throw new Error('Session not found');
+  return session;
 }
 
 export async function getRecentSessions(): Promise<StudySession[]> {
