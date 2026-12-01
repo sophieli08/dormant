@@ -98,4 +98,4 @@ Don't push straight to `main`.
 | Name | Role |
 | --- | --- |
 | Sophie Li | Frontend: screens, components, navigation |
-| _Teammate_ | Backend: Supabase schema, auth, data, realtime |
+| Kevin Chen | Backend: Supabase schema, auth, data, realtime |
