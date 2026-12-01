@@ -154,7 +154,7 @@ function InfoRow({
 }
 
 function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.forest }} />;
+  return <View style={{ height: 1, backgroundColor: colors.line }} />;
 }
 
 const styles = StyleSheet.create({
@@ -162,8 +162,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 185,
     borderRadius: 20,
-    borderWidth: 0.5,
-    borderColor: colors.border,
   },
   features: { flexDirection: 'row' },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features

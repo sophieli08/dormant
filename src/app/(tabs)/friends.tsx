@@ -182,7 +182,7 @@ function RecapStat({ icon, value, label }: { icon: keyof typeof Ionicons.glyphMa
 const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center' },
   card: { gap: 6, padding: 12, borderRadius: 15, backgroundColor: 'rgba(217,217,217,0.5)' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.forest },
+  divider: { height: 1, backgroundColor: colors.line },
   smallAvatar: { position: 'absolute', width: 28, height: 28, borderRadius: 14 },
   overlap: { top: 12, left: 12, borderWidth: 1.5, borderColor: '#E6E4DF' }, // second photo sits lower-right
   recap: { minHeight: 180, gap: 16, padding: 16, borderRadius: 15, backgroundColor: colors.pine },

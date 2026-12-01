@@ -164,7 +164,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 }
 
 const styles = StyleSheet.create({
-  photo: { width: '100%', height: 185, borderRadius: 20, borderWidth: 0.5, borderColor: colors.border },
+  photo: { width: '100%', height: 185, borderRadius: 20 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   card: {
     flexDirection: 'row',
@@ -172,12 +172,10 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 15,
-    borderWidth: 0.5,
-    borderColor: colors.sage,
     backgroundColor: colors.sageTint,
   },
   half: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.forest },
+  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.line },
   notes: {
     minHeight: 150,
     flexDirection: 'row',
