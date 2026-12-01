@@ -1,4 +1,4 @@
-import { colors, radius } from '@/constants/theme';
+import { colors, radius, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { AppText } from './AppText';
@@ -44,9 +44,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     backgroundColor: colors.forest,
-    borderRadius: radius.input,
+    ...squircle(radius.input),
   },
-  big: { height: 78 },
-  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, borderRadius: radius.card },
+  big: { height: 78, ...squircle(16) },
+  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, ...squircle(16) },
   dim: { opacity: 0.7 },
 });

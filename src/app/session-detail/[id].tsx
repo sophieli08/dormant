@@ -2,9 +2,10 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { SquircleImage } from '@/components/SquircleImage';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
-import { colors, fonts } from '@/constants/theme';
+import { colors, fonts, radius, squircle } from '@/constants/theme';
 import { getSession, updateSession } from '@/lib/api';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
 import { listFrames } from '@/lib/timelapse';
@@ -14,7 +15,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
 export default function SessionDetail() {
@@ -64,7 +65,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
   return (
     <>
-      <Image source={session.spot.image} style={styles.photo} resizeMode="cover" />
+      <SquircleImage source={session.spot.image} style={styles.photo} />
 
       <View style={{ gap: 6 }}>
         <AppText weight="bold" size={34}>
@@ -164,14 +165,14 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 }
 
 const styles = StyleSheet.create({
-  photo: { width: '100%', height: 185, borderRadius: 20 },
+  photo: { width: '100%', height: 185 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 12,
-    borderRadius: 15,
+    ...squircle(radius.input),
     backgroundColor: colors.sageTint,
   },
   half: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     padding: 12,
-    borderRadius: 15,
+    ...squircle(radius.input),
     backgroundColor: 'rgba(0,0,0,0.07)',
   },
   input: { fontFamily: fonts.regular, fontSize: 16, color: colors.forest, paddingVertical: 2 },

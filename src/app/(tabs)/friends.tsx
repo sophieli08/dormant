@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
-import { colors, concentric, size } from '@/constants/theme';
+import { colors, concentric, size, squircle } from '@/constants/theme';
 import { getFriendActivity, getFriendsStudying, getWeeklyRecap } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
@@ -13,7 +13,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 const PREVIEW = 3; // friends shown before "See all"
 const muted = 'rgba(24,60,48,0.7)'; // softer dark green for second lines
 
-const CARD_RADIUS = 24;
+const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
 const RECAP_PADDING = 12;
 const CHIP_HEIGHT = 30;
@@ -181,24 +181,24 @@ function RecapTile({ value, label }: { value?: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 4, padding: CARD_PADDING, borderRadius: CARD_RADIUS, backgroundColor: colors.white },
+  card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.white },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },
   chip: {
     height: CHIP_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: concentric(CARD_RADIUS, CARD_PADDING), // 24 − 14 = 10
+    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
     backgroundColor: 'rgba(24,60,48,0.06)',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
-  recap: { gap: 12, padding: RECAP_PADDING, borderRadius: CARD_RADIUS, backgroundColor: colors.pine },
+  recap: { gap: 12, padding: RECAP_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
   tile: {
     flex: 1,
     gap: 2,
     padding: 14,
-    borderRadius: concentric(CARD_RADIUS, RECAP_PADDING), // 24 − 12 = 12
+    ...squircle(concentric(CARD_RADIUS, RECAP_PADDING)), // 20 − 12 = 8
     backgroundColor: 'rgba(255,255,255,0.12)',
   },
 });

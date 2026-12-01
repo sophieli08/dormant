@@ -1,4 +1,4 @@
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 15,
     backgroundColor: colors.white,
-    borderRadius: radius.input,
+    ...squircle(radius.input),
     borderWidth: 1,
     borderColor: 'transparent', // no outline; turns red when there's an error
   },

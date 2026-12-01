@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { colors, concentric } from '@/constants/theme';
+import { colors, concentric, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -37,7 +37,7 @@ export function TimelapsePlayer({ frames }: { frames: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { width: '100%', aspectRatio: 3 / 4, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.forest },
+  frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.forest },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   counter: {
     position: 'absolute',
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
     height: 20,
     justifyContent: 'center',
     paddingHorizontal: 8,
-    borderRadius: concentric(20, 10), // frame radius 20 − 10pt inset = 10
+    ...squircle(concentric(16, 10)), // frame radius 16 − 10pt inset = 6
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
 });

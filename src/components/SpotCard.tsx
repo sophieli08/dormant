@@ -1,4 +1,4 @@
-import { colors, radius } from '@/constants/theme';
+import { colors, radius, squircle } from '@/constants/theme';
 import type { Spot } from '@/types';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -32,7 +32,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
-    borderRadius: radius.card,
+    ...squircle(radius.card),
     overflow: 'hidden', // clips the photo to the rounded corners
   },
   image: { width: '100%', height: 160 },

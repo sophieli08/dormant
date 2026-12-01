@@ -1,4 +1,4 @@
-import { colors, concentric } from '@/constants/theme';
+import { colors, concentric, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -34,7 +34,7 @@ export function StatCard({ icon, iconColor = colors.forest, value, label }: Prop
   );
 }
 
-const CARD_RADIUS = 24;
+const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
 
 const styles = StyleSheet.create({
@@ -43,12 +43,12 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: CARD_PADDING,
     backgroundColor: colors.white,
-    borderRadius: CARD_RADIUS,
+    ...squircle(CARD_RADIUS),
   },
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: concentric(CARD_RADIUS, CARD_PADDING), // 24 − 14 = 10
+    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
     alignItems: 'center',
     justifyContent: 'center',
   },

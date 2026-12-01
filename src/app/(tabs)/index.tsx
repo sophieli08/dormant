@@ -1,26 +1,31 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
 import { colors, screenPadding, size } from '@/constants/theme';
-import { getActiveSession, getFriendsStudying, getHomeStats, getSpots } from '@/lib/api';
+import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
-import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
 
 export default function Home() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
   const stats = useApi(() => getHomeStats());
   const spots = useApi(() => getSpots());
   const friends = useApi(() => getFriendsStudying());
+  const profile = useApi(() => getMyProfile());
+  const reloadProfile = profile.reload;
+  // coming back from the Profile screen: show the new picture
+  useFocusEffect(useCallback(() => reloadProfile(), [reloadProfile]));
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {
@@ -33,11 +38,6 @@ export default function Home() {
   const cardWidth = Math.min(width - screenPadding * 2 - 24, 360);
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
-
-  async function handleProfile() {
-    // Tapping the profile picture asks before logging out (until there's a real profile screen)
-    if (await confirm('Log out of Dormant?', undefined, 'Log out')) signOut();
-  }
 
   async function handleLockIn() {
     // Already studying? Go back to the timer. Otherwise pick a spot first.
@@ -54,8 +54,8 @@ export default function Home() {
         </AppText>
         <View style={styles.headerRight}>
           <Image source={require('@/assets/images/penn-shield.png')} style={{ width: 42, height: 48 }} />
-          <Pressable onPress={handleProfile} hitSlop={8}>
-            <Image source={require('@/assets/images/profile.png')} style={styles.profile} />
+          <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile">
+            <ProfilePhoto url={profile.data?.avatarUrl} size={50} />
           </Pressable>
         </View>
       </View>
@@ -84,6 +84,8 @@ export default function Home() {
       <AppText weight="bold" size={size.h2}>
         Your campus
       </AppText>
+      {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
+      {spots.data?.length === 0 && <AppText color={colors.sage}>No study spots yet.</AppText>}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -101,7 +103,9 @@ export default function Home() {
       <AppText weight="bold" size={size.h2}>
         Friends studying now
       </AppText>
-      {friends.data && friends.data.length === 0 ? (
+      {!friends.data && !friends.error ? (
+        <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start', height: 66 }} />
+      ) : friends.data && friends.data.length === 0 ? (
         <AppText color={colors.sage}>None of your friends are studying right now.</AppText>
       ) : (
         <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
@@ -132,7 +136,6 @@ function greeting() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  profile: { width: 50, height: 50, borderRadius: 25 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
     width: 66,

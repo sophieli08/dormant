@@ -1,3 +1,5 @@
+import { Platform, ViewStyle } from 'react-native';
+
 export const colors = {
   cream: '#F3EFE5',   // app background
   forest: '#183C30',  // buttons, active tab, big headings
@@ -32,7 +34,19 @@ export const size = {
   tab: 12,    // tab bar labels
 };
 
-export const radius = { input: 15, card: 20, round: 999 };
+export const radius = {
+  input: 12, // text fields, buttons, small boxes
+  card: 16,  // cards and photos
+  round: 999, // pills and circles
+};
+
+// Apple-style "squircle" corners: the curve eases into the straight edge instead of meeting it with a kink.
+// iPhone: borderCurve 'continuous' (what iOS uses). Browser: CSS corner-shape: squircle, which needs a
+// bigger radius to look the same. Android: normal round corners (it has no squircle option).
+export function squircle(r: number): ViewStyle {
+  if (Platform.OS === 'web') return { borderRadius: Math.round(r * 1.6), cornerShape: 'squircle' } as ViewStyle;
+  return { borderRadius: r, borderCurve: 'continuous' };
+}
 
 // Nested corners: a rounded box inside a rounded box should use
 //   inner radius = outer radius − the gap between them
