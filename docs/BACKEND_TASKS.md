@@ -151,7 +151,13 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   - `sendPasswordReset` → `supabase.auth.resetPasswordForEmail(email, { redirectTo })`
   - Set `user` from `supabase.auth.getSession()` on start and `supabase.auth.onAuthStateChange(...)` after that, so users stay logged in after closing the app.
   - Throw readable errors. The screens show `error.message` to the user.
-- [ ] **Password reset link → app:** set `"scheme": "dormant"` in `app.json`, add `dormant://reset-password` to Authentication → URL Configuration → Redirect URLs, and on the `reset-password` screen call `supabase.auth.updateUser({ password })`. Coordinate with the frontend person on this one.
+- [x] **Password reset link → app:** `"scheme": "dormant"` is in `app.json`. Add these to Authentication → URL Configuration → Redirect URLs: `dormant://reset-password`, `exp://**` (Expo Go) and `http://localhost:8081/**` (web). `updatePassword` in `auth.tsx` handles the rest.
+- [ ] **Reset email template — skipped for the showcase prototype.** Known issue: Penn email is Outlook, whose Safe Links scanner opens every link before the user does. That uses up Supabase's one-time reset link, so Penn users get "This reset link has expired" (`otp_expired`). Reset works for inboxes that don't pre-scan links. To fix it properly: set up custom SMTP (Authentication → Emails → SMTP Settings; Supabase only allows editing templates with custom SMTP), then in the Reset Password template replace `{{ .ConfirmationURL }}` with
+  ```
+  {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery
+  ```
+  `auth.tsx` already handles both link types.
+- **Built-in email limits (fine for the showcase):** Supabase's default sender only emails members of the Supabase team and only a few per hour. Invite teammates in Organization → Team before they sign up. Custom SMTP removes both limits.
 
 **Done when:**
 - `you@gmail.com` can't sign up (error shows in the app)
@@ -180,10 +186,12 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
 | `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
-| `pauseSession(id)` | Set `paused_at = now()` (if not already paused). Return the session. |
-| `resumeSession(id)` | Add `now() - paused_at` (in seconds) to `paused_seconds`, set `paused_at = null`. Return the session. |
-| `updateSession(id, { project, projectTag })` | Update `project` / `project_tag`. Return the session. |
-| `endSession(id)` | Resume first if paused, then set `ended_at = now()`. |
+| `pauseSession(id)` | `supabase.rpc('pause_session', { session_id: id })`. Sets `paused_at = now()` if not already paused. Returns the session row. |
+| `resumeSession(id)` | `supabase.rpc('resume_session', { session_id: id })`. Adds the pause to `paused_seconds`, clears `paused_at`. Returns the session row. |
+| `updateSession(id, { project, projectTag })` | Update `project` / `project_tag` directly (the only columns the app can edit, plus `notes`). Return the session. |
+| `endSession(id)` | `supabase.rpc('end_session', { session_id: id })`. Counts any unfinished pause, then sets `ended_at = now()`. |
+
+Pause/resume/end are database functions (in `supabase/migrations/`) so times come from the server clock. The app can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` directly, so study hours can't be faked.
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
 | `getHours(range)` | Totals and bars for week / month / all, plus % change vs. the previous period (Task 8). |
