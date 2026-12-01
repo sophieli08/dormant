@@ -1,10 +1,170 @@
-import { colors, fonts } from '@/constants/theme';
-import { Text, View } from 'react-native';
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { colors } from '@/constants/theme';
+import { getSpot, startSession } from '@/lib/api';
+import { useApi } from '@/lib/useApi';
+import type { Feature } from '@/types';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+
+// Icon + label for each feature a spot can have
+const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }> = {
+  wifi: { label: 'Wi-Fi', icon: 'wifi' },
+  outlets: { label: 'Outlets', icon: 'power-plug-outline' },
+  open_seating: { label: 'Open seating', icon: 'chair-rolling' },
+  group_rooms: { label: 'Group rooms', icon: 'account-group-outline' },
+};
 
 export default function SpotDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
+  const { data: spot, error } = useApi(() => getSpot(id), [id]);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string>();
+
+  async function handleStart() {
+    if (!spot) return;
+    setStartError(undefined);
+    setStarting(true);
+    try {
+      await startSession(spot.id);
+      router.replace('/session'); // replace: going "back" from the timer shouldn't land here
+    } catch (e) {
+      setStartError((e as Error).message);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  function openMaps() {
+    if (!spot) return;
+    const q = encodeURIComponent(`${spot.address}, Philadelphia, PA`);
+    Linking.openURL(
+      Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
+    );
+  }
+
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.cream }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: colors.forest }}>Spot</Text>
-    </View>
+    <Screen scroll style={{ paddingTop: 8 }}>
+      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }}>
+        <Ionicons name="arrow-back" size={28} color={colors.forest} />
+      </Pressable>
+
+      {!spot ? (
+        error ? (
+          <AppText color={colors.error}>{error.message}</AppText>
+        ) : (
+          <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+        )
+      ) : (
+        <>
+          <Image source={spot.image} style={styles.photo} resizeMode="cover" />
+
+          <View>
+            <AppText weight="bold" size={34}>
+              {spot.name}
+            </AppText>
+            <AppText weight="medium" size={18}>
+              {spot.distanceMi} mi · {spot.studyingCount}+ studying
+            </AppText>
+          </View>
+
+          <View style={{ gap: 4 }}>
+            <AppText weight="medium" size={20}>
+              About
+            </AppText>
+            <AppText>{spot.about}</AppText>
+          </View>
+
+          <View style={{ gap: 10 }}>
+            <AppText weight="medium" size={20}>
+              Features
+            </AppText>
+            <View style={styles.features}>
+              {spot.features.map((f) => (
+                <View key={f} style={styles.feature}>
+                  <MaterialCommunityIcons name={FEATURES[f].icon} size={26} color={colors.forest} />
+                  <AppText weight="medium" size={14}>
+                    {FEATURES[f].label}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          <View>
+            <Divider />
+            <InfoRow icon="time-outline" title="Hours">
+              <AppText weight="medium" size={15} color={spot.isOpen ? colors.sageLight : colors.error}>
+                {spot.isOpen ? 'Open now' : 'Closed'}
+              </AppText>
+              <AppText weight="medium" size={15}>
+                {' '}· {spot.hours.open} - {spot.hours.close}
+              </AppText>
+            </InfoRow>
+            <Divider />
+            <InfoRow icon="location-sharp" title="Location" onPress={openMaps}>
+              <AppText weight="medium" size={15}>
+                {spot.address}
+              </AppText>
+            </InfoRow>
+            <Divider />
+          </View>
+
+          <Button big title="Start locking in" icon="play-circle-outline" onPress={handleStart} loading={starting} />
+          {startError && (
+            <AppText color={colors.error} style={{ textAlign: 'center' }}>
+              {startError}
+            </AppText>
+          )}
+        </>
+      )}
+    </Screen>
   );
 }
+
+// One row like "🕒 Hours / Open now · 7:00 AM - 10:00 PM". Tappable if onPress is given.
+function InfoRow({
+  icon,
+  title,
+  children,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  children: ReactNode;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={styles.row}>
+      <Ionicons name={icon} size={26} color={colors.forest} />
+      <View style={{ flex: 1 }}>
+        <AppText weight="medium" size={20}>
+          {title}
+        </AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>
+      </View>
+      {onPress && <Ionicons name="chevron-forward" size={20} color={colors.sage} />}
+    </Pressable>
+  );
+}
+
+function Divider() {
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.forest }} />;
+}
+
+const styles = StyleSheet.create({
+  photo: {
+    width: '100%',
+    height: 185,
+    borderRadius: 20,
+    borderWidth: 0.5,
+    borderColor: colors.border,
+  },
+  features: { flexDirection: 'row' },
+  feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
+});

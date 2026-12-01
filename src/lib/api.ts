@@ -47,13 +47,43 @@ export async function startSession(spotId: string, project?: string): Promise<St
     startedAt: new Date().toISOString(),
     endedAt: null,
     pausedSeconds: 0,
+    pausedAt: null,
   };
   return activeSession;
 }
 
-export async function endSession(sessionId: string, pausedSeconds: number): Promise<void> {
-  if (!activeSession || activeSession.id !== sessionId) return;
-  mock.recentSessions.unshift({ ...activeSession, endedAt: new Date().toISOString(), pausedSeconds });
+// helper: the running session, or an error if the id doesn't match
+function current(sessionId: string) {
+  if (!activeSession || activeSession.id !== sessionId) throw new Error('This session has already ended');
+  return activeSession;
+}
+
+export async function pauseSession(sessionId: string): Promise<StudySession> {
+  const s = current(sessionId);
+  if (!s.pausedAt) activeSession = { ...s, pausedAt: new Date().toISOString() };
+  return activeSession!;
+}
+
+export async function resumeSession(sessionId: string): Promise<StudySession> {
+  const s = current(sessionId);
+  if (s.pausedAt) {
+    const pausedFor = Math.round((Date.now() - new Date(s.pausedAt).getTime()) / 1000);
+    activeSession = { ...s, pausedAt: null, pausedSeconds: s.pausedSeconds + pausedFor };
+  }
+  return activeSession!;
+}
+
+export async function updateSession(
+  sessionId: string,
+  changes: { project?: string; projectTag?: string },
+): Promise<StudySession> {
+  activeSession = { ...current(sessionId), ...changes };
+  return activeSession;
+}
+
+export async function endSession(sessionId: string): Promise<void> {
+  const s = await resumeSession(sessionId); // if paused, count the pause first
+  mock.recentSessions.unshift({ ...s, endedAt: new Date().toISOString() });
   activeSession = null;
 }
 
