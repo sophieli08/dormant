@@ -3,19 +3,30 @@ import { colors } from '@/constants/theme';
 import { timelapseSupported } from '@/lib/timelapse';
 import { useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
-import { useState } from 'react';
+import { ComponentRef, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
+import { Rect, TimelapseViewer } from './TimelapseViewer';
 
-type Props = { sessionId: string; paused: boolean };
+type Props = { sessionId: string; paused: boolean; elapsedMs: number };
 
-const INTERVALS = [5, 10, 30]; // seconds between photos the user can choose
+const EVERY_MS = 3000; // one photo every 3 seconds (fixed: that's how Dormant timelapses work)
 
 // The "Record timelapse" switch on the Study Session screen (+ the camera when it's on).
-export function TimelapseSection({ sessionId, paused }: Props) {
+export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const [on, setOn] = useState(false); // off by default: the camera only runs when you ask
-  const [everySec, setEverySec] = useState(10);
+  const tile = useRef<ComponentRef<typeof Pressable>>(null);
+  const [zoomFrom, setZoomFrom] = useState<Rect>(); // set = the full-screen view is open
+  const [closing, setClosing] = useState(false);
+
+  // Tap the small preview: find where it is on screen, then open the full-screen view from there
+  function openBig() {
+    tile.current?.measureInWindow((x, y, width, height) => {
+      setClosing(false);
+      setZoomFrom({ x, y, width, height });
+    });
+  }
 
   if (!timelapseSupported) return null; // phone only
 
@@ -50,26 +61,36 @@ export function TimelapseSection({ sessionId, paused }: Props) {
           </AppText>
         ) : (
           <AppText size={13} color={colors.sage}>
-            {on ? 'Keep Dormant open to record.' : 'Photos stay on your phone.'}
+            {on ? 'Tap the preview to watch yourself. Keep Dormant open to record.' : 'Photos stay on your phone.'}
           </AppText>
-        )}
-        {on && (
-          <View style={[styles.inline, { justifyContent: 'flex-start', marginTop: 4 }]}>
-            <AppText size={13}>Every</AppText>
-            {INTERVALS.map((sec) => (
-              <Pressable key={sec} onPress={() => setEverySec(sec)} style={[styles.chip, sec === everySec && styles.chipOn]}>
-                <AppText weight="semibold" size={13} color={sec === everySec ? colors.white : colors.forest}>
-                  {sec}s
-                </AppText>
-              </Pressable>
-            ))}
-          </View>
         )}
       </View>
       {on && (
         <>
           <StayAwake />
-          <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={everySec * 1000} />
+          {/* Only one camera at a time: while the big view is open, the tile shows an empty box */}
+          <Pressable ref={tile} onPress={openBig} accessibilityRole="button" accessibilityLabel="Watch yourself full screen">
+            {zoomFrom ? (
+              <View style={styles.tilePlaceholder} />
+            ) : (
+              <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={EVERY_MS} />
+            )}
+          </Pressable>
+          {zoomFrom && (
+            <TimelapseViewer
+              from={zoomFrom}
+              sessionId={sessionId}
+              paused={paused}
+              everyMs={EVERY_MS}
+              elapsedMs={elapsedMs}
+              closing={closing}
+              onRequestClose={() => setClosing(true)}
+              onClosed={() => {
+                setZoomFrom(undefined);
+                setClosing(false);
+              }}
+            />
+          )}
         </>
       )}
     </View>
@@ -85,6 +106,5 @@ function StayAwake() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  chip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: colors.forest },
-  chipOn: { backgroundColor: colors.forest },
+  tilePlaceholder: { width: 96, height: 128, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.forest },
 });

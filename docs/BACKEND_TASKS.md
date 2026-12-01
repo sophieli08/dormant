@@ -182,7 +182,7 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 
 | Function | What it should do |
 |---|---|
-| `getSpots(search, filters)` | Select spots, filter with `.ilike('name', `%${search}%`)`. `filters` is a list of `'open_now' \| 'quiet' \| 'outlets' \| 'group_rooms'`; a spot must match **all** of them (`open_now` = open at this moment from `opens_at`/`closes_at`, the rest = `features @> {...}`). Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. |
+| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. Return `isOpen` (from `opens_at`/`closes_at`) and `features` (including `'quiet'`): the Explore filter chips filter on the phone using these. |
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
 | `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |

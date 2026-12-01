@@ -3,7 +3,7 @@
  *
  * REAL (Supabase): getMyProfile, updateAvatar, removeAvatar
  * MOCK (./mock.ts): everything else
- *   Spots:     getSpots (with filters), getSpot
+ *   Spots:     getSpots, getSpot
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
  *              endSession, getSession, getRecentSessions
  *   Stats:     getHomeStats, getHours
@@ -13,7 +13,6 @@
  */
 import type {
   LeaderboardEntry,
-  SpotFilter,
   Profile,
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
   Spot, StudySession, WeeklyRecap,
@@ -29,15 +28,10 @@ const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- Spots ----------
 
-// search: matches the name. filters: every chosen filter must match (Open now AND Quiet ...)
-export async function getSpots(search = '', filters: SpotFilter[] = []): Promise<Spot[]> {
+export async function getSpots(search = ''): Promise<Spot[]> {
   await wait();
   const q = search.trim().toLowerCase();
-  return mock.spots.filter(
-    (s) =>
-      s.name.toLowerCase().includes(q) &&
-      filters.every((f) => (f === 'open_now' ? s.isOpen : s.features.includes(f))),
-  );
+  return mock.spots.filter((s) => s.name.toLowerCase().includes(q));
 }
 
 export async function getSpot(id: string): Promise<Spot> {

@@ -44,7 +44,7 @@ export default function SessionRecap() {
         <>
           <TimelapsePlayer frames={frames} />
           <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
-            Tap to pause · {frames.length} photos
+            Tap to pause
           </AppText>
         </>
       ) : (
