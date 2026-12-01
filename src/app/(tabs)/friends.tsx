@@ -1,14 +1,15 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { colors, concentric, size, squircle } from '@/constants/theme';
-import { getFriendActivity, getFriendsStudying, getWeeklyRecap } from '@/lib/api';
+import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile, getWeeklyRecap } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
-import type { Friend, FriendActivity } from '@/types';
+import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
 import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 
 const PREVIEW = 3; // friends shown before "See all"
 const muted = 'rgba(24,60,48,0.7)'; // softer dark green for second lines
@@ -22,6 +23,8 @@ export default function Friends() {
   const { data: studying, error: studyingError, reload: reloadStudying } = useApi(() => getFriendsStudying());
   const { data: activity, error: activityError, reload: reloadActivity } = useApi(() => getFriendActivity());
   const { data: recap, error: recapError, reload: reloadRecap } = useApi(() => getWeeklyRecap());
+  const { data: board, error: boardError, reload: reloadBoard } = useApi(() => getLeaderboard());
+  const { data: me } = useApi(() => getMyProfile()); // your real picture for the "You" row
   const [showAll, setShowAll] = useState(false);
 
   const shown = showAll ? studying : studying?.slice(0, PREVIEW);
@@ -70,6 +73,27 @@ export default function Friends() {
           ))
         )}
       </Card>
+
+      {/* This week's leaderboard */}
+      <View style={styles.board}>
+        <View style={styles.boardTitle}>
+          <AppText weight="bold" size={18} color={colors.white}>
+            This week
+          </AppText>
+          <AppText size={14} color="rgba(255,255,255,0.75)">
+            resets Sunday
+          </AppText>
+        </View>
+        {boardError ? (
+          <ErrorMessage error={boardError} onRetry={reloadBoard} />
+        ) : !board ? (
+          <ActivityIndicator color={colors.white} style={{ marginVertical: 20 }} />
+        ) : (
+          board.map((entry, i) => (
+            <LeaderRow key={entry.id} rank={i + 1} entry={entry} max={board[0].hours} myAvatarUrl={me?.avatarUrl} />
+          ))
+        )}
+      </View>
 
       {/* Friend activity */}
       <Card
@@ -167,6 +191,42 @@ function ActivityRow({ item }: { item: FriendActivity }) {
   );
 }
 
+// One leaderboard row: rank, photo, name, a bar for this week's hours, the hours
+function LeaderRow({
+  rank,
+  entry,
+  max,
+  myAvatarUrl,
+}: {
+  rank: number;
+  entry: LeaderboardEntry;
+  max: number;
+  myAvatarUrl?: string | null;
+}) {
+  const share = max > 0 ? entry.hours / max : 0;
+  return (
+    <View style={[styles.leaderRow, entry.isYou && styles.leaderYou]}>
+      <AppText weight="bold" size={16} color="rgba(255,255,255,0.8)" style={{ width: 18 }}>
+        {rank}
+      </AppText>
+      {entry.isYou && myAvatarUrl !== undefined ? (
+        <ProfilePhoto url={myAvatarUrl} size={36} />
+      ) : (
+        <Image source={entry.avatar} style={styles.leaderFace} />
+      )}
+      <AppText weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }}>
+        {entry.name}
+      </AppText>
+      <View style={styles.barTrack}>
+        <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
+      </View>
+      <AppText weight="bold" size={16} color={colors.white} style={styles.leaderHours}>
+        {entry.hours}h
+      </AppText>
+    </View>
+  );
+}
+
 function RecapTile({ value, label }: { value?: number; label: string }) {
   return (
     <View style={styles.tile}>
@@ -193,6 +253,15 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
+  board: { gap: 4, padding: RECAP_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
+  boardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, paddingTop: 4, marginBottom: 6 },
+  leaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, height: 56 },
+  // the highlighted "You" row sits inside the card: radius 20 − 12 padding = 8
+  leaderYou: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, RECAP_PADDING)) },
+  leaderFace: { width: 36, height: 36, borderRadius: 18 },
+  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 4, backgroundColor: colors.sageLight },
+  leaderHours: { minWidth: 52, textAlign: 'right', fontVariant: ['tabular-nums'] },
   recap: { gap: 12, padding: RECAP_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
   tile: {
     flex: 1,

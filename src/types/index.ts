@@ -1,6 +1,9 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export type Feature = 'wifi' | 'outlets' | 'open_seating' | 'group_rooms';
+export type Feature = 'wifi' | 'outlets' | 'open_seating' | 'group_rooms' | 'quiet';
+
+// Filter chips on Explore: 'open_now' checks the hours, the rest are features
+export type SpotFilter = 'open_now' | 'quiet' | 'outlets' | 'group_rooms';
 
 export type Spot = {
   id: string;
@@ -60,6 +63,14 @@ export type Profile = {
   name: string;
   email: string;
   avatarUrl: string | null; // null = no picture yet (show the default)
+};
+
+export type LeaderboardEntry = {
+  id: string;
+  name: string;                 // first name, or "You"
+  avatar: ImageSourcePropType;
+  hours: number;                // study hours this week
+  isYou: boolean;
 };
 
 export type WeeklyRecap = { yourHours: number; friendAverage: number };

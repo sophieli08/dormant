@@ -1,4 +1,4 @@
-import type { Friend, FriendActivity, Spot, StudySession } from '@/types';
+import type { Friend, FriendActivity, LeaderboardEntry, Spot, StudySession } from '@/types';
 
 export const spots: Spot[] = [
   {
@@ -22,7 +22,7 @@ export const spots: Spot[] = [
     distanceMi: 0.4,
     studyingCount: 80,
     about: "Penn's main library, with quiet floors, group study rooms, and the Weigle Information Commons.",
-    features: ['wifi', 'outlets', 'open_seating', 'group_rooms'],
+    features: ['wifi', 'outlets', 'open_seating', 'group_rooms', 'quiet'],
     hours: { open: '8:00 AM', close: '2:00 AM' },
     isOpen: true,
     address: '3420 Walnut Street',
@@ -48,7 +48,7 @@ export const spots: Spot[] = [
     distanceMi: 0.4,
     studyingCount: 40,
     about: 'A historic reading room with high ceilings and big windows. Very quiet.',
-    features: ['wifi', 'outlets'],
+    features: ['wifi', 'outlets', 'quiet'],
     hours: { open: '9:00 AM', close: '11:00 PM' },
     isOpen: true,
     address: '220 S. 34th Street',
@@ -89,7 +89,7 @@ export const spots: Spot[] = [
     about: 'Coffee and casual seating. Good for light work, but it gets loud.',
     features: ['wifi', 'open_seating'],
     hours: { open: '7:00 AM', close: '9:00 PM' },
-    isOpen: true,
+    isOpen: false, // closed, so the "Open now" filter has something to hide
     address: '3800 Locust Walk',
   },
 ];
@@ -163,4 +163,11 @@ export const recentSessions: StudySession[] = [
     pausedSeconds: 0,
     pausedAt: null,
   },
+];
+// This week's hours, you and your friends. The API sorts it.
+export const leaderboard: LeaderboardEntry[] = [
+  { id: 'kevin', name: 'Kevin', avatar: avatars.kevin, hours: 14, isYou: false },
+  { id: 'me', name: 'You', avatar: avatars.sophie, hours: 16.5, isYou: true },
+  { id: 'carol', name: 'Carol', avatar: avatars.carol, hours: 7.5, isYou: false },
+  { id: 'ryan', name: 'Ryan', avatar: avatars.ryan, hours: 10, isYou: false },
 ];

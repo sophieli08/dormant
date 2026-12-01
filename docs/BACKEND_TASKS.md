@@ -66,7 +66,7 @@ create table public.spots (
   longitude double precision,
   opens_at time,
   closes_at time,
-  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms'
+  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms','quiet'
 );
 
 create table public.study_sessions (
@@ -182,7 +182,7 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 
 | Function | What it should do |
 |---|---|
-| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. |
+| `getSpots(search, filters)` | Select spots, filter with `.ilike('name', `%${search}%`)`. `filters` is a list of `'open_now' \| 'quiet' \| 'outlets' \| 'group_rooms'`; a spot must match **all** of them (`open_now` = open at this moment from `opens_at`/`closes_at`, the rest = `features @> {...}`). Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. |
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
 | `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
@@ -199,6 +199,7 @@ Pause/resume/end are database functions (in `supabase/migrations/`) so times com
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
 | `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
 | `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
+| `getLeaderboard()` | You + your accepted friends with their study hours this week (Sunday–Saturday, `America/New_York`), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
 
 Session length = `ended_at - started_at - paused_seconds`.
 
