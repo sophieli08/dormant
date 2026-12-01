@@ -1,0 +1,61 @@
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Screen } from '@/components/Screen';
+import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
+import { colors } from '@/constants/theme';
+import { getSession } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
+import { sessionHours } from '@/lib/format';
+import { deleteTimelapse, listFrames } from '@/lib/timelapse';
+import { useApi } from '@/lib/useApi';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+// Shown after "End Session" when the session has a timelapse.
+export default function SessionRecap() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: session, error, reload } = useApi(() => getSession(id), [id]);
+  const [frames, setFrames] = useState(() => listFrames(id));
+
+  async function handleDelete() {
+    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from your phone.', 'Delete'))) return;
+    deleteTimelapse(id);
+    setFrames([]);
+  }
+
+  return (
+    <Screen scroll style={{ paddingTop: 24 }}>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <AppText weight="bold" size={30}>
+          Session complete
+        </AppText>
+        {session && (
+          <AppText weight="medium" size={18} color={colors.sage}>
+            {sessionHours(session)} hours at {session.spot.name}
+          </AppText>
+        )}
+      </View>
+      <ErrorMessage error={error} onRetry={reload} />
+
+      {frames.length > 0 ? (
+        <>
+          <TimelapsePlayer frames={frames} />
+          <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
+            Tap to pause
+          </AppText>
+        </>
+      ) : (
+        <AppText color={colors.sage} style={{ textAlign: 'center' }}>
+          No timelapse for this session.
+        </AppText>
+      )}
+
+      {frames.length > 0 && <ExportGifButton frames={frames} />}
+      <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
+      {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
+    </Screen>
+  );
+}

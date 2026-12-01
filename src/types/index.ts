@@ -1,6 +1,9 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export type Feature = 'wifi' | 'outlets' | 'open_seating' | 'group_rooms';
+export type Feature = 'wifi' | 'outlets' | 'open_seating' | 'group_rooms' | 'quiet';
+
+// Filter chips on Explore: 'open_now' checks the hours, the rest are features
+export type SpotFilter = 'open_now' | 'quiet' | 'outlets' | 'group_rooms';
 
 export type Spot = {
   id: string;
@@ -24,6 +27,9 @@ export type Friend = {
   studyingForMin?: number;      // 74 → "1h 14m"
 };
 
+// 'open' = study as long as you like; 'focus' = Pomodoro: 25 min focus + 5 min break, repeating
+export type StudyMode = 'open' | 'focus';
+
 export type StudySession = {
   id: string;
   spot: Pick<Spot, 'id' | 'name' | 'image'>;  // just these 3 fields of a Spot
@@ -32,7 +38,8 @@ export type StudySession = {
   notes?: string;
   startedAt: string;            // ISO date, e.g. "2026-11-29T19:15:00.000Z"
   endedAt: string | null;       // null = still running
-pausedSeconds: number;        // total time spent paused (already finished pauses)
+  mode?: StudyMode;             // missing = 'open'
+  pausedSeconds: number;        // total time spent paused (already finished pauses)
   pausedAt: string | null;      // when the current pause started; null = running
 };
 
@@ -46,12 +53,51 @@ export type HoursSummary = {
   bars: { label: string; hours: number }[];  // one per bar in the chart
 };
 
+// Sessions tab, "Month": a calendar of hours per day + where the time went
+export type MonthSummary = {
+  monthLabel: string;       // "November"
+  compareLabel: string;     // "vs October"
+  totalHours: number;
+  changePct: number;        // vs the month before
+  firstWeekday: number;     // weekday of the 1st: 0 = Monday … 6 = Sunday
+  days: number[];           // hours studied each day; days[0] is the 1st
+  daySpots: (string | null)[]; // where you studied most that day (same order as days; null = no studying)
+  bySpot: { name: string; hours: number }[]; // most first
+};
+
+// Sessions tab, "All": lifetime stats
+export type AllTimeSummary = {
+  sinceLabel: string;       // "Since September"
+  totalHours: number;
+  sessions: number;
+  longestStreakDays: number;
+  longestSessionHours: number;
+  averageSessionHours: number;
+  favoriteSpot: { name: string; image: ImageSourcePropType; hours: number } | null;
+};
+
 export type FriendActivity = {
   id: string;
+  people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
+  kind: 'session' | 'goal';     // picks the icon: 📖 session, 🎯 goal
+  action: string;               // "completed a study session"
+  detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
+  ago: string;                  // "4h ago"
+};
+
+export type Profile = {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null; // null = no picture yet (show the default)
+};
+
+export type LeaderboardEntry = {
+  id: string;
+  name: string;                 // first name, or "You"
   avatar: ImageSourcePropType;
-  text: string;
-  detail: string;
-  ago: string;
+  hours: number;                // study hours this week
+  isYou: boolean;
 };
 
 export type WeeklyRecap = { yourHours: number; friendAverage: number };

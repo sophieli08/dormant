@@ -32,3 +32,23 @@ export function dayLabel(iso: string) {
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+
+// "Today, Nov 29", "Yesterday, Nov 28", or "Wed, Nov 26"
+export function fullDayLabel(iso: string) {
+  const date = new Date(iso);
+  const day = dayLabel(iso);
+  const prefix = day === 'Today' || day === 'Yesterday' ? day : date.toLocaleDateString('en-US', { weekday: 'short' });
+  return `${prefix}, ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+}
+
+// "7:15 PM"
+export function timeLabel(iso: string) {
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+// 1122000 ms → "18:42" (for countdowns under an hour)
+export function formatCountdown(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}

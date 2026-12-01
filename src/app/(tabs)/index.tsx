@@ -1,38 +1,52 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { ProfilePhoto } from '@/components/ProfilePhoto';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
 import { colors, screenPadding, size } from '@/constants/theme';
-import { getActiveSession, getFriendsStudying, getHomeStats, getSpots } from '@/lib/api';
+import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
 
 export default function Home() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const { width } = useWindowDimensions();
-  const { data: stats, reload: reloadStats } = useApi(() => getHomeStats());
-  const { data: spots, reload: reloadSpots } = useApi(() => getSpots());
-  const { data: friends, reload: reloadFriends } = useApi(() => getFriendsStudying());
-
-  // Tabs stay loaded in the background, so refresh whenever Home is opened
-  // (e.g. after ending a session: new streak, hours, and "N studying" counts).
+  const stats = useApi(() => getHomeStats());
+  const spots = useApi(() => getSpots());
+  const friends = useApi(() => getFriendsStudying());
+  const profile = useApi(() => getMyProfile());
+  const { reload: reloadProfile } = profile;
+  const { reload: reloadStats } = stats;
+  const { reload: reloadSpots } = spots;
+  const { reload: reloadFriends } = friends;
+  // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture
+  // from Profile, or a new streak / hours / "N studying" after ending a session.
   useFocusEffect(useCallback(() => {
+    reloadProfile();
     reloadStats();
     reloadSpots();
     reloadFriends();
-  }, [reloadStats, reloadSpots, reloadFriends]));
+  }, [reloadProfile, reloadStats, reloadSpots, reloadFriends]));
+  const error = stats.error ?? spots.error ?? friends.error;
+
+  function retry() {
+    stats.reload();
+    spots.reload();
+    friends.reload();
+  }
 
   // Card width: screen minus padding, minus a little so the next card peeks in (shows it scrolls)
   const cardWidth = Math.min(width - screenPadding * 2 - 24, 360);
   const firstName = user?.name.split(' ')[0] ?? 'there';
-  const extraFriends = (friends?.length ?? 0) - MAX_AVATARS;
+  const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
 
   async function handleLockIn() {
     // Already studying? Go back to the timer. Otherwise pick a spot first.
@@ -41,7 +55,7 @@ export default function Home() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }}>
       {/* Header: logo, Penn shield, profile */}
       <View style={styles.header}>
         <AppText weight="bold" size={size.logo}>
@@ -49,8 +63,8 @@ export default function Home() {
         </AppText>
         <View style={styles.headerRight}>
           <Image source={require('@/assets/images/penn-shield.png')} style={{ width: 42, height: 48 }} />
-          <Pressable onPress={() => confirmSignOut(signOut)} hitSlop={8}>
-            <Image source={require('@/assets/images/profile.png')} style={styles.profile} />
+          <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile">
+            <ProfilePhoto url={profile.data?.avatarUrl} size={50} />
           </Pressable>
         </View>
       </View>
@@ -65,18 +79,22 @@ export default function Home() {
         </AppText>
       </View>
 
+      <ErrorMessage error={error} onRetry={retry} />
+
       {/* Stats */}
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <StatCard icon="flame" iconColor={colors.flame} value={stats ? String(stats.streakDays) : '–'} label="day streak" />
-        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats ? `${stats.hoursThisWeek}h` : '–'} label="this week" />
+        <StatCard icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" />
+        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      <Button big title="Lock in" icon="play-circle-outline" onPress={handleLockIn} />
+      <Button big title="Lock in" icon="play" iconSize={32} onPress={handleLockIn} />
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>
         Your campus
       </AppText>
+      {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
+      {spots.data?.length === 0 && <AppText color={colors.sage}>No study spots yet.</AppText>}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -85,7 +103,7 @@ export default function Home() {
         style={{ marginHorizontal: -screenPadding }} // let cards slide to the screen edges
         contentContainerStyle={{ paddingHorizontal: screenPadding, gap: 14 }}
       >
-        {spots?.map((spot) => (
+        {spots.data?.map((spot) => (
           <SpotCard key={spot.id} spot={spot} short width={cardWidth} onPress={() => router.push(`/spot/${spot.id}`)} />
         ))}
       </ScrollView>
@@ -94,11 +112,13 @@ export default function Home() {
       <AppText weight="bold" size={size.h2}>
         Friends studying now
       </AppText>
-      {friends && friends.length === 0 ? (
+      {!friends.data && !friends.error ? (
+        <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start', height: 66 }} />
+      ) : friends.data && friends.data.length === 0 ? (
         <AppText color={colors.sage}>None of your friends are studying right now.</AppText>
       ) : (
         <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
-          {friends?.slice(0, MAX_AVATARS).map((f) => (
+          {friends.data?.slice(0, MAX_AVATARS).map((f) => (
             <Avatar key={f.id} source={f.avatar} online />
           ))}
           {extraFriends > 0 && (
@@ -122,22 +142,9 @@ function greeting() {
   return 'Good evening';
 }
 
-// Tapping the profile picture asks before logging out (until there's a real profile screen)
-function confirmSignOut(signOut: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm('Log out of Dormant?')) signOut();
-    return;
-  }
-  Alert.alert('Log out of Dormant?', undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Log out', style: 'destructive', onPress: signOut },
-  ]);
-}
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  profile: { width: 50, height: 50, borderRadius: 25 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
     width: 66,

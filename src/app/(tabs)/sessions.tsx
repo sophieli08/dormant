@@ -1,16 +1,20 @@
 import { AppText } from '@/components/AppText';
-import { BarChart } from '@/components/BarChart';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { SquircleImage } from '@/components/SquircleImage';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { AllTimeView } from '@/components/sessions/AllTimeView';
+import { MonthView } from '@/components/sessions/MonthView';
+import { WeekView } from '@/components/sessions/WeekView';
 import { colors, size } from '@/constants/theme';
-import { getHours, getRecentSessions } from '@/lib/api';
+import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from '@/lib/api';
 import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -20,43 +24,46 @@ const RANGES: { value: HoursRange; label: string }[] = [
 
 export default function Sessions() {
   const [range, setRange] = useState<HoursRange>('week');
-  const { data: hours, reload: reloadHours } = useApi(() => getHours(range), [range]);
-  const { data: recent, reload: reloadRecent } = useApi(() => getRecentSessions());
+  // all three load at once, so switching Week / Month / All is instant
+  const week = useApi(() => getHours('week'));
+  const month = useApi(() => getMonthSummary());
+  const all = useApi(() => getAllTimeSummary());
+  const current = range === 'week' ? week : range === 'month' ? month : all;
+  const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
 
-  // Tabs stay loaded in the background, so refresh the chart and list every time this tab
-  // is opened (e.g. right after you end a session).
+  // Tabs stay loaded in the background, so refresh everything every time this tab is opened
+  // (e.g. right after you end a session).
+  const { reload: reloadWeek } = week;
+  const { reload: reloadMonth } = month;
+  const { reload: reloadAll } = all;
   useFocusEffect(useCallback(() => {
-    reloadHours();
+    reloadWeek();
+    reloadMonth();
+    reloadAll();
     reloadRecent();
-  }, [reloadHours, reloadRecent]));
+  }, [reloadWeek, reloadMonth, reloadAll, reloadRecent]));
 
   return (
-    <Screen scroll style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }}>
       <AppText weight="bold" size={size.logo}>
         Sessions
       </AppText>
 
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
-      {/* Total + change */}
-      {!hours ? (
-        <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
-      ) : (
-        <>
-          <View style={{ marginTop: 8 }}>
-            <AppText weight="bold" size={size.h1}>
-              {hours.totalHours} hours
-            </AppText>
-            {range !== 'all' && <Change pct={hours.changePct} range={range} />}
-          </View>
-          <BarChart bars={hours.bars} />
-        </>
-      )}
+      {/* The view for the chosen range */}
+      <ErrorMessage error={current.error} onRetry={current.reload} />
+      {range === 'week' && week.data && <WeekView data={week.data} />}
+      {range === 'month' && month.data && <MonthView data={month.data} />}
+      {range === 'all' && all.data && <AllTimeView data={all.data} />}
+      {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
       {/* Recent sessions */}
       <AppText weight="bold" size={24} style={{ marginTop: 8 }}>
         Recent Sessions
       </AppText>
+      <ErrorMessage error={recentError} onRetry={reloadRecent} />
+      {!recent && !recentError && <ActivityIndicator color={colors.forest} />}
       {recent?.length === 0 && <AppText color={colors.sage}>No sessions yet. Lock in!</AppText>}
       <View>
         {recent?.map((s, i) => (
@@ -70,29 +77,13 @@ export default function Sessions() {
   );
 }
 
-// "▼ -13% from last week" (orange) or "▲ +8% from last month" (green)
-function Change({ pct, range }: { pct: number; range: HoursRange }) {
-  const period = range === 'week' ? 'week' : 'month';
-  if (pct === 0) {
-    return <AppText color={colors.sage}>Same as last {period}</AppText>;
-  }
-  const down = pct < 0;
-  const color = down ? colors.peach : colors.sage;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Ionicons name={down ? 'caret-down' : 'caret-up'} size={16} color={color} />
-      <AppText weight="bold" color={color}>
-        {down ? '' : '+'}
-        {pct}% from last {period}
-      </AppText>
-    </View>
-  );
-}
-
 function SessionRow({ session }: { session: StudySession }) {
   return (
-    <View style={styles.row}>
-      <Image source={session.spot.image} style={styles.photo} />
+    <Pressable
+      onPress={() => router.push(`/session-detail/${session.id}`)}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
+      <SquircleImage source={session.spot.image} style={styles.photo} />
       <View style={{ flex: 1, gap: 8 }}>
         <AppText weight="bold" numberOfLines={2}>
           {session.spot.name}
@@ -101,12 +92,13 @@ function SessionRow({ session }: { session: StudySession }) {
           {sessionHours(session)} h · {dayLabel(session.startedAt)}
         </AppText>
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={22} color={colors.forest} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  photo: { width: 100, height: 100, borderRadius: 20 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.forest },
+  photo: { width: 100, height: 100 },
+  divider: { height: 1, backgroundColor: colors.line },
 });

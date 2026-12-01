@@ -66,7 +66,7 @@ create table public.spots (
   longitude double precision,
   opens_at time,
   closes_at time,
-  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms'
+  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms','quiet'
 );
 
 create table public.study_sessions (
@@ -182,28 +182,33 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 
 | Function | What it should do |
 |---|---|
-| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. |
+| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. Return `isOpen` (from `opens_at`/`closes_at`) and `features` (including `'quiet'`): the Explore filter chips filter on the phone using these. |
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
-| `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
+| `startSession(spotId, project, mode)` | Insert into `study_sessions` with `mode` (`'open'` or `'focus'`; column added in `20261201000007_session_mode.sql`). If one is already running, the unique index will error, so show a clear message. Return `mode` in every session (`getActiveSession`, `getSession`, …). The Pomodoro countdown is worked out on the phone from the elapsed time, so the database only needs the mode. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
 | `pauseSession(id)` | `supabase.rpc('pause_session', { session_id: id })`. Sets `paused_at = now()` if not already paused. Returns the session row. |
 | `resumeSession(id)` | `supabase.rpc('resume_session', { session_id: id })`. Adds the pause to `paused_seconds`, clears `paused_at`. Returns the session row. |
-| `updateSession(id, { project, projectTag })` | Update `project` / `project_tag` directly (the only columns the app can edit, plus `notes`). Return the session. |
+| `skipBreak(id, secondsLeft)` | `supabase.rpc('skip_break', { session_id, seconds_left })`. Focus mode: moves `started_at` back so the current 5-min break ends now and the next 25-min block starts. The server works out how much break is actually left, so it can't add study time. Returns the session. |
+| `updateSession(id, { project, projectTag, notes })` | Update `project` / `project_tag` / `notes` on the running session **or a finished one** (the user's own only). Return the session. |
 | `endSession(id)` | `supabase.rpc('end_session', { session_id: id })`. Counts any unfinished pause, then sets `ended_at = now()`. |
 
 Pause/resume/end are database functions (in `supabase/migrations/`) so times come from the server clock. The app can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` directly, so study hours can't be faked.
+| `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
-| `getHours(range)` | Totals and bars for week / month / all, plus % change vs. the previous period (Task 8). |
+| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Only `'week'` is used now. |
+| `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
+| `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
-| `getFriendActivity()` | Friends' recently finished sessions, newest first. |
+| `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
 | `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
+| `getLeaderboard()` | You + your accepted friends with their study hours this week (Sunday–Saturday, `America/New_York`), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
 
 Session length = `ended_at - started_at - paused_seconds`.
 
 Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_seconds` → `pausedSeconds`, `paused_at` → `pausedAt`, `started_at` → `startedAt`, `ended_at` → `endedAt`. The timer screen computes elapsed time from `startedAt`, `pausedSeconds` and `pausedAt`, so a paused session stays paused after the app restarts.
 
-**Done when:** `src/lib/mock.ts` isn't imported anywhere and can be deleted.
+**Done when:** `src/lib/mock.ts` isn't imported anywhere and can be deleted. ✅ Done: every function in `api.ts` uses Supabase and `mock.ts` is deleted. Month / All-time / leaderboard / skip break are database functions in `20261201000010_focus_month_alltime_leaderboard.sql`.
 
 ---
 
@@ -251,7 +256,8 @@ The Figma file shows friends but no screen for *adding* friends yet. Agree with 
 | `removeFriend(userId)` | Declines a request, cancels yours, or unfriends |
 | `getFriends()` | `Friend[]`: all your friends; `studyingAt` / `studyingForMin` set if they're studying now |
 | `getFriendsStudying()` | `Friend[]`: only friends studying now, longest first |
-| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions, newest first |
+| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions (two friends at the same spot at the same time become one item) and weekly goals hit, newest first |
+| `getLeaderboard()` | `LeaderboardEntry[]`: you + friends, hours this week (Sun–Sat), most first |
 | `getWeeklyRecap()` | Your hours this week and your friends' average |
 
 People without a profile photo get `assets/images/profile.png` as their avatar.
@@ -275,7 +281,7 @@ Only needed if we let users share their study timelapse with friends (frontend g
 ## Stretch goals
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
-- [ ] **Profile photos:** upload with `expo-image-picker` to a `avatars` bucket, save the URL in `profiles.avatar_url`.
+- [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
 - [ ] **Weekly goal:** "Ryan Saito hit their weekly goal" in Friend Activity uses `profiles.weekly_goal_hours`.
 
 ## Final checklist

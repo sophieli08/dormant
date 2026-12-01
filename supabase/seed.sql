@@ -13,7 +13,7 @@ values
   ('Van Pelt-Dietrich Library Center', 'Van Pelt Library',
    'Penn''s main library, with quiet floors, group study rooms, and the Weigle Information Commons.',
    'vanpelt.jpg', '3420 Walnut Street', 39.9527, -75.1934, '08:00', '02:00',
-   '{wifi,outlets,open_seating,group_rooms}'),
+   '{wifi,outlets,open_seating,group_rooms,quiet}'),
 
   ('Biotech Commons', 'Biotech Commons',
    'A bright study space with long tables and booths, popular with pre-med and science students.',
@@ -23,7 +23,7 @@ values
   ('Fisher Fine Arts Library', 'Fisher Fine Arts',
    'A historic reading room with high ceilings and big windows. Very quiet.',
    'fisher.jpg', '220 S. 34th Street', 39.9516, -75.1927, '09:00', '23:00',
-   '{wifi,outlets}'),
+   '{wifi,outlets,quiet}'),
 
   ('Amy Gutmann Hall', 'Amy Gutmann Hall',
    'Penn Engineering''s data science building, with open lounges and bookable rooms.',

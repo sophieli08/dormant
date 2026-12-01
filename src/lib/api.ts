@@ -5,9 +5,13 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats, HoursRange,
-  HoursSummary, Spot, StudySession, UserSearchResult, WeeklyRecap,
+  AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, Spot, StudyMode,
+  StudySession, UserSearchResult, WeeklyRecap,
 } from '@/types';
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Platform } from 'react-native';
 import { sessionHours } from './format';
 import { supabase } from './supabase';
 
@@ -118,11 +122,12 @@ type SessionRow = {
   ended_at: string | null;
   paused_seconds: number;
   paused_at: string | null;
+  mode: StudyMode;
   spot: { id: string; name: string; image_url: string | null } | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, spot:spots(id, name, image_url)';
+  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, spot:spots(id, name, image_url)';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -139,6 +144,7 @@ function toSession(row: SessionRow): StudySession {
     endedAt: row.ended_at,
     pausedSeconds: row.paused_seconds,
     pausedAt: row.paused_at,
+    mode: row.mode ?? 'open',
   };
 }
 
@@ -149,10 +155,11 @@ async function myId() {
   return id;
 }
 
-// Session RPCs return a bare row; fetch it again with its spot attached.
-async function getSession(id: string): Promise<StudySession> {
-  const { data, error } = await supabase.from('study_sessions').select(SESSION_COLUMNS).eq('id', id).single();
-  if (error) throw new Error("Couldn't load your session. Try again.");
+/** One session (yours, or a friend's) with its spot. Used by session detail and recap. */
+export async function getSession(id: string): Promise<StudySession> {
+  const { data, error } = await supabase.from('study_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw new Error("Couldn't load this session. Try again.");
+  if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
 }
 
@@ -174,11 +181,11 @@ export async function getActiveSession(): Promise<StudySession | null> {
   return data ? toSession(data as unknown as SessionRow) : null;
 }
 
-export async function startSession(spotId: string, project?: string): Promise<StudySession> {
+export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open'): Promise<StudySession> {
   await supabase.rpc('end_my_stale_sessions');
   const { data, error } = await supabase
     .from('study_sessions')
-    .insert({ spot_id: spotId, project: project || null })
+    .insert({ spot_id: spotId, project: project || null, mode })
     .select(SESSION_COLUMNS)
     .single();
   if (error) {
@@ -201,20 +208,32 @@ export async function resumeSession(sessionId: string): Promise<StudySession> {
   return getSession(sessionId);
 }
 
+// Focus mode: end the current break now so the next focus block starts. The server
+// checks how much break is actually left, so this can't add study time.
+export async function skipBreak(sessionId: string, secondsLeft: number): Promise<StudySession> {
+  const { error } = await supabase.rpc('skip_break', { session_id: sessionId, seconds_left: Math.round(secondsLeft) });
+  if (error) throw sessionError(error);
+  return getSession(sessionId);
+}
+
+/** Renames or adds notes to a session — the running one or a finished one (your own only). */
 export async function updateSession(
   sessionId: string,
-  changes: { project?: string; projectTag?: string },
+  changes: { project?: string; projectTag?: string; notes?: string },
 ): Promise<StudySession> {
-  const update: { project?: string | null; project_tag?: string | null } = {};
+  const update: { project?: string | null; project_tag?: string | null; notes?: string | null } = {};
   if (changes.project !== undefined) update.project = changes.project || null;
   if (changes.projectTag !== undefined) update.project_tag = changes.projectTag || null;
+  if (changes.notes !== undefined) update.notes = changes.notes || null;
   const { data, error } = await supabase
     .from('study_sessions')
     .update(update)
     .eq('id', sessionId)
+    .eq('user_id', await myId())
     .select(SESSION_COLUMNS)
-    .single();
-  if (error) throw sessionError(error);
+    .maybeSingle();
+  if (error) throw new Error("Couldn't save your changes. Check your connection and try again.");
+  if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
 }
 
@@ -250,6 +269,36 @@ export async function getHours(range: HoursRange): Promise<HoursSummary> {
     totalHours: Number(data.total_hours),
     changePct: data.change_pct,
     bars: (data.bars as { label: string; hours: number }[]).map((b) => ({ label: b.label, hours: Number(b.hours) })),
+  };
+}
+
+export async function getMonthSummary(): Promise<MonthSummary> {
+  const { data, error } = await supabase.rpc('get_month_summary');
+  if (error) throw new Error("Couldn't load this month. Try again.");
+  return {
+    monthLabel: data.month_label,
+    compareLabel: data.compare_label,
+    totalHours: Number(data.total_hours),
+    changePct: data.change_pct,
+    firstWeekday: data.first_weekday,
+    days: (data.days as number[]).map(Number),
+    daySpots: data.day_spots as (string | null)[],
+    bySpot: (data.by_spot as { name: string; hours: number }[]).map((s) => ({ name: s.name, hours: Number(s.hours) })),
+  };
+}
+
+export async function getAllTimeSummary(): Promise<AllTimeSummary> {
+  const { data, error } = await supabase.rpc('get_all_time_summary');
+  if (error) throw new Error("Couldn't load your all-time stats. Try again.");
+  const fav = data.favorite_spot as { name: string; image_url: string | null; hours: number } | null;
+  return {
+    sinceLabel: data.since_label,
+    totalHours: Number(data.total_hours),
+    sessions: data.sessions,
+    longestStreakDays: data.longest_streak_days,
+    longestSessionHours: Number(data.longest_session_hours),
+    averageSessionHours: Number(data.average_session_hours),
+    favoriteSpot: fav ? { name: fav.name, image: spotImage(fav.image_url), hours: Number(fav.hours) } : null,
   };
 }
 
@@ -346,17 +395,81 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     .order('ended_at', { ascending: false })
     .limit(20);
   if (error) throw new Error("Couldn't load friend activity. Try again.");
-  return (data as unknown as FriendSessionRow[]).map((s) => {
+  const sessions = data as unknown as FriendSessionRow[];
+
+  // Two friends at the same spot at overlapping times become one "studied together" item.
+  const used = new Set<string>();
+  const overlaps = (a: FriendSessionRow, b: FriendSessionRow) =>
+    a.user_id !== b.user_id && a.spot?.id === b.spot?.id
+    && new Date(a.started_at) < new Date(b.ended_at!) && new Date(b.started_at) < new Date(a.ended_at!);
+  const items: (FriendActivity & { at: string })[] = [];
+  for (const s of sessions) {
+    if (used.has(s.id)) continue;
+    used.add(s.id);
+    const partner = sessions.find((o) => !used.has(o.id) && overlaps(s, o));
+    if (partner) used.add(partner.id);
     const hours = sessionHours({ startedAt: s.started_at, endedAt: s.ended_at, pausedSeconds: s.paused_seconds });
     const where = s.spot?.name ? ` @ ${s.spot.name}` : '';
-    return {
+    items.push({
       id: s.id,
-      avatar: avatarOf(s.profile),
-      text: `${s.profile?.full_name || 'A friend'} completed a study session`,
+      people: [s, partner].filter((x): x is FriendSessionRow => !!x).map((x) => ({
+        name: x.profile?.full_name || 'A friend',
+        avatar: avatarOf(x.profile),
+      })),
+      kind: 'session',
+      action: 'completed a study session',
       detail: `${hours}h${where}${s.project ? ` · ${s.project}` : ''}`,
       ago: timeAgo(s.ended_at!),
-    };
-  });
+      at: s.ended_at!,
+    });
+  }
+
+  // Friends who reached their weekly goal this week
+  for (const p of await leaderboardRows()) {
+    if (p.is_you || !p.last_ended_at || p.weekly_goal_hours <= 0 || Number(p.hours) < p.weekly_goal_hours) continue;
+    items.push({
+      id: `goal-${p.id}`,
+      people: [{ name: p.full_name, avatar: avatarOf(p) }],
+      kind: 'goal',
+      action: 'hit their weekly goal',
+      detail: `${p.weekly_goal_hours} hours this week`,
+      ago: timeAgo(p.last_ended_at),
+      at: p.last_ended_at,
+    });
+  }
+
+  return items
+    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+    .map(({ at: _at, ...item }) => item);
+}
+
+type LeaderboardRow = {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  is_you: boolean;
+  hours: number;
+  weekly_goal_hours: number;
+  last_ended_at: string | null;
+};
+
+async function leaderboardRows(): Promise<LeaderboardRow[]> {
+  const { data, error } = await supabase.rpc('get_leaderboard');
+  if (error) throw new Error("Couldn't load the leaderboard. Try again.");
+  return data as LeaderboardRow[];
+}
+
+/** You and your friends with study hours this week (Sunday–Saturday), most first. */
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+  return (await leaderboardRows())
+    .map((p) => ({
+      id: p.id,
+      name: p.is_you ? 'You' : p.full_name.split(' ')[0] || 'Friend',
+      avatar: avatarOf(p),
+      hours: Number(p.hours),
+      isYou: p.is_you,
+    }))
+    .sort((a, b) => b.hours - a.hours);
 }
 
 export async function getWeeklyRecap(): Promise<WeeklyRecap> {
@@ -444,4 +557,55 @@ export async function removeFriend(userId: string): Promise<void> {
     .delete()
     .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`);
   if (error) throw new Error("Couldn't update this friend. Try again.");
+}
+
+// ---------- Profile ----------
+
+export async function getMyProfile(): Promise<Profile> {
+  const { data: auth } = await supabase.auth.getSession();
+  const user = auth.session?.user;
+  if (!user) throw new Error('You need to log in again');
+  const { data, error } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single();
+  if (error) throw new Error("Couldn't load your profile");
+  return { id: user.id, email: user.email ?? '', name: data.full_name, avatarUrl: data.avatar_url };
+}
+
+// Shrinks the photo, uploads it to the "avatars" bucket, saves its link on your profile,
+// and deletes your older pictures. Returns the new picture's link.
+export async function updateAvatar(localUri: string): Promise<string> {
+  const userId = await myId();
+
+  // 1. square-ish 512px JPEG (~50 KB) instead of a 5 MB phone photo
+  const image = await ImageManipulator.manipulate(localUri).resize({ width: 512 }).renderAsync();
+  const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  const bytes =
+    Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
+
+  // 2. upload under a new name each time, so phones don't keep showing the old cached picture
+  const path = `${userId}/${Date.now()}.jpg`;
+  const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg' });
+  if (upload.error) throw new Error("Couldn't upload your picture. Try again.");
+  const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+
+  // 3. point your profile at it
+  const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
+  if (error) throw new Error("Couldn't save your picture. Try again.");
+
+  // 4. clean up older pictures (if this fails, nothing breaks)
+  await deleteAvatarFiles(userId, path).catch(() => {});
+  return url;
+}
+
+export async function removeAvatar(): Promise<void> {
+  const userId = await myId();
+  const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
+  if (error) throw new Error("Couldn't remove your picture. Try again.");
+  await deleteAvatarFiles(userId).catch(() => {});
+}
+
+// Deletes every file in your avatars folder except `keep`
+async function deleteAvatarFiles(userId: string, keep?: string) {
+  const { data } = await supabase.storage.from('avatars').list(userId);
+  const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
+  if (old.length) await supabase.storage.from('avatars').remove(old);
 }

@@ -1,15 +1,19 @@
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { SquircleImage } from '@/components/SquircleImage';
 import { colors } from '@/constants/theme';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { getSpot, startSession } from '@/lib/api';
+import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useApi } from '@/lib/useApi';
-import type { Feature } from '@/types';
+import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 // Icon + label for each feature a spot can have
 const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }> = {
@@ -17,12 +21,14 @@ const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialComm
   outlets: { label: 'Outlets', icon: 'power-plug-outline' },
   open_seating: { label: 'Open seating', icon: 'chair-rolling' },
   group_rooms: { label: 'Group rooms', icon: 'account-group-outline' },
+  quiet: { label: 'Quiet', icon: 'volume-off' },
 };
 
 export default function SpotDetail() {
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
-  const { data: spot, error } = useApi(() => getSpot(id), [id]);
+  const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
   const [starting, setStarting] = useState(false);
+  const [mode, setMode] = useState<StudyMode>('open');
   const [startError, setStartError] = useState<string>();
 
   async function handleStart() {
@@ -30,7 +36,7 @@ export default function SpotDetail() {
     setStartError(undefined);
     setStarting(true);
     try {
-      await startSession(spot.id);
+      await startSession(spot.id, undefined, mode);
       router.replace('/session'); // replace: going "back" from the timer shouldn't land here
     } catch (e) {
       setStartError((e as Error).message);
@@ -55,13 +61,13 @@ export default function SpotDetail() {
 
       {!spot ? (
         error ? (
-          <AppText color={colors.error}>{error.message}</AppText>
+          <ErrorMessage error={error} onRetry={reload} />
         ) : (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
         )
       ) : (
         <>
-          <Image source={spot.image} style={styles.photo} resizeMode="cover" />
+          <SquircleImage source={spot.image} style={styles.photo} />
 
           <View>
             <AppText weight="bold" size={34}>
@@ -114,7 +120,29 @@ export default function SpotDetail() {
             <Divider />
           </View>
 
-          <Button big title="Start locking in" icon="play-circle-outline" onPress={handleStart} loading={starting} />
+          {/* How do you want to study? */}
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <AppText weight="bold" size={16}>
+              How do you want to study?
+            </AppText>
+            <SegmentedControl<StudyMode>
+              options={[
+                { value: 'open', label: 'Open', sub: 'no breaks' },
+                { value: 'focus', label: 'Focus', sub: `${FOCUS_MIN} + ${BREAK_MIN}` },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          </View>
+
+          <Button
+            big
+            title={mode === 'focus' ? 'Start focus block' : 'Start locking in'}
+            icon="play"
+            iconSize={32}
+            onPress={handleStart}
+            loading={starting}
+          />
           {startError && (
             <AppText color={colors.error} style={{ textAlign: 'center' }}>
               {startError}
@@ -153,18 +181,15 @@ function InfoRow({
 }
 
 function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.forest }} />;
+  return <View style={{ height: 1, backgroundColor: colors.line }} />;
 }
 
 const styles = StyleSheet.create({
   photo: {
     width: '100%',
     height: 185,
-    borderRadius: 20,
-    borderWidth: 0.5,
-    borderColor: colors.border,
   },
-  features: { flexDirection: 'row' },
+  features: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
 });
