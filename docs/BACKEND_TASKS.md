@@ -226,6 +226,20 @@ The Figma file shows friends but no screen for *adding* friends yet. Agree with 
 
 ---
 
+## Task 10 (optional) — Timelapse uploads
+
+Only needed if we let users share their study timelapse with friends (frontend guide Step 14). Until then, timelapse photos stay on the phone and need no backend.
+
+- [ ] Create a **private** Storage bucket `timelapses`. Store files at `<user_id>/<session_id>/0001.jpg`.
+- [ ] Storage policies: users can upload and delete only inside their own `<user_id>/` folder; accepted friends can read it (reuse `are_friends`).
+- [ ] Add `timelapse_frames int` to `study_sessions` (null = no timelapse).
+- [ ] Add to `api.ts`: `uploadTimelapse(sessionId, frameUris)` and `getTimelapse(sessionId)` (returns signed URLs).
+- [ ] Deleting a session or account deletes its photos.
+
+**Done when:** a friend can watch your timelapse from Friend Activity, and someone who isn't your friend gets an error.
+
+---
+
 ## Stretch goals
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.

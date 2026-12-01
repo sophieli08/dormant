@@ -16,7 +16,7 @@ Spark Blue final project.
 | **Home** | Greeting, day streak, hours this week, **Lock in** button, campus spots, friends studying now. |
 | **Explore** | Search and browse study spots with distance and how many people are studying there. |
 | **Spot detail** | Photo, about, features (Wi-Fi, outlets, seating, group rooms), hours, location, **Start locking in**. |
-| **Study session** | Live timer, pause, project label, "N others studying here", **End session**. |
+| **Study session** | Live timer, pause, project label, "N others studying here", **End session**. Optional camera **timelapse** of your session (planned). |
 | **Sessions** | Weekly/monthly/all-time hours chart and recent sessions. |
 | **Friends** | Friends studying now, friend activity feed, weekly recap. |
 
