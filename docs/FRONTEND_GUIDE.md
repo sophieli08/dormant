@@ -6,6 +6,8 @@ Figma: https://www.figma.com/design/8wCWWuTEAoTrIyi7rhw2Eg/Spark-Final-Project
 
 **The one rule:** screens never contain fake data and never talk to the database. They call functions in `src/lib/api.ts`. You write those functions with fake data, and the backend person later replaces them with real data.
 
+> **Status (Dec 2026):** Steps 0–13 are done. The code in `src/` is the source of truth: where a code snippet in this guide differs from the code (for example the tab bar in Step 5, or sign-up, which ended up as one form instead of 4 steps), follow the code. Step 14 (timelapse) is next.
+
 ---
 
 ## Step 0 — Create the project

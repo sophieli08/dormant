@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { colors, size } from '@/constants/theme';
 import { getFriendActivity, getFriendsStudying, getWeeklyRecap } from '@/lib/api';
@@ -13,9 +14,9 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-nat
 const PREVIEW = 4; // friends shown before "See All"
 
 export default function Friends() {
-  const { data: studying } = useApi(() => getFriendsStudying());
-  const { data: activity } = useApi(() => getFriendActivity());
-  const { data: recap } = useApi(() => getWeeklyRecap());
+  const { data: studying, error: studyingError, reload: reloadStudying } = useApi(() => getFriendsStudying());
+  const { data: activity, error: activityError, reload: reloadActivity } = useApi(() => getFriendActivity());
+  const { data: recap, error: recapError, reload: reloadRecap } = useApi(() => getWeeklyRecap());
   const [showAll, setShowAll] = useState(false);
 
   const shown = showAll ? studying : studying?.slice(0, PREVIEW);
@@ -41,7 +42,9 @@ export default function Friends() {
           )
         }
       >
-        {!shown ? (
+        {studyingError ? (
+          <ErrorMessage error={studyingError} onRetry={reloadStudying} />
+        ) : !shown ? (
           <ActivityIndicator color={colors.forest} />
         ) : shown.length === 0 ? (
           <AppText color={colors.sage}>None of your friends are studying right now.</AppText>
@@ -57,7 +60,9 @@ export default function Friends() {
 
       {/* Friend Activity */}
       <Card title="Friend Activity">
-        {!activity ? (
+        {activityError ? (
+          <ErrorMessage error={activityError} onRetry={reloadActivity} />
+        ) : !activity ? (
           <ActivityIndicator color={colors.forest} />
         ) : activity.length === 0 ? (
           <AppText color={colors.sage}>No activity yet.</AppText>
@@ -72,6 +77,7 @@ export default function Friends() {
       </Card>
 
       {/* Weekly Recap */}
+      <ErrorMessage error={recapError} onRetry={reloadRecap} />
       <View style={styles.recap}>
         <AppText weight="bold" size={20} color={colors.white}>
           Weekly Recap
