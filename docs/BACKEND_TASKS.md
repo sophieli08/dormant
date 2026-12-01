@@ -184,10 +184,11 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 |---|---|
 | `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. Return `isOpen` (from `opens_at`/`closes_at`) and `features` (including `'quiet'`): the Explore filter chips filter on the phone using these. |
 | `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
-| `startSession(spotId, project)` | Insert into `study_sessions`. If one is already running, the unique index will error, so show a clear message. |
+| `startSession(spotId, project, mode)` | Insert into `study_sessions` with `mode` (`'open'` or `'focus'`; column added in `20261201000007_session_mode.sql`). If one is already running, the unique index will error, so show a clear message. Return `mode` in every session (`getActiveSession`, `getSession`, …). The Pomodoro countdown is worked out on the phone from the elapsed time, so the database only needs the mode. |
 | `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
 | `pauseSession(id)` | `supabase.rpc('pause_session', { session_id: id })`. Sets `paused_at = now()` if not already paused. Returns the session row. |
 | `resumeSession(id)` | `supabase.rpc('resume_session', { session_id: id })`. Adds the pause to `paused_seconds`, clears `paused_at`. Returns the session row. |
+| `skipBreak(id, secondsLeft)` | Focus mode: move `started_at` back by `secondsLeft` so the current 5-min break ends now and the next 25-min block starts. Return the session. |
 | `updateSession(id, { project, projectTag, notes })` | Update `project` / `project_tag` / `notes` on the running session **or a finished one** (the user's own only). Return the session. |
 | `endSession(id)` | `supabase.rpc('end_session', { session_id: id })`. Counts any unfinished pause, then sets `ended_at = now()`. |
 
@@ -196,7 +197,7 @@ Pause/resume/end are database functions (in `supabase/migrations/`) so times com
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
 | `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Only `'week'` is used now. |
-| `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
+| `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
 | `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
 | `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |

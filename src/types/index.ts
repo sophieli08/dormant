@@ -27,6 +27,9 @@ export type Friend = {
   studyingForMin?: number;      // 74 → "1h 14m"
 };
 
+// 'open' = study as long as you like; 'focus' = Pomodoro: 25 min focus + 5 min break, repeating
+export type StudyMode = 'open' | 'focus';
+
 export type StudySession = {
   id: string;
   spot: Pick<Spot, 'id' | 'name' | 'image'>;  // just these 3 fields of a Spot
@@ -35,7 +38,8 @@ export type StudySession = {
   notes?: string;
   startedAt: string;            // ISO date, e.g. "2026-11-29T19:15:00.000Z"
   endedAt: string | null;       // null = still running
-pausedSeconds: number;        // total time spent paused (already finished pauses)
+  mode?: StudyMode;             // missing = 'open'
+  pausedSeconds: number;        // total time spent paused (already finished pauses)
   pausedAt: string | null;      // when the current pause started; null = running
 };
 
@@ -57,6 +61,7 @@ export type MonthSummary = {
   changePct: number;        // vs the month before
   firstWeekday: number;     // weekday of the 1st: 0 = Monday … 6 = Sunday
   days: number[];           // hours studied each day; days[0] is the 1st
+  daySpots: (string | null)[]; // where you studied most that day (same order as days; null = no studying)
   bySpot: { name: string; hours: number }[]; // most first
 };
 

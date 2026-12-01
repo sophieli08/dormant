@@ -12,23 +12,36 @@ import {
   getSpot,
   pauseSession,
   resumeSession,
+  skipBreak,
   updateSession,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatClock, formatMinutes } from '@/lib/format';
+import { formatClock, formatCountdown, formatMinutes } from '@/lib/format';
+import { pomodoro } from '@/lib/pomodoro';
 import { listFrames } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  Vibration,
+  View,
+} from 'react-native';
 
-const DAILY_GOAL_MIN = 120; // today's goal: 2 hours (later: from the user's profile)
 const muted = 'rgba(24,60,48,0.7)';
+const BREAK_BG = '#E3EADB'; // the whole screen turns soft green during a break
+const BREAK_RING = '#7BAE5C'; // brighter green ring while on a break
+const BREAK_TEXT = '#4F6B3A';
 
 export default function StudySessionScreen() {
-  const [session, setSession] = useState<StudySession | null>();  // undefined = loading, null = none running
-  const [spot, setSpot] = useState<Spot>();               // for the short name and "others here"
+  const [session, setSession] = useState<StudySession | null>(); // undefined = loading, null = none running
+  const [spot, setSpot] = useState<Spot>(); // for the short name and "others here"
   const [friendsHere, setFriendsHere] = useState<Friend[]>([]);
   const { width } = useWindowDimensions();
   const [now, setNow] = useState(() => Date.now()); // () => : read the clock once, not on every redraw
@@ -46,7 +59,9 @@ export default function StudySessionScreen() {
         setSession(s);
         if (!s) return;
         // the spot's short name and "who's here" are extras: if they fail, just leave them out
-        getSpot(s.spot.id).then(setSpot).catch(() => {});
+        getSpot(s.spot.id)
+          .then(setSpot)
+          .catch(() => {});
         getFriendsStudying()
           .then((list) => setFriendsHere(list.filter((f) => f.studyingAt === s.spot.name)))
           .catch(() => {});
@@ -132,86 +147,139 @@ export default function StudySessionScreen() {
   }
 
   const ringSize = Math.min(width - screenPadding * 2 - 20, 300);
-  const goalProgress = elapsedMs / (DAILY_GOAL_MIN * 60000);
+  const hourProgress = (elapsedMs % 3_600_000) / 3_600_000; // open mode: the ring goes around once an hour
+  const focusMode = s.mode === 'focus';
+  const pomo = pomodoro(elapsedMs); // only used in focus mode
+  const onBreak = focusMode && pomo.phase === 'break';
+
+  // the line above the big number
+  const status = paused
+    ? 'Paused'
+    : !focusMode
+      ? 'You’re locked in.'
+      : onBreak
+        ? 'Break'
+        : `Focus · Block ${pomo.block}`;
   const placeName = spot?.shortName ?? s.spot.name;
 
+  async function handleSkipBreak() {
+    if (busy) return;
+    setBusy(true);
+    setActionError(undefined);
+    try {
+      setSession(await skipBreak(s.id, Math.ceil(pomo.phaseLeftMs / 1000)));
+      setNow(Date.now());
+    } catch (e) {
+      setActionError(e as Error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
-      {/* Back arrow + spot pill on one line */}
-      <View style={styles.topRow}>
-        <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={28} color={colors.forest} />
-        </Pressable>
-        <View style={styles.pill}>
-          <Ionicons name="location-outline" size={18} color={colors.forest} />
-          <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {placeName}
-          </AppText>
+    // the whole screen turns soft green during a break
+    <View style={{ flex: 1, backgroundColor: onBreak ? BREAK_BG : colors.cream }}>
+      <Screen scroll transparent style={{ paddingTop: 8, gap: 14 }}>
+        {/* Back arrow + spot pill on one line */}
+        <View style={styles.topRow}>
+          <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Back">
+            <Ionicons name="arrow-back" size={28} color={colors.forest} />
+          </Pressable>
+          <View style={[styles.pill, onBreak && { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+            <Ionicons name="location-outline" size={18} color={colors.forest} />
+            <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {placeName}
+            </AppText>
+          </View>
+          <View style={{ width: 28 }} />
         </View>
-        <View style={{ width: 28 }} />
-      </View>
 
-      {/* Ring: fills toward today's goal */}
-      <View style={{ alignItems: 'center', marginVertical: 8 }}>
-        <TimerRing size={ringSize} progress={goalProgress}>
-          <AppText weight="medium" size={17} color={colors.sage}>
-            {paused ? 'Paused' : 'You’re locked in.'}
-          </AppText>
-          <AppText
-            weight="bold"
-            size={64}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={[styles.clock, { maxWidth: ringSize - 56 }]}
+        {/* Ring: open mode goes around once an hour; focus mode fills through the current focus or break */}
+        <View style={{ alignItems: 'center', marginVertical: 8 }}>
+          {focusMode && <PhaseBuzz phaseKey={`${pomo.phase}-${pomo.block}`} />}
+          <TimerRing
+            size={ringSize}
+            progress={focusMode ? pomo.phaseProgress : hourProgress}
+            color={onBreak ? BREAK_RING : colors.sage}
           >
-            {formatClock(elapsedMs)}
-          </AppText>
-          <AppText weight="medium" size={15} color={colors.sage}>
-            {goalProgress >= 1
-              ? `Today’s ${DAILY_GOAL_MIN / 60}h goal reached`
-              : `${Math.floor(goalProgress * 100)}% of today’s ${DAILY_GOAL_MIN / 60}h goal`}
-          </AppText>
-        </TimerRing>
-      </View>
-
-      {/* Pause | End */}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Pressable
-          onPress={togglePause}
-          disabled={busy}
-          style={({ pressed }) => [styles.action, styles.pause, pressed && { opacity: 0.8 }]}
-        >
-          <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.forest} />
-          <AppText weight="bold" size={18}>
-            {paused ? 'Resume' : 'Pause'}
-          </AppText>
-        </Pressable>
-        <Pressable
-          onPress={handleEnd}
-          disabled={ending}
-          style={({ pressed }) => [styles.action, styles.end, pressed && { opacity: 0.8 }]}
-        >
-          {ending ? (
-            <ActivityIndicator color={colors.forest} />
-          ) : (
-            <>
-              <Ionicons name="stop" size={16} color={colors.forest} />
-              <AppText weight="bold" size={18}>
-                End
+            <AppText weight="medium" size={17} color={onBreak ? BREAK_TEXT : colors.sage}>
+              {status}
+            </AppText>
+            <AppText
+              weight="bold"
+              size={64}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[styles.clock, { maxWidth: ringSize - 56 }]}
+            >
+              {focusMode ? formatCountdown(pomo.phaseLeftMs) : formatClock(elapsedMs)}
+            </AppText>
+            {focusMode && (
+              <AppText weight="medium" size={13} color="rgba(24,60,48,0.6)">
+                {onBreak ? `Block ${pomo.block + 1} next` : `${formatClock(elapsedMs)} total`}
               </AppText>
-            </>
-          )}
-        </Pressable>
-      </View>
-      <ErrorMessage error={actionError} />
+            )}
+          </TimerRing>
+        </View>
 
-      <ProjectCard session={s} onChange={setSession} />
+        {/* Pause | End */}
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <Pressable
+            onPress={togglePause}
+            disabled={busy}
+            style={({ pressed }) => [styles.action, styles.pause, pressed && { opacity: 0.8 }]}
+          >
+            <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.forest} />
+            <AppText weight="bold" size={18}>
+              {paused ? 'Resume' : 'Pause'}
+            </AppText>
+          </Pressable>
+          <Pressable
+            onPress={handleEnd}
+            disabled={ending}
+            style={({ pressed }) => [styles.action, styles.end, pressed && { opacity: 0.8 }]}
+          >
+            {ending ? (
+              <ActivityIndicator color={colors.forest} />
+            ) : (
+              <>
+                <Ionicons name="stop" size={16} color={colors.forest} />
+                <AppText weight="bold" size={18}>
+                  End
+                </AppText>
+              </>
+            )}
+          </Pressable>
+        </View>
+        <ErrorMessage error={actionError} />
 
-      {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
+        <ProjectCard session={s} onChange={setSession} />
 
-      <TimelapseSection sessionId={s.id} paused={paused} elapsedMs={elapsedMs} />
-    </Screen>
+        {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
+
+        {onBreak && (
+          <Button
+            title={`Skip break, start block ${pomo.block + 1}`}
+            icon="play"
+            onPress={handleSkipBreak}
+            loading={busy}
+          />
+        )}
+
+        <TimelapseSection sessionId={s.id} paused={paused} elapsedMs={elapsedMs} />
+      </Screen>
+    </View>
   );
+}
+
+// Buzzes the phone when a focus block or break ends (while the app is open)
+function PhaseBuzz({ phaseKey }: { phaseKey: string }) {
+  const last = useRef(phaseKey);
+  useEffect(() => {
+    if (last.current !== phaseKey) Vibration.vibrate([0, 300, 150, 300]);
+    last.current = phaseKey;
+  }, [phaseKey]);
+  return null;
 }
 
 // "Carol and Kevin are here too / plus 38 others at Van Pelt"
@@ -222,7 +290,13 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
   return (
     <View style={[styles.card, { paddingVertical: 12 }]}>
       {friends.length > 0 ? (
-        <View style={{ width: 28 + 22 * (Math.min(friends.length, 2) - 1) + 8, height: 40, flexDirection: 'row' }}>
+        <View
+          style={{
+            width: 28 + 22 * (Math.min(friends.length, 2) - 1) + 8,
+            height: 40,
+            flexDirection: 'row',
+          }}
+        >
           {friends.slice(0, 2).map((f, i) => (
             <Image key={f.id} source={f.avatar} style={[styles.faceSmall, { left: i * 22, zIndex: 2 - i }]} />
           ))}
@@ -273,7 +347,12 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
   const [tag, setTag] = useState(session.projectTag ?? '');
 
   async function save() {
-    onChange(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim() }));
+    onChange(
+      await updateSession(session.id, {
+        project: project.trim(),
+        projectTag: tag.trim(),
+      }),
+    );
     setEditing(false);
   }
 
@@ -285,8 +364,22 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
       <View style={{ flex: 1 }}>
         {editing ? (
           <>
-            <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold }]} autoFocus />
-            <TextInput value={tag} onChangeText={setTag} placeholder="Tag (e.g. Spark Work)" placeholderTextColor={colors.sage} style={[styles.input, { fontSize: textSize(15) }]} onSubmitEditing={save} />
+            <TextInput
+              value={project}
+              onChangeText={setProject}
+              placeholder="Project"
+              placeholderTextColor={colors.sage}
+              style={[styles.input, { fontFamily: fonts.bold }]}
+              autoFocus
+            />
+            <TextInput
+              value={tag}
+              onChangeText={setTag}
+              placeholder="Tag (e.g. Spark Work)"
+              placeholderTextColor={colors.sage}
+              style={[styles.input, { fontSize: textSize(15) }]}
+              onSubmitEditing={save}
+            />
           </>
         ) : (
           <>
@@ -315,7 +408,12 @@ const CARD_RADIUS = 22;
 const CARD_PADDING = 12;
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   pill: {
     flexShrink: 1,
     flexDirection: 'row',
@@ -355,6 +453,19 @@ const styles = StyleSheet.create({
     ...squircle(concentric(CARD_RADIUS, CARD_PADDING)),
     backgroundColor: colors.sageTint,
   },
-  faceSmall: { position: 'absolute', top: 6, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.white },
-  input: { fontFamily: fonts.regular, fontSize: textSize(18), color: colors.forest, paddingVertical: 2 },
+  faceSmall: {
+    position: 'absolute',
+    top: 6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: colors.white,
+  },
+  input: {
+    fontFamily: fonts.regular,
+    fontSize: textSize(18),
+    color: colors.forest,
+    paddingVertical: 2,
+  },
 });

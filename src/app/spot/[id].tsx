@@ -4,9 +4,11 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { colors } from '@/constants/theme';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { getSpot, startSession } from '@/lib/api';
+import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useApi } from '@/lib/useApi';
-import type { Feature } from '@/types';
+import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -26,6 +28,7 @@ export default function SpotDetail() {
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
   const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
   const [starting, setStarting] = useState(false);
+  const [mode, setMode] = useState<StudyMode>('open');
   const [startError, setStartError] = useState<string>();
 
   async function handleStart() {
@@ -33,7 +36,7 @@ export default function SpotDetail() {
     setStartError(undefined);
     setStarting(true);
     try {
-      await startSession(spot.id);
+      await startSession(spot.id, undefined, mode);
       router.replace('/session'); // replace: going "back" from the timer shouldn't land here
     } catch (e) {
       setStartError((e as Error).message);
@@ -117,7 +120,29 @@ export default function SpotDetail() {
             <Divider />
           </View>
 
-          <Button big title="Start locking in" icon="play-circle-outline" onPress={handleStart} loading={starting} />
+          {/* How do you want to study? */}
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <AppText weight="bold" size={16}>
+              How do you want to study?
+            </AppText>
+            <SegmentedControl<StudyMode>
+              options={[
+                { value: 'open', label: 'Open', sub: 'no breaks' },
+                { value: 'focus', label: 'Focus', sub: `${FOCUS_MIN} + ${BREAK_MIN}` },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          </View>
+
+          <Button
+            big
+            title={mode === 'focus' ? 'Start focus block' : 'Start locking in'}
+            icon="play"
+            iconSize={32}
+            onPress={handleStart}
+            loading={starting}
+          />
           {startError && (
             <AppText color={colors.error} style={{ textAlign: 'center' }}>
               {startError}

@@ -1,5 +1,5 @@
 import { GLASS_HIGHLIGHT, Glass, glassShadow } from '@/components/Glass';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AppText } from './AppText';
 
 type Props<T extends string> = {
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; sub?: string }[]; // sub = small second line, e.g. "25 + 5"
   value: T;
   onChange: (value: T) => void;
 };
@@ -21,12 +21,12 @@ const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
 // The "Week | Month | All" switch: a liquid-glass pill with a highlight you can tap or drag.
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
   const count = options.length;
+  const optionH = options.some((o) => o.sub) ? 50 : OPTION_H; // taller when there's a second line
   const index = Math.max(options.findIndex((o) => o.value === value), 0);
   const [optionW, setOptionW] = useState(0); // measured once the pill is laid out
   const step = optionW + GAP;
 
   const x = useSharedValue(0);
-  const blobW = useSharedValue(0); // the highlight's width, kept in sync with optionW
   const stretch = useSharedValue(1);
   const dragging = useSharedValue(0);
 
@@ -34,13 +34,19 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     // this row is already inside the pill's padding, so its width is the space for the options
     const w = (e.nativeEvent.layout.width - GAP * (count - 1)) / count;
     setOptionW(w);
-    blobW.set(w);
     x.set(index * (w + GAP)); // jump into place (no animation) the first time
   }
 
   // selected option changed → slide the highlight there with a small wobble
+  // (on first load or a resize, just put it in place: no animation)
+  const lastIndex = useRef(index);
   useEffect(() => {
     if (!optionW || dragging.get() === 1) return;
+    if (lastIndex.current === index) {
+      x.set(index * step);
+      return;
+    }
+    lastIndex.current = index;
     x.set(withSpring(index * step, SPRING));
     stretch.set(withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, SPRING)));
   }, [index, step, optionW, x, stretch, dragging]);
@@ -70,7 +76,6 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   });
 
   const blobStyle = useAnimatedStyle(() => ({
-    width: blobW.get(),
     transform: [
       { translateX: x.get() },
       { scaleX: stretch.get() * (dragging.get() ? 1.04 : 1) },
@@ -82,20 +87,25 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     <View style={styles.shadow}>
       <GestureDetector gesture={pan}>
         <View collapsable={false}>
-          <Glass style={styles.pill}>
+          <Glass style={[styles.pill, { borderRadius: optionH / 2 + PAD }]}>
             <View style={styles.row} onLayout={onLayout}>
-              {optionW > 0 && <Reanimated.View pointerEvents="none" style={[styles.blob, blobStyle]} />}
+              {optionW > 0 && <Reanimated.View pointerEvents="none" style={[styles.blob, { width: optionW, height: optionH, borderRadius: optionH / 2 }, blobStyle]} />}
               {options.map((o, i) => (
                 <Pressable
                   key={o.value}
                   onPress={() => select(i)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: i === index }}
-                  style={styles.option}
+                  style={[styles.option, { height: optionH }]}
                 >
                   <AppText weight={i === index ? 'bold' : 'semibold'} size={17}>
                     {o.label}
                   </AppText>
+                  {o.sub && (
+                    <AppText size={12} color="rgba(24,60,48,0.6)">
+                      {o.sub}
+                    </AppText>
+                  )}
                 </Pressable>
               ))}
             </View>
@@ -108,8 +118,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
 
 const styles = StyleSheet.create({
   shadow: { borderRadius: 999, ...glassShadow, shadowOpacity: 0.12 }, // a little softer: it sits on the page, not floating
-  pill: { padding: PAD, borderRadius: OPTION_H / 2 + PAD }, // concentric with the highlight: 25 − 5 = 20
+  pill: { padding: PAD },
   row: { flexDirection: 'row', gap: GAP },
-  blob: { position: 'absolute', left: 0, top: 0, height: OPTION_H, borderRadius: OPTION_H / 2, backgroundColor: GLASS_HIGHLIGHT },
+  blob: { position: 'absolute', left: 0, top: 0, backgroundColor: GLASS_HIGHLIGHT },
   option: { flex: 1, height: OPTION_H, alignItems: 'center', justifyContent: 'center' },
 });
