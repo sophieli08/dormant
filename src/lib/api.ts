@@ -3,15 +3,17 @@
  *
  * REAL (Supabase): getMyProfile, updateAvatar, removeAvatar
  * MOCK (./mock.ts): everything else
- *   Spots:     getSpots, getSpot
+ *   Spots:     getSpots (with filters), getSpot
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
  *              endSession, getSession, getRecentSessions
  *   Stats:     getHomeStats, getHours
- *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap
+ *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap, getLeaderboard
  * Backend: replace each function body with a Supabase query (docs/BACKEND_TASKS.md, Task 6),
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
 import type {
+  LeaderboardEntry,
+  SpotFilter,
   Profile,
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
   Spot, StudySession, WeeklyRecap,
@@ -27,10 +29,15 @@ const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- Spots ----------
 
-export async function getSpots(search = ''): Promise<Spot[]> {
+// search: matches the name. filters: every chosen filter must match (Open now AND Quiet ...)
+export async function getSpots(search = '', filters: SpotFilter[] = []): Promise<Spot[]> {
   await wait();
   const q = search.trim().toLowerCase();
-  return mock.spots.filter((s) => s.name.toLowerCase().includes(q));
+  return mock.spots.filter(
+    (s) =>
+      s.name.toLowerCase().includes(q) &&
+      filters.every((f) => (f === 'open_now' ? s.isOpen : s.features.includes(f))),
+  );
 }
 
 export async function getSpot(id: string): Promise<Spot> {
@@ -167,6 +174,12 @@ export async function getFriendsStudying(): Promise<Friend[]> {
 export async function getFriendActivity(): Promise<FriendActivity[]> {
   await wait();
   return mock.friendActivity;
+}
+
+// This week's study hours for you and your friends, most first
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+  await wait();
+  return [...mock.leaderboard].sort((a, b) => b.hours - a.hours);
 }
 
 export async function getWeeklyRecap(): Promise<WeeklyRecap> {

@@ -19,6 +19,7 @@ const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialComm
   outlets: { label: 'Outlets', icon: 'power-plug-outline' },
   open_seating: { label: 'Open seating', icon: 'chair-rolling' },
   group_rooms: { label: 'Group rooms', icon: 'account-group-outline' },
+  quiet: { label: 'Quiet', icon: 'volume-off' },
 };
 
 export default function SpotDetail() {
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 185,
   },
-  features: { flexDirection: 'row' },
+  features: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
 });
