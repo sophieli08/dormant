@@ -6,6 +6,8 @@ export const colors = {
   white: '#FFFFFF',
   gray: '#D9D9D9',
   border: '#173B30',
+  flame: '#E8622C',   // streak icon
+  error: '#C0392B',   // error messages, "-13%"
 };
 
 export const fonts = {

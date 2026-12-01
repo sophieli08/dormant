@@ -1,30 +1,48 @@
-import { colors, fonts } from '@/constants/theme';
-import { getSpots } from '@/lib/api';
+import { AppText } from '@/components/AppText';
+import { Avatar } from '@/components/Avatar';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { SpotCard } from '@/components/SpotCard';
+import { StatCard } from '@/components/StatCard';
+import { TextField } from '@/components/TextField';
+import { colors, size } from '@/constants/theme';
+import { getFriendsStudying, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
-// TEMPORARY test screen for Step 3: checks that api.ts + mock data load.
-// The real Home screen gets built in Step 7.
+// TEMPORARY preview of every component (Step 4). The real Home is built in Step 7.
 export default function Home() {
-  const { user, signOut } = useAuth();
-  const { data: spots, loading, error } = useApi(() => getSpots());
+  const { signOut } = useAuth();
+  const { data: spots } = useApi(() => getSpots());
+  const { data: friends } = useApi(() => getFriendsStudying());
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: colors.cream }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: colors.forest }}>Hi, {user?.name}</Text>
+    <Screen scroll>
+      <AppText weight="bold" size={size.h1}>Component preview</AppText>
 
-      {loading && <ActivityIndicator color={colors.forest} />}
-      {error && <Text style={{ color: 'red' }}>{error.message}</Text>}
-      {spots?.map((spot) => (
-        <Text key={spot.id} style={{ fontFamily: fonts.medium, color: colors.brown }}>
-          {spot.name} · {spot.distanceMi} mi · {spot.studyingCount}+ studying
-        </Text>
-      ))}
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        <StatCard icon="flame" iconColor={colors.flame} value="8" label="day streak" />
+        <StatCard icon="stats-chart" value="16.5h" label="this week" />
+      </View>
 
-      <Pressable onPress={signOut}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: colors.sage }}>Log out</Text>
-      </Pressable>
-    </View>
+      <Button big title="Lock in" icon="play-circle-outline" onPress={() => alert('Lock in!')} />
+
+      <TextField icon="mail-outline" placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
+      <TextField icon="lock-closed-outline" placeholder="Password" value={password} onChangeText={setPassword} secure />
+      <TextField icon="mail-outline" placeholder="Email" value="abc@gmail.com" error="Please use your Penn email (@upenn.edu)" />
+
+      {spots && <SpotCard spot={spots[1]} short />}
+      {spots && <SpotCard spot={spots[2]} />}
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {friends?.map((f) => <Avatar key={f.id} source={f.avatar} online />)}
+      </View>
+
+      <Button title="Log out" onPress={signOut} />
+    </Screen>
   );
 }
