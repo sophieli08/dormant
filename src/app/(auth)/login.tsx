@@ -1,17 +1,90 @@
-import { colors, fonts } from '@/constants/theme';
+import { AppText } from '@/components/AppText';
+import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
+import { Waves } from '@/components/auth/Waves';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { TextField } from '@/components/TextField';
+import { colors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, View } from 'react-native';
 
 export default function Login() {
   const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string>();
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin() {
+    setError(undefined);
+    setLoading(true);
+    try {
+      await signIn(email.trim(), password);
+      // No navigation needed: when `user` is set, the root layout switches to the tabs.
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 20, backgroundColor: colors.cream }}>
-      <Text style={{ fontFamily: fonts.bold, fontSize: 30, color: colors.forest }}>Login</Text>
-      <Pressable onPress={() => signIn('test@upenn.edu', 'password')}>
-        <Text style={{ fontFamily: fonts.semibold, fontSize: 18, color: colors.sage }}>Fake log in →</Text>
-      </Pressable>
-      <Link href="/signup" style={{ fontFamily: fonts.regular, color: colors.forest }}>Go to sign up</Link>
+    <View style={{ flex: 1, backgroundColor: colors.cream }}>
+      <Waves />
+      <Screen scroll transparent style={{ paddingTop: 30 }}>
+        {/* Logo */}
+        <View style={{ alignItems: 'center' }}>
+          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163 }} />
+          <AppText weight="bold" size={60} style={{ marginTop: -50 }}>
+            dormant
+          </AppText>
+        </View>
+
+        <View style={{ alignItems: 'center', marginVertical: 12 }}>
+          <AppText weight="bold" size={30}>
+            Welcome back
+          </AppText>
+          <AppText size={20} color={colors.sage}>
+            Log in to lock in
+          </AppText>
+        </View>
+
+        <TextField
+          icon="mail-outline"
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+        />
+        <TextField
+          icon="lock-closed-outline"
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secure
+          autoComplete="current-password"
+          textContentType="password"
+        />
+
+        <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -6 }}>
+          <AppText weight="bold" size={14} color={colors.peach}>
+            Forgot password?
+          </AppText>
+        </Link>
+
+        {error && (
+          <AppText color={colors.error} style={{ textAlign: 'center' }}>
+            {error}
+          </AppText>
+        )}
+
+        <Button title="Log in" onPress={handleLogin} loading={loading} />
+        <SignUpPrompt />
+      </Screen>
     </View>
   );
 }
