@@ -29,7 +29,7 @@ export default function Sessions() {
   useFocusEffect(useCallback(() => reloadRecent(), [reloadRecent]));
 
   return (
-    <Screen scroll style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }}>
       <AppText weight="bold" size={size.logo}>
         Sessions
       </AppText>

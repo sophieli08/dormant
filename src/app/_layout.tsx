@@ -8,6 +8,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/outfit';
 import { Stack } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
@@ -23,9 +24,12 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
 
   return (
-    <AuthProvider>
-      <RootStack />
-    </AuthProvider>
+    // GestureHandlerRootView: needed for the slide gesture on the tab bar
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthProvider>
+        <RootStack />
+      </AuthProvider>
+    </GestureHandlerRootView>
   );
 }
 

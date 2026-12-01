@@ -6,6 +6,7 @@ import { SpotCard } from '@/components/SpotCard';
 import { colors, size } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
+import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { useDebounce } from '@/lib/useDebounce';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -28,7 +29,9 @@ export default function Explore() {
         data={spots}
         keyExtractor={(spot) => spot.id}
         renderItem={({ item }) => <SpotCard spot={item} onPress={() => router.push(`/spot/${item.id}`)} />}
-        contentContainerStyle={{ gap: 28, paddingTop: 8, paddingBottom: 24 }}
+        contentContainerStyle={{ gap: 28, paddingTop: 8, paddingBottom: TAB_BAR_SPACE }}
+        onScroll={onScrollForTabBar}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled" // tap a card while the keyboard is open
         keyboardDismissMode="on-drag"       // scrolling hides the keyboard

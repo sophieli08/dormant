@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { colors } from '@/constants/theme';
+import { colors, concentric } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -43,9 +43,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     bottom: 10,
+    height: 20,
+    justifyContent: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: concentric(20, 10), // frame radius 20 − 10pt inset = 10
     backgroundColor: 'rgba(0,0,0,0.5)',
   },
 });

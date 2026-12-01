@@ -46,7 +46,7 @@ export default function Home() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }}>
       {/* Header: logo, Penn shield, profile */}
       <View style={styles.header}>
         <AppText weight="bold" size={size.logo}>
