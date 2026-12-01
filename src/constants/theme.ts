@@ -6,10 +6,12 @@ export const colors = {
   white: '#FFFFFF',
   gray: '#D9D9D9',
   border: '#173B30',
+  line: 'rgba(24,60,48,0.1)', // 10% forest: dividers and the few borders we keep
   flame: '#E8622C',   // streak icon
   error: '#C0392B',   // error messages, "-13%"
   peach: '#DF997A',     // "Forgot password?" link
   sageLight: '#A3B899', // success check circle, "Open now"
+  pine: '#2C5B45',      // Weekly Recap card
   sageTint: 'rgba(160,188,154,0.5)', // see-through green: spot pill + project card on the timer
 };
 

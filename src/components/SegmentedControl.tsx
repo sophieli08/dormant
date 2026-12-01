@@ -33,8 +33,6 @@ const styles = StyleSheet.create({
     padding: 1,
     borderRadius: 999,
     backgroundColor: '#D1CEC5',
-    borderWidth: 0.5,
-    borderColor: colors.forest,
   },
   option: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 999 },
   selected: { backgroundColor: colors.forest },

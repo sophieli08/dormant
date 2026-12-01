@@ -8,24 +8,26 @@ type Props = {
   onPress: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
   big?: boolean;        // the tall "Lock in" / "Start locking in" style
+  outline?: boolean;    // see-through with a green border ("Edit Session")
   disabled?: boolean;
   loading?: boolean;    // shows a spinner instead of the text
 };
 
-export function Button({ title, onPress, icon, big = false, disabled = false, loading = false }: Props) {
+export function Button({ title, onPress, icon, big = false, outline = false, disabled = false, loading = false }: Props) {
   const inactive = disabled || loading;
+  const textColor = outline ? colors.forest : colors.white;
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [styles.button, big && styles.big, (pressed || inactive) && styles.dim]}
+      style={({ pressed }) => [styles.button, big && styles.big, outline && styles.outline, (pressed || inactive) && styles.dim]}
     >
       {loading ? (
-        <ActivityIndicator color={colors.white} />
+        <ActivityIndicator color={textColor} />
       ) : (
         <>
-          {icon && <Ionicons name={icon} size={big ? 48 : 22} color={colors.white} />}
-          <AppText weight="bold" size={big ? 30 : 20} color={colors.white}>
+          {icon && <Ionicons name={icon} size={big ? 48 : 22} color={textColor} />}
+          <AppText weight="bold" size={big ? 30 : 20} color={textColor}>
             {title}
           </AppText>
         </>
@@ -45,5 +47,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.input,
   },
   big: { height: 78 },
+  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, borderRadius: radius.card },
   dim: { opacity: 0.7 },
 });

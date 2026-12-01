@@ -109,9 +109,30 @@ export const friends: Friend[] = [
 ];
 
 export const friendActivity: FriendActivity[] = [
-  { id: 'a1', avatar: avatars.ryan, text: 'Ryan Saito & Carol Li completed a study session', detail: '3.2h @ Biotech Commons · Designing Dormant', ago: '4h ago' },
-  { id: 'a2', avatar: avatars.sophie, text: 'Sophie Li & Kevin Chen completed a study session', detail: '2.1h @ Blank Street · Developing Dormant', ago: '9h ago' },
-  { id: 'a3', avatar: avatars.ryan, text: 'Ryan Saito hit their weekly goal', detail: '10 hours this week', ago: '16h ago' },
+  {
+    id: 'a1',
+    people: [{ name: 'Ryan Saito', avatar: avatars.ryan }, { name: 'Carol Li', avatar: avatars.carol }],
+    kind: 'session',
+    action: 'completed a study session',
+    detail: '3.2h @ Biotech Commons · Designing Dormant',
+    ago: '4h ago',
+  },
+  {
+    id: 'a2',
+    people: [{ name: 'Sophie Li', avatar: avatars.sophie }, { name: 'Kevin Chen', avatar: avatars.kevin }],
+    kind: 'session',
+    action: 'completed a study session',
+    detail: '2.1h @ Blank Street · Developing Dormant',
+    ago: '9h ago',
+  },
+  {
+    id: 'a3',
+    people: [{ name: 'Ryan Saito', avatar: avatars.ryan }],
+    kind: 'goal',
+    action: 'hit their weekly goal',
+    detail: '10 hours this week',
+    ago: '16h ago',
+  },
 ];
 
 // makes a date `daysAgo` days back at hour:minute, e.g. at(0, 19, 15) = today 7:15 PM

@@ -1,10 +1,13 @@
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { colors, fonts } from '@/constants/theme';
 import { endSession, getActiveSession, getSpot, pauseSession, resumeSession, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatClock, formatMinutes } from '@/lib/format';
+import { listFrames } from '@/lib/timelapse';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -14,8 +17,10 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react
 export default function StudySessionScreen() {
   const [session, setSession] = useState<StudySession | null>();  // undefined = loading, null = none running
   const [othersStudying, setOthersStudying] = useState<number>();
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now()); // () => : read the clock once, not on every redraw
   const [ending, setEnding] = useState(false);
+  const [busy, setBusy] = useState(false); // a pause/resume is in progress: ignore extra taps
+  const [actionError, setActionError] = useState<Error>();
 
   // Load the running session, then its spot (for "10+ others studying here")
   useEffect(() => {
@@ -60,8 +65,17 @@ export default function StudySessionScreen() {
   const elapsedMs = end - new Date(s.startedAt).getTime() - s.pausedSeconds * 1000;
 
   async function togglePause() {
-    setSession(paused ? await resumeSession(s.id) : await pauseSession(s.id));
-    setNow(Date.now());
+    if (busy) return;
+    setBusy(true);
+    setActionError(undefined);
+    try {
+      setSession(paused ? await resumeSession(s.id) : await pauseSession(s.id));
+      setNow(Date.now());
+    } catch (e) {
+      setActionError(e as Error);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleEnd() {
@@ -69,8 +83,18 @@ export default function StudySessionScreen() {
     const ok = await confirm('End this session?', `You studied ${formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
     if (!ok) return;
     setEnding(true);
-    await endSession(s.id);
-    router.dismissTo('/sessions'); // close the timer and open the Sessions tab
+    setActionError(undefined);
+    try {
+      await endSession(s.id);
+      if (listFrames(s.id).length > 0) {
+        router.replace(`/session-recap/${s.id}`); // show the timelapse first
+      } else {
+        router.dismissTo('/sessions'); // close the timer and open the Sessions tab
+      }
+    } catch (e) {
+      setActionError(e as Error);
+      setEnding(false);
+    }
   }
 
   function goBack() {
@@ -106,7 +130,7 @@ export default function StudySessionScreen() {
         </AppText>
       </View>
 
-      <Pressable onPress={togglePause} style={({ pressed }) => [styles.pauseButton, pressed && { opacity: 0.8 }]}>
+      <Pressable onPress={togglePause} disabled={busy} style={({ pressed }) => [styles.pauseButton, pressed && { opacity: 0.8 }]}>
         <Ionicons name={paused ? 'play' : 'pause'} size={60} color={colors.forest} />
       </Pressable>
 
@@ -121,9 +145,10 @@ export default function StudySessionScreen() {
         </View>
       )}
 
-      {/* Step 14: the "Record timelapse" switch goes here */}
+      <TimelapseSection sessionId={s.id} paused={paused} />
 
       <View style={{ flex: 1 }} />
+      <ErrorMessage error={actionError} />
       <Button big title="End Session" icon="stop-circle-outline" onPress={handleEnd} loading={ending} />
     </Screen>
   );
@@ -198,11 +223,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 15,
-    borderWidth: 0.5,
-    borderColor: colors.sage,
     backgroundColor: colors.sageTint,
   },
-  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.forest },
+  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.line },
   input: { fontFamily: fonts.regular, fontSize: 18, color: colors.forest, paddingVertical: 2 },
   others: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
 });

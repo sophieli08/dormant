@@ -1,0 +1,189 @@
+import { AppText } from '@/components/AppText';
+import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Screen } from '@/components/Screen';
+import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
+import { colors, fonts } from '@/constants/theme';
+import { getSession, updateSession } from '@/lib/api';
+import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
+import { listFrames } from '@/lib/timelapse';
+import { useApi } from '@/lib/useApi';
+import type { StudySession } from '@/types';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+// "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
+export default function SessionDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
+  const [saved, setSaved] = useState<StudySession>(); // the latest version after you save edits
+  const session = saved ?? loaded;
+
+  return (
+    <Screen scroll style={{ paddingTop: 8 }}>
+      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }}>
+        <Ionicons name="arrow-back" size={28} color={colors.forest} />
+      </Pressable>
+
+      {session ? (
+        <Details session={session} onSaved={setSaved} />
+      ) : error ? (
+        <ErrorMessage error={error} onRetry={reload} />
+      ) : (
+        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+      )}
+    </Screen>
+  );
+}
+
+function Details({ session, onSaved }: { session: StudySession; onSaved: (s: StudySession) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<Error>();
+  const [frames] = useState(() => listFrames(session.id)); // timelapse photos, if any
+  const [project, setProject] = useState(session.project ?? '');
+  const [tag, setTag] = useState(session.projectTag ?? '');
+  const [notes, setNotes] = useState(session.notes ?? '');
+
+  async function save() {
+    setSaving(true);
+    setSaveError(undefined);
+    try {
+      onSaved(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim(), notes: notes.trim() }));
+      setEditing(false);
+    } catch (e) {
+      setSaveError(e as Error);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <Image source={session.spot.image} style={styles.photo} resizeMode="cover" />
+
+      <View style={{ gap: 6 }}>
+        <AppText weight="bold" size={34}>
+          {session.spot.name}
+        </AppText>
+        <View style={styles.inline}>
+          <Ionicons name="calendar-outline" size={22} color={colors.forest} />
+          <AppText weight="medium">{fullDayLabel(session.startedAt)}</AppText>
+        </View>
+      </View>
+
+      {/* Time | Project card */}
+      <View style={styles.card}>
+        <View style={styles.half}>
+          <Ionicons name="time-outline" size={36} color={colors.forest} />
+          <View style={{ flex: 1 }}>
+            <AppText weight="bold" size={22}>
+              {sessionHours(session)} hours
+            </AppText>
+            {session.endedAt && (
+              <AppText weight="medium" size={14} numberOfLines={1} adjustsFontSizeToFit>
+                {timeLabel(session.startedAt)} - {timeLabel(session.endedAt)}
+              </AppText>
+            )}
+          </View>
+        </View>
+        <View style={styles.cardDivider} />
+        <View style={styles.half}>
+          <MaterialCommunityIcons name="bullseye-arrow" size={34} color={colors.forest} />
+          <View style={{ flex: 1 }}>
+            {editing ? (
+              <>
+                <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold, fontSize: 20 }]} />
+                <TextInput value={tag} onChangeText={setTag} placeholder="Tag" placeholderTextColor={colors.sage} style={styles.input} />
+              </>
+            ) : (
+              <>
+                <AppText weight="bold" size={22} numberOfLines={1}>
+                  {session.project || 'No project'}
+                </AppText>
+                {!!session.projectTag && (
+                  <AppText weight="medium" size={14} numberOfLines={1}>
+                    {session.projectTag}
+                  </AppText>
+                )}
+              </>
+            )}
+          </View>
+        </View>
+      </View>
+
+      {frames.length > 0 && (
+        <>
+          <AppText weight="bold" size={24}>
+            Timelapse
+          </AppText>
+          <TimelapsePlayer frames={frames} />
+          <ExportGifButton frames={frames} />
+        </>
+      )}
+
+      {/* Notes */}
+      <AppText weight="bold" size={24}>
+        Session Notes
+      </AppText>
+      <View style={styles.notes}>
+        {editing ? (
+          <TextInput
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="What did you get done? What's next?"
+            placeholderTextColor={colors.sage}
+            multiline
+            autoFocus
+            style={[styles.input, { flex: 1, textAlignVertical: 'top' }]}
+          />
+        ) : (
+          <>
+            <AppText style={{ flex: 1 }} color={session.notes ? colors.forest : colors.sage}>
+              {session.notes || 'No notes yet. Tap the pencil to add some.'}
+            </AppText>
+            <Pressable onPress={() => setEditing(true)} hitSlop={12}>
+              <Ionicons name="pencil-outline" size={22} color={colors.forest} />
+            </Pressable>
+          </>
+        )}
+      </View>
+
+      <ErrorMessage error={saveError} />
+      {editing ? (
+        <Button big title="Save Changes" icon="checkmark" onPress={save} loading={saving} />
+      ) : (
+        <Button big outline title="Edit Session" icon="pencil-outline" onPress={() => setEditing(true)} />
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  photo: { width: '100%', height: 185, borderRadius: 20 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 15,
+    backgroundColor: colors.sageTint,
+  },
+  half: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.line },
+  notes: {
+    minHeight: 150,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 12,
+    borderRadius: 15,
+    backgroundColor: 'rgba(0,0,0,0.07)',
+  },
+  input: { fontFamily: fonts.regular, fontSize: 16, color: colors.forest, paddingVertical: 2 },
+});

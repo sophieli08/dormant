@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { BarChart } from '@/components/BarChart';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { colors, size } from '@/constants/theme';
@@ -8,9 +9,9 @@ import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -20,8 +21,8 @@ const RANGES: { value: HoursRange; label: string }[] = [
 
 export default function Sessions() {
   const [range, setRange] = useState<HoursRange>('week');
-  const { data: hours } = useApi(() => getHours(range), [range]);
-  const { data: recent, reload: reloadRecent } = useApi(() => getRecentSessions());
+  const { data: hours, error: hoursError, reload: reloadHours } = useApi(() => getHours(range), [range]);
+  const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
 
   // Tabs stay loaded in the background, so refresh the list every time this tab is opened
   // (e.g. right after you end a session).
@@ -36,8 +37,9 @@ export default function Sessions() {
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       {/* Total + change */}
+      <ErrorMessage error={hoursError} onRetry={reloadHours} />
       {!hours ? (
-        <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
+        !hoursError && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
       ) : (
         <>
           <View style={{ marginTop: 8 }}>
@@ -54,6 +56,8 @@ export default function Sessions() {
       <AppText weight="bold" size={24} style={{ marginTop: 8 }}>
         Recent Sessions
       </AppText>
+      <ErrorMessage error={recentError} onRetry={reloadRecent} />
+      {!recent && !recentError && <ActivityIndicator color={colors.forest} />}
       {recent?.length === 0 && <AppText color={colors.sage}>No sessions yet. Lock in!</AppText>}
       <View>
         {recent?.map((s, i) => (
@@ -88,7 +92,10 @@ function Change({ pct, range }: { pct: number; range: HoursRange }) {
 
 function SessionRow({ session }: { session: StudySession }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={() => router.push(`/session-detail/${session.id}`)}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
       <Image source={session.spot.image} style={styles.photo} />
       <View style={{ flex: 1, gap: 8 }}>
         <AppText weight="bold" numberOfLines={2}>
@@ -98,12 +105,13 @@ function SessionRow({ session }: { session: StudySession }) {
           {sessionHours(session)} h · {dayLabel(session.startedAt)}
         </AppText>
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={22} color={colors.forest} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   photo: { width: 100, height: 100, borderRadius: 20 },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.forest },
+  divider: { height: 1, backgroundColor: colors.line },
 });
