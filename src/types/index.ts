@@ -49,6 +49,28 @@ export type HoursSummary = {
   bars: { label: string; hours: number }[];  // one per bar in the chart
 };
 
+// Sessions tab, "Month": a calendar of hours per day + where the time went
+export type MonthSummary = {
+  monthLabel: string;       // "November"
+  compareLabel: string;     // "vs October"
+  totalHours: number;
+  changePct: number;        // vs the month before
+  firstWeekday: number;     // weekday of the 1st: 0 = Monday … 6 = Sunday
+  days: number[];           // hours studied each day; days[0] is the 1st
+  bySpot: { name: string; hours: number }[]; // most first
+};
+
+// Sessions tab, "All": lifetime stats
+export type AllTimeSummary = {
+  sinceLabel: string;       // "Since September"
+  totalHours: number;
+  sessions: number;
+  longestStreakDays: number;
+  longestSessionHours: number;
+  averageSessionHours: number;
+  favoriteSpot: { name: string; image: ImageSourcePropType; hours: number } | null;
+};
+
 export type FriendActivity = {
   id: string;
   people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)

@@ -6,12 +6,14 @@
  *   Spots:     getSpots, getSpot
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, updateSession,
  *              endSession, getSession, getRecentSessions
- *   Stats:     getHomeStats, getHours
+ *   Stats:     getHomeStats, getHours (week), getMonthSummary, getAllTimeSummary
  *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap, getLeaderboard
  * Backend: replace each function body with a Supabase query (docs/BACKEND_TASKS.md, Task 6),
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
 import type {
+  AllTimeSummary,
+  MonthSummary,
   LeaderboardEntry,
   Profile,
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
@@ -155,6 +157,38 @@ export async function getHours(range: HoursRange): Promise<HoursSummary> {
     bars: [
       { label: 'Sep', hours: 30 }, { label: 'Oct', hours: 48 }, { label: 'Nov', hours: 62 },
     ],
+  };
+}
+
+export async function getMonthSummary(): Promise<MonthSummary> {
+  await wait();
+  const days = [3, 1.5, 1.5, 3, 1.5, 0, 1.5, 3, 4.5, 1, 3, 0, 1.5, 1, 1.5, 3, 4.5, 0, 1.5, 1.5, 1.5, 3, 1.5, 3, 1.5, 3, 4.5, 0, 4.5, 1.5];
+  return {
+    monthLabel: 'November',
+    compareLabel: 'vs October',
+    totalHours: 62,
+    changePct: 8,
+    firstWeekday: 6, // November 1, 2026 is a Sunday
+    days,
+    bySpot: [
+      { name: 'Van Pelt', hours: 25 },
+      { name: 'Tangen', hours: 25 },
+      { name: 'Huntsman', hours: 8 },
+      { name: 'Fisher', hours: 4 },
+    ],
+  };
+}
+
+export async function getAllTimeSummary(): Promise<AllTimeSummary> {
+  await wait();
+  return {
+    sinceLabel: 'Since September',
+    totalHours: 140,
+    sessions: 68,
+    longestStreakDays: 12,
+    longestSessionHours: 4.1,
+    averageSessionHours: 2.1,
+    favoriteSpot: { name: 'Van Pelt Library', image: mock.spots[1].image, hours: 58 },
   };
 }
 
