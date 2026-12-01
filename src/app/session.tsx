@@ -2,10 +2,12 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { colors, fonts } from '@/constants/theme';
 import { endSession, getActiveSession, getSpot, pauseSession, resumeSession, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatClock, formatMinutes } from '@/lib/format';
+import { listFrames } from '@/lib/timelapse';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -84,7 +86,11 @@ export default function StudySessionScreen() {
     setActionError(undefined);
     try {
       await endSession(s.id);
-      router.dismissTo('/sessions'); // close the timer and open the Sessions tab
+      if (listFrames(s.id).length > 0) {
+        router.replace(`/session-recap/${s.id}`); // show the timelapse first
+      } else {
+        router.dismissTo('/sessions'); // close the timer and open the Sessions tab
+      }
     } catch (e) {
       setActionError(e as Error);
       setEnding(false);
@@ -139,7 +145,7 @@ export default function StudySessionScreen() {
         </View>
       )}
 
-      {/* Step 14: the "Record timelapse" switch goes here */}
+      <TimelapseSection sessionId={s.id} paused={paused} />
 
       <View style={{ flex: 1 }} />
       <ErrorMessage error={actionError} />
