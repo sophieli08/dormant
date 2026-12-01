@@ -15,3 +15,20 @@ export function formatMinutes(minutes: number) {
   const m = Math.round(minutes % 60);
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
+// A finished session's study time in hours: 4.1
+export function sessionHours(session: { startedAt: string; endedAt: string | null; pausedSeconds: number }) {
+  if (!session.endedAt) return 0;
+  const ms = new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime();
+  return Math.round(((ms / 1000 - session.pausedSeconds) / 3600) * 10) / 10;
+}
+
+// "Today", "Yesterday", or a date like "Nov 27"
+export function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}

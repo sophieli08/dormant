@@ -89,7 +89,7 @@ export async function endSession(sessionId: string): Promise<void> {
 
 export async function getRecentSessions(): Promise<StudySession[]> {
   await wait();
-  return mock.recentSessions;
+  return [...mock.recentSessions]; // a new array each time, so React sees the change
 }
 
 // ---------- Stats ----------
