@@ -8,9 +8,9 @@ import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -88,7 +88,10 @@ function Change({ pct, range }: { pct: number; range: HoursRange }) {
 
 function SessionRow({ session }: { session: StudySession }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={() => router.push(`/session-detail/${session.id}`)}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
       <Image source={session.spot.image} style={styles.photo} />
       <View style={{ flex: 1, gap: 8 }}>
         <AppText weight="bold" numberOfLines={2}>
@@ -98,7 +101,8 @@ function SessionRow({ session }: { session: StudySession }) {
           {sessionHours(session)} h · {dayLabel(session.startedAt)}
         </AppText>
       </View>
-    </View>
+      <Ionicons name="chevron-forward" size={22} color={colors.forest} />
+    </Pressable>
   );
 }
 
