@@ -8,6 +8,8 @@ export const colors = {
   border: '#173B30',
   flame: '#E8622C',   // streak icon
   error: '#C0392B',   // error messages, "-13%"
+  peach: '#DF997A',     // "Forgot password?" link
+  sageLight: '#A3B899', // success check circle, "Open now"
 };
 
 export const fonts = {

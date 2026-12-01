@@ -5,22 +5,37 @@ type User = { id: string; name: string; email: string };
 type AuthValue = {
   user: User | null;
   signIn: (email: string, password: string) => Promise<void>;
+  // Creates the account but does NOT log in: the user must confirm their Penn email first.
   signUp: (name: string, email: string, password: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-// MOCK: backend replaces these with Supabase auth calls.
+const wait = (ms = 500) => new Promise((resolve) => setTimeout(resolve, ms)); // fake network delay
+
+// MOCK: backend replaces these with Supabase auth calls (see docs/BACKEND_TASKS.md, Task 4).
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const value: AuthValue = {
     user,
-    signIn: async (email) => setUser({ id: 'me', name: 'Spark', email }),
-    signUp: async (name, email) => setUser({ id: 'me', name, email }),
-    sendPasswordReset: async () => {},
+    signIn: async (email, password) => {
+      await wait();
+      if (!email || !password) throw new Error('Enter your email and password');
+      setUser({ id: 'me', name: 'Spark', email });
+    },
+    signUp: async () => {
+      await wait();
+    },
+    sendPasswordReset: async () => {
+      await wait();
+    },
+    updatePassword: async () => {
+      await wait();
+    },
     signOut: async () => setUser(null),
   };
 
