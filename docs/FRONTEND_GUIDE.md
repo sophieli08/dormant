@@ -629,6 +629,58 @@ Home's **Lock in** should also check `getActiveSession()`. If a session is alrea
 
 ---
 
+## Step 14 — Study timelapse (camera)
+
+**Do this after Step 13**, once the core app works. It's an extra, not part of the Figma file.
+
+**What it does:** on the Study Session screen, the user can turn on **Record timelapse**. The front camera takes a photo every 30 seconds while the timer runs. When they end the session, they see the photos played back fast, like a flipbook. A 2-hour session = 240 photos = about a 24-second timelapse.
+
+**Why photos every 30 seconds instead of a video:**
+
+- A 2-hour video would be several GB on the phone.
+- Turning a video into a timelapse needs native code (ffmpeg) that **doesn't run in Expo Go**. Photos played back quickly look the same and work everywhere.
+
+### Install
+
+```bash
+npx expo install expo-camera expo-keep-awake expo-file-system
+```
+
+In `app.json`, add the camera plugin to `plugins`, so iPhones show a clear permission message:
+
+```json
+["expo-camera", { "cameraPermission": "Dormant uses your camera to make a timelapse of your study session." }]
+```
+
+### Pieces to build
+
+| File | What it does |
+|---|---|
+| `src/components/TimelapseCamera.tsx` | Small rounded front-camera preview (`CameraView` with `facing="front"`). Every 30 s calls `takePictureAsync({ quality: 0.3 })` and passes the photo's file path to `onFrame`. Pauses when the session is paused. |
+| `src/lib/timelapse.ts` | Saves frames in a folder per session: `documentDirectory/timelapses/<sessionId>/0001.jpg`, `0002.jpg`, …; also lists and deletes them. |
+| `src/components/TimelapsePlayer.tsx` | Shows the frames one after another (`setInterval`, about 10 per second), with play/pause and a "Delete timelapse" button. |
+| `src/app/session.tsx` | Adds a **Record timelapse** switch (off by default). When it's on, show `TimelapseCamera`, and call `useKeepAwake()` so the screen doesn't turn off. |
+| `src/app/session-recap.tsx` | New screen shown after **End Session**: total time + `TimelapsePlayer`. Without a timelapse, go to Sessions as before. |
+
+### Rules
+
+- **Ask for permission first** with `useCameraPermissions()`. If the user says no, hide the switch and show "Allow camera access in Settings to record a timelapse."
+- **Off by default.** The camera only runs when the user turns it on.
+- **Photos stay on the phone.** Nothing is uploaded unless we build sharing later (see the backend task "Timelapse uploads").
+- **The camera stops when the app is in the background or the screen is locked.** That's expected: the timelapse just skips that time. Say so under the switch: "Keep Dormant open to record."
+- Test on a **real phone**. The browser and simulators have limited or no camera support.
+
+### Test
+
+- [ ] Turn on Record timelapse → the permission prompt appears once → the camera preview shows
+- [ ] Wait 2 minutes → about 4 frames are saved
+- [ ] Pause the session → no new frames until you resume
+- [ ] End the session → the recap plays the timelapse
+- [ ] "Delete timelapse" removes the photos
+- [ ] With the switch off, the camera never turns on
+
+---
+
 ## Git loop (after every step)
 
 ```bash
