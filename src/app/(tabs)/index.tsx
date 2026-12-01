@@ -8,7 +8,8 @@ import { colors, screenPadding, size } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -16,9 +17,17 @@ const MAX_AVATARS = 4; // how many friend photos fit in one row
 export default function Home() {
   const { user, signOut } = useAuth();
   const { width } = useWindowDimensions();
-  const { data: stats } = useApi(() => getHomeStats());
-  const { data: spots } = useApi(() => getSpots());
-  const { data: friends } = useApi(() => getFriendsStudying());
+  const { data: stats, reload: reloadStats } = useApi(() => getHomeStats());
+  const { data: spots, reload: reloadSpots } = useApi(() => getSpots());
+  const { data: friends, reload: reloadFriends } = useApi(() => getFriendsStudying());
+
+  // Tabs stay loaded in the background, so refresh whenever Home is opened
+  // (e.g. after ending a session: new streak, hours, and "N studying" counts).
+  useFocusEffect(useCallback(() => {
+    reloadStats();
+    reloadSpots();
+    reloadFriends();
+  }, [reloadStats, reloadSpots, reloadFriends]));
 
   // Card width: screen minus padding, minus a little so the next card peeks in (shows it scrolls)
   const cardWidth = Math.min(width - screenPadding * 2 - 24, 360);

@@ -9,7 +9,7 @@ import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 export default function StudySessionScreen() {
   const [session, setSession] = useState<StudySession | null>();  // undefined = loading, null = none running
@@ -21,7 +21,8 @@ export default function StudySessionScreen() {
   useEffect(() => {
     getActiveSession().then((s) => {
       setSession(s);
-      if (s) getSpot(s.spot.id).then((spot) => setOthersStudying(spot.studyingCount));
+      // the count includes you, so subtract yourself
+      if (s) getSpot(s.spot.id).then((spot) => setOthersStudying(Math.max(0, spot.studyingCount - 1)));
     });
   }, []);
 
@@ -69,7 +70,15 @@ export default function StudySessionScreen() {
     const ok = await confirm('End this session?', `You studied ${formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
     if (!ok) return;
     setEnding(true);
-    await endSession(s.id);
+    try {
+      await endSession(s.id);
+    } catch (e) {
+      setEnding(false);
+      const message = (e as Error).message;
+      if (Platform.OS === 'web') window.alert(message);
+      else Alert.alert("Couldn't end session", message);
+      return;
+    }
     router.dismissTo('/sessions'); // close the timer and open the Sessions tab
   }
 

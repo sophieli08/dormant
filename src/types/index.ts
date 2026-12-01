@@ -55,3 +55,26 @@ export type FriendActivity = {
 };
 
 export type WeeklyRecap = { yourHours: number; friendAverage: number };
+
+// ---------- Adding friends ----------
+
+// How you're connected to someone, from your side
+export type FriendStatus =
+  | 'none'       // not connected → show "Add"
+  | 'requested'  // you sent a request → show "Requested" (can cancel with removeFriend)
+  | 'incoming'   // they sent you a request → show "Accept"
+  | 'friends';   // already friends
+
+export type UserSearchResult = {
+  id: string;
+  name: string;
+  avatar: ImageSourcePropType;
+  status: FriendStatus;
+};
+
+export type FriendRequest = {
+  id: string;                   // the user who sent it; pass to acceptFriendRequest / removeFriend
+  name: string;
+  avatar: ImageSourcePropType;
+  ago: string;                  // "2h ago"
+};

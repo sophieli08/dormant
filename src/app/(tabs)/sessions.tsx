@@ -20,12 +20,15 @@ const RANGES: { value: HoursRange; label: string }[] = [
 
 export default function Sessions() {
   const [range, setRange] = useState<HoursRange>('week');
-  const { data: hours } = useApi(() => getHours(range), [range]);
+  const { data: hours, reload: reloadHours } = useApi(() => getHours(range), [range]);
   const { data: recent, reload: reloadRecent } = useApi(() => getRecentSessions());
 
-  // Tabs stay loaded in the background, so refresh the list every time this tab is opened
-  // (e.g. right after you end a session).
-  useFocusEffect(useCallback(() => reloadRecent(), [reloadRecent]));
+  // Tabs stay loaded in the background, so refresh the chart and list every time this tab
+  // is opened (e.g. right after you end a session).
+  useFocusEffect(useCallback(() => {
+    reloadHours();
+    reloadRecent();
+  }, [reloadHours, reloadRecent]));
 
   return (
     <Screen scroll style={{ paddingTop: 12 }}>

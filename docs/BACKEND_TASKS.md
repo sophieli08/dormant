@@ -237,8 +237,24 @@ Write these as Postgres functions and call them with `supabase.rpc('function_nam
 
 The Figma file shows friends but no screen for *adding* friends yet. Agree with the frontend person on a simple one (e.g. search by name or Penn email → "Add", and a list of requests → "Accept").
 
-- [ ] Add to `api.ts`: `searchUsers(query)`, `sendFriendRequest(userId)`, `getFriendRequests()`, `acceptFriendRequest(userId)`
-- [ ] Only return users who are signed up (and therefore confirmed Penn emails).
+- [x] Add to `api.ts`: `searchUsers(query)`, `sendFriendRequest(userId)`, `getFriendRequests()`, `acceptFriendRequest(userId)`
+- [x] Only return users who are signed up (and therefore confirmed Penn emails).
+
+**For the frontend — what's ready in `api.ts`** (types are in `src/types/index.ts`):
+
+| Function | Returns / does |
+|---|---|
+| `searchUsers(query)` | `UserSearchResult[]`: people whose **name** matches (2+ letters), each with `status`: `'none'` → show "Add", `'requested'` → "Requested", `'incoming'` → "Accept", `'friends'` |
+| `sendFriendRequest(userId)` | Sends a request. If they already sent you one, accepts it instead. |
+| `getFriendRequests()` | `FriendRequest[]`: requests sent to you, newest first (`id`, `name`, `avatar`, `ago`) |
+| `acceptFriendRequest(userId)` | Accepts their request |
+| `removeFriend(userId)` | Declines a request, cancels yours, or unfriends |
+| `getFriends()` | `Friend[]`: all your friends; `studyingAt` / `studyingForMin` set if they're studying now |
+| `getFriendsStudying()` | `Friend[]`: only friends studying now, longest first |
+| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions, newest first |
+| `getWeeklyRecap()` | Your hours this week and your friends' average |
+
+People without a profile photo get `assets/images/profile.png` as their avatar.
 
 ---
 
