@@ -26,6 +26,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   const step = optionW + GAP;
 
   const x = useSharedValue(0);
+  const blobW = useSharedValue(0); // the highlight's width, kept in sync with optionW
   const stretch = useSharedValue(1);
   const dragging = useSharedValue(0);
 
@@ -33,6 +34,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     // this row is already inside the pill's padding, so its width is the space for the options
     const w = (e.nativeEvent.layout.width - GAP * (count - 1)) / count;
     setOptionW(w);
+    blobW.set(w);
     x.set(index * (w + GAP)); // jump into place (no animation) the first time
   }
 
@@ -68,7 +70,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   });
 
   const blobStyle = useAnimatedStyle(() => ({
-    width: optionW,
+    width: blobW.get(),
     transform: [
       { translateX: x.get() },
       { scaleX: stretch.get() * (dragging.get() ? 1.04 : 1) },

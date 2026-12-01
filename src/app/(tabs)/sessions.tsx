@@ -1,11 +1,13 @@
 import { AppText } from '@/components/AppText';
-import { BarChart } from '@/components/BarChart';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { AllTimeView } from '@/components/sessions/AllTimeView';
+import { MonthView } from '@/components/sessions/MonthView';
+import { WeekView } from '@/components/sessions/WeekView';
 import { colors, size } from '@/constants/theme';
-import { getHours, getRecentSessions } from '@/lib/api';
+import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from '@/lib/api';
 import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
@@ -22,7 +24,11 @@ const RANGES: { value: HoursRange; label: string }[] = [
 
 export default function Sessions() {
   const [range, setRange] = useState<HoursRange>('week');
-  const { data: hours, error: hoursError, reload: reloadHours } = useApi(() => getHours(range), [range]);
+  // all three load at once, so switching Week / Month / All is instant
+  const week = useApi(() => getHours('week'));
+  const month = useApi(() => getMonthSummary());
+  const all = useApi(() => getAllTimeSummary());
+  const current = range === 'week' ? week : range === 'month' ? month : all;
   const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
 
   // Tabs stay loaded in the background, so refresh the list every time this tab is opened
@@ -37,21 +43,12 @@ export default function Sessions() {
 
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
-      {/* Total + change */}
-      <ErrorMessage error={hoursError} onRetry={reloadHours} />
-      {!hours ? (
-        !hoursError && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />
-      ) : (
-        <>
-          <View style={{ marginTop: 8 }}>
-            <AppText weight="bold" size={size.h1}>
-              {hours.totalHours} hours
-            </AppText>
-            {range !== 'all' && <Change pct={hours.changePct} range={range} />}
-          </View>
-          <BarChart bars={hours.bars} />
-        </>
-      )}
+      {/* The view for the chosen range */}
+      <ErrorMessage error={current.error} onRetry={current.reload} />
+      {range === 'week' && week.data && <WeekView data={week.data} />}
+      {range === 'month' && month.data && <MonthView data={month.data} />}
+      {range === 'all' && all.data && <AllTimeView data={all.data} />}
+      {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
       {/* Recent sessions */}
       <AppText weight="bold" size={24} style={{ marginTop: 8 }}>
@@ -69,25 +66,6 @@ export default function Sessions() {
         ))}
       </View>
     </Screen>
-  );
-}
-
-// "▼ -13% from last week" (orange) or "▲ +8% from last month" (green)
-function Change({ pct, range }: { pct: number; range: HoursRange }) {
-  const period = range === 'week' ? 'week' : 'month';
-  if (pct === 0) {
-    return <AppText color={colors.sage}>Same as last {period}</AppText>;
-  }
-  const down = pct < 0;
-  const color = down ? colors.peach : colors.sage;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Ionicons name={down ? 'caret-down' : 'caret-up'} size={16} color={color} />
-      <AppText weight="bold" color={color}>
-        {down ? '' : '+'}
-        {pct}% from last {period}
-      </AppText>
-    </View>
   );
 }
 
