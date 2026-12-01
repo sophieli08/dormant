@@ -2,9 +2,12 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
+import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { colors, fonts } from '@/constants/theme';
 import { getSession, updateSession } from '@/lib/api';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
+import { listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -41,6 +44,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
+  const [frames] = useState(() => listFrames(session.id)); // timelapse photos, if any
   const [project, setProject] = useState(session.project ?? '');
   const [tag, setTag] = useState(session.projectTag ?? '');
   const [notes, setNotes] = useState(session.notes ?? '');
@@ -111,6 +115,16 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </View>
         </View>
       </View>
+
+      {frames.length > 0 && (
+        <>
+          <AppText weight="bold" size={24}>
+            Timelapse
+          </AppText>
+          <TimelapsePlayer frames={frames} />
+          <ExportGifButton frames={frames} />
+        </>
+      )}
 
       {/* Notes */}
       <AppText weight="bold" size={24}>
