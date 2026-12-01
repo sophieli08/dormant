@@ -69,7 +69,8 @@ begin
         from generate_series(month_start, month_end - interval '1 day', interval '1 day') d
     ),
     'day_spots', (
-      select json_agg((
+      -- null on days that show 0 hours, so the calendar and the spot always agree
+      select json_agg(case when round(public.hours_between(me, d, d + interval '1 day'), 1) = 0 then null else (
         select sp.short_name
           from public.study_sessions s
           join public.spots sp on sp.id = s.spot_id
@@ -79,7 +80,7 @@ begin
          group by sp.short_name
          order by sum(public.session_hours(s)) desc
          limit 1
-      ) order by d)
+      ) end order by d)
         from generate_series(month_start, month_end - interval '1 day', interval '1 day') d
     ),
     'by_spot', coalesce((
@@ -92,6 +93,7 @@ begin
              and (s.started_at at time zone 'America/New_York') >= month_start
              and (s.started_at at time zone 'America/New_York') < month_end
            group by sp.short_name
+          having round(sum(public.session_hours(s)), 1) > 0  -- leave out spots that show 0h
         ) x
     ), '[]'::json)
   );
