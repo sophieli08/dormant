@@ -1,32 +1,112 @@
 /**
  * Every data call in the app goes through this file.
  *
- * STATUS: all functions return MOCK data from ./mock.ts
+ * STATUS
+ *   Supabase: getSpots, getSpot
+ *   MOCK (./mock.ts): sessions, stats, friends
  * Backend: replace each function body with a Supabase query.
  * Keep the function names, arguments, and return types the same.
  */
 import type {
-  Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
+  Feature, Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
   Spot, StudySession, WeeklyRecap,
 } from '@/types';
 import * as mock from './mock';
+import { supabase } from './supabase';
 
 // pretend the internet takes 0.3s, so loading spinners get tested
 const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- Spots ----------
 
+type SpotRow = {
+  id: string;
+  name: string;
+  short_name: string;
+  about: string | null;
+  image_url: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  opens_at: string | null; // "08:00:00"
+  closes_at: string | null;
+  features: string[];
+};
+type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
+
+// Until the app asks for the user's location (stretch goal), distances are from College Green.
+const CAMPUS_CENTER = { latitude: 39.9522, longitude: -75.1932 };
+
+function milesBetween(a: typeof CAMPUS_CENTER, b: typeof CAMPUS_CENTER) {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h)); // Earth's radius in miles
+}
+
+// "08:00:00" → "8:00 AM"
+function formatTime(time: string | null) {
+  if (!time) return '';
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+// image_url is a file in the 'spot-photos' bucket, or a full URL
+function spotImage(imageUrl: string | null) {
+  if (!imageUrl) return { uri: undefined };
+  if (/^https?:\/\//.test(imageUrl)) return { uri: imageUrl };
+  return { uri: supabase.storage.from('spot-photos').getPublicUrl(imageUrl).data.publicUrl };
+}
+
+function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
+  const hasLocation = row.latitude != null && row.longitude != null;
+  return {
+    id: row.id,
+    name: row.name,
+    shortName: row.short_name,
+    image: spotImage(row.image_url),
+    distanceMi: hasLocation
+      ? Math.round(milesBetween(CAMPUS_CENTER, { latitude: row.latitude!, longitude: row.longitude! }) * 10) / 10
+      : 0,
+    studyingCount: status?.studying_count ?? 0,
+    about: row.about ?? '',
+    features: row.features as Feature[],
+    hours: row.opens_at && row.closes_at
+      ? { open: formatTime(row.opens_at), close: formatTime(row.closes_at) }
+      : { open: 'Open 24 hours', close: '' },
+    isOpen: status?.is_open ?? true,
+    address: row.address ?? '',
+  };
+}
+
 export async function getSpots(search = ''): Promise<Spot[]> {
-  await wait();
-  const q = search.trim().toLowerCase();
-  return mock.spots.filter((s) => s.name.toLowerCase().includes(q));
+  let query = supabase.from('spots').select('*');
+  // drop characters that have special meaning in Supabase filters
+  const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
+  if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);
+
+  const [spots, statuses] = await Promise.all([
+    query,
+    supabase.from('spot_status').select('*'),
+  ]);
+  if (spots.error) throw new Error("Couldn't load study spots. Check your connection and try again.");
+
+  const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
+  return (spots.data as SpotRow[])
+    .map((row) => toSpot(row, byId.get(row.id)))
+    .sort((a, b) => a.distanceMi - b.distanceMi); // closest first
 }
 
 export async function getSpot(id: string): Promise<Spot> {
-  await wait();
-  const spot = mock.spots.find((s) => s.id === id);
-  if (!spot) throw new Error('Spot not found');
-  return spot;
+  const [spot, status] = await Promise.all([
+    supabase.from('spots').select('*').eq('id', id).maybeSingle(),
+    supabase.from('spot_status').select('*').eq('spot_id', id).maybeSingle(),
+  ]);
+  if (spot.error) throw new Error("Couldn't load this spot. Check your connection and try again.");
+  if (!spot.data) throw new Error('Spot not found');
+  return toSpot(spot.data as SpotRow, (status.data as SpotStatusRow | null) ?? undefined);
 }
 
 // ---------- Study sessions ----------
