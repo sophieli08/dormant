@@ -50,6 +50,8 @@ export default function Explore() {
 
       <SearchBar value={search} onChangeText={setSearch} placeholder="Search study spots on campus" />
       <FilterChips options={FILTERS} selected={filters} onChange={setFilters} />
+      {/* above the list: at the bottom it would sit behind the floating tab bar */}
+      <ErrorMessage error={error} onRetry={reload} />
 
       <FlatList
         ref={list}
@@ -64,7 +66,7 @@ export default function Explore() {
         keyboardDismissMode="on-drag"       // scrolling hides the keyboard
         ListEmptyComponent={
           !spots ? (
-            <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} animating={!error} />
+            error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
           ) : (
             <AppText size={18} color={colors.sage} style={{ textAlign: 'center', marginTop: 40 }}>
               {emptyMessage()}
@@ -72,8 +74,6 @@ export default function Explore() {
           )
         }
       />
-
-      <ErrorMessage error={error} onRetry={reload} />
     </Screen>
   );
 }

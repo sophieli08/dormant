@@ -1,4 +1,5 @@
 import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { spotMeta } from '@/lib/spots';
 import type { Spot } from '@/types';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -28,7 +29,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
           {short ? spot.shortName : spot.name}
         </AppText>
         <AppText weight="medium" size={16}>
-          {spot.distanceMi} mi · {spot.studyingCount}+ studying
+          {spotMeta(spot)}
         </AppText>
       </View>
     </Pressable>

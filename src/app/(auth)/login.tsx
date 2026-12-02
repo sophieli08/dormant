@@ -3,11 +3,11 @@ import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
 import { Waves } from '@/components/auth/Waves';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
+import { TextField, TextFieldRef } from '@/components/TextField';
 import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Image, View } from 'react-native';
 
 export default function Login() {
@@ -17,8 +17,13 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const passwordRef = useRef<TextFieldRef>(null);
 
   async function handleLogin() {
+    if (loading) return;
+    // catch empty fields here instead of sending them to the server
+    if (!email.trim()) return setError('Enter your email');
+    if (!password) return setError('Enter your password');
     setError(undefined);
     setLoading(true);
     try {
@@ -60,6 +65,9 @@ export default function Login() {
           keyboardType="email-address"
           autoComplete="email"
           textContentType="emailAddress"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => passwordRef.current?.focus()}
         />
         <TextField
           icon="lock-closed-outline"
@@ -69,6 +77,9 @@ export default function Login() {
           secure
           autoComplete="current-password"
           textContentType="password"
+          returnKeyType="go"
+          onSubmitEditing={handleLogin}
+          ref={passwordRef}
         />
 
         <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -6 }}>
