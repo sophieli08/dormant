@@ -1,8 +1,16 @@
-// "Good morning / afternoon / evening / night", following the real sun in Philadelphia.
+// "Good morning / afternoon / evening / night", following the real sun where the phone is.
 // Sunrise and sunset are worked out from the date (the standard "sunrise equation"),
 // so it needs no internet or location permission.
 
-const PENN = { latitude: 39.9522, longitude: -75.1932 };
+// Where to calculate the sun for: Penn's latitude, and a longitude from the phone's time zone
+// (each hour of time zone ≈ 15°). In Philadelphia that's −75°, right on campus; for a student home
+// in California it's −120°, so "morning" follows their sunrise, not Philadelphia's.
+function sunPlace(date: Date) {
+  const year = date.getFullYear();
+  // the time zone's standard offset (without daylight saving): the larger of January's and July's
+  const standardOffsetMin = Math.max(new Date(year, 0, 1).getTimezoneOffset(), new Date(year, 6, 1).getTimezoneOffset());
+  return { latitude: 39.9522, longitude: -standardOffsetMin / 4 };
+}
 const rad = Math.PI / 180;
 const DAY_MS = 86_400_000;
 
@@ -11,7 +19,7 @@ const toJulian = (ms: number) => ms / DAY_MS + 2440587.5;
 const fromJulian = (j: number) => new Date((j - 2440587.5) * DAY_MS);
 
 // Sunrise and sunset on `date`'s day (accurate to a minute or two)
-export function sunTimes(date: Date, place = PENN): { sunrise: Date; sunset: Date } {
+export function sunTimes(date: Date, place = sunPlace(date)): { sunrise: Date; sunset: Date } {
   const noon = new Date(date);
   noon.setHours(12, 0, 0, 0); // that day's noon, so the result is for the right day
   // longitude is negative west of Greenwich (Philadelphia: −75°)

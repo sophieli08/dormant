@@ -11,8 +11,9 @@ export function formatClock(ms: number) {
 
 // 74 → "1h 14m", 38 → "38m"
 export function formatMinutes(minutes: number) {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
+  const total = Math.max(0, Math.floor(minutes)); // whole minutes first, so it never says "1h 60m"
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 // A finished session's study time in hours: 4.1
