@@ -38,7 +38,7 @@ Only an **Owner or Administrator** of the Supabase organization can change these
 - **Brevo → Settings → SMTP & API → SMTP:** an SMTP key named `Supabase`.
 - **Supabase → Authentication → Emails → SMTP Settings:** custom SMTP on. Host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP **Login**, password = the SMTP key, sender name `Dormant`, sender email = the Gmail sender above.
 - **Authentication → Rate Limits:** emails per hour `100` (Supabase's default is very low even with custom SMTP).
-- **Authentication → Sign In / Providers → Email:** Confirm email **on**, Email OTP Length `6`, Email OTP Expiration `3600`.
+- **Authentication → Sign In / Providers → Email:** Confirm email **on**, Email OTP Length `6`, Email OTP Expiration `3600`. **Keep the length at 6:** the app's code box only takes 6 digits, and newer Supabase projects default to 8, which would lock people out (Dec 2026: a friend got an 8-digit code until this was set).
 - **Authentication → Emails → Templates:**
   - **Confirm signup:** Subject `Your Dormant code`, Body = `supabase/templates/confirmation.html`
   - **Reset Password:** Subject `Reset your Dormant password`, Body = `supabase/templates/recovery.html`
