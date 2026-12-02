@@ -296,6 +296,21 @@ function ActivityRow({ item }: { item: FriendActivity }) {
         <AppText size={12} color={colors.mutedStrong}>
           {item.detail}
         </AppText>
+        {item.timelapse && (
+          // they shared a timelapse of this session
+          <Pressable
+            onPress={() => router.push({ pathname: '/timelapse/[id]', params: { id: item.id, name: item.people[0].name } })}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`Watch ${names}'s timelapse`}
+            style={({ pressed }) => [styles.watch, pressed && { opacity: 0.7 }]}
+          >
+            <Ionicons name="play" size={12} color={colors.forest} />
+            <AppText weight="semibold" size={12}>
+              Watch timelapse
+            </AppText>
+          </Pressable>
+        )}
       </View>
       <AppText size={12} color={colors.sage}>
         {item.ago}
@@ -378,6 +393,17 @@ const useStyles = makeStyles((colors) => ({
     paddingRight: 16,
     ...squircle(12),
     backgroundColor: colors.primary,
+  },
+  watch: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 10,
+    height: 26,
+    ...squircle(8),
+    backgroundColor: colors.sageTint,
   },
   visibility: {
     flexDirection: 'row',

@@ -44,6 +44,7 @@ export type StudySession = {
   mode?: StudyMode;             // missing = 'open'
   pausedSeconds: number;        // total time spent paused (already finished pauses)
   pausedAt: string | null;      // when the current pause started; null = running
+  sharedFrames?: number | null; // timelapse photos shared with friends (null/missing = not shared)
   focusMinutes?: number;        // focus mode: minutes per focus block (missing = 25)
   breakMinutes?: number;        // focus mode: minutes per break (missing = 5)
 };
@@ -83,8 +84,9 @@ export type AllTimeSummary = {
 };
 
 export type FriendActivity = {
-  id: string;
+  id: string;                   // the session's id
   people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
+  timelapse: boolean;           // they shared a timelapse of it: show "Watch"
   action: string;               // "completed a study session"
   detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
   ago: string;                  // "4h ago"
