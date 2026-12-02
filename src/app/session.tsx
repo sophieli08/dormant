@@ -20,6 +20,7 @@ import {
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { confirm } from '@/lib/confirm';
+import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import { getSettings, useSettings } from '@/lib/settings';
@@ -28,7 +29,7 @@ import { listFrames } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, useWindowDimensions, Vibration, View } from 'react-native';
 
 
@@ -53,16 +54,32 @@ export default function StudySessionScreen() {
         setLoadError(undefined);
         setSession(s);
         if (!s) return;
-        // the spot's short name and "who's here" are extras: if they fail, just leave them out
-        getSpot(s.spot.id)
-          .then(setSpot)
-          .catch(() => {});
-        getFriendsStudying()
-          .then((list) => setFriendsHere(list.filter((f) => f.studyingAt === s.spot.name)))
-          .catch(() => {});
       })
       .catch((e) => setLoadError(e as Error));
   }, [attempt]);
+
+  // "Who's here": the spot's count and friends at it. Loaded when the session loads, and again
+  // whenever someone starts or ends a session (a friend joining you shows up without leaving the timer).
+  const spotId = session?.spot.id;
+  const spotName = session?.spot.name;
+  const [hereVersion, setHereVersion] = useState(0);
+  const refreshHere = useCallback(() => setHereVersion((v) => v + 1), []);
+  useLiveSessions(refreshHere);
+  useLiveSpotCounts(refreshHere);
+  useEffect(() => {
+    if (!spotId) return;
+    let cancelled = false;
+    // extras: if they fail, just leave them out
+    getSpot(spotId)
+      .then((sp) => !cancelled && setSpot(sp))
+      .catch(() => {});
+    getFriendsStudying()
+      .then((list) => !cancelled && setFriendsHere(list.filter((f) => f.studyingAt === spotName)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [spotId, spotName, hereVersion]);
 
   const paused = !!session?.pausedAt;
 

@@ -6,8 +6,8 @@
  */
 import type {
   AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
-  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, ProfileSettings, ProfileStats, Spot,
-  StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
+  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
+  PlanStatus, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -828,6 +828,256 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
         ? 'requested'
         : 'incoming';
   return { id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me };
+}
+
+// ---------- Study plans ----------
+// A host picks a spot, a time, a topic and friends; friends answer Going / Maybe / Can't.
+// Rules and functions: 20261202000022_study_plans.sql.
+
+type PlanGuestRow = { user_id: string; status: PlanStatus; invited_at: string; profile: ProfileRow | null };
+type PlanRow = {
+  id: string;
+  title: string;
+  host_id: string;
+  starts_at: string;
+  ends_at: string;
+  repeats_weekly: boolean;
+  spot: SpotRow | null;
+  topic: Topic | null;
+  guests: PlanGuestRow[] | null;
+};
+
+const PLAN_COLUMNS =
+  'id, title, host_id, starts_at, ends_at, repeats_weekly, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
+
+// host first, then Going, Maybe, not answered yet, Can't
+const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
+
+function toPlan(row: PlanRow, me: string): Plan {
+  const people: PlanPerson[] = (row.guests ?? [])
+    .map((g) => ({
+      id: g.user_id,
+      name: g.user_id === me ? 'You' : g.profile?.full_name || 'A friend',
+      avatar: avatarOf(g.profile),
+      status: g.status,
+      isHost: g.user_id === row.host_id,
+      isYou: g.user_id === me,
+    }))
+    .sort((a, b) => Number(b.isHost) - Number(a.isHost) || STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name));
+  const mine = (row.guests ?? []).find((g) => g.user_id === me);
+  const spot = row.spot ? toSpot(row.spot) : null;
+  return {
+    id: row.id,
+    title: row.title,
+    spot: {
+      id: spot?.id ?? '',
+      name: spot?.name ?? 'Unknown spot',
+      shortName: spot?.shortName ?? 'Unknown spot',
+      image: spot?.image ?? { uri: undefined },
+      week: spot?.week ?? [],
+    },
+    topic: row.topic,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    repeatsWeekly: row.repeats_weekly,
+    host: people.find((p) => p.isHost) ?? { id: row.host_id, name: 'A friend', avatar: DEFAULT_AVATAR, status: 'going', isHost: true, isYou: false },
+    people,
+    myStatus: mine?.status ?? 'invited',
+    isHost: row.host_id === me,
+    invitedAt: mine?.invited_at ?? row.starts_at,
+  };
+}
+
+function planError(error: { message: string }, fallback: string) {
+  // the database's own messages are written for people ("You can only invite friends"); others aren't
+  const known = /pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found/i;
+  return new Error(known.test(error.message) ? error.message : fallback);
+}
+
+/** Your plans from the past week (for recaps) and every one ahead, earliest first. Includes ones you said Can't to. */
+export async function getMyPlans(): Promise<Plan[]> {
+  await supabase.rpc('roll_my_weekly_plans'); // a weekly plan that's over → next week's
+  const me = await myId();
+  const { data, error } = await supabase
+    .from('plans')
+    .select(PLAN_COLUMNS)
+    .gt('ends_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+    .order('starts_at', { ascending: true });
+  if (error) throw new Error("Couldn't load your plans. Try again.");
+  return (data as unknown as PlanRow[]).map((r) => toPlan(r, me));
+}
+
+export async function getPlan(id: string): Promise<Plan> {
+  const me = await myId();
+  const { data, error } = await supabase.from('plans').select(PLAN_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw new Error("Couldn't load this plan. Try again.");
+  if (!data) throw new Error('This plan was cancelled, or you weren’t invited');
+  return toPlan(data as unknown as PlanRow, me);
+}
+
+/** Makes a plan and invites friends. Returns the new plan's id. */
+export async function createPlan(plan: {
+  spotId: string;
+  title: string;
+  startsAt: Date;
+  endsAt: Date;
+  topicId?: string | null;
+  guestIds: string[];
+  repeatsWeekly?: boolean;
+}): Promise<string> {
+  const title = plan.title.trim().replace(/\s+/g, ' ');
+  if (!title) throw new Error('Give your plan a name');
+  if (title.length > 60) throw new Error('Plan names are at most 60 characters');
+  const { data, error } = await supabase.rpc('create_plan', {
+    spot_id: plan.spotId,
+    title,
+    starts_at: plan.startsAt.toISOString(),
+    ends_at: plan.endsAt.toISOString(),
+    topic_id: plan.topicId ?? null,
+    guest_ids: plan.guestIds,
+    repeats_weekly: plan.repeatsWeekly ?? false,
+  });
+  if (error) throw planError(error, "Couldn't make your plan. Check your connection and try again.");
+  return data as string;
+}
+
+/** Going / Maybe / Can't ('declined'). */
+export async function respondToPlan(planId: string, status: Exclude<PlanStatus, 'invited'>): Promise<void> {
+  const { error } = await supabase.rpc('respond_to_plan', { plan_id: planId, status });
+  if (error) throw planError(error, "Couldn't send your answer. Try again.");
+}
+
+/** Hosts only: calls the plan off for everyone (its notes go with it). */
+export async function cancelPlan(planId: string): Promise<void> {
+  const { data, error } = await supabase.from('plans').delete().eq('id', planId).eq('host_id', await myId()).select('id');
+  if (error) throw new Error("Couldn't cancel this plan. Try again.");
+  if (data.length === 0) throw new Error('Only the host can cancel this plan');
+}
+
+/** Hosts only: repeat every week (next week's plan is made once this one is over). */
+export async function setPlanRepeats(planId: string, repeatsWeekly: boolean): Promise<void> {
+  const { data, error } = await supabase
+    .from('plans')
+    .update({ repeats_weekly: repeatsWeekly })
+    .eq('id', planId)
+    .eq('host_id', await myId())
+    .select('id');
+  if (error) throw new Error("Couldn't save that. Try again.");
+  if (data.length === 0) throw new Error('Only the host can change this plan');
+}
+
+/** Hosts only: the same plan next week, same people invited. Returns its id (the one already made, if any). */
+export async function repeatPlan(planId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('repeat_plan', { plan_id: planId });
+  if (error) throw planError(error, "Couldn't plan next week. Try again.");
+  return data as string;
+}
+
+type PlanNoteRow = { id: string; user_id: string; body: string; created_at: string; profile: ProfileRow | null };
+
+/** The notes thread on a plan, oldest first. */
+export async function getPlanNotes(planId: string): Promise<PlanNote[]> {
+  const me = await myId();
+  const { data, error } = await supabase
+    .from('plan_notes')
+    .select('id, user_id, body, created_at, profile:profiles(id, full_name, avatar_url)')
+    .eq('plan_id', planId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error("Couldn't load notes. Try again.");
+  return (data as unknown as PlanNoteRow[]).map((n) => ({
+    id: n.id,
+    author: {
+      id: n.user_id,
+      name: n.user_id === me ? 'You' : (n.profile?.full_name || 'A friend').split(' ')[0],
+      avatar: avatarOf(n.profile),
+    },
+    body: n.body,
+    ago: timeAgo(n.created_at).replace(' ago', ''),
+    isYou: n.user_id === me,
+  }));
+}
+
+export async function addPlanNote(planId: string, body: string): Promise<void> {
+  const clean = body.trim();
+  if (!clean) return;
+  if (clean.length > 280) throw new Error('Notes are at most 280 characters');
+  const { error } = await supabase.from('plan_notes').insert({ plan_id: planId, body: clean });
+  if (error) throw new Error("Couldn't post your note. Try again.");
+}
+
+export async function deletePlanNote(noteId: string): Promise<void> {
+  const { error } = await supabase.from('plan_notes').delete().eq('id', noteId).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't delete your note. Try again.");
+}
+
+/** About how many people usually study at a spot at that weekday and hour (average of the past 8 weeks). */
+export async function getUsualCount(spotId: string, at: string): Promise<number> {
+  const { data, error } = await supabase.rpc('spot_usual_count', { spot_id: spotId, at_time: at });
+  if (error) throw new Error("Couldn't check how busy it usually is.");
+  return Number(data ?? 0);
+}
+
+/** People on the plan (your friends, and you) studying at its spot right now, longest first. */
+export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
+  const ids = plan.people.filter((p) => p.status !== 'declined').map((p) => p.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select(FRIEND_SESSION_COLUMNS)
+    .in('user_id', ids)
+    .eq('spot_id', plan.spot.id)
+    .is('ended_at', null)
+    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
+  if (error) throw new Error("Couldn't see who's there. Try again.");
+  const me = await myId();
+  return (data as unknown as FriendSessionRow[])
+    .map((s) => ({
+      id: s.user_id,
+      name: s.user_id === me ? 'You' : (s.profile?.full_name || 'A friend').split(' ')[0],
+      avatar: avatarOf(s.profile),
+      minutes: minutesStudied(s),
+    }))
+    .sort((a, b) => b.minutes - a.minutes);
+}
+
+type RecapRow = {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+  minutes: number;
+  focus_blocks: number;
+  timelapses: { session_id: string; frames: number }[];
+};
+
+/** After a plan: time each person studied at its spot around the plan, and their shared timelapses. */
+export async function getPlanRecap(planId: string): Promise<PlanRecap> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('get_plan_recap', { plan_id: planId });
+  if (error) throw new Error("Couldn't load the recap. Try again.");
+  const rows = (data as RecapRow[]).filter((r) => r.minutes > 0);
+
+  // one photo from the middle of each shared timelapse, as its cover (only friends' open: skip the rest)
+  const shared = rows.flatMap((r) => r.timelapses.map((t) => ({ ...t, userId: r.id, name: r.id === me ? 'You' : r.name.split(' ')[0] })));
+  const covers = await Promise.all(
+    shared.map(async (t) => {
+      const path = `${t.userId}/${t.session_id}/${String(Math.ceil(t.frames / 2)).padStart(4, '0')}.jpg`;
+      const signed = await supabase.storage.from('timelapses').createSignedUrl(path, 60 * 60);
+      return signed.data?.signedUrl ? { sessionId: t.session_id, name: t.name, cover: signed.data.signedUrl } : null;
+    }),
+  );
+
+  return {
+    totalMinutes: rows.reduce((sum, r) => sum + r.minutes, 0),
+    focusBlocks: rows.reduce((sum, r) => sum + r.focus_blocks, 0),
+    people: rows.map((r) => ({
+      id: r.id,
+      name: r.id === me ? 'You' : r.name.split(' ')[0] || 'A friend',
+      avatar: avatarOf({ id: r.id, full_name: r.name, avatar_url: r.avatar_url }),
+      minutes: r.minutes,
+      isYou: r.id === me,
+    })),
+    timelapses: covers.filter((c): c is NonNullable<typeof c> => !!c),
+  };
 }
 
 // ---------- Profile ----------

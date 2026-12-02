@@ -151,3 +151,49 @@ export type FriendRequest = {
   avatar: ImageSourcePropType;
   ago: string;                  // "2h ago"
 };
+// ---------- Study plans ----------
+
+// What someone answered to a plan ('invited' = hasn't answered yet). The host is always 'going'.
+export type PlanStatus = 'invited' | 'going' | 'maybe' | 'declined';
+
+export type PlanPerson = {
+  id: string;
+  name: string;
+  avatar: ImageSourcePropType;
+  status: PlanStatus;
+  isHost: boolean;
+  isYou: boolean;
+};
+
+export type Plan = {
+  id: string;
+  title: string;                // "Midterm grind"
+  spot: Pick<Spot, 'id' | 'name' | 'shortName' | 'image' | 'week'>;
+  topic: Topic | null;          // the host's topic: "CIS 1200 midterm"
+  startsAt: string;             // ISO
+  endsAt: string;
+  repeatsWeekly: boolean;
+  host: PlanPerson;
+  people: PlanPerson[];         // everyone invited, host first, then Going, Maybe, not answered, Can't
+  myStatus: PlanStatus;
+  isHost: boolean;              // you made it
+  invitedAt: string;            // when you were invited ("Ryan invited you 2h ago")
+};
+
+export type PlanNote = {
+  id: string;
+  author: { id: string; name: string; avatar: ImageSourcePropType };
+  body: string;
+  ago: string;                  // "20m"
+  isYou: boolean;
+};
+
+// A friend studying at the plan's spot right now
+export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number };
+
+export type PlanRecap = {
+  totalMinutes: number;         // everyone's time added up
+  focusBlocks: number;
+  people: { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean }[]; // most first; only people who studied
+  timelapses: { sessionId: string; name: string; cover: string }[]; // shared timelapses from those sessions (cover = a photo link)
+};

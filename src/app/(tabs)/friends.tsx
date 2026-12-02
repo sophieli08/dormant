@@ -3,6 +3,7 @@ import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
+import { PlansSection } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
@@ -12,6 +13,7 @@ import {
   getFriendRequests,
   getFriendsStudying,
   getLeaderboard,
+  getMyPlans,
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
@@ -44,8 +46,9 @@ export default function Friends() {
   const { data: board, error: boardError, reload: reloadBoard } = boardApi;
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
+  const plansApi = useApi(() => getMyPlans());
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi]);
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
   useLiveSessions(
     useCallback(() => {
@@ -58,6 +61,7 @@ export default function Friends() {
   const reloadRequests = requestsApi.reload;
   const reloadMe = meApi.reload;
   const reloadActive = activeApi.reload;
+  const reloadPlans = plansApi.reload;
   // Who sees where you study: shown in the banner, changed with "Change"
   const [sharing, setSharing] = useState<boolean>(); // after a change here, until the next reload
   useFocusEffect(
@@ -68,7 +72,8 @@ export default function Friends() {
       setSharing(undefined); // may have changed on Profile
       reloadMe();
       reloadActive();
-    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive]),
+      reloadPlans(); // back from a plan: answers, new plans and cancellations show up
+    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans]),
   );
   const visible = sharing ?? me?.shareStudying ?? true;
   const [choosing, setChoosing] = useState(false);
@@ -152,6 +157,9 @@ export default function Friends() {
         onSelect={changeVisibility}
         onClose={() => setChoosing(false)}
       />
+
+      {/* Study plans: invites, what's happening now, what's coming up */}
+      <PlansSection plans={plansApi.data} error={plansApi.error} reload={reloadPlans} />
 
       {/* Now studying */}
       <Card
