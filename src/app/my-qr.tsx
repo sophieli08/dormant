@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
@@ -8,11 +9,10 @@ import { getMyProfile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { inviteLink, personIdFromLink, shareInvite } from '@/lib/invite';
 import { useApi } from '@/lib/useApi';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 type Tab = 'mine' | 'scan';
@@ -27,9 +27,7 @@ export default function MyQR() {
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 18 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
-        <Ionicons name="arrow-back" size={28} color={colors.forest} />
-      </Pressable>
+      <BackButton />
       <AppText weight="bold" size={size.logo}>
         My QR
       </AppText>

@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
@@ -35,7 +36,7 @@ import { cleanUsername } from '@/lib/validation';
 import type { Profile, ProfileSettings } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+
 import { Fragment, ReactNode, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, Switch, TextInput, View } from 'react-native';
 
@@ -220,9 +221,7 @@ export default function ProfileScreen() {
     <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
       {/* Back · Edit */}
       <View style={styles.topRow}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={28} color={colors.forest} />
-        </Pressable>
+        <BackButton />
         {profile && !editingName && (
           <Pressable onPress={editName} hitSlop={12} accessibilityRole="button" accessibilityLabel="Edit your name and username">
             <AppText weight="bold" size={17} color={colors.sage}>

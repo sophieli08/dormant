@@ -9,7 +9,7 @@ type User = { id: string; name: string; email: string };
 // uses them up. A code typed into the app can't be used up that way.)
 type AuthValue = {
   user: User | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (emailOrUsername: string, password: string) => Promise<void>; // "you@upenn.edu" or "sophie.li" / "@sophie.li"
   // Creates the account and emails a 6-digit code. Not logged in until the code is entered.
   signUp: (name: string, username: string, email: string, password: string) => Promise<void>;
   verifySignupCode: (email: string, code: string) => Promise<void>; // logs you in
@@ -87,9 +87,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthValue = {
     user,
-    signIn: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.toLowerCase(), password });
-      if (error) throw readable(error);
+    signIn: async (emailOrUsername, password) => {
+      // A username (no "@" except an optional one in front): ask the database for its email.
+      // It only answers if the password is right too, so emails stay private.
+      let email = emailOrUsername.trim().toLowerCase();
+      if (!email.slice(1).includes('@')) {
+        const found = await supabase.rpc('email_for_login', { p_username: email, p_password: password });
+        if (found.error) {
+          if (/too many/i.test(found.error.message)) throw new Error(found.error.message);
+          // PGRST202 = the database doesn't have email_for_login (migration 016 not run yet)
+          if (found.error.code === 'PGRST202') throw new Error('Logging in with a username isn’t set up yet. Use your Penn email for now.');
+          throw new Error('Couldn’t log in. Check your connection and try again.');
+        }
+        if (!found.data) throw new Error('Wrong username or password');
+        email = found.data as string;
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      // the email goes along with the error, so "Enter your code" knows where the code was sent
+      if (error) throw Object.assign(readable(error), { email });
     },
     signUp: async (name, username, email, password) => {
       const { data, error } = await supabase.auth.signUp({

@@ -1,8 +1,10 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
+import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest,
@@ -136,15 +138,7 @@ export default function AddFriends() {
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
-      <Pressable
-        onPress={() => router.back()}
-        hitSlop={12}
-        style={{ alignSelf: 'flex-start' }}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-      >
-        <Ionicons name="arrow-back" size={28} color={colors.forest} />
-      </Pressable>
+      <BackButton />
 
       <AppText weight="bold" size={size.logo}>
         Add friends
@@ -227,11 +221,12 @@ function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <Squishy
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [{ flex: 1, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.7 }]}
+      squish={0.88}
+      style={[{ flex: 1, alignItems: 'center', gap: 6 }]}
     >
       <View style={styles.wayIcon}>
         <Ionicons name={icon} size={24} color={colors.forest} />
@@ -239,7 +234,7 @@ function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
       <AppText weight="medium" size={14}>
         {label}
       </AppText>
-    </Pressable>
+    </Squishy>
   );
 }
 
@@ -309,11 +304,12 @@ function Pill({
   const styles = useStyles();
   const fg = primary ? colors.onPrimary : colors.forest;
   return (
-    <Pressable
+    <Squishy
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.pill, primary && { backgroundColor: colors.primary }, pressed && { opacity: 0.8 }]}
+      squish={0.88}
+      style={[styles.pill, primary && { backgroundColor: colors.primary }]}
     >
       {busy ? (
         <ActivityIndicator size="small" color={fg} />
@@ -325,7 +321,7 @@ function Pill({
           </AppText>
         </>
       )}
-    </Pressable>
+    </Squishy>
   );
 }
 
@@ -343,15 +339,16 @@ function IconPill({
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <Squishy
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.pill, { paddingHorizontal: 0, width: 34 }, pressed && { opacity: 0.8 }]}
+      squish={0.85}
+      style={[styles.pill, { paddingHorizontal: 0, width: 34 }]}
     >
       <Ionicons name={icon} size={18} color={colors.forest} />
-    </Pressable>
+    </Squishy>
   );
 }
 

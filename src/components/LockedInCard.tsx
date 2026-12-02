@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { pauseSession, resumeSession } from '@/lib/api';
@@ -8,7 +9,7 @@ import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 type Props = {
   session: StudySession;
@@ -47,11 +48,12 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
   }
 
   return (
-    <Pressable
+    <Squishy
       onPress={() => router.push('/session')}
       accessibilityRole="button"
       accessibilityLabel={`${status} at ${session.spot.name}, ${formatClock(elapsed)}. Open the timer.`}
-      style={({ pressed }) => [styles.card, pressed && { opacity: 0.95 }]}
+      squish={0.98}
+      style={styles.card}
     >
       <View style={styles.statusRow}>
         <View style={[styles.dot, { backgroundColor: paused ? colors.ink(0.4) : colors.sageLight }]} />
@@ -63,20 +65,21 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         <AppText weight="bold" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={styles.time}>
           {formatClock(elapsed)}
         </AppText>
-        <Pressable
+        <Squishy
           onPress={togglePause}
           disabled={busy}
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={paused ? 'Resume' : 'Pause'}
-          style={({ pressed }) => [styles.square, styles.pause, pressed && { opacity: 0.8 }]}
+          squish={0.85}
+          style={[styles.square, styles.pause]}
         >
           {busy ? (
-            <ActivityIndicator color={colors.dark ? colors.onPrimary : colors.forest} />
+            <ActivityIndicator color={colors.dark ? colors.cream : colors.forest} />
           ) : (
-            <Ionicons name={paused ? 'play' : 'pause'} size={22} color={colors.dark ? colors.onPrimary : colors.forest} />
+            <Ionicons name={paused ? 'play' : 'pause'} size={22} color={colors.dark ? colors.cream : colors.forest} />
           )}
-        </Pressable>
+        </Squishy>
         <View style={[styles.square, styles.open]}>
           <Ionicons name="chevron-forward" size={22} color={text} />
         </View>
@@ -86,7 +89,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
           Couldn’t {paused ? 'resume' : 'pause'}. Tap the button to try again.
         </AppText>
       )}
-    </Pressable>
+    </Squishy>
   );
 }
 

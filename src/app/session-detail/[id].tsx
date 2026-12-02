@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
@@ -29,9 +30,7 @@ export default function SessionDetail() {
 
   return (
     <Screen scroll style={{ paddingTop: 8 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
-        <Ionicons name="arrow-back" size={28} color={colors.forest} />
-      </Pressable>
+      <BackButton />
 
       {session ? (
         <Details session={session} onSaved={setSaved} />

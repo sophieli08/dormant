@@ -1,12 +1,13 @@
 import { AppText } from '@/components/AppText';
 import { Glass, glassShadow } from '@/components/Glass';
+import { Squishy } from '@/components/Squishy';
 import { makeStyles, useColors } from '@/constants/theme';
 import { elapsedMs, formatClock } from '@/lib/format';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 export const ACTIVE_BAR_H = 44;
 
@@ -26,11 +27,12 @@ export function ActiveSessionBar({ session, width }: { session: StudySession; wi
   }, [paused]);
 
   return (
-    <Pressable
+    <Squishy
       onPress={() => router.push('/session')}
       accessibilityRole="button"
       accessibilityLabel={`${paused ? 'Paused' : 'Studying'} at ${session.spot.name}. Open the timer.`}
-      style={({ pressed }) => [styles.shadow, { width }, pressed && { opacity: 0.85 }]}
+      squish={0.95}
+      style={[styles.shadow, { width }]}
     >
       <Glass style={styles.bar}>
         {paused ? (
@@ -47,7 +49,7 @@ export function ActiveSessionBar({ session, width }: { session: StudySession; wi
         </AppText>
         <Ionicons name="chevron-forward" size={16} color={colors.forest} />
       </Glass>
-    </Pressable>
+    </Squishy>
   );
 }
 

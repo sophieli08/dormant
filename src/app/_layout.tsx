@@ -1,13 +1,16 @@
 import { useColors } from '@/constants/theme';
+import { ChooseUsername } from '@/components/auth/ChooseUsername';
+import { getMyProfile } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { useApi } from '@/lib/useApi';
 import { loadSettings } from '@/lib/settings';
 import {
-  Outfit_400Regular,
-  Outfit_500Medium,
-  Outfit_600SemiBold,
-  Outfit_700Bold,
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
   useFonts,
-} from '@expo-google-fonts/outfit';
+} from '@expo-google-fonts/figtree';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -18,7 +21,7 @@ SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts lo
 
 export default function RootLayout() {
   const colors = useColors();
-  const [loaded, error] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold });
+  const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
 
   useEffect(() => {
@@ -45,6 +48,12 @@ export default function RootLayout() {
 function RootStack() {
   const colors = useColors();
   const { user } = useAuth();
+  // Everyone needs a username (friends find you by it; you can log in with it).
+  // Older accounts don't have one yet: they pick one before anything else.
+  const profile = useApi(() => (user ? getMyProfile() : Promise.resolve(null)), [user?.id]);
+  if (user && profile.data && !profile.data.username && !profile.loading) {
+    return <ChooseUsername onDone={profile.reload} />;
+  }
 
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>

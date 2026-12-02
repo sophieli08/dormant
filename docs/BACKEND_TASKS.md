@@ -376,6 +376,16 @@ Migration `20261201000014_usernames.sql`. You sign up with your Penn email but p
 
 ---
 
+## Task 13 — Log in with a username (done)
+
+Migration `20261201000016_username_login.sql`. The login screen takes a Penn email **or** a username (`@` optional).
+
+- `email_for_login(p_username, p_password)` returns the email for a username **only if the password is right**, so nobody can look up someone's Penn email from their username. The app then logs in with that email as usual (`signIn` in `auth.tsx`).
+- 10 wrong tries for a username in 15 minutes → "Too many attempts" (table `login_attempts`, which the app can't read).
+- Everyone must have a username: sign-up requires one (checked as you type and again before the account is made), and accounts without one (made before usernames) see "Choose your username" right after logging in (`ChooseUsername`, shown from `app/_layout.tsx`).
+
+---
+
 ## Stretch goals
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`. *Partly done:* Home's Lock in card can suggest the nearest spot from your location (Profile → "Lock in suggests"; `src/lib/location.ts`, `nearestSpot` in `src/lib/spots.ts`). The "0.4 mi" on spot cards is still measured from College Green. Spots need `latitude` / `longitude` filled in for this to work (all 7 in `seed.sql` have them; check any spot you add from the dashboard).

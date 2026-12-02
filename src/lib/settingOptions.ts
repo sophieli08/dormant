@@ -19,7 +19,7 @@ export const VISIBILITY_OPTIONS: Option<boolean>[] = [
 export const APPEARANCE_OPTIONS: Option<AppearanceSetting>[] = [
   { value: 'system', label: 'System', sub: 'Match your phone’s Light / Dark setting' },
   { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark', sub: 'Lamp light' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 export const TIMELAPSE_OPTIONS: Option<boolean>[] = [

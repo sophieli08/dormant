@@ -1,6 +1,5 @@
 import { AppText } from '@/components/AppText';
 import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
-import { Waves } from '@/components/auth/Waves';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField, TextFieldRef } from '@/components/TextField';
@@ -16,24 +15,25 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
-  const [unconfirmed, setUnconfirmed] = useState(false); // signed up but never entered the code
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>(); // signed up but never entered the code
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<TextFieldRef>(null);
 
   async function handleLogin() {
     if (loading) return;
     // catch empty fields here instead of sending them to the server
-    if (!email.trim()) return setError('Enter your email');
+    if (!email.trim()) return setError('Enter your Penn email or username');
     if (!password) return setError('Enter your password');
     setError(undefined);
-    setUnconfirmed(false);
+    setUnconfirmedEmail(undefined);
     setLoading(true);
     try {
       await signIn(email.trim(), password);
       // No navigation needed: when `user` is set, the root layout switches to the tabs.
     } catch (e) {
       setError((e as Error).message);
-      setUnconfirmed((e as { code?: string }).code === 'email_not_confirmed');
+      const err = e as { code?: string; email?: string };
+      if (err.code === 'email_not_confirmed') setUnconfirmedEmail(err.email);
     } finally {
       setLoading(false);
     }
@@ -41,7 +41,6 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <Waves />
       <Screen scroll transparent style={{ paddingTop: 30 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
@@ -61,13 +60,13 @@ export default function Login() {
         </View>
 
         <TextField
-          icon="mail-outline"
-          placeholder="Email"
+          icon="person-outline"
+          placeholder="Penn email or username"
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
+          autoComplete="username"
+          textContentType="username"
           returnKeyType="next"
           submitBehavior="submit"
           onSubmitEditing={() => passwordRef.current?.focus()}
@@ -96,8 +95,8 @@ export default function Login() {
             {error}
           </AppText>
         )}
-        {unconfirmed && (
-          <Link href={{ pathname: '/verify', params: { email: email.trim().toLowerCase() } }} style={{ alignSelf: 'center' }}>
+        {unconfirmedEmail && (
+          <Link href={{ pathname: '/verify', params: { email: unconfirmedEmail } }} style={{ alignSelf: 'center' }}>
             <AppText weight="bold" size={16} color={colors.sage}>
               Enter your code ›
             </AppText>

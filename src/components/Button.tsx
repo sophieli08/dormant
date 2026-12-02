@@ -1,6 +1,8 @@
+import { Glass } from '@/components/Glass';
+import { Squishy } from '@/components/Squishy';
 import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 
 type Props = {
@@ -9,34 +11,52 @@ type Props = {
   icon?: keyof typeof Ionicons.glyphMap;
   iconSize?: number;    // default: 48 on big buttons, 22 on normal ones
   big?: boolean;        // the tall "Lock in" / "Start locking in" style
-  outline?: boolean;    // see-through with a green border ("Edit Session")
+  outline?: boolean;    // liquid glass instead of a solid color ("Edit Session", "Done")
   disabled?: boolean;
   loading?: boolean;    // shows a spinner instead of the text
   height?: number;      // override the height (e.g. 62 to match the Open/Focus switch)
 };
 
+// The app's main button. Squishes when pressed (see Squishy). Solid dark green, or glass with `outline`.
 export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const inactive = disabled || loading;
   const textColor = outline ? colors.forest : colors.onPrimary;
+  const shape = [styles.button, big && styles.big, outline && styles.outline, height !== undefined && { height }];
+
+  const content = loading ? (
+    <ActivityIndicator color={textColor} />
+  ) : (
+    <>
+      {icon && <Ionicons name={icon} size={iconSize ?? (big ? 48 : 22)} color={textColor} />}
+      <AppText weight="bold" size={big ? 30 : 20} color={textColor}>
+        {title}
+      </AppText>
+    </>
+  );
+
   return (
-    <Pressable
+    <Squishy
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [styles.button, big && styles.big, outline && styles.outline, height !== undefined && { height }, (pressed || inactive) && styles.dim]}
+      squish={big ? 0.95 : 0.94} // wide buttons squash a little less, or they look like they're collapsing
+      accessibilityRole="button"
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      style={[shape, inactive && styles.dim]}
     >
-      {loading ? (
-        <ActivityIndicator color={textColor} />
-      ) : (
+      {outline ? (
+        // glass fills the button; the text sits on top
         <>
-          {icon && <Ionicons name={icon} size={iconSize ?? (big ? 48 : 22)} color={textColor} />}
-          <AppText weight="bold" size={big ? 30 : 20} color={textColor}>
-            {title}
-          </AppText>
+          <Glass style={[StyleSheet.absoluteFill, styles.outline]}>
+            <View />
+          </Glass>
+          {content}
         </>
+      ) : (
+        content
       )}
-    </Pressable>
+    </Squishy>
   );
 }
 
@@ -50,8 +70,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.primary,
     ...squircle(radius.input),
   },
-  // dark mode: the big buttons glow like a lamp
-  big: { height: 78, ...squircle(16), ...(colors.dark ? { shadowColor: colors.primary, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } } : null) },
-  outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, ...squircle(16) },
+  big: { height: 78, ...squircle(16) },
+  outline: { backgroundColor: 'transparent', ...squircle(16) },
   dim: { opacity: 0.7 },
 }));
