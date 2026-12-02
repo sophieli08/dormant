@@ -19,7 +19,15 @@ import {
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
-import { APPEARANCE_OPTIONS, FOCUS_OPTIONS, labelOf, TIMELAPSE_OPTIONS, VISIBILITY_OPTIONS } from '@/lib/settingOptions';
+import { getMyLocation, locationBlocked } from '@/lib/location';
+import {
+  APPEARANCE_OPTIONS,
+  FOCUS_OPTIONS,
+  labelOf,
+  SUGGEST_OPTIONS,
+  TIMELAPSE_OPTIONS,
+  VISIBILITY_OPTIONS,
+} from '@/lib/settingOptions';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { useApi } from '@/lib/useApi';
 import { useUsernameCheck } from '@/lib/useUsernameCheck';
@@ -35,7 +43,7 @@ const PHOTO = 76;
 const CARD_RADIUS = 18;
 const CARD_PADDING = 4;
 
-type Sheet = 'focus' | 'spot' | 'timelapse' | 'visibility' | 'appearance' | null;
+type Sheet = 'focus' | 'suggest' | 'spot' | 'timelapse' | 'visibility' | 'appearance' | null;
 
 // Your profile: stats on top, then the settings that matter.
 export default function ProfileScreen() {
@@ -149,6 +157,20 @@ export default function ProfileScreen() {
       setChanges(before);
       setSettingError(e as Error);
     }
+  }
+
+  // "Nearest spot" needs location: ask now, and stay on "Default spot" if it's not allowed
+  async function setSuggest(next: 'default' | 'nearest') {
+    setSettingError(undefined);
+    if (next === 'default') return updateSettings({ suggest: 'default' });
+    if (await getMyLocation(true)) return updateSettings({ suggest: 'nearest' });
+    setSettingError(
+      new Error(
+        (await locationBlocked())
+          ? 'Location is off for Dormant. Turn it on in your phone’s Settings to use Nearest spot.'
+          : 'Couldn’t find your location. Try again outside or near a window.',
+      ),
+    );
   }
 
   function setAlerts(on: boolean) {
@@ -320,6 +342,7 @@ export default function ProfileScreen() {
           {/* Studying */}
           <Section title="Studying">
             <Row icon="time-outline" label="Focus & break length" value={`${profile.focusMinutes} / ${profile.breakMinutes}`} onPress={() => setSheet('focus')} />
+            <Row icon="navigate-outline" label="Lock in suggests" value={labelOf(SUGGEST_OPTIONS, settings.suggest)} onPress={() => setSheet('suggest')} />
             <Row icon="location-outline" label="Default spot" value={defaultSpot?.shortName ?? 'None'} onPress={() => setSheet('spot')} />
             <Row icon="camera-outline" label="Timelapse" value={settings.timelapse ? 'On' : 'Off'} onPress={() => setSheet('timelapse')} />
           </Section>
@@ -376,10 +399,18 @@ export default function ProfileScreen() {
             onClose={() => setSheet(null)}
           />
           <OptionSheet
+            visible={sheet === 'suggest'}
+            title="Lock in suggests"
+            options={SUGGEST_OPTIONS}
+            selected={settings.suggest}
+            onSelect={setSuggest}
+            onClose={() => setSheet(null)}
+          />
+          <OptionSheet
             visible={sheet === 'spot'}
             title="Default spot"
             options={[
-              { value: null as string | null, label: 'None', sub: '“Lock in” opens Explore so you can pick' },
+              { value: null as string | null, label: 'None', sub: 'Choose on Home each time' },
               ...(spots.data ?? []).map((s) => ({ value: s.id as string | null, label: s.name })),
             ]}
             selected={profile.defaultSpotId}

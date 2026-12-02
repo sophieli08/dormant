@@ -1,13 +1,13 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
-import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
-import { makeStyles, screenPadding, size, START_BUTTON_H, useColors } from '@/constants/theme';
+import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { elapsedMs, formatMinutes } from '@/lib/format';
@@ -29,7 +29,7 @@ export default function Home() {
   const spots = useApi(() => getSpots());
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
-  const active = useApi(() => getActiveSession()); // running session: "Lock in" takes you back to it
+  const active = useApi(() => getActiveSession()); // running session: shows the locked-in card
   const { reload: reloadProfile } = profile;
   const { reload: reloadStats } = stats;
   const { reload: reloadSpots } = spots;
@@ -57,8 +57,6 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
-  const [checking, setChecking] = useState(false);
-  const [lockInError, setLockInError] = useState<Error>();
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {
@@ -71,33 +69,6 @@ export default function Home() {
   const cardWidth = Math.min(width - screenPadding * 2 - 24, 360);
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
-
-  // No session yet: your default spot (Profile → Default spot), or Explore to pick one
-  function openStart() {
-    const id = profile.data?.defaultSpotId;
-    if (id) router.push({ pathname: '/spot/[id]', params: { id } });
-    else router.push('/explore');
-  }
-
-  async function handleLockIn() {
-    // Already studying? Go back to the timer. Otherwise pick a spot first.
-    if (active.data !== undefined && !active.loading) {
-      if (active.data) router.push('/session');
-      else openStart();
-      return;
-    }
-    // not loaded yet (slow connection): ask now, with a spinner on the button
-    setChecking(true);
-    setLockInError(undefined);
-    try {
-      if (await getActiveSession()) router.push('/session');
-      else openStart();
-    } catch (e) {
-      setLockInError(e as Error);
-    } finally {
-      setChecking(false);
-    }
-  }
 
   return (
     <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={() => {
@@ -153,12 +124,12 @@ export default function Home() {
         <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      {!running && (
-        <>
-          <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={handleLockIn} loading={checking} />
-          <ErrorMessage error={lockInError} onRetry={handleLockIn} />
-        </>
+      {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
+          Shown once we know nothing is running, so it never flashes before the locked-in card. */}
+      {!running && (active.data === null || active.error) && (
+        <LockInCard spots={spots.data} profile={profile.data} onStarted={reloadActive} />
       )}
+      <ErrorMessage error={active.error} onRetry={reloadActive} />
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>

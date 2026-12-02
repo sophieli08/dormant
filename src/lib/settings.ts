@@ -9,10 +9,12 @@ export type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in
+  suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
+  locationAsked: boolean; // we've shown the "Allow location?" pop-up once (never ask again; Profile can)
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false, suggest: 'nearest', locationAsked: false };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();
