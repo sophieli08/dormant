@@ -13,6 +13,7 @@ import { StatCard } from '@/components/StatCard';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { greeting } from '@/lib/daytime';
 import { elapsedMs, formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -183,14 +184,6 @@ export default function Home() {
       )}
     </Screen>
   );
-}
-
-// "Good morning" before 12, "Good afternoon" before 5 PM, then "Good evening"
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
 }
 
 const useStyles = makeStyles((colors) => ({
