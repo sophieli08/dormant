@@ -1,18 +1,16 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
-import { SquircleImage } from '@/components/SquircleImage';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
+import { SessionRow } from '@/components/sessions/SessionRow';
 import { MonthView } from '@/components/sessions/MonthView';
 import { WeekView } from '@/components/sessions/WeekView';
 import { makeStyles, size, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from '@/lib/api';
-import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { HoursRange, StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type { HoursRange } from '@/types';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
@@ -56,9 +54,18 @@ export default function Sessions() {
       {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
       {/* Recent sessions */}
-      <AppText weight="bold" size={24} style={{ marginTop: 8 }}>
-        Recent Sessions
-      </AppText>
+      <View style={styles.titleRow}>
+        <AppText weight="bold" size={24}>
+          Recent Sessions
+        </AppText>
+        {!!recent?.length && (
+          <Pressable onPress={() => router.push('/session-history')} hitSlop={8} accessibilityRole="button">
+            <AppText weight="semibold" size={15} color={colors.forest}>
+              See all ›
+            </AppText>
+          </Pressable>
+        )}
+      </View>
       <ErrorMessage error={recentError} onRetry={reloadRecent} />
       {!recent && !recentError && <ActivityIndicator color={colors.forest} />}
       {recent?.length === 0 && <AppText color={colors.sage}>No sessions yet. Lock in!</AppText>}
@@ -74,30 +81,7 @@ export default function Sessions() {
   );
 }
 
-function SessionRow({ session }: { session: StudySession }) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <Pressable
-      onPress={() => router.push(`/session-detail/${session.id}`)}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
-    >
-      <SquircleImage source={session.spot.image} style={styles.photo} />
-      <View style={{ flex: 1, gap: 8 }}>
-        <AppText weight="bold" numberOfLines={2}>
-          {session.spot.name}
-        </AppText>
-        <AppText weight="medium" size={18}>
-          {sessionHours(session)} h · {dayLabel(session.startedAt)}
-        </AppText>
-      </View>
-      <Ionicons name="chevron-forward" size={22} color={colors.forest} />
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-  photo: { width: 100, height: 100 },
   divider: { height: 1, backgroundColor: colors.line },
+  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 },
 }));

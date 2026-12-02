@@ -1,13 +1,15 @@
 /**
  * Every data call in the app goes through this file.
  *
- * REAL (Supabase): getMyProfile, updateAvatar, removeAvatar
+ * REAL (Supabase): getMyProfile, updateMyName, updateAvatar, removeAvatar
  * MOCK (./mock.ts): everything else
  *   Spots:     getSpots, getSpot
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, skipBreak, updateSession,
- *              endSession, getSession, getRecentSessions
+ *              endSession, getSession, getRecentSessions, getSessionsOnDay, getSessionHistory, deleteSession
  *   Stats:     getHomeStats, getHours (week), getMonthSummary, getAllTimeSummary
- *   Friends:   getFriendsStudying, getFriendActivity, getLeaderboard
+ *   Friends:   getFriendsStudying, getFriendActivity, getLeaderboard,
+ *              searchUsers, getFriends, getFriendRequests, sendFriendRequest, acceptFriendRequest,
+ *              declineFriendRequest, removeFriend
  * Backend: replace each function body with a Supabase query (docs/BACKEND_TASKS.md, Task 6),
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
@@ -17,7 +19,7 @@ import type {
   MonthSummary,
   LeaderboardEntry,
   Profile,
-  Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
+  Friend, FriendActivity, HomeStats, HoursRange, HoursSummary, Person,
   Spot, StudySession,
 } from '@/types';
 import { File } from 'expo-file-system';
@@ -107,28 +109,57 @@ export async function updateSession(
     return activeSession;
   }
   // or a finished one
-  const i = mock.recentSessions.findIndex((s) => s.id === sessionId);
+  const i = mock.sessions.findIndex((s) => s.id === sessionId);
   if (i === -1) throw new Error('Session not found');
-  mock.recentSessions[i] = { ...mock.recentSessions[i], ...changes };
-  return mock.recentSessions[i];
+  mock.sessions[i] = { ...mock.sessions[i], ...changes };
+  return mock.sessions[i];
 }
 
 export async function endSession(sessionId: string): Promise<void> {
   const s = await resumeSession(sessionId); // if paused, count the pause first
-  mock.recentSessions.unshift({ ...s, endedAt: new Date().toISOString() });
+  mock.sessions.unshift({ ...s, endedAt: new Date().toISOString() });
   activeSession = null;
+}
+
+// Delete one of your finished sessions for good (its hours come off your stats)
+export async function deleteSession(id: string): Promise<void> {
+  await wait();
+  const i = mock.sessions.findIndex((s) => s.id === id);
+  if (i === -1) throw new Error('Session not found');
+  mock.sessions.splice(i, 1);
 }
 
 export async function getSession(id: string): Promise<StudySession> {
   await wait();
-  const session = mock.recentSessions.find((s) => s.id === id);
+  const session = mock.sessions.find((s) => s.id === id);
   if (!session) throw new Error('Session not found');
   return session;
 }
 
 export async function getRecentSessions(): Promise<StudySession[]> {
   await wait();
-  return [...mock.recentSessions]; // a new array each time, so React sees the change
+  return mock.sessions.slice(0, 10); // the 10 newest (a new array each time, so React sees the change)
+}
+
+// Your sessions that started on one day, earliest first. `day` is "2026-11-05" (Philadelphia time).
+export async function getSessionsOnDay(day: string): Promise<StudySession[]> {
+  await wait();
+  return mock.sessions.filter((s) => localDay(s.startedAt) === day).reverse();
+}
+
+// All your finished sessions, newest first, 20 at a time.
+// Pass the `next` value from the last page to get the one after it; `next` is null on the last page.
+export async function getSessionHistory(next?: string): Promise<{ sessions: StudySession[]; next: string | null }> {
+  await wait();
+  const start = next ? Number(next) : 0;
+  const page = mock.sessions.slice(start, start + 20);
+  return { sessions: page, next: start + 20 < mock.sessions.length ? String(start + 20) : null };
+}
+
+// "2026-11-05" for a date, in the phone's time zone
+function localDay(iso: string) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 // ---------- Stats ----------
@@ -165,16 +196,16 @@ export async function getHours(range: HoursRange): Promise<HoursSummary> {
 
 export async function getMonthSummary(): Promise<MonthSummary> {
   await wait();
-  const days = [3, 1.5, 1.5, 3, 1.5, 0, 1.5, 3, 4.5, 1, 3, 0, 1.5, 1, 1.5, 3, 4.5, 0, 1.5, 1.5, 1.5, 3, 1.5, 3, 1.5, 3, 4.5, 0, 4.5, 1.5];
+  const days = mock.monthDays;
   return {
+    month: '2026-11',
     monthLabel: 'November',
     compareLabel: 'vs October',
     totalHours: 62,
     changePct: 8,
     firstWeekday: 6, // November 1, 2026 is a Sunday
     days,
-    // the spot you studied at most each day (fake: rotates through your usual spots)
-    daySpots: days.map((h, i) => (h === 0 ? null : ['Tangen', 'Van Pelt', 'Van Pelt', 'Tangen', 'Huntsman', 'Fisher'][i % 6])),
+    daySpots: mock.monthDaySpots, // the spot you studied at most each day
     bySpot: [
       { name: 'Van Pelt', hours: 25 },
       { name: 'Tangen', hours: 25 },
@@ -215,6 +246,69 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   return mock.leaderboard().sort((a, b) => b.hours - a.hours);
 }
 
+// ---------- Adding friends ----------
+// Real version: the `friendships` table (user_id = who asked, friend_id = who was asked, status
+// 'pending' or 'accepted') joined with `profiles`. Only signed-up users exist in `profiles`, so
+// search only finds confirmed Penn accounts.
+
+// People whose name or Penn email contains `query` (at least 2 letters), not including you
+export async function searchUsers(query: string): Promise<Person[]> {
+  await wait();
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  return mock.people.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q));
+}
+
+// Your accepted friends, A to Z
+export async function getFriends(): Promise<Person[]> {
+  await wait();
+  return mock.people.filter((p) => p.status === 'friends').sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// People who asked to be your friend and are waiting for you
+export async function getFriendRequests(): Promise<Person[]> {
+  await wait();
+  return mock.people.filter((p) => p.status === 'received');
+}
+
+function person(userId: string) {
+  const p = mock.people.find((x) => x.id === userId);
+  if (!p) throw new Error('That person no longer has an account');
+  return p;
+}
+
+// Ask someone to be your friend. If they already asked you, this accepts instead.
+export async function sendFriendRequest(userId: string): Promise<Person> {
+  await wait();
+  const p = person(userId);
+  p.status = p.status === 'received' ? 'friends' : p.status === 'none' ? 'sent' : p.status;
+  return { ...p };
+}
+
+export async function acceptFriendRequest(userId: string): Promise<Person> {
+  await wait();
+  const p = person(userId);
+  if (p.status !== 'received') throw new Error('This request was cancelled');
+  p.status = 'friends';
+  return { ...p };
+}
+
+// Say no to a request (they aren't told)
+export async function declineFriendRequest(userId: string): Promise<Person> {
+  await wait();
+  const p = person(userId);
+  if (p.status === 'received') p.status = 'none';
+  return { ...p };
+}
+
+// Unfriend, or take back a request you sent
+export async function removeFriend(userId: string): Promise<Person> {
+  await wait();
+  const p = person(userId);
+  p.status = 'none';
+  return { ...p };
+}
+
 // ---------- Profile (REAL: Supabase) ----------
 
 async function currentUserId() {
@@ -231,6 +325,18 @@ export async function getMyProfile(): Promise<Profile> {
   const { data, error } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single();
   if (error) throw new Error("Couldn't load your profile");
   return { id: user.id, email: user.email ?? '', name: data.full_name, avatarUrl: data.avatar_url };
+}
+
+// Change your name. Saved on your profile (what friends see) and on your login (the Home greeting).
+export async function updateMyName(name: string): Promise<string> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Enter your name');
+  if (clean.length > 60) throw new Error('That name is too long');
+  const userId = await currentUserId();
+  const { error } = await supabase.from('profiles').update({ full_name: clean }).eq('id', userId);
+  if (error) throw new Error("Couldn't save your name. Try again.");
+  await supabase.auth.updateUser({ data: { full_name: clean } }); // updates `user.name` everywhere
+  return clean;
 }
 
 // Shrinks the photo, uploads it to the "avatars" bucket, saves its link on your profile,

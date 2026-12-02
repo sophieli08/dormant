@@ -18,7 +18,7 @@ Spark Blue final project.
 | **Spot detail** | Photo, about, features (Wi-Fi, outlets, seating, group rooms), hours, location, **Start locking in**. |
 | **Study session** | Live timer, pause, project label, "N others studying here", **End session**. Optional camera **timelapse** of your session (planned). |
 | **Sessions** | Weekly/monthly/all-time hours chart and recent sessions. |
-| **Friends** | Friends studying now, friend activity feed, weekly recap. |
+| **Friends** | Friends studying now, this week's leaderboard with the friend average, friend activity feed, and adding friends. |
 
 ## Tech stack
 

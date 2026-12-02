@@ -6,10 +6,10 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { getSession, updateSession } from '@/lib/api';
+import { deleteSession, getSession, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
-import { listFrames } from '@/lib/timelapse';
+import { deleteTimelapse, listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -77,6 +77,27 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   function cancel() {
     setSaveError(undefined);
     setEditing(false);
+  }
+
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    const ok = await confirm(
+      'Delete this session?',
+      `${sessionHours(session)} hours at ${session.spot.name} will be removed from your stats. This can’t be undone.`,
+      'Delete',
+    );
+    if (!ok) return;
+    setDeleting(true);
+    setSaveError(undefined);
+    try {
+      await deleteSession(session.id);
+      if (frames.length) deleteTimelapse(session.id);
+      router.back(); // Sessions refreshes its list when it's shown again
+    } catch (e) {
+      setSaveError(e as Error);
+      setDeleting(false);
+    }
   }
 
   async function save() {
@@ -185,7 +206,27 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <Button outline title="Cancel" onPress={cancel} disabled={saving} />
         </>
       ) : (
-        <Button big outline title="Edit Session" icon="pencil-outline" onPress={startEditing} />
+        <>
+          <Button big outline title="Edit Session" icon="pencil-outline" onPress={startEditing} />
+          <Pressable
+            onPress={handleDelete}
+            disabled={deleting}
+            hitSlop={8}
+            accessibilityRole="button"
+            style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 }}
+          >
+            {deleting ? (
+              <ActivityIndicator color={colors.error} />
+            ) : (
+              <>
+                <Ionicons name="trash-outline" size={18} color={colors.error} />
+                <AppText weight="semibold" color={colors.error}>
+                  Delete session
+                </AppText>
+              </>
+            )}
+          </Pressable>
+        </>
       )}
     </>
   );

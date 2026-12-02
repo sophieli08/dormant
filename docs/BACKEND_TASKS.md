@@ -51,7 +51,6 @@ create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   full_name text not null default '',
   avatar_url text,
-  weekly_goal_hours int not null default 10,
   created_at timestamptz not null default now()
 );
 
@@ -194,13 +193,16 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 
 Pause/resume/end are database functions (in `supabase/migrations/`) so times come from the server clock. The app can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` directly, so study hours can't be faked.
 | `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
-| `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
+| `deleteSession(id)` | Delete one of the user's own finished sessions (RLS already allows it). |
+| `getRecentSessions()` | The user's last 10 finished sessions with spot name and photo. |
+| `getSessionsOnDay(day)` | The user's sessions that started on `day` (`"2026-11-05"`, `America/New_York`), earliest first. Shown when you tap a day in the Month view. |
+| `getSessionHistory(next?)` | All finished sessions, newest first, 20 per page: `{ sessions, next }`. `next` is whatever you need to fetch the following page (e.g. the last row's `started_at`), or `null` on the last page. Used by the "All sessions" screen. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
 | `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Days still to come are `0` (the chart leaves them empty). Compare with the **same days** of last week (Mon–Tue vs Mon–Tue on a Tuesday), not all of last week. `changePct` is `null` when last week had no studying to compare with. Only `'week'` is used now. |
-| `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
+| `getMonthSummary()` | This month: `month` (`"2026-11"`), `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month (`null` if last month had no studying), `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
 | `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
-| `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
+| `getFriendActivity()` | Friends' recently finished sessions, newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `action` ("finished a session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
 | `getLeaderboard()` | You + your accepted friends with their study hours this week (Monday–Sunday, `America/New_York`, the same week as Home and the Sessions chart), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. The "Friend average" line under the leaderboard is worked out on the phone from these rows. |
 
 Session length = `ended_at - started_at - paused_seconds`.
@@ -239,12 +241,20 @@ Every "this week" in the app is **Monday–Sunday in `America/New_York`**: Home,
 
 ## Task 9 — Friends
 
-The Figma file shows friends but no screen for *adding* friends yet. Agree with the frontend person on a simple one (e.g. search by name or Penn email → "Add", and a list of requests → "Accept").
+The frontend is done: the **Add friends** screen (`src/app/add-friends.tsx`, the person+ button on the Friends tab) searches by name or Penn email, sends and answers requests, and lists your friends. These `api.ts` functions use fake data and need Supabase versions. Each returns a `Person` (see the type): `status` is `'none'`, `'sent'` (you asked them), `'received'` (they asked you) or `'friends'`.
 
-- [ ] Add to `api.ts`: `searchUsers(query)`, `sendFriendRequest(userId)`, `getFriendRequests()`, `acceptFriendRequest(userId)`
+| Function | What it should do |
+|---|---|
+| `searchUsers(query)` | Profiles whose name or Penn email contains `query` (2+ letters), not including you, with your `status` with each. Only signed-up (confirmed) users are in `profiles`. Email lives in `auth.users`, so add an `email` column to `profiles` (filled by `handle_new_user`) or write a `search_users` database function. Limit to ~20. |
+| `getFriends()` | Your accepted friends, A–Z. |
+| `getFriendRequests()` | Pending rows where `friend_id` = you (people waiting for you). Also drives the number badge on the Friends tab. |
+| `sendFriendRequest(userId)` | Insert `(you, them, 'pending')`. If they already asked you, accept theirs instead. |
+| `acceptFriendRequest(userId)` | Set their pending request to you to `'accepted'`. |
+| `declineFriendRequest(userId)` | Delete their pending request to you. |
+| `removeFriend(userId)` | Delete the row either way round (unfriend, or cancel a request you sent). |
+
+- [ ] Replace the functions above with Supabase calls.
 - [ ] Only return users who are signed up (and therefore confirmed Penn emails).
-
----
 
 ## Task 10 (optional) — Timelapse uploads
 
@@ -264,7 +274,8 @@ Only needed if we let users share their study timelapse with friends (frontend g
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
 - [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures still come from mock data until `getFriendsStudying` / `getFriendActivity` read `profiles.avatar_url`.
-- [ ] **Weekly goal:** "Ryan Saito hit their weekly goal" in Friend Activity uses `profiles.weekly_goal_hours`.
+- [x] **Edit your name:** `updateMyName` in `api.ts` already talks to Supabase (updates `profiles.full_name` and the login's `full_name`).
+- **Weekly goal: dropped.** Apply `supabase/migrations/20261201000008_drop_weekly_goal.sql` to remove the `weekly_goal_hours` column.
 
 ## Final checklist
 

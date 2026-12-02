@@ -1,4 +1,4 @@
-import type { Friend, FriendActivity, LeaderboardEntry, Spot, StudySession } from '@/types';
+import type { Friend, FriendActivity, LeaderboardEntry, Person, Spot, StudySession } from '@/types';
 
 export const spots: Spot[] = [
   {
@@ -101,6 +101,22 @@ const avatars = {
   ryan: require('@/assets/images/ryan.png'),
 };
 
+// Everyone signed up, as seen by you (for search, requests and your friends list).
+// The API changes `status` when you add, accept or decline.
+const nobody = require('@/assets/images/profile.png'); // default picture for people without one
+export const people: Person[] = [
+  { id: 'kevin', name: 'Kevin Chen', email: 'kchen@seas.upenn.edu', avatar: avatars.kevin, status: 'friends' },
+  { id: 'carol', name: 'Carol Li', email: 'carolli@sas.upenn.edu', avatar: avatars.carol, status: 'friends' },
+  { id: 'sophie', name: 'Sophie Li', email: 'sophieli@seas.upenn.edu', avatar: avatars.sophie, status: 'friends' },
+  { id: 'ryan', name: 'Ryan Saito', email: 'rsaito@wharton.upenn.edu', avatar: avatars.ryan, status: 'friends' },
+  { id: 'maya', name: 'Maya Patel', email: 'mpatel@seas.upenn.edu', avatar: nobody, status: 'received' },
+  { id: 'jordan', name: 'Jordan Lee', email: 'jlee@wharton.upenn.edu', avatar: nobody, status: 'received' },
+  { id: 'ethan', name: 'Ethan Wu', email: 'ethanwu@sas.upenn.edu', avatar: nobody, status: 'sent' },
+  { id: 'priya', name: 'Priya Shah', email: 'pshah@nursing.upenn.edu', avatar: nobody, status: 'none' },
+  { id: 'daniel', name: 'Daniel Kim', email: 'dkim@seas.upenn.edu', avatar: nobody, status: 'none' },
+  { id: 'lucia', name: 'Lucia Gomez', email: 'lgomez@sas.upenn.edu', avatar: nobody, status: 'none' },
+];
+
 export const friends: Friend[] = [
   { id: 'kevin', name: 'Kevin Chen', avatar: avatars.kevin, studyingAt: 'Huntsman Hall', studyingForMin: 74 },
   { id: 'carol', name: 'Carol Li', avatar: avatars.carol, studyingAt: 'Van Pelt-Dietrich Library Center', studyingForMin: 38 },
@@ -112,7 +128,6 @@ export const friendActivity: FriendActivity[] = [
   {
     id: 'a1',
     people: [{ name: 'Ryan Saito', avatar: avatars.ryan }, { name: 'Carol Li', avatar: avatars.carol }],
-    kind: 'session',
     action: 'finished a session',
     detail: '3.2h @ Biotech Commons · Designing Dormant',
     ago: '4h',
@@ -120,7 +135,6 @@ export const friendActivity: FriendActivity[] = [
   {
     id: 'a2',
     people: [{ name: 'Sophie Li', avatar: avatars.sophie }, { name: 'Kevin Chen', avatar: avatars.kevin }],
-    kind: 'session',
     action: 'finished a session',
     detail: '2.1h @ Blank Street · Developing Dormant',
     ago: '9h',
@@ -128,9 +142,8 @@ export const friendActivity: FriendActivity[] = [
   {
     id: 'a3',
     people: [{ name: 'Ryan Saito', avatar: avatars.ryan }],
-    kind: 'goal',
-    action: 'hit their weekly goal',
-    detail: '10 hours this week',
+    action: 'finished a session',
+    detail: '1.4h @ Huntsman Hall · Finance problem set',
     ago: '16h',
   },
 ];
@@ -143,7 +156,8 @@ function at(daysAgo: number, hour: number, minute: number) {
   return d.toISOString();
 }
 
-export const recentSessions: StudySession[] = [
+// All your finished sessions, newest first: two recent ones, then November's (made from the calendar below)
+const latest: StudySession[] = [
   {
     id: 's1',
     spot: { id: 'tangen', name: 'Tangen Hall', image: spots[0].image },
@@ -186,3 +200,28 @@ export function leaderboard(): LeaderboardEntry[] {
     { id: 'ryan', name: 'Ryan', avatar: avatars.ryan, hours: 5, isYou: false },
   ];
 }
+
+// November 2026 (the fake "Month" view): hours each day, and where you studied most that day
+export const monthDays = [3, 1.5, 1.5, 3, 1.5, 0, 1.5, 3, 4.5, 1, 3, 0, 1.5, 1, 1.5, 3, 4.5, 0, 1.5, 1.5, 1.5, 3, 1.5, 3, 1.5, 3, 4.5, 0, 4.5, 1.5];
+const monthSpotIds = ['tangen', 'vanpelt', 'vanpelt', 'tangen', 'huntsman', 'fisher'];
+const shortNames: Record<string, string> = { tangen: 'Tangen', vanpelt: 'Van Pelt', huntsman: 'Huntsman', fisher: 'Fisher' };
+export const monthDaySpots = monthDays.map((h, i) => (h === 0 ? null : shortNames[monthSpotIds[i % 6]]));
+
+// One session per November day with hours, starting at 2 PM, so tapping a day has something to show
+const november: StudySession[] = monthDays.flatMap((hours, i) => {
+  if (hours === 0) return [];
+  const spot = spots.find((x) => x.id === monthSpotIds[i % 6])!;
+  const start = new Date(2026, 10, i + 1, 14, 0);
+  return [
+    {
+      id: `nov-${i + 1}`,
+      spot: { id: spot.id, name: spot.name, image: spot.image },
+      startedAt: start.toISOString(),
+      endedAt: new Date(start.getTime() + hours * 3_600_000).toISOString(),
+      pausedSeconds: 0,
+      pausedAt: null,
+    },
+  ];
+});
+
+export const sessions: StudySession[] = [...latest, ...november].sort((a, b) => b.startedAt.localeCompare(a.startedAt));

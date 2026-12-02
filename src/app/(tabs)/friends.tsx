@@ -4,12 +4,14 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
-import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile } from '@/lib/api';
+import { getFriendActivity, getFriendRequests, getFriendsStudying, getLeaderboard, getMyProfile } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
-import { Fragment, ReactNode, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect } from 'expo-router';
+import { Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 
 const PREVIEW = 3; // friends shown before "See all"
@@ -29,8 +31,20 @@ export default function Friends() {
   const { data: studying, error: studyingError, reload: reloadStudying } = studyingApi;
   const { data: activity, error: activityError, reload: reloadActivity } = activityApi;
   const { data: board, error: boardError, reload: reloadBoard } = boardApi;
+  const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi]);
+  // back from Add friends: new friends and requests show up
+  const reloadRequests = requestsApi.reload;
+  useFocusEffect(
+    useCallback(() => {
+      reloadRequests();
+      reloadStudying();
+      reloadBoard();
+    }, [reloadRequests, reloadStudying, reloadBoard]),
+  );
+  const requestCount = requestsApi.data?.length ?? 0;
+  const noFriends = board !== undefined && board.every((e) => e.isYou); // the leaderboard is you + your friends
   const [showAll, setShowAll] = useState(false);
 
   const shown = showAll ? studying : studying?.slice(0, PREVIEW);
@@ -38,9 +52,27 @@ export default function Friends() {
 
   return (
     <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <AppText weight="bold" size={size.logo} style={{ marginBottom: 4 }}>
-        Friends
-      </AppText>
+      <View style={styles.header}>
+        <AppText weight="bold" size={size.logo}>
+          Friends
+        </AppText>
+        <Pressable
+          onPress={() => router.push('/add-friends')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={requestCount ? `Add friends, ${requestCount} requests waiting` : 'Add friends'}
+          style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
+        >
+          <Ionicons name="person-add" size={18} color={colors.onPrimary} />
+          {requestCount > 0 && (
+            <View style={styles.badge}>
+              <AppText weight="bold" size={12} color={colors.white}>
+                {requestCount}
+              </AppText>
+            </View>
+          )}
+        </Pressable>
+      </View>
 
       {/* Now studying */}
       <Card
@@ -68,6 +100,15 @@ export default function Friends() {
           <ErrorMessage error={studyingError} onRetry={reloadStudying} />
         ) : !shown ? (
           <ActivityIndicator color={colors.forest} />
+        ) : noFriends ? (
+          <View style={{ gap: 10 }}>
+            <AppText color={colors.mutedStrong}>Add friends to see when they’re studying and where.</AppText>
+            <Pressable onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
+              <AppText weight="semibold" size={13}>
+                Find friends
+              </AppText>
+            </Pressable>
+          </View>
         ) : shown.length === 0 ? (
           <AppText color={colors.mutedStrong}>None of your friends are studying right now.</AppText>
         ) : (
@@ -258,6 +299,29 @@ function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
 }
 
 const useStyles = makeStyles((colors) => ({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  addButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    backgroundColor: colors.flame,
+    borderWidth: 2,
+    borderColor: colors.cream,
+  },
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },

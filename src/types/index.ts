@@ -55,6 +55,7 @@ export type HoursSummary = {
 
 // Sessions tab, "Month": a calendar of hours per day + where the time went
 export type MonthSummary = {
+  month: string;            // "2026-11": which month, so a tapped day can load its sessions
   monthLabel: string;       // "November"
   compareLabel: string;     // "vs October"
   totalHours: number;
@@ -76,10 +77,10 @@ export type AllTimeSummary = {
   favoriteSpot: { name: string; image: ImageSourcePropType; hours: number } | null;
 };
 
+// A friend's finished study session, for Friend activity
 export type FriendActivity = {
   id: string;
   people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
-  kind: 'session' | 'goal';     // picks the icon: 📖 session, 🎯 goal
   action: string;               // "completed a study session"
   detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
   ago: string;                  // "4h ago"
@@ -90,6 +91,16 @@ export type Profile = {
   name: string;
   email: string;
   avatarUrl: string | null; // null = no picture yet (show the default)
+};
+
+// Someone you could add as a friend (search results, requests, your friends list)
+export type Person = {
+  id: string;
+  name: string;                 // "Maya Patel"
+  email: string;                // Penn email, so you can tell two people with the same name apart
+  avatar: ImageSourcePropType;  // fake: require('...')   real: { uri: profiles.avatar_url } or the default picture
+  // you and them: 'none' = not friends, 'sent' = you asked them, 'received' = they asked you, 'friends' = accepted
+  status: 'none' | 'sent' | 'received' | 'friends';
 };
 
 export type LeaderboardEntry = {

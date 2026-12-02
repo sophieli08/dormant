@@ -143,7 +143,14 @@ export default function Home() {
       {!friends.data && !friends.error ? (
         <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start', height: 66 }} />
       ) : friends.data && friends.data.length === 0 ? (
-        <AppText color={colors.sage}>None of your friends are studying right now.</AppText>
+        <View style={{ gap: 4 }}>
+          <AppText color={colors.mutedStrong}>No friends are studying right now.</AppText>
+          <Pressable onPress={() => router.push('/add-friends')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+            <AppText weight="semibold" color={colors.forest}>
+              Find friends ›
+            </AppText>
+          </Pressable>
+        </View>
       ) : (
         <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
           {friends.data?.slice(0, MAX_AVATARS).map((f) => (

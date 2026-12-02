@@ -1,0 +1,130 @@
+import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { SessionRow } from '@/components/sessions/SessionRow';
+import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { getSessionHistory } from '@/lib/api';
+import type { StudySession } from '@/types';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+// A month heading ("November 2026") or a session
+type Item = { kind: 'month'; key: string; label: string } | { kind: 'session'; key: string; session: StudySession };
+
+// Every finished session, newest first, grouped by month. Loads 20 more as you reach the bottom.
+export default function SessionHistory() {
+  const colors = useColors();
+  const styles = useStyles();
+  const [sessions, setSessions] = useState<StudySession[]>();
+  const [next, setNext] = useState<string | null>(null); // where the next page starts; null = no more
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<Error>();
+  const loading = useRef(false); // stops two pages loading at once
+
+  async function load(fromStart: boolean) {
+    if (loading.current) return;
+    loading.current = true;
+    setError(undefined);
+    try {
+      const page = await getSessionHistory(fromStart ? undefined : (next ?? undefined));
+      setSessions((old) => (fromStart || !old ? page.sessions : [...old, ...page.sessions]));
+      setNext(page.next);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      loading.current = false;
+    }
+  }
+
+  // first page, and again when coming back from a session you edited or deleted
+  useFocusEffect(
+    useCallback(() => {
+      load(true);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
+  async function loadMore() {
+    if (!next || loadingMore) return;
+    setLoadingMore(true);
+    await load(false);
+    setLoadingMore(false);
+  }
+
+  async function refresh() {
+    setRefreshing(true);
+    await load(true);
+    setRefreshing(false);
+  }
+
+  // add a month heading before the first session of each month
+  const items: Item[] = [];
+  let lastMonth = '';
+  for (const s of sessions ?? []) {
+    const label = new Date(s.startedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    if (label !== lastMonth) items.push({ kind: 'month', key: `m-${label}`, label });
+    lastMonth = label;
+    items.push({ kind: 'session', key: s.id, session: s });
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }} edges={['top']}>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.key}
+        contentContainerStyle={{ paddingHorizontal: screenPadding, paddingTop: 8, paddingBottom: 40 }}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={{ gap: 16, marginBottom: 4 }}>
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={12}
+              style={{ alignSelf: 'flex-start' }}
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+            >
+              <Ionicons name="arrow-back" size={28} color={colors.forest} />
+            </Pressable>
+            <AppText weight="bold" size={size.logo}>
+              All sessions
+            </AppText>
+            <ErrorMessage error={error} onRetry={() => load(!sessions)} />
+          </View>
+        }
+        renderItem={({ item, index }) =>
+          item.kind === 'month' ? (
+            <AppText weight="bold" size={18} color={colors.sage} style={styles.month}>
+              {item.label}
+            </AppText>
+          ) : (
+            <>
+              {items[index - 1]?.kind === 'session' && <View style={styles.divider} />}
+              <SessionRow session={item.session} />
+            </>
+          )
+        }
+        ListEmptyComponent={
+          !sessions ? (
+            error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+          ) : (
+            <AppText color={colors.mutedStrong} style={{ marginTop: 20 }}>
+              No sessions yet. Lock in!
+            </AppText>
+          )
+        }
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} /> : undefined}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.forest} colors={[colors.forest]} />}
+      />
+    </SafeAreaView>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  month: { marginTop: 16, marginBottom: 2 },
+  divider: { height: 1, backgroundColor: colors.line },
+}));
