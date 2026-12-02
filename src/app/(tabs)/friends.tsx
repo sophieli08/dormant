@@ -1,8 +1,8 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
-import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
@@ -20,17 +20,16 @@ import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
+import type { Friend, FriendActivity } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 const PREVIEW = 3; // friends shown before "See all"
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
-const BOARD_PADDING = 12;
 const CHIP_HEIGHT = 30;
 
 export default function Friends() {
@@ -201,29 +200,15 @@ export default function Friends() {
         )}
       </Card>
 
-      {/* This week's leaderboard */}
-      <View style={styles.board}>
-        <View style={styles.boardTitle}>
-          <AppText weight="bold" size={18} color={colors.white}>
-            This week
-          </AppText>
-          <AppText size={14} color="rgba(255,255,255,0.75)">
-            resets Monday
-          </AppText>
-        </View>
-        {boardError ? (
-          <ErrorMessage error={boardError} onRetry={reloadBoard} />
-        ) : !board ? (
-          <ActivityIndicator color={colors.white} style={{ marginVertical: 20 }} />
-        ) : (
-          <>
-            {board.map((entry, i) => (
-              <LeaderRow key={entry.id} rank={i + 1} entry={entry} max={board[0].hours} myAvatarUrl={me?.avatarUrl} />
-            ))}
-            <FriendAverage board={board} />
-          </>
-        )}
-      </View>
+      {/* This week's leaderboard: top 5 here, everyone on the Leaderboard page */}
+      <LeaderboardCard
+        board={board}
+        error={boardError}
+        onRetry={reloadBoard}
+        myAvatarUrl={me?.avatarUrl}
+        limit={5}
+        onSeeAll={() => router.push('/leaderboard')}
+      />
 
       {/* Friend activity */}
       <Card
@@ -331,69 +316,6 @@ function ActivityRow({ item }: { item: FriendActivity }) {
   );
 }
 
-// One leaderboard row: rank, photo, name, a bar for this week's hours, the hours
-function LeaderRow({
-  rank,
-  entry,
-  max,
-  myAvatarUrl,
-}: {
-  rank: number;
-  entry: LeaderboardEntry;
-  max: number;
-  myAvatarUrl?: string | null;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  const share = max > 0 ? entry.hours / max : 0;
-  return (
-    <View style={[styles.leaderRow, entry.isYou && styles.leaderYou]}>
-      <AppText weight="bold" size={16} color="rgba(255,255,255,0.8)" style={{ width: 18 }}>
-        {rank}
-      </AppText>
-      {entry.isYou && myAvatarUrl !== undefined ? (
-        <ProfilePhoto url={myAvatarUrl} size={36} />
-      ) : (
-        <Image source={entry.avatar} style={styles.leaderFace} />
-      )}
-      <AppText weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }}>
-        {entry.name}
-      </AppText>
-      <View style={styles.barTrack}>
-        <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
-      </View>
-      <AppText weight="bold" size={16} color={colors.white} style={styles.leaderHours}>
-        {entry.hours}h
-      </AppText>
-    </View>
-  );
-}
-
-// "Friend average 3.5h · you're 4.6h ahead" under the leaderboard (worked out from the rows above)
-function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
-  const colors = useColors();
-  const styles = useStyles();
-  const friends = board.filter((e) => !e.isYou);
-  if (friends.length === 0) return null;
-  const average = Math.round((friends.reduce((sum, e) => sum + e.hours, 0) / friends.length) * 10) / 10;
-  const mine = board.find((e) => e.isYou)?.hours ?? 0;
-  const diff = Math.round(Math.abs(mine - average) * 10) / 10;
-  const compare = diff === 0 ? 'right on it' : mine > average ? `you’re ${diff}h ahead` : `${diff}h to catch up`;
-  return (
-    <View style={styles.average}>
-      <AppText size={14} color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
-        Friend average{' '}
-        <AppText weight="bold" size={14} color={colors.white}>
-          {average}h
-        </AppText>
-      </AppText>
-      <AppText size={14} color="rgba(255,255,255,0.8)">
-        {compare}
-      </AppText>
-    </View>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   addButton: {
@@ -449,23 +371,4 @@ const useStyles = makeStyles((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
-  board: { gap: 4, padding: BOARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
-  boardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, paddingTop: 4, marginBottom: 6 },
-  leaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, height: 56 },
-  // the highlighted "You" row sits inside the card: radius 20 − 12 padding = 8
-  leaderYou: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, BOARD_PADDING)) },
-  leaderFace: { width: 36, height: 36, borderRadius: 18 },
-  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 4, backgroundColor: colors.sageLight },
-  leaderHours: { minWidth: 52, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  average: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-    paddingTop: 12,
-    paddingBottom: 4,
-    paddingHorizontal: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.15)',
-  },
 }));

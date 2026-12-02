@@ -71,6 +71,7 @@ function RootStack() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="add-friends" />
         <Stack.Screen name="session-history" />
+        <Stack.Screen name="leaderboard" />
         <Stack.Screen name="my-qr" />
         <Stack.Screen name="add-friend/[id]" />
         <Stack.Screen name="timelapse/[id]" />
