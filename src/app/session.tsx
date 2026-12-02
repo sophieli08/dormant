@@ -244,7 +244,8 @@ export default function StudySessionScreen() {
 
         <ProjectCard session={s} onChange={setSession} />
 
-        {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
+        {/* studyingCount includes you, so leave yourself out */}
+        {spot && <HereCard friends={friendsHere} total={Math.max(spot.studyingCount - 1, 0)} placeName={placeName} />}
 
         {onBreak && (
           <Button

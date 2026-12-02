@@ -33,9 +33,17 @@ export default function Sessions() {
   const current = range === 'week' ? week : range === 'month' ? month : all;
   const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
 
-  // Tabs stay loaded in the background, so refresh the list every time this tab is opened
+  // Tabs stay loaded in the background, so refresh everything every time this tab is opened
   // (e.g. right after you end a session).
-  useFocusEffect(useCallback(() => reloadRecent(), [reloadRecent]));
+  const { reload: reloadWeek } = week;
+  const { reload: reloadMonth } = month;
+  const { reload: reloadAll } = all;
+  useFocusEffect(useCallback(() => {
+    reloadWeek();
+    reloadMonth();
+    reloadAll();
+    reloadRecent();
+  }, [reloadWeek, reloadMonth, reloadAll, reloadRecent]));
 
   return (
     <Screen scroll tab style={{ paddingTop: 12 }}>

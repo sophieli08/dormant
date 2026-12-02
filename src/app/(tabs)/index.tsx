@@ -25,9 +25,18 @@ export default function Home() {
   const spots = useApi(() => getSpots());
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
-  const reloadProfile = profile.reload;
-  // coming back from the Profile screen: show the new picture
-  useFocusEffect(useCallback(() => reloadProfile(), [reloadProfile]));
+  const { reload: reloadProfile } = profile;
+  const { reload: reloadStats } = stats;
+  const { reload: reloadSpots } = spots;
+  const { reload: reloadFriends } = friends;
+  // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture
+  // from Profile, or a new streak / hours / "N studying" after ending a session.
+  useFocusEffect(useCallback(() => {
+    reloadProfile();
+    reloadStats();
+    reloadSpots();
+    reloadFriends();
+  }, [reloadProfile, reloadStats, reloadSpots, reloadFriends]));
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {
