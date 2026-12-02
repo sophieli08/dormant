@@ -1,4 +1,5 @@
 import { BlurView } from 'expo-blur';
+import { colors, isDark } from '@/constants/theme';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ReactNode } from 'react';
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -16,7 +17,7 @@ export function Glass({ children, style }: { children: ReactNode; style?: StyleP
   }
   return (
     <View style={[styles.base, style]}>
-      {Platform.OS === 'ios' ? <BlurView intensity={60} tint="systemChromeMaterialLight" style={StyleSheet.absoluteFill} /> : null}
+      {Platform.OS === 'ios' ? <BlurView intensity={60} tint={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, styles.frost]} />
       <View style={styles.highlight} />
       {children}
@@ -34,16 +35,16 @@ export const glassShadow: ViewStyle = {
 };
 
 // The sliding highlight inside glass controls
-export const GLASS_HIGHLIGHT = 'rgba(24,60,48,0.12)';
+export const GLASS_HIGHLIGHT = colors.glassHighlight;
 
 const styles = StyleSheet.create({
   base: {
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.4)', // the light edge of the glass
+    borderColor: colors.glassBorder, // the light edge of the glass
   },
   // a see-through white layer: on iPhone it sits on the blur; elsewhere it IS the glass
-  frost: { backgroundColor: Platform.OS === 'ios' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.85)' },
+  frost: { backgroundColor: colors.glassFrost },
   // thin bright line along the top edge, like light catching glass
-  highlight: { position: 'absolute', top: 0, left: 20, right: 20, height: 1, backgroundColor: 'rgba(255,255,255,0.7)' },
+  highlight: { position: 'absolute', top: 0, left: 20, right: 20, height: 1, backgroundColor: colors.glassShine },
 });

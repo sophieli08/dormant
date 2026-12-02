@@ -16,7 +16,11 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.card, width ? { width } : null, pressed && { opacity: 0.85 }]}
     >
-      <Image source={spot.image} style={styles.image} resizeMode="cover" />
+      <View>
+        <Image source={spot.image} style={styles.image} resizeMode="cover" />
+        {/* dark mode: dim the photo a little so it doesn't glare */}
+        {colors.photoDim > 0 && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${colors.photoDim})` }]} />}
+      </View>
       <View style={styles.info}>
         <AppText weight="bold" size={20} color={colors.brown} numberOfLines={1}>
           {short ? spot.shortName : spot.name}
@@ -31,7 +35,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...squircle(radius.card),
     overflow: 'hidden', // clips the photo to the rounded corners
   },

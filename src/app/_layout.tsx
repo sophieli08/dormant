@@ -1,4 +1,4 @@
-import { colors } from '@/constants/theme';
+import { colors, isDark } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import {
   Outfit_400Regular,
@@ -8,6 +8,7 @@ import {
   useFonts,
 } from '@expo-google-fonts/outfit';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -25,7 +26,8 @@ export default function RootLayout() {
 
   return (
     // GestureHandlerRootView: needed for the slide gesture on the tab bar
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <AuthProvider>
         <RootStack />
       </AuthProvider>

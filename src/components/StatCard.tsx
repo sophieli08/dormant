@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     flex: 1, // two cards in a row split the width evenly
     gap: 14,
     padding: CARD_PADDING,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...squircle(CARD_RADIUS),
   },
   iconBox: {

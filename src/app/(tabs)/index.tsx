@@ -6,7 +6,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
-import { colors, screenPadding, size } from '@/constants/theme';
+import { colors, isDark, screenPadding, size } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
@@ -53,7 +53,10 @@ export default function Home() {
           dormant
         </AppText>
         <View style={styles.headerRight}>
-          <Image source={require('@/assets/images/penn-shield.png')} style={{ width: 42, height: 48 }} />
+          {/* dark mode: the navy shield sits on a small light tile so it stays visible */}
+          <View style={isDark ? styles.shieldTile : null}>
+            <Image source={require('@/assets/images/penn-shield.png')} style={isDark ? { width: 30, height: 34 } : { width: 42, height: 48 }} />
+          </View>
           <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile">
             <ProfilePhoto url={profile.data?.avatarUrl} size={50} />
           </Pressable>
@@ -134,6 +137,7 @@ function greeting() {
 }
 
 const styles = StyleSheet.create({
+  shieldTile: { padding: 6, borderRadius: 12, borderCurve: 'continuous', backgroundColor: 'rgba(236,239,230,0.92)' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   friendsRow: { flexDirection: 'row', gap: 9 },

@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { SquircleImage } from '@/components/SquircleImage';
-import { squircle } from '@/constants/theme';
+import { ink, squircle } from '@/constants/theme';
 import type { AllTimeSummary } from '@/types';
 import { StyleSheet, View } from 'react-native';
 import { INNER_RADIUS, StatsCard, muted } from './shared';
@@ -52,6 +52,6 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   // tiles sit in the card's corners: concentric radius (22 − 14 = 8)
-  tile: { flexGrow: 1, flexBasis: '45%', gap: 2, padding: 12, backgroundColor: 'rgba(24,60,48,0.04)', ...squircle(INNER_RADIUS) },
+  tile: { flexGrow: 1, flexBasis: '45%', gap: 2, padding: 12, backgroundColor: ink(0.04), ...squircle(INNER_RADIUS) },
   favorite: { flexGrow: 0, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
 });

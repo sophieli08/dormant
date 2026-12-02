@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
-import { colors, concentric, fonts, screenPadding, squircle, textSize } from '@/constants/theme';
+import { colors, concentric, fonts, ink, screenPadding, squircle, textSize } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -34,10 +34,10 @@ import {
   View,
 } from 'react-native';
 
-const muted = 'rgba(24,60,48,0.7)';
-const BREAK_BG = '#E3EADB'; // the whole screen turns soft green during a break
-const BREAK_RING = '#7BAE5C'; // brighter green ring while on a break
-const BREAK_TEXT = '#4F6B3A';
+const muted = colors.mutedStrong;
+const BREAK_BG = colors.breakBg; // the whole screen turns soft green during a break
+const BREAK_RING = colors.breakRing; // brighter green ring while on a break
+const BREAK_TEXT = colors.breakText;
 
 export default function StudySessionScreen() {
   const [session, setSession] = useState<StudySession | null>(); // undefined = loading, null = none running
@@ -185,7 +185,7 @@ export default function StudySessionScreen() {
           <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Back">
             <Ionicons name="arrow-back" size={28} color={colors.forest} />
           </Pressable>
-          <View style={[styles.pill, onBreak && { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+          <View style={[styles.pill, onBreak && { backgroundColor: colors.breakPill }]}>
             <Ionicons name="location-outline" size={18} color={colors.forest} />
             <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
               {placeName}
@@ -215,7 +215,7 @@ export default function StudySessionScreen() {
               {focusMode ? formatCountdown(pomo.phaseLeftMs) : formatClock(elapsedMs)}
             </AppText>
             {focusMode && (
-              <AppText weight="medium" size={13} color="rgba(24,60,48,0.6)">
+              <AppText weight="medium" size={13} color={colors.muted}>
                 {onBreak ? `Block ${pomo.block + 1} next` : `${formatClock(elapsedMs)} total`}
               </AppText>
             )}
@@ -396,7 +396,7 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
         onPress={editing ? save : () => setEditing(true)}
         hitSlop={8}
         accessibilityLabel={editing ? 'Save project' : 'Edit project'}
-        style={[styles.iconBox, { backgroundColor: 'rgba(24,60,48,0.06)' }]}
+        style={[styles.iconBox, { backgroundColor: ink(0.06) }]}
       >
         <Ionicons name={editing ? 'checkmark' : 'pencil-outline'} size={20} color={colors.forest} />
       </Pressable>
@@ -434,15 +434,15 @@ const styles = StyleSheet.create({
     gap: 10,
     ...squircle(16),
   },
-  pause: { backgroundColor: 'rgba(108,135,79,0.5)' },
-  end: { backgroundColor: 'rgba(24,60,48,0.08)' },
+  pause: { backgroundColor: colors.pauseBg },
+  end: { backgroundColor: ink(0.08) },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
     padding: CARD_PADDING,
     ...squircle(CARD_RADIUS),
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   // boxes in the card's corners: radius 22 − 12 padding = 10
   iconBox: {

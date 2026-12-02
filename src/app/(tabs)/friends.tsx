@@ -3,7 +3,7 @@ import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
-import { colors, concentric, size, squircle } from '@/constants/theme';
+import { colors, concentric, ink, size, squircle } from '@/constants/theme';
 import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile, getWeeklyRecap } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
@@ -12,7 +12,7 @@ import { Fragment, ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 
 const PREVIEW = 3; // friends shown before "See all"
-const muted = 'rgba(24,60,48,0.7)'; // softer dark green for second lines
+const muted = colors.mutedStrong; // softer text for second lines
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
@@ -241,7 +241,7 @@ function RecapTile({ value, label }: { value?: number; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.white },
+  card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },
   chip: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
     ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
-    backgroundColor: 'rgba(24,60,48,0.06)',
+    backgroundColor: ink(0.06),
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },

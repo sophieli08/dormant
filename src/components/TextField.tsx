@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 15,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...squircle(radius.input),
     borderWidth: 1,
     borderColor: 'transparent', // no outline; turns red when there's an error

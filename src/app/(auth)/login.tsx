@@ -4,7 +4,7 @@ import { Waves } from '@/components/auth/Waves';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { colors, isDark } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
 import { useState } from 'react';
@@ -36,7 +36,7 @@ export default function Login() {
       <Screen scroll transparent style={{ paddingTop: 30 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
-          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163 }} />
+          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163, tintColor: isDark ? colors.forest : undefined }} />
           <AppText weight="bold" size={60} style={{ marginTop: -50 }}>
             dormant
           </AppText>

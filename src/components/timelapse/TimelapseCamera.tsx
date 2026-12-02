@@ -59,7 +59,7 @@ export function TimelapseCamera({ sessionId, paused, everyMs, large = false, sty
 }
 
 const styles = StyleSheet.create({
-  tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.forest },
+  tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
   full: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   // badge sits 6pt from the corner: radius 12 − 6 = 6
   badge: {

@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     ...squircle(radius.input),
-    backgroundColor: 'rgba(0,0,0,0.07)',
+    backgroundColor: colors.notes,
   },
   input: { fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest, paddingVertical: 2 },
 });

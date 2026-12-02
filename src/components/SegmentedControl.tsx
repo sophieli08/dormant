@@ -1,4 +1,5 @@
 import { GLASS_HIGHLIGHT, Glass, glassShadow } from '@/components/Glass';
+import { colors } from '@/constants/theme';
 import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -102,7 +103,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
                     {o.label}
                   </AppText>
                   {o.sub && (
-                    <AppText size={12} color="rgba(24,60,48,0.6)">
+                    <AppText size={12} color={colors.muted}>
                       {o.sub}
                     </AppText>
                   )}

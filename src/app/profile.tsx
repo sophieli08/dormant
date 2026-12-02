@@ -92,7 +92,7 @@ export default function ProfileScreen() {
               </View>
             )}
             <View style={styles.badge}>
-              <Ionicons name="camera" size={18} color={colors.white} />
+              <Ionicons name="camera" size={18} color={colors.onPrimary} />
             </View>
           </Pressable>
 
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.forest,
+    backgroundColor: colors.primary,
     borderWidth: 3,
     borderColor: colors.cream,
   },

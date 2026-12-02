@@ -38,7 +38,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               style={styles.column}
             >
               <View
-                style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.forest }]}
+                style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.primary }]}
               />
             </Pressable>
           ))}
@@ -64,5 +64,5 @@ export function WeekView({ data }: { data: HoursSummary }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: '#CFD8C6', ...squircle(8) },
+  bar: { backgroundColor: colors.barPale, ...squircle(8) },
 });

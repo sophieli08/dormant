@@ -9,15 +9,15 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TILE_RADIUS = 8;
 const RING_GAP = 3; // space between a tapped day and its ring
-const SPOT_COLORS = [colors.forest, colors.sage, '#A9B99A', '#D6C9A8'];
+const SPOT_COLORS = [colors.forest, colors.sage, colors.spot3, colors.spot4];
 
 // How dark a day is: more hours = darker green
 function shade(hours: number) {
-  if (hours === 0) return { bg: 'rgba(24,60,48,0.05)', text: 'rgba(24,60,48,0.4)' };
-  if (hours < 1.25) return { bg: '#E3E8DC', text: colors.forest };
-  if (hours < 2.5) return { bg: '#C5D0B9', text: colors.forest };
-  if (hours < 4) return { bg: colors.sage, text: colors.white };
-  return { bg: colors.forest, text: colors.white };
+  if (hours === 0) return { bg: colors.heat0, text: colors.heat0Text };
+  if (hours < 1.25) return { bg: colors.heat1, text: colors.heatTextSoft };
+  if (hours < 2.5) return { bg: colors.heat2, text: colors.heatTextSoft };
+  if (hours < 4) return { bg: colors.heat3, text: colors.heatTextStrong };
+  return { bg: colors.heat4, text: colors.heatTextStrong };
 }
 
 // "Month": a calendar where each day's color shows how long you studied, then where the time went.
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     bottom: -RING_GAP,
     left: -RING_GAP,
     borderWidth: 2,
-    borderColor: colors.forest,
+    borderColor: colors.primary,
     ...squircle(TILE_RADIUS + RING_GAP), // concentric, going outward: 8 + 3 = 11
   },
   empty: { flex: 1, height: 30 },

@@ -1,5 +1,5 @@
-import { radius, squircle } from '@/constants/theme';
-import { Image, ImageSourcePropType, StyleProp, View, ViewStyle } from 'react-native';
+import { colors, radius, squircle } from '@/constants/theme';
+import { Image, ImageSourcePropType, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 type Props = {
   source: ImageSourcePropType;
@@ -13,6 +13,8 @@ export function SquircleImage({ source, style, r = radius.card }: Props) {
   return (
     <View style={[squircle(r), { overflow: 'hidden' }, style]}>
       <Image source={source} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      {/* dark mode: dim the photo a little so it doesn't glare */}
+      {colors.photoDim > 0 && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${colors.photoDim})` }]} />}
     </View>
   );
 }

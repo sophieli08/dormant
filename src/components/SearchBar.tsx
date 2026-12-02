@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
-    backgroundColor: 'rgba(0,0,0,0.14)',
+    backgroundColor: colors.field,
     borderRadius: 999, // pill shape
   },
   input: {

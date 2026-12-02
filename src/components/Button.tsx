@@ -1,4 +1,4 @@
-import { colors, radius, squircle } from '@/constants/theme';
+import { colors, isDark, radius, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { AppText } from './AppText';
@@ -16,7 +16,7 @@ type Props = {
 
 export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false }: Props) {
   const inactive = disabled || loading;
-  const textColor = outline ? colors.forest : colors.white;
+  const textColor = outline ? colors.forest : colors.onPrimary;
   return (
     <Pressable
       onPress={onPress}
@@ -44,10 +44,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    backgroundColor: colors.forest,
+    backgroundColor: colors.primary,
     ...squircle(radius.input),
   },
-  big: { height: 78, ...squircle(16) },
+  // dark mode: the big buttons glow like a lamp
+  big: { height: 78, ...squircle(16), ...(isDark ? { shadowColor: colors.primary, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } } : null) },
   outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, ...squircle(16) },
   dim: { opacity: 0.7 },
 });

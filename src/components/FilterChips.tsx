@@ -33,7 +33,7 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
             style={[styles.chip, on && styles.on]}
             hitSlop={{ top: 6, bottom: 6 }}
           >
-            <AppText weight="semibold" size={15} color={on ? colors.white : colors.forest}>
+            <AppText weight="semibold" size={15} color={on ? colors.onPrimary : colors.forest}>
               {o.label}
             </AppText>
           </Pressable>
@@ -44,6 +44,6 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.white, ...squircle(12) },
-  on: { backgroundColor: colors.forest },
+  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
+  on: { backgroundColor: colors.primary },
 });
