@@ -85,7 +85,7 @@ export default function Login() {
         />
 
         <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -6 }}>
-          <AppText weight="bold" size={14} color={colors.peach}>
+          <AppText weight="bold" size={14} color={colors.error}>
             Forgot password?
           </AppText>
         </Link>
