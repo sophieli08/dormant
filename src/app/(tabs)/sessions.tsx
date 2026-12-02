@@ -10,6 +10,7 @@ import { makeStyles, size, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from '@/lib/api';
 import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
@@ -31,14 +32,16 @@ export default function Sessions() {
   const month = useApi(() => getMonthSummary());
   const all = useApi(() => getAllTimeSummary());
   const current = range === 'week' ? week : range === 'month' ? month : all;
-  const { data: recent, error: recentError, reload: reloadRecent } = useApi(() => getRecentSessions());
+  const recentApi = useApi(() => getRecentSessions());
+  const { data: recent, error: recentError, reload: reloadRecent } = recentApi;
+  const refresh = usePullToRefresh([week, month, all, recentApi]);
 
   // Tabs stay loaded in the background, so refresh the list every time this tab is opened
   // (e.g. right after you end a session).
   useFocusEffect(useCallback(() => reloadRecent(), [reloadRecent]));
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <AppText weight="bold" size={size.logo}>
         Sessions
       </AppText>

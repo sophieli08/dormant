@@ -164,10 +164,25 @@ export const recentSessions: StudySession[] = [
     pausedAt: null,
   },
 ];
-// This week's hours, you and your friends. The API sorts it.
-export const leaderboard: LeaderboardEntry[] = [
-  { id: 'kevin', name: 'Kevin', avatar: avatars.kevin, hours: 14, isYou: false },
-  { id: 'me', name: 'You', avatar: avatars.sophie, hours: 16.5, isYou: true },
-  { id: 'carol', name: 'Carol', avatar: avatars.carol, hours: 7.5, isYou: false },
-  { id: 'ryan', name: 'Ryan', avatar: avatars.ryan, hours: 10, isYou: false },
-];
+// Your hours each day this week, Monday first. Days that haven't happened yet are 0,
+// so on a Tuesday only Monday and Tuesday have hours.
+export function myWeekBars() {
+  const pattern = [2.6, 1.5, 3.6, 2.4, 0.9, 1.1, 4.0];
+  const today = (new Date().getDay() + 6) % 7; // 0 = Monday … 6 = Sunday
+  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  return labels.map((label, i) => ({ label, hours: i <= today ? pattern[i] : 0 }));
+}
+
+export function myWeekHours() {
+  return Math.round(myWeekBars().reduce((sum, b) => sum + b.hours, 0) * 10) / 10;
+}
+
+// This week's hours (Monday to Sunday), you and your friends. The API sorts it.
+export function leaderboard(): LeaderboardEntry[] {
+  return [
+    { id: 'kevin', name: 'Kevin', avatar: avatars.kevin, hours: 3.5, isYou: false },
+    { id: 'me', name: 'You', avatar: avatars.sophie, hours: myWeekHours(), isYou: true },
+    { id: 'carol', name: 'Carol', avatar: avatars.carol, hours: 2, isYou: false },
+    { id: 'ryan', name: 'Ryan', avatar: avatars.ryan, hours: 5, isYou: false },
+  ];
+}

@@ -99,5 +99,3 @@ export type LeaderboardEntry = {
   hours: number;                // study hours this week
   isYou: boolean;
 };
-
-export type WeeklyRecap = { yourHours: number; friendAverage: number };

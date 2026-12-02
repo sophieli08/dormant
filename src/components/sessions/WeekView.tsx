@@ -29,21 +29,28 @@ export function WeekView({ data }: { data: HoursSummary }) {
     >
       <View>
         <View style={[styles.row, { height: CHART_H }]}>
-          {data.bars.map((b, i) => (
-            // the whole column is tappable, not just the bar, so short bars are easy to hit
-            <Pressable
-              key={b.label}
-              onPress={() => tap(i)}
-              accessibilityRole="button"
-              accessibilityLabel={`${DAY_NAMES[i]}: ${b.hours} hours`}
-              accessibilityState={{ selected: picked === i }}
-              style={styles.column}
-            >
-              <View
-                style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.primary }]}
-              />
-            </Pressable>
-          ))}
+          {data.bars.map((b, i) =>
+            i > today ? (
+              // a day that hasn't happened yet: an empty outline, nothing to tap
+              <View key={b.label} style={styles.column} accessibilityLabel={`${DAY_NAMES[i]}: still to come`}>
+                <View style={styles.future} />
+              </View>
+            ) : (
+              // the whole column is tappable, not just the bar, so short bars are easy to hit
+              <Pressable
+                key={b.label}
+                onPress={() => tap(i)}
+                accessibilityRole="button"
+                accessibilityLabel={`${DAY_NAMES[i]}: ${b.hours} hours`}
+                accessibilityState={{ selected: picked === i }}
+                style={styles.column}
+              >
+                <View
+                  style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.primary }]}
+                />
+              </Pressable>
+            ),
+          )}
         </View>
         <View style={[styles.row, { marginTop: 8 }]}>
           {data.bars.map((b, i) => (
@@ -51,7 +58,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               key={b.label}
               weight={i === highlighted ? 'bold' : 'regular'}
               size={12}
-              color={i === highlighted ? colors.forest : colors.muted}
+              color={i === highlighted ? colors.forest : i > today ? colors.ink(0.3) : colors.muted}
               style={{ flex: 1, textAlign: 'center' }}
             >
               {b.label}
@@ -67,4 +74,5 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 8 },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { backgroundColor: colors.barPale, ...squircle(8) },
+  future: { height: 4, ...squircle(2), backgroundColor: colors.ink(0.08) },
 }));

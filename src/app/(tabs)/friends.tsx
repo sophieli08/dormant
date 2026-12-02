@@ -4,9 +4,10 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
-import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile, getWeeklyRecap } from '@/lib/api';
+import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
 import { Fragment, ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
@@ -15,24 +16,28 @@ const PREVIEW = 3; // friends shown before "See all"
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
-const RECAP_PADDING = 12;
+const BOARD_PADDING = 12;
 const CHIP_HEIGHT = 30;
 
 export default function Friends() {
   const colors = useColors();
   const styles = useStyles();
-  const { data: studying, error: studyingError, reload: reloadStudying } = useApi(() => getFriendsStudying());
-  const { data: activity, error: activityError, reload: reloadActivity } = useApi(() => getFriendActivity());
-  const { data: recap, error: recapError, reload: reloadRecap } = useApi(() => getWeeklyRecap());
-  const { data: board, error: boardError, reload: reloadBoard } = useApi(() => getLeaderboard());
-  const { data: me } = useApi(() => getMyProfile()); // your real picture for the "You" row
+  const studyingApi = useApi(() => getFriendsStudying());
+  const activityApi = useApi(() => getFriendActivity());
+  const boardApi = useApi(() => getLeaderboard());
+  const meApi = useApi(() => getMyProfile()); // your real picture for the "You" row
+  const { data: studying, error: studyingError, reload: reloadStudying } = studyingApi;
+  const { data: activity, error: activityError, reload: reloadActivity } = activityApi;
+  const { data: board, error: boardError, reload: reloadBoard } = boardApi;
+  const me = meApi.data;
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi]);
   const [showAll, setShowAll] = useState(false);
 
   const shown = showAll ? studying : studying?.slice(0, PREVIEW);
   const hasMore = (studying?.length ?? 0) > PREVIEW;
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12, gap: 14 }}>
+    <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <AppText weight="bold" size={size.logo} style={{ marginBottom: 4 }}>
         Friends
       </AppText>
@@ -82,7 +87,7 @@ export default function Friends() {
             This week
           </AppText>
           <AppText size={14} color="rgba(255,255,255,0.75)">
-            resets Sunday
+            resets Monday
           </AppText>
         </View>
         {boardError ? (
@@ -90,9 +95,12 @@ export default function Friends() {
         ) : !board ? (
           <ActivityIndicator color={colors.white} style={{ marginVertical: 20 }} />
         ) : (
-          board.map((entry, i) => (
-            <LeaderRow key={entry.id} rank={i + 1} entry={entry} max={board[0].hours} myAvatarUrl={me?.avatarUrl} />
-          ))
+          <>
+            {board.map((entry, i) => (
+              <LeaderRow key={entry.id} rank={i + 1} entry={entry} max={board[0].hours} myAvatarUrl={me?.avatarUrl} />
+            ))}
+            <FriendAverage board={board} />
+          </>
         )}
       </View>
 
@@ -120,17 +128,6 @@ export default function Friends() {
         )}
       </Card>
 
-      {/* Weekly recap */}
-      <ErrorMessage error={recapError} onRetry={reloadRecap} />
-      <View style={styles.recap}>
-        <AppText weight="bold" size={18} color={colors.white} style={{ marginHorizontal: 4, marginTop: 4 }}>
-          Weekly recap
-        </AppText>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <RecapTile value={recap?.yourHours} label="Your study time" />
-          <RecapTile value={recap?.friendAverage} label="Friend average" />
-        </View>
-      </View>
     </Screen>
   );
 }
@@ -235,16 +232,26 @@ function LeaderRow({
   );
 }
 
-function RecapTile({ value, label }: { value?: number; label: string }) {
+// "Friend average 3.5h · you're 4.6h ahead" under the leaderboard (worked out from the rows above)
+function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
   const colors = useColors();
   const styles = useStyles();
+  const friends = board.filter((e) => !e.isYou);
+  if (friends.length === 0) return null;
+  const average = Math.round((friends.reduce((sum, e) => sum + e.hours, 0) / friends.length) * 10) / 10;
+  const mine = board.find((e) => e.isYou)?.hours ?? 0;
+  const diff = Math.round(Math.abs(mine - average) * 10) / 10;
+  const compare = diff === 0 ? 'right on it' : mine > average ? `you’re ${diff}h ahead` : `${diff}h to catch up`;
   return (
-    <View style={styles.tile}>
-      <AppText weight="bold" size={26} color={colors.white}>
-        {value ?? '–'} hr
+    <View style={styles.average}>
+      <AppText size={14} color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
+        Friend average{' '}
+        <AppText weight="bold" size={14} color={colors.white}>
+          {average}h
+        </AppText>
       </AppText>
-      <AppText size={13} color="rgba(255,255,255,0.8)">
-        {label}
+      <AppText size={14} color="rgba(255,255,255,0.8)">
+        {compare}
       </AppText>
     </View>
   );
@@ -263,21 +270,23 @@ const useStyles = makeStyles((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
-  board: { gap: 4, padding: RECAP_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
+  board: { gap: 4, padding: BOARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
   boardTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, paddingTop: 4, marginBottom: 6 },
   leaderRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, height: 56 },
   // the highlighted "You" row sits inside the card: radius 20 − 12 padding = 8
-  leaderYou: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, RECAP_PADDING)) },
+  leaderYou: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, BOARD_PADDING)) },
   leaderFace: { width: 36, height: 36, borderRadius: 18 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 4, backgroundColor: colors.sageLight },
   leaderHours: { minWidth: 52, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  recap: { gap: 12, padding: RECAP_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.pine },
-  tile: {
-    flex: 1,
-    gap: 2,
-    padding: 14,
-    ...squircle(concentric(CARD_RADIUS, RECAP_PADDING)), // 20 − 12 = 8
-    backgroundColor: 'rgba(255,255,255,0.12)',
+  average: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    paddingTop: 12,
+    paddingBottom: 4,
+    paddingHorizontal: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.15)',
   },
 }));

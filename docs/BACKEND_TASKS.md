@@ -196,13 +196,12 @@ Pause/resume/end are database functions (in `supabase/migrations/`) so times com
 | `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
 | `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
-| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Only `'week'` is used now. |
+| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Days still to come are `0` (the chart leaves them empty). Compare with the **same days** of last week (Mon–Tue vs Mon–Tue on a Tuesday), not all of last week. `changePct` is `null` when last week had no studying to compare with. Only `'week'` is used now. |
 | `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
 | `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
 | `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
-| `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
-| `getLeaderboard()` | You + your accepted friends with their study hours this week (Sunday–Saturday, `America/New_York`), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
+| `getLeaderboard()` | You + your accepted friends with their study hours this week (Monday–Sunday, `America/New_York`, the same week as Home and the Sessions chart), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. The "Friend average" line under the leaderboard is worked out on the phone from these rows. |
 
 Session length = `ended_at - started_at - paused_seconds`.
 
@@ -232,9 +231,9 @@ Write these as Postgres functions and call them with `supabase.rpc('function_nam
 
 - [ ] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
 - [ ] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
-- [ ] `get_weekly_recap()` → your hours and your friends' average.
+Every "this week" in the app is **Monday–Sunday in `America/New_York`**: Home, the Sessions chart and the leaderboard. Use the same week in all of these functions so the numbers match.
 
-**Done when:** after a few test sessions, the Home stats, Sessions chart, and Weekly Recap match what you'd calculate by hand.
+**Done when:** after a few test sessions, the Home stats, Sessions chart, and leaderboard match what you'd calculate by hand.
 
 ---
 

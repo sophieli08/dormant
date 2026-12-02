@@ -7,7 +7,7 @@
  *   Sessions:  startSession, getActiveSession, pauseSession, resumeSession, skipBreak, updateSession,
  *              endSession, getSession, getRecentSessions
  *   Stats:     getHomeStats, getHours (week), getMonthSummary, getAllTimeSummary
- *   Friends:   getFriendsStudying, getFriendActivity, getWeeklyRecap, getLeaderboard
+ *   Friends:   getFriendsStudying, getFriendActivity, getLeaderboard
  * Backend: replace each function body with a Supabase query (docs/BACKEND_TASKS.md, Task 6),
  * then move it to a "REAL" line here. Keep the names, arguments, and return types the same.
  */
@@ -18,7 +18,7 @@ import type {
   LeaderboardEntry,
   Profile,
   Friend, FriendActivity, HomeStats, HoursRange, HoursSummary,
-  Spot, StudySession, WeeklyRecap,
+  Spot, StudySession,
 } from '@/types';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -135,21 +135,14 @@ export async function getRecentSessions(): Promise<StudySession[]> {
 
 export async function getHomeStats(): Promise<HomeStats> {
   await wait();
-  return { streakDays: 8, hoursThisWeek: 16.5 };
+  return { streakDays: 8, hoursThisWeek: mock.myWeekHours() }; // same number as the Sessions chart and leaderboard
 }
 
 export async function getHours(range: HoursRange): Promise<HoursSummary> {
   await wait();
   if (range === 'week') {
-    return {
-      totalHours: 16.5,
-      changePct: -13,
-      bars: [
-        { label: 'Mon', hours: 2.6 }, { label: 'Tue', hours: 1.5 }, { label: 'Wed', hours: 3.6 },
-        { label: 'Thu', hours: 2.4 }, { label: 'Fri', hours: 0.9 }, { label: 'Sat', hours: 1.1 },
-        { label: 'Sun', hours: 4.0 },
-      ],
-    };
+    // Monday to Sunday; days still to come are 0 (the chart leaves them empty)
+    return { totalHours: mock.myWeekHours(), changePct: -13, bars: mock.myWeekBars() };
   }
   if (range === 'month') {
     return {
@@ -219,13 +212,9 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
 // This week's study hours for you and your friends, most first
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   await wait();
-  return [...mock.leaderboard].sort((a, b) => b.hours - a.hours);
+  return mock.leaderboard().sort((a, b) => b.hours - a.hours);
 }
 
-export async function getWeeklyRecap(): Promise<WeeklyRecap> {
-  await wait();
-  return { yourHours: 16.5, friendAverage: 13.9 };
-}
 // ---------- Profile (REAL: Supabase) ----------
 
 async function currentUserId() {

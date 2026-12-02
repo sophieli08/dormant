@@ -10,8 +10,9 @@ import { makeStyles, screenPadding, size, START_BUTTON_H, useColors } from '@/co
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -25,9 +26,19 @@ export default function Home() {
   const spots = useApi(() => getSpots());
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
+  const active = useApi(() => getActiveSession()); // running session: "Lock in" takes you back to it
   const reloadProfile = profile.reload;
-  // coming back from the Profile screen: show the new picture
-  useFocusEffect(useCallback(() => reloadProfile(), [reloadProfile]));
+  const reloadActive = active.reload;
+  // coming back from another screen: show the new picture, and whether a session is running
+  useFocusEffect(
+    useCallback(() => {
+      reloadProfile();
+      reloadActive();
+    }, [reloadProfile, reloadActive]),
+  );
+  const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
+  const [checking, setChecking] = useState(false);
+  const [lockInError, setLockInError] = useState<Error>();
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {
@@ -43,12 +54,24 @@ export default function Home() {
 
   async function handleLockIn() {
     // Already studying? Go back to the timer. Otherwise pick a spot first.
-    const active = await getActiveSession();
-    router.push(active ? '/session' : '/explore');
+    if (active.data !== undefined && !active.loading) {
+      router.push(active.data ? '/session' : '/explore');
+      return;
+    }
+    // not loaded yet (slow connection): ask now, with a spinner on the button
+    setChecking(true);
+    setLockInError(undefined);
+    try {
+      router.push((await getActiveSession()) ? '/session' : '/explore');
+    } catch (e) {
+      setLockInError(e as Error);
+    } finally {
+      setChecking(false);
+    }
   }
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }}>
+    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       {/* Header: logo, Penn shield, profile */}
       <View style={styles.header}>
         <AppText weight="bold" size={size.logo}>
@@ -83,7 +106,16 @@ export default function Home() {
         <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={handleLockIn} />
+      <Button
+        big
+        height={START_BUTTON_H}
+        title={active.data ? 'Back to session' : 'Lock in'}
+        icon={active.data ? 'arrow-forward' : 'play'}
+        iconSize={28}
+        onPress={handleLockIn}
+        loading={checking}
+      />
+      <ErrorMessage error={lockInError} onRetry={handleLockIn} />
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>

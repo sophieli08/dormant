@@ -5,7 +5,8 @@ import { Animated, NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
 export const tabBarCompact = new Animated.Value(0);
 
 // Space to leave at the bottom of tab screens so the last item can scroll above the floating bar
-export const TAB_BAR_SPACE = 120;
+// (and the "Studying at …" bar above it while a session runs: 44 + 8 gap)
+export const TAB_BAR_SPACE = 172;
 
 let lastY = 0;
 let compact = false;

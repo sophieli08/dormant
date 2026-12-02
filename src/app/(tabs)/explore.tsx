@@ -7,13 +7,14 @@ import { SpotCard } from '@/components/SpotCard';
 import { size, useColors } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
+import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { matchesFilters } from '@/lib/spots';
 import { useDebounce } from '@/lib/useDebounce';
 import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
 
 const FILTERS: { value: SpotFilter; label: string }[] = [
   { value: 'open_now', label: 'Open now' },
@@ -27,7 +28,9 @@ export default function Explore() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SpotFilter[]>([]);
   const query = useDebounce(search); // waits until you stop typing
-  const { data: allSpots, error, reload } = useApi(() => getSpots(query), [query]);
+  const spotsApi = useApi(() => getSpots(query), [query]);
+  const { data: allSpots, error, reload } = spotsApi;
+  const refresh = usePullToRefresh([spotsApi]); // pull down: fresh "N studying" counts
   const spots = allSpots?.filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
   const list = useRef<FlatList<Spot>>(null);
 
@@ -64,6 +67,9 @@ export default function Explore() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled" // tap a card while the keyboard is open
         keyboardDismissMode="on-drag"       // scrolling hides the keyboard
+        refreshControl={
+          <RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} tintColor={colors.forest} colors={[colors.forest]} />
+        }
         ListEmptyComponent={
           !spots ? (
             error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />

@@ -16,7 +16,7 @@ import {
   updateSession,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatClock, formatCountdown, formatMinutes } from '@/lib/format';
+import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import { plural } from '@/lib/spots';
 import { listFrames } from '@/lib/timelapse';
@@ -92,10 +92,8 @@ export default function StudySessionScreen() {
     );
   }
 
-  // elapsed = (now, or when the pause started) − start − time spent paused before
   const s = session; // a const the helper functions below can rely on
-  const end = s.pausedAt ? new Date(s.pausedAt).getTime() : now;
-  const elapsedMs = end - new Date(s.startedAt).getTime() - s.pausedSeconds * 1000;
+  const elapsedMs = elapsedOf(s, now);
 
   async function togglePause() {
     if (busy) return;
