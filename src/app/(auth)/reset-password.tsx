@@ -1,33 +1,73 @@
+import { AppText } from '@/components/AppText';
 import { AuthHeader } from '@/components/auth/AuthHeader';
-import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
+import { CodeField } from '@/components/auth/CodeField';
+import { ResendCode } from '@/components/auth/ResendCode';
 import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
+import { TextField, TextFieldRef } from '@/components/TextField';
+import { size, useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { validateMatch, validatePassword } from '@/lib/validation';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-// "Create a new password" → "Password Reset!"
-// Backend note: in the real app this screen opens from the reset email link.
+// Forgot password, after the code is emailed:
+//   1. "Check your email": type the 6-digit code
+//   2. "Choose a new password" (twice)
+//   3. "Password updated" → back to Log In
 export default function ResetPassword() {
-  const { updatePassword } = useAuth();
+  const colors = useColors();
+  const { verifyResetCode, updatePassword, sendPasswordReset, cancelReset } = useAuth();
+  const { email = '' } = useLocalSearchParams<{ email: string }>();
+  const [step, setStep] = useState<'code' | 'password' | 'done'>('code');
+  const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string>();
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({});
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const busy = useRef(false);
+  const confirmRef = useRef<TextFieldRef>(null);
 
-  async function handleReset() {
+  // Leaving before the new password is saved: forget the verified code
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+  useEffect(
+    () => () => {
+      if (stepRef.current === 'password') cancelReset();
+    },
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  async function verify(entered = code) {
+    if (busy.current) return;
+    if (entered.length !== 6) return setError('Enter the 6-digit code from the email');
+    busy.current = true;
+    setLoading(true);
+    setError(undefined);
+    try {
+      await verifyResetCode(email, entered);
+      setStep('password');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
+  }
+
+  async function save() {
     const next = { password: validatePassword(password), confirm: validateMatch(password, confirm) };
     setErrors(next);
     if (next.password || next.confirm) return;
-
     setLoading(true);
     try {
       await updatePassword(password);
-      setDone(true);
+      setStep('done');
     } catch (e) {
       setErrors({ password: (e as Error).message });
     } finally {
@@ -35,26 +75,84 @@ export default function ResetPassword() {
     }
   }
 
-  if (done) {
+  if (step === 'done') {
     return (
       <Screen style={{ justifyContent: 'center' }}>
         <SuccessMessage
-          title="Password Reset!"
-          message="Your password has been reset. You can now log into Dormant"
-          buttonTitle="Log In"
+          title="Password updated"
+          message="Log in with your new password."
+          buttonTitle="Back to Log In"
           onPress={() => router.dismissTo('/login')}
         />
       </Screen>
     );
   }
 
+  if (step === 'password') {
+    return (
+      <Screen scroll style={{ paddingTop: 60 }}>
+        <AuthHeader title="Choose a new password" subtitle="Code verified. Pick a new password for your account." />
+        <TextField
+          icon="lock-closed-outline"
+          placeholder="New password"
+          value={password}
+          onChangeText={setPassword}
+          secure
+          autoFocus
+          autoComplete="new-password"
+          error={errors.password}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+        />
+        <TextField
+          icon="lock-closed-outline"
+          placeholder="Confirm new password"
+          value={confirm}
+          onChangeText={setConfirm}
+          secure
+          autoComplete="new-password"
+          error={errors.confirm}
+          returnKeyType="go"
+          onSubmitEditing={save}
+          ref={confirmRef}
+        />
+        <Button title="Save new password" onPress={save} loading={loading} />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen scroll style={{ paddingTop: 60 }}>
-      <AuthHeader title="Create a new password" subtitle="Choose a new password for your account" />
-      <TextField icon="lock-closed-outline" placeholder="New password" value={password} onChangeText={setPassword} secure autoComplete="new-password" error={errors.password} />
-      <TextField icon="lock-closed-outline" placeholder="Confirm new password" value={confirm} onChangeText={setConfirm} secure autoComplete="new-password" error={errors.confirm} />
-      <Button title="Reset Password" onPress={handleReset} loading={loading} />
-      <SignUpPrompt />
+    <Screen scroll style={{ paddingTop: 70, gap: 18 }}>
+      <View style={{ alignItems: 'center', gap: 6 }}>
+        <AppText weight="bold" size={15} color={colors.sage}>
+          PASSWORD RECOVERY
+        </AppText>
+        <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
+          Check your email
+        </AppText>
+        <AppText size={17} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
+          We sent a 6-digit code to{'\n'}
+          <AppText weight="bold" size={17}>
+            {email}
+          </AppText>
+        </AppText>
+      </View>
+
+      <CodeField value={code} onChangeText={setCode} onDone={verify} error={!!error} />
+      {error && (
+        <AppText color={colors.error} style={{ textAlign: 'center' }}>
+          {error}
+        </AppText>
+      )}
+      <Button title="Verify" onPress={() => verify()} loading={loading} />
+
+      <ResendCode send={() => sendPasswordReset(email)} disabled={loading} />
+      <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+        <AppText size={16} color={colors.mutedStrong}>
+          Wrong email? <AppText weight="bold" size={16} color={colors.mutedStrong}>Change email</AppText>
+        </AppText>
+      </Pressable>
     </Screen>
   );
 }

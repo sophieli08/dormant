@@ -16,6 +16,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
+  const [unconfirmed, setUnconfirmed] = useState(false); // signed up but never entered the code
   const [loading, setLoading] = useState(false);
   const passwordRef = useRef<TextFieldRef>(null);
 
@@ -25,12 +26,14 @@ export default function Login() {
     if (!email.trim()) return setError('Enter your email');
     if (!password) return setError('Enter your password');
     setError(undefined);
+    setUnconfirmed(false);
     setLoading(true);
     try {
       await signIn(email.trim(), password);
       // No navigation needed: when `user` is set, the root layout switches to the tabs.
     } catch (e) {
       setError((e as Error).message);
+      setUnconfirmed((e as { code?: string }).code === 'email_not_confirmed');
     } finally {
       setLoading(false);
     }
@@ -92,6 +95,13 @@ export default function Login() {
           <AppText color={colors.error} style={{ textAlign: 'center' }}>
             {error}
           </AppText>
+        )}
+        {unconfirmed && (
+          <Link href={{ pathname: '/verify', params: { email: email.trim().toLowerCase() } }} style={{ alignSelf: 'center' }}>
+            <AppText weight="bold" size={16} color={colors.sage}>
+              Enter your code ›
+            </AppText>
+          </Link>
         )}
 
         <Button title="Log in" onPress={handleLogin} loading={loading} />
