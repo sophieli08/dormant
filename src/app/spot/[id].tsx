@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { getActiveSession, getMyProfile, getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta } from '@/lib/spots';
+import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -31,6 +32,7 @@ export default function SpotDetail() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
   const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
+  useLiveSpotCounts(reload); // "12 studying" stays up to date
   const [starting, setStarting] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
   const [startError, setStartError] = useState<string>();

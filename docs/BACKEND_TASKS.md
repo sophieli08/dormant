@@ -15,69 +15,42 @@ Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for
 
 ## Status (Dec 2026)
 
-Tasks 1–12 are built: every function in `api.ts` and `auth.tsx` uses Supabase, and all SQL is in `supabase/migrations/` (001–015, all run in the dashboard). **What's left:**
+Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–017; run 017 in the dashboard if it isn't yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
 
 | | What | Who |
 |---|---|---|
-| 1 | **Email sending**, so people outside the Supabase team can sign up and reset their password. See [Admin setup: email sending](#admin-setup-email-sending) right below. | An Owner or Administrator of the Supabase organization |
-| 2 | **Check three dashboard settings:** "Confirm email" is on, Advisors → Security shows no warnings, the redirect URLs are set (all in the admin setup below) | Admin |
-| 3 | **Two-account test** (Final checklist at the bottom) | Anyone with two Penn accounts that are friends |
-| 4 | **Green Open Lounge (Hill)** isn't in `seed.sql` yet (Task 5). Add it with its address, hours, latitude/longitude and a photo in `spot-photos`. | Anyone (SQL Editor + Storage) |
-| 5 | *Optional:* **6-digit codes instead of email links** for sign-up and password reset. The app version is written but not merged yet (see Part C of the admin setup). | Frontend + admin |
-| 6 | *Stretch:* **Live updates** with Supabase Realtime (Task 7) | Anyone |
-| 7 | *Stretch:* **Real distances on spot cards** from your location (Stretch goals) | Anyone |
+| 1 | **Glance at Advisors → Security.** The migrations were checked (Dec 2026) and should raise nothing: every table has RLS, every function has a fixed `search_path`, `spot_status` runs as the invoker, `pgcrypto` is in `extensions`, no bucket allows listing. Expected leftovers: *"RLS enabled, no policy"* on `login_attempts` (on purpose: only `email_for_login` uses it) and auth tips like *leaked password protection* (Pro plan only). Anything else: send a screenshot to the team. | Admin |
+| 2 | **Two-account test** (Final checklist at the bottom) | Anyone with two Penn accounts that are friends |
+| 3 | **Green Open Lounge (Hill)** isn't in `seed.sql` yet (Task 5). Add it with its address, hours, latitude/longitude and a photo in `spot-photos`. | Anyone (SQL Editor + Storage) |
+| 4 | *Stretch:* **Real distances on spot cards** from your location (Stretch goals) | Anyone |
 
 ---
 
-## Admin setup: email sending
+## Email setup (done)
 
-**Why:** Supabase's built-in email only delivers to members of the Supabase team, and only a few emails an hour. Anyone else who signs up never gets their confirmation email, so they can't use the app. Password reset emails have the same problem.
+Sign-up and password reset send a **6-digit code** by email (not a link: Penn's Outlook scanner opens links before the student does and uses them up). Emails go through **[Brevo](https://www.brevo.com)** (free, about 300 a day), because Supabase's built-in sender only emails people on the Supabase team. Set up Dec 2026. Keep the Brevo login and SMTP key out of the repo and group chats.
 
-**Who can do this:** only an **Owner or Administrator** of the Supabase organization. For a Developer the "Enable custom SMTP" switch is grayed out. To make someone an Administrator: click the organization name (top left) → **Team** → change their role. About 20 minutes.
+Only an **Owner or Administrator** of the Supabase organization can change these settings (for a Developer, "Enable custom SMTP" is grayed out). Make someone an Administrator: organization name (top left) → **Team** → change their role.
 
-We use **[Brevo](https://www.brevo.com)** (free, about 300 emails a day, no domain needed; Swipe4Impact uses it too). Keep the Brevo login and the SMTP key out of the repo and group chats.
+**What's configured:**
 
-### Part A: Brevo
+- **Brevo → Settings → Senders:** a verified **Gmail** sender named `Dormant`. Brevo sends from `<that username>@<account number>.brevosend.com` automatically, which passes Gmail's and Outlook's checks. Its "Freemail domain is not recommended" and "DKIM: Default" warnings are expected. **Don't use a `@upenn.edu` sender:** Penn's email rules (DMARC) don't allow Brevo to send as Penn, so codes would land in Junk or never arrive.
+- **Brevo → Settings → SMTP & API → SMTP:** an SMTP key named `Supabase`.
+- **Supabase → Authentication → Emails → SMTP Settings:** custom SMTP on. Host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP **Login**, password = the SMTP key, sender name `Dormant`, sender email = the Gmail sender above.
+- **Authentication → Rate Limits:** emails per hour `100` (Supabase's default is very low even with custom SMTP).
+- **Authentication → Sign In / Providers → Email:** Confirm email **on**, Email OTP Length `6`, Email OTP Expiration `3600`.
+- **Authentication → Emails → Templates:**
+  - **Confirm signup:** Subject `Your Dormant code`, Body = `supabase/templates/confirmation.html`
+  - **Reset Password:** Subject `Reset your Dormant password`, Body = `supabase/templates/recovery.html`
+  - `{{ .Token }}` in the templates is where the code goes.
 
-1. **Sign up** at brevo.com, ideally with a shared team email rather than someone's personal one (its username shows in the sender address). Finish their sign-up questions and confirm the email.
-2. **Sender:** Brevo → **Senders, Domains & Dedicated IPs → Senders** → add and verify an email address. Because it's a free address (Gmail etc.), Brevo sends from `<that username>@<account number>.brevosend.com` automatically. Replies still go to the real address.
-3. **SMTP details:** click your name (top right) → **SMTP & API** → **SMTP** tab. Note the **SMTP server** (`smtp-relay.brevo.com`), **Port** (`587`) and **Login** (like `12345678@smtp-brevo.com`). Click **Generate a new SMTP key** and copy it right away (it's shown once).
+**In the app:** sign up → `verify.tsx` (type the code; Resend code with a 60 s wait) → logged in. Login offers "Enter your code" if the email isn't confirmed. Forgot password → `reset-password.tsx` (code → new password → log in again).
 
-### Part B: Supabase dashboard
-
-4. **Authentication → Emails → SMTP Settings** → turn on **Enable custom SMTP**:
-   - Sender email: the address you verified in Brevo (step 2)
-   - Sender name: `Dormant`
-   - Host: `smtp-relay.brevo.com`
-   - Port: `587`
-   - Username: the Brevo **Login**
-   - Password: the **SMTP key**
-   - **Save changes**.
-5. **Authentication → Rate Limits** → emails per hour: `100` → **Save**. (Supabase keeps a very low limit even after custom SMTP.)
-6. **Authentication → Sign In / Providers → Email** → **Confirm email** is **on** (without it, anyone can sign up with a made-up `@upenn.edu` address) → **Save**.
-7. **Authentication → URL Configuration → Redirect URLs** should include all three: `dormant://reset-password`, `exp://**` (Expo Go) and `http://localhost:8081/**` (web). Add any that are missing → **Save**.
-8. **Authentication → Emails → Templates → Reset Password.** In the body, find `{{ .ConfirmationURL }}` (inside `href="..."`) and replace just that with:
-   ```
-   {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery
-   ```
-   **Save**. Why: Penn email is Outlook, whose Safe Links scanner opens links before the student does. The default link is used up by that, so students see "This reset link has expired". This link is only used up when the student saves a new password (`auth.tsx` already handles it). Leave the **Confirm signup** template as it is.
-9. **Advisors → Security**: should list no warnings. If it does, send a screenshot to the team.
-
-**Check it works:**
-- Sign up in the app with a Penn email that **isn't** on the Supabase team. The confirmation email should arrive within a minute (look in **Junk** too). Tap the link. Your browser may then show an error page (it goes to the Site URL); that's fine, the account is confirmed. Go back to the app and log in.
-- Log out → **Forgot password?** → open the reset email **on the phone** → the app opens on "Create a new password" → save → log in with it.
-- If no email arrives: Supabase → **Logs → Auth** shows SMTP errors; Brevo → **Transactional → Logs** shows what was sent.
-
-### Part C (optional, later): 6-digit codes instead of links
-
-Links in email can still be awkward: Outlook may scan or rewrite them, and an app link (`dormant://…`) doesn't always open from an email. Swipe4Impact uses 6-digit codes instead: the student types the code from the email into the app. Dormant's version of this is written (code screens for sign-up and reset, `supabase/templates/confirmation.html` and `recovery.html`) but **not merged**, because it only works once Parts A and B are done. Sophie has it saved; when you're ready:
-
-1. Merge the code-sign-in pull request.
-2. **Authentication → Sign In / Providers → Email**: Email OTP Length `6`, Email OTP Expiration `3600` → **Save**.
-3. **Templates → Confirm signup**: Subject `Your Dormant code`, Body = the whole of `supabase/templates/confirmation.html` → **Save**.
-4. **Templates → Reset Password**: Subject `Reset your Dormant password`, Body = the whole of `supabase/templates/recovery.html` (this replaces the step 8 change) → **Save**.
-
-Do steps 2–4 right after merging: until then, the app asks for a code while the emails still contain links.
+**If emails stop arriving:**
+- Supabase → **Logs → Auth** shows SMTP errors; Brevo → **Transactional → Logs** shows what Brevo sent.
+- Students should check **Junk**.
+- An SMTP key that was deleted or regenerated in Brevo has to be pasted into Supabase's SMTP Settings again.
+- Brevo's free plan allows about 300 emails a day; Supabase's rate limit is 100 an hour.
 
 ---
 
@@ -196,7 +169,7 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   before insert on auth.users
   for each row execute function public.enforce_penn_email();
   ```
-- [ ] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address. *Admin: check it's on (Admin setup step 6).*
+- [x] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address.
 - [x] **Auto-create a profile** when someone signs up:
   ```sql
   create or replace function public.handle_new_user()
@@ -215,16 +188,10 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   - `signUp` → `supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })`
   - `signIn` → `supabase.auth.signInWithPassword(...)`
   - `signOut` → `supabase.auth.signOut()`
-  - `sendPasswordReset` → `supabase.auth.resetPasswordForEmail(email, { redirectTo })`
+  - `sendPasswordReset` → `supabase.auth.resetPasswordForEmail(email)` (emails a 6-digit code)
   - Set `user` from `supabase.auth.getSession()` on start and `supabase.auth.onAuthStateChange(...)` after that, so users stay logged in after closing the app.
   - Throw readable errors. The screens show `error.message` to the user.
-- [x] **Password reset link → app:** `"scheme": "dormant"` is in `app.json`. Add these to Authentication → URL Configuration → Redirect URLs: `dormant://reset-password`, `exp://**` (Expo Go) and `http://localhost:8081/**` (web). `updatePassword` in `auth.tsx` handles the rest.
-- [ ] **Reset email template: see [Admin setup](#admin-setup-email-sending) steps 4–8.** Known issue: Penn email is Outlook, whose Safe Links scanner opens every link before the user does. That uses up Supabase's one-time reset link, so Penn users get "This reset link has expired" (`otp_expired`). Reset works for inboxes that don't pre-scan links. To fix it properly: set up custom SMTP (Authentication → Emails → SMTP Settings; Supabase only allows editing templates with custom SMTP), then in the Reset Password template replace `{{ .ConfirmationURL }}` with
-  ```
-  {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery
-  ```
-  `auth.tsx` already handles both link types.
-- [ ] **Custom email sending (Brevo):** Supabase's default sender only emails members of the Supabase team and only a few per hour, so nobody else can sign up. See [Admin setup](#admin-setup-email-sending).
+- [x] **6-digit codes instead of links, and custom email sending (Brevo).** See [Email setup](#email-setup-done).
 
 **Done when:**
 - `you@gmail.com` can't sign up (error shows in the app)
@@ -291,7 +258,10 @@ Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_
   ```
   (This view only exposes counts, not who is studying, so it's fine for it to bypass RLS.)
 - [x] Auto-end forgotten sessions: if someone leaves a session running for over 12 hours, end it. Either check on app open, or use a scheduled job (Supabase → Integrations → Cron). *(done on app open: `end_my_stale_sessions`, migration 009)*
-- [ ] **Stretch (not started):** use Supabase Realtime on `study_sessions` so the counts and "Friends studying now" update live without refreshing.
+- [x] **Live updates** (migration `20261201000017_live_updates.sql`, `src/lib/live.ts`):
+  - **Friends studying now / Friend activity / leaderboard:** `study_sessions` is in the `supabase_realtime` publication; the app listens for changes (`useLiveSessions`). Realtime applies RLS, so you only hear about your own and your friends' sessions, and not a hidden friend's running one.
+  - **"N studying" on spots:** a trigger (`announce_spot_change`) sends `spot_changed` on the public broadcast channel `spot-counts` when a session starts, ends or is deleted. It carries only the spot id, never who. The app reloads the counts (`useLiveSpotCounts`) on Home, Explore and the spot page. If the broadcast ever fails, sessions still save (the trigger ignores its own errors).
+  - Changes close together cause one reload (0.8 s).
 
 ---
 
@@ -395,7 +365,7 @@ Migration `20261201000016_username_login.sql`. The login screen takes a Penn ema
 
 ## Final checklist
 
-- [ ] Every table has RLS on (Supabase → Advisors → Security shows no warnings). *Admin: Admin setup step 9.*
+- [x] Every table has RLS on (checked in the migrations, Dec 2026). *Admin: glance at Advisors → Security now and then (Status item 1).*
 - [x] No secrets in git (`git log -p | grep -i service_role` finds nothing)
 - [x] All SQL is in `supabase/migrations/` and `supabase/seed.sql`
 - [ ] Tested with two real Penn accounts who are friends with each other (A and B), plus one that isn't (C):

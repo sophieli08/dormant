@@ -17,6 +17,7 @@ import {
 } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
+import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
@@ -46,6 +47,14 @@ export default function Friends() {
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const me = meApi.data;
   const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi]);
+  // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
+  useLiveSessions(
+    useCallback(() => {
+      reloadStudying();
+      reloadActivity();
+      reloadBoard();
+    }, [reloadStudying, reloadActivity, reloadBoard]),
+  );
   // back from Add friends or Profile: new friends, requests and your visibility show up
   const reloadRequests = requestsApi.reload;
   const reloadMe = meApi.reload;
