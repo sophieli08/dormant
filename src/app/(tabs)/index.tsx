@@ -1,11 +1,14 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { PennShield } from '@/components/PennShield';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { GlassButton } from '@/components/GlassButton';
 import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
+import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
@@ -16,7 +19,7 @@ import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router, useFocusEffect } from 'expo-router';
 import type { StudySession } from '@/types';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
 
@@ -79,18 +82,17 @@ export default function Home() {
     >
       {/* Header: logo, Penn shield, profile */}
       <View style={styles.header}>
-        <AppText weight="bold" size={size.logo}>
-          dormant
-        </AppText>
-        <View style={styles.headerRight}>
-          {/* dark mode: the navy shield sits on a small light tile so it stays visible */}
-          <View style={colors.dark ? styles.shieldTile : null}>
-            <Image source={require('@/assets/images/penn-shield.png')} style={colors.dark ? { width: 30, height: 34 } : { width: 42, height: 48 }} />
-          </View>
-          <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile">
-            <ProfilePhoto url={profile.data?.avatarUrl} size={50} />
-          </Pressable>
+        {/* "dormant" with the Penn shield right next to it */}
+        <View style={styles.logo}>
+          <AppText weight="bold" size={26}>
+            dormant
+          </AppText>
+          <PennShield size={26} />
         </View>
+        {/* your photo in a ring of liquid glass: squishes when tapped */}
+        <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
+          <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
+        </GlassButton>
       </View>
 
       {/* Greeting */}
@@ -159,11 +161,11 @@ export default function Home() {
       ) : friends.data && friends.data.length === 0 ? (
         <View style={{ gap: 4 }}>
           <AppText color={colors.mutedStrong}>No friends are studying right now.</AppText>
-          <Pressable onPress={() => router.push('/add-friends')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+          <Squishy squish={0.88} onPress={() => router.push('/add-friends')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
             <AppText weight="semibold" color={colors.forest}>
               Find friends ›
             </AppText>
-          </Pressable>
+          </Squishy>
         </View>
       ) : (
         <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
@@ -192,9 +194,8 @@ function greeting() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  shieldTile: { padding: 6, borderRadius: 12, borderCurve: 'continuous', backgroundColor: 'rgba(236,239,230,0.92)' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  logo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
     width: 66,

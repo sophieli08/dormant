@@ -3,6 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { Squishy } from '@/components/Squishy';
 import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
 import { startSession } from '@/lib/api';
 import { getMyLocation } from '@/lib/location';
@@ -13,7 +14,7 @@ import type { Profile, Spot, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 type Props = {
   spots: Spot[] | undefined;
@@ -100,11 +101,12 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
   return (
     <View style={styles.card}>
       {/* Where: tap to change */}
-      <Pressable
+      <Squishy
         onPress={() => setChoosing(true)}
         accessibilityRole="button"
         accessibilityLabel={spot ? `Studying at ${spot.name}. Change spot.` : 'Choose a spot'}
-        style={({ pressed }) => [styles.where, pressed && { opacity: 0.7 }]}
+        squish={0.96}
+        style={styles.where}
       >
         <View style={styles.pin}>
           <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={20} color={colors.forest} />
@@ -118,7 +120,7 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
           </AppText>
         </View>
         <Ionicons name="chevron-down" size={20} color={colors.forest} />
-      </Pressable>
+      </Squishy>
 
       <SegmentedControl<StudyMode>
         options={[

@@ -1,13 +1,13 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { SessionRow } from '@/components/sessions/SessionRow';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 // A month heading ("November 2026") or a session
@@ -79,15 +79,7 @@ export default function SessionHistory() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 4 }}>
-            <Pressable
-              onPress={() => router.back()}
-              hitSlop={12}
-              style={{ alignSelf: 'flex-start' }}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-            >
-              <Ionicons name="arrow-back" size={28} color={colors.forest} />
-            </Pressable>
+            <BackButton />
             <AppText weight="bold" size={size.logo}>
               All sessions
             </AppText>

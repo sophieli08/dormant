@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -6,10 +7,9 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getSession, getSharedTimelapse } from '@/lib/api';
 import { fullDayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 // A friend's shared timelapse, opened from Friend activity ("Watch").
 export default function WatchTimelapse() {
@@ -45,9 +45,7 @@ export default function WatchTimelapse() {
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 16 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
-        <Ionicons name="arrow-back" size={28} color={colors.forest} />
-      </Pressable>
+      <BackButton />
 
       <View style={{ gap: 4 }}>
         <AppText weight="bold" size={28}>

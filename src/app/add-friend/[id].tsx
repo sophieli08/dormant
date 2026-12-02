@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -7,10 +8,9 @@ import { useColors } from '@/constants/theme';
 import { acceptFriendRequest, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 // Opened by an invite link or a scanned QR code: who this is, and a button to add them.
 export default function AddFriendFromLink() {
@@ -42,9 +42,7 @@ export default function AddFriendFromLink() {
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 16 }}>
-      <Pressable onPress={goBack} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
-        <Ionicons name="arrow-back" size={28} color={colors.forest} />
-      </Pressable>
+      <BackButton onPress={goBack} />
 
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />

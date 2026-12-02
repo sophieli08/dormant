@@ -2,7 +2,7 @@ import { Platform, StyleSheet, useColorScheme, ViewStyle } from 'react-native';
 
 // Two palettes with the same names. The app follows the phone's Light/Dark setting
 // and switches instantly (see useColors and makeStyles at the bottom).
-// Dark = "lamp light": near-black forest, warm amber accents (see the Design canvas).
+// Dark = the same greens as light mode on a near-black green background (no amber).
 const light = {
   cream: '#F3EFE5',   // app background
   forest: '#183C30',  // main text, headings, icons
@@ -43,41 +43,41 @@ const light = {
 };
 
 const dark: typeof light = {
-  cream: '#0E1714',
-  forest: '#ECEFE6',
-  sage: '#F2C46D',    // the lamp: warm amber
-  brown: '#D9BE96',
-  white: '#ECEFE6',
-  gray: '#2C3B35',
-  border: '#2C3B35',
-  line: 'rgba(236,239,230,0.1)',
+  cream: '#0F1A16',   // app background: near-black with a little green
+  forest: '#E8EDE6',  // main text, headings, icons
+  sage: '#9DBB80',    // accents: subtitles, "online" dots, chart bars (light mode's sage, brightened)
+  brown: '#D4BE9A',   // spot names on cards
+  white: '#F2F5EF',   // text on dark/colored areas
+  gray: '#2A3832',
+  border: '#2A3832',
+  line: 'rgba(232,237,230,0.1)',
   flame: '#F0743A',
   error: '#E5675A',
   peach: '#E9A27E',
-  sageLight: '#C9994C',
-  pine: '#21453A',
-  sageTint: 'rgba(242,196,109,0.14)',
+  sageLight: '#7E9C66', // success check circle, leaderboard bars
+  pine: '#1F3D31',    // leaderboard card, locked-in card
+  sageTint: 'rgba(157,187,128,0.16)',
 
-  primary: '#F2C46D',
-  onPrimary: '#1A1408',
-  surface: '#18241F',
-  muted: 'rgba(236,239,230,0.6)',
-  mutedStrong: 'rgba(236,239,230,0.7)',
-  field: 'rgba(236,239,230,0.08)',
-  notes: 'rgba(236,239,230,0.06)',
-  barPale: 'rgba(242,196,109,0.22)',
-  heat0: 'rgba(236,239,230,0.06)', heat0Text: 'rgba(236,239,230,0.4)',
-  heat1: 'rgba(242,196,109,0.14)', heat2: 'rgba(242,196,109,0.22)', heat3: '#C9994C', heat4: '#F2C46D',
-  heatTextSoft: '#ECEFE6', heatTextStrong: '#1A1408',
-  spot3: '#C9994C', spot4: '#6E7A71',
+  primary: '#3C7A5E',   // buttons: light mode's forest green, lifted so it shows on a dark background
+  onPrimary: '#FFFFFF',
+  surface: '#17241F',   // cards
+  muted: 'rgba(232,237,230,0.6)',
+  mutedStrong: 'rgba(232,237,230,0.72)',
+  field: 'rgba(232,237,230,0.08)',
+  notes: 'rgba(232,237,230,0.06)',
+  barPale: 'rgba(157,187,128,0.22)',
+  heat0: 'rgba(232,237,230,0.06)', heat0Text: 'rgba(232,237,230,0.4)',
+  heat1: 'rgba(157,187,128,0.18)', heat2: 'rgba(157,187,128,0.32)', heat3: '#6E9A5C', heat4: '#A3C48A', // brighter = more hours
+  heatTextSoft: '#E8EDE6', heatTextStrong: '#0F1A16',
+  spot3: '#5E7A54', spot4: '#7D7466',
   downBg: 'rgba(240,116,58,0.18)', downText: '#F0A07A',
-  upBg: 'rgba(156,187,126,0.18)', upText: '#B5CF9A',
-  breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(236,239,230,0.08)',
-  pauseBg: 'rgba(242,196,109,0.22)',
+  upBg: 'rgba(157,187,128,0.18)', upText: '#B5CF9A',
+  breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
+  pauseBg: 'rgba(157,187,128,0.22)',
   glassFrost: 'rgba(32,46,40,0.75)',
   glassBorder: 'rgba(255,255,255,0.08)',
   glassShine: 'rgba(255,255,255,0.12)',
-  glassHighlight: 'rgba(236,239,230,0.12)', // neutral raised color, like the lamp design's selected segment
+  glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the tab bar and switches
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };
 
@@ -87,7 +87,7 @@ export type Palette = typeof light & {
 };
 
 const lightPalette: Palette = { ...light, dark: false, ink: (a) => `rgba(24,60,48,${a})` };
-const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(236,239,230,${a})` };
+const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(232,237,230,${a})` };
 
 // The colors for the phone's current Light/Dark setting. Screens that call this
 // re-draw the moment the setting changes, with no restart.
@@ -109,10 +109,10 @@ export function makeStyles<S extends StyleGroup>(build: (colors: Palette) => S &
 }
 
 export const fonts = {
-  regular: 'Outfit_400Regular',
-  medium: 'Outfit_500Medium',
-  semibold: 'Outfit_600SemiBold',
-  bold: 'Outfit_700Bold',
+  regular: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
 };
 
 // All text is drawn at 90% of the sizes written in the code, to fit phone screens better.

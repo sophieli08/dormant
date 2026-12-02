@@ -1,9 +1,11 @@
 import { AppText } from '@/components/AppText';
+import { BackButton } from '@/components/GlassButton';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
+import { Squishy } from '@/components/Squishy';
 import { concentric, fonts, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
 import {
   endSession,
@@ -180,9 +182,7 @@ export default function StudySessionScreen() {
       <Screen scroll transparent style={{ paddingTop: 8, gap: 14 }}>
         {/* Back arrow + spot pill on one line */}
         <View style={styles.topRow}>
-          <Pressable onPress={goBack} hitSlop={12} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={28} color={colors.forest} />
-          </Pressable>
+          <BackButton onPress={goBack} />
           <View style={[styles.pill, onBreak && { backgroundColor: colors.breakPill }]}>
             <Ionicons name="location-outline" size={18} color={colors.forest} />
             <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -222,20 +222,22 @@ export default function StudySessionScreen() {
 
         {/* Pause | End */}
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Pressable
+          <Squishy
             onPress={togglePause}
             disabled={busy}
-            style={({ pressed }) => [styles.action, styles.pause, pressed && { opacity: 0.8 }]}
+            squish={0.92}
+            style={[styles.action, styles.pause]}
           >
             <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.forest} />
             <AppText weight="bold" size={18}>
               {paused ? 'Resume' : 'Pause'}
             </AppText>
-          </Pressable>
-          <Pressable
+          </Squishy>
+          <Squishy
             onPress={handleEnd}
             disabled={ending}
-            style={({ pressed }) => [styles.action, styles.end, pressed && { opacity: 0.8 }]}
+            squish={0.92}
+            style={[styles.action, styles.end]}
           >
             {ending ? (
               <ActivityIndicator color={colors.forest} />
@@ -247,7 +249,7 @@ export default function StudySessionScreen() {
                 </AppText>
               </>
             )}
-          </Pressable>
+          </Squishy>
         </View>
         <ErrorMessage error={actionError} />
 

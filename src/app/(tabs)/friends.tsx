@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
+import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
 import {
   getActiveSession,
@@ -89,12 +90,13 @@ export default function Friends() {
         <AppText weight="bold" size={size.logo}>
           Friends
         </AppText>
-        <Pressable
+        <Squishy
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={requestCount ? `Add friends, ${requestCount} requests waiting` : 'Add friends'}
-          style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
+          squish={0.9}
+          style={styles.addButton}
         >
           <Ionicons name="add" size={20} color={colors.onPrimary} />
           <AppText weight="bold" size={15} color={colors.onPrimary}>
@@ -107,7 +109,7 @@ export default function Friends() {
               </AppText>
             </View>
           )}
-        </Pressable>
+        </Squishy>
       </View>
 
       {/* You're visible to friends · Change */}
@@ -157,11 +159,11 @@ export default function Friends() {
         }
         action={
           hasMore && (
-            <Pressable onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
+            <Squishy squish={0.88} onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
               <AppText weight="semibold" size={13}>
                 {showAll ? 'Show less' : 'See all'}
               </AppText>
-            </Pressable>
+            </Squishy>
           )
         }
       >
@@ -172,11 +174,11 @@ export default function Friends() {
         ) : noFriends ? (
           <View style={{ gap: 10 }}>
             <AppText color={colors.mutedStrong}>Add friends to see when they’re studying and where.</AppText>
-            <Pressable onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
+            <Squishy squish={0.88} onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
               <AppText weight="semibold" size={13}>
                 Find friends
               </AppText>
-            </Pressable>
+            </Squishy>
           </View>
         ) : shown.length === 0 ? (
           <AppText color={colors.mutedStrong}>None of your friends are studying right now.</AppText>
@@ -298,18 +300,19 @@ function ActivityRow({ item }: { item: FriendActivity }) {
         </AppText>
         {item.timelapse && (
           // they shared a timelapse of this session
-          <Pressable
+          <Squishy
             onPress={() => router.push({ pathname: '/timelapse/[id]', params: { id: item.id, name: item.people[0].name } })}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={`Watch ${names}'s timelapse`}
-            style={({ pressed }) => [styles.watch, pressed && { opacity: 0.7 }]}
+            squish={0.9}
+            style={styles.watch}
           >
             <Ionicons name="play" size={12} color={colors.forest} />
             <AppText weight="semibold" size={12}>
               Watch timelapse
             </AppText>
-          </Pressable>
+          </Squishy>
         )}
       </View>
       <AppText size={12} color={colors.sage}>

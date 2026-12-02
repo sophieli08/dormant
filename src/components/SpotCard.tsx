@@ -1,7 +1,8 @@
+import { Squishy } from '@/components/Squishy';
 import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import { spotMeta } from '@/lib/spots';
 import type { Spot } from '@/types';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 
 type Props = {
@@ -15,9 +16,10 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Pressable
+    <Squishy
       onPress={onPress}
-      style={({ pressed }) => [styles.card, width ? { width } : null, pressed && { opacity: 0.85 }]}
+      squish={0.97}
+      style={[styles.card, width ? { width } : null]}
     >
       <View>
         <Image source={spot.image} style={styles.image} resizeMode="cover" />
@@ -32,7 +34,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
           {spotMeta(spot)}
         </AppText>
       </View>
-    </Pressable>
+    </Squishy>
   );
 }
 
