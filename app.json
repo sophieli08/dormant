@@ -44,6 +44,12 @@
       ],
       "expo-sharing",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dormant uses your location to suggest the study spot you're at when you lock in."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Dormant uses your photos so you can choose a profile picture.",

@@ -17,3 +17,26 @@ export function spotMeta(spot: Pick<Spot, 'distanceMi' | 'studyingCount'>) {
 export function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
+
+export type LatLng = { latitude: number; longitude: number };
+
+// Straight-line distance in miles between two points on Earth (the "haversine" formula)
+export function milesBetween(a: LatLng, b: LatLng) {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLon = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(h)); // Earth's radius in miles
+}
+
+// The spot closest to `here`, and how far it is (null if no spot has a location)
+export function nearestSpot(spots: Spot[], here: LatLng): { spot: Spot; miles: number } | null {
+  let best: { spot: Spot; miles: number } | null = null;
+  for (const spot of spots) {
+    if (spot.latitude == null || spot.longitude == null) continue;
+    const miles = milesBetween(here, { latitude: spot.latitude, longitude: spot.longitude });
+    if (!best || miles < best.miles) best = { spot, miles };
+  }
+  return best;
+}

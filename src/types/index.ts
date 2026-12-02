@@ -17,6 +17,8 @@ export type Spot = {
   hours: { open: string; close: string };
   isOpen: boolean;
   address: string;
+  latitude: number | null;      // for "nearest spot" (null = location not entered yet)
+  longitude: number | null;
 };
 
 export type Friend = {

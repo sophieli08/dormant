@@ -308,7 +308,7 @@ Migration `20261201000014_usernames.sql`. You sign up with your Penn email but p
 
 ## Stretch goals
 
-- [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
+- [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`. *Partly done:* Home's Lock in card can suggest the nearest spot from your location (Profile → "Lock in suggests"; `src/lib/location.ts`, `nearestSpot` in `src/lib/spots.ts`). The "0.4 mi" on spot cards is still measured from College Green. Spots need `latitude` / `longitude` filled in for this to work (all 7 in `seed.sql` have them; check any spot you add from the dashboard).
 - [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
 - [x] **Edit your name:** `updateMyName` in `api.ts` (updates `profiles.full_name` and the login's `full_name`).
 - **Weekly goal: dropped.** `20261201000012_week_and_goal_cleanup.sql` removes `profiles.weekly_goal_hours`.
