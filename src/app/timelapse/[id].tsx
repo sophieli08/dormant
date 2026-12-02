@@ -54,7 +54,7 @@ export default function WatchTimelapse() {
         {s && (
           <AppText weight="medium" size={16} color={colors.mutedStrong}>
             {sessionHours(s)}h at {s.spot.name} · {fullDayLabel(s.startedAt)}
-            {s.project ? ` · ${s.project}` : ''}
+            {s.topics.length ? ` · ${s.topics.map((t) => t.name).join(', ')}` : s.project ? ` · ${s.project}` : ''}
           </AppText>
         )}
       </View>

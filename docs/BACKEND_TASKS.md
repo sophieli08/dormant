@@ -15,7 +15,7 @@ Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for
 
 ## Status (Dec 2026)
 
-Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–019; run any that haven't been run in the dashboard yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
+Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–021; run any that haven't been run in the dashboard yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
 
 | | What | Who |
 |---|---|---|
@@ -367,6 +367,18 @@ Migration `20261201000016_username_login.sql`. The login screen takes a Penn ema
 - `email_for_login(p_username, p_password)` returns the email for a username **only if the password is right**, so nobody can look up someone's Penn email from their username. The app then logs in with that email as usual (`signIn` in `auth.tsx`).
 - 10 wrong tries for a username in 15 minutes → "Too many attempts" (table `login_attempts`, which the app can't read).
 - Everyone must have a username: sign-up requires one (checked as you type and again before the account is made), and accounts without one (made before usernames) see "Choose your username" right after logging in (`ChooseUsername`, shown from `app/_layout.tsx`).
+
+---
+
+## Task 14 — Topics (done)
+
+Migrations `20261201000020_topics.sql` and `20261201000021_multiple_topics.sql`. "What are you working on?" is one or more **topics**: your own reusable labels (a class, a project, lunch…) instead of typed text.
+
+- `topics` (one per name per person, any capitalization; name 1–30 characters; a color). You and your friends can read them (names show in Friend activity); only you can add, rename, recolor or delete yours.
+- `session_topics` links sessions and topics (up to 5 per session). The app can only read it; `set_session_topics(session_id, topic_ids)` replaces a session's topics, allows only your own session and topics, and sets `last_used_at` so the picker lists the most recently used first. Friends see a session's topics when they can see the session (not a hidden friend's running one). Deleting a topic unlinks it; the sessions stay.
+- `get_topic_hours(range)` ('week' Mon–Sun, 'month', 'all'): your hours per topic, most first, plus time with no topic (`id` null). A session with several topics counts toward each. Shown as **By topic** on the Sessions tab.
+- `api.ts`: `getMyTopics`, `createTopic` (next color from `TOPIC_COLORS`; a name you already have returns that topic), `deleteTopic`, `getTopicHours`; `startSession(…, topicIds)` and `updateSession(id, { topicIds })`.
+- Older sessions keep their typed `project` / `project_tag` text, shown when there are no topics.
 
 ---
 

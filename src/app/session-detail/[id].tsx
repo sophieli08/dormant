@@ -4,6 +4,8 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
+import { Squishy } from '@/components/Squishy';
+import { TopicChips, TopicSheet } from '@/components/Topics';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -13,9 +15,8 @@ import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
 import { deleteTimelapse, listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
-import type { StudySession } from '@/types';
+import type { StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
@@ -50,14 +51,23 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
   const [frames] = useState(() => listFrames(session.id)); // timelapse photos, if any
-  const [project, setProject] = useState(session.project ?? '');
-  const [tag, setTag] = useState(session.projectTag ?? '');
   const [notes, setNotes] = useState(session.notes ?? '');
-  const changed =
-    editing &&
-    (project.trim() !== (session.project ?? '') ||
-      tag.trim() !== (session.projectTag ?? '') ||
-      notes.trim() !== (session.notes ?? ''));
+  const changed = editing && notes.trim() !== (session.notes ?? '');
+  // the topic saves as soon as you pick it (like on the timer)
+  const [pickingTopic, setPickingTopic] = useState(false);
+  const [savingTopic, setSavingTopic] = useState(false);
+
+  async function chooseTopics(topics: Topic[]) {
+    setSavingTopic(true);
+    setSaveError(undefined);
+    try {
+      onSaved(await updateSession(session.id, { topicIds: topics.map((t) => t.id) }));
+    } catch (e) {
+      setSaveError(e as Error);
+    } finally {
+      setSavingTopic(false);
+    }
+  }
 
   // Leaving (back arrow or swipe) with unsaved edits: ask first
   usePreventRemove(changed, ({ repeat }) => {
@@ -67,8 +77,6 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   });
 
   function startEditing() {
-    setProject(session.project ?? '');
-    setTag(session.projectTag ?? '');
     setNotes(session.notes ?? '');
     setSaveError(undefined);
     setEditing(true);
@@ -104,7 +112,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
     setSaving(true);
     setSaveError(undefined);
     try {
-      onSaved(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim(), notes: notes.trim() }));
+      onSaved(await updateSession(session.id, { notes: notes.trim() }));
       setEditing(false);
     } catch (e) {
       setSaveError(e as Error);
@@ -127,7 +135,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
         </View>
       </View>
 
-      {/* Time | Project card */}
+      {/* Time | Topic card */}
       <View style={styles.card}>
         <View style={styles.half}>
           <Ionicons name="time-outline" size={36} color={colors.forest} />
@@ -143,29 +151,33 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </View>
         </View>
         <View style={styles.cardDivider} />
-        <View style={styles.half}>
-          <MaterialCommunityIcons name="bullseye-arrow" size={34} color={colors.forest} />
-          <View style={{ flex: 1 }}>
-            {editing ? (
-              <>
-                <TextInput value={project} onChangeText={setProject} placeholder="Project" placeholderTextColor={colors.sage} style={[styles.input, { fontFamily: fonts.bold, fontSize: textSize(20) }]} />
-                <TextInput value={tag} onChangeText={setTag} placeholder="Tag" placeholderTextColor={colors.sage} style={styles.input} />
-              </>
+        {/* tap to change the topic */}
+        <Squishy
+          onPress={() => setPickingTopic(true)}
+          squish={0.96}
+          accessibilityRole="button"
+          accessibilityLabel={session.topics.length ? `Topics: ${session.topics.map((t) => t.name).join(', ')}. Change them.` : 'Add a topic'}
+          style={styles.half}
+        >
+          <Ionicons name="bookmark-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
+          <View style={{ flex: 1, gap: 2 }}>
+            {session.topics.length > 0 ? (
+              <TopicChips topics={session.topics} size={14} />
+            ) : session.project ? (
+              // sessions from before topics: the text that was typed
+              <AppText weight="bold" size={18} numberOfLines={2}>
+                {session.project}
+              </AppText>
             ) : (
-              <>
-                <AppText weight="bold" size={22} numberOfLines={1}>
-                  {session.project || 'No project'}
-                </AppText>
-                {!!session.projectTag && (
-                  <AppText weight="medium" size={14} numberOfLines={1}>
-                    {session.projectTag}
-                  </AppText>
-                )}
-              </>
+              <AppText weight="semibold" size={16} color={colors.mutedStrong}>
+                Add a topic
+              </AppText>
             )}
           </View>
-        </View>
+          {savingTopic && <ActivityIndicator color={colors.forest} />}
+        </Squishy>
       </View>
+      <TopicSheet visible={pickingTopic} selected={session.topics} onDone={chooseTopics} onClose={() => setPickingTopic(false)} />
 
       {frames.length > 0 && (
         <>

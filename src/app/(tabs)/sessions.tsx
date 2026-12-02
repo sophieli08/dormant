@@ -4,6 +4,7 @@ import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
 import { SessionRow } from '@/components/sessions/SessionRow';
+import { TopicHours } from '@/components/sessions/TopicHours';
 import { MonthView } from '@/components/sessions/MonthView';
 import { WeekView } from '@/components/sessions/WeekView';
 import { makeStyles, size, useColors } from '@/constants/theme';
@@ -60,6 +61,9 @@ export default function Sessions() {
       {range === 'month' && month.data && <MonthView data={month.data} />}
       {range === 'all' && all.data && <AllTimeView data={all.data} />}
       {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
+
+      {/* hours per topic for the same range */}
+      <TopicHours range={range} />
 
       {/* Recent sessions */}
       <View style={styles.titleRow}>

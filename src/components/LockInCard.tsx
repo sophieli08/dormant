@@ -3,6 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { tint, TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
 import { startSession } from '@/lib/api';
@@ -10,7 +11,7 @@ import { getMyLocation } from '@/lib/location';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
 import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
-import type { Profile, Spot, StudyMode } from '@/types';
+import type { Profile, Spot, StudyMode, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -32,6 +33,8 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
   const [pickedId, setPickedId] = useState<string>(); // set when you choose a spot yourself
   const [choosing, setChoosing] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
+  const [topics, setTopics] = useState<Topic[]>([]); // what you'll work on (optional)
+  const [pickingTopic, setPickingTopic] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<Error>();
 
@@ -86,8 +89,9 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
     setStarting(true);
     setStartError(undefined);
     try {
-      await startSession(spot.id, undefined, mode);
+      await startSession(spot.id, undefined, mode, topics.map((t) => t.id));
       setPickedId(undefined);
+      setTopics([]);
       onStarted?.();
       router.push('/session');
     } catch (e) {
@@ -122,6 +126,29 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
         <Ionicons name="chevron-down" size={20} color={colors.forest} />
       </Squishy>
 
+      {/* What: optional, can also be picked on the timer */}
+      <Squishy
+        onPress={() => setPickingTopic(true)}
+        squish={0.97}
+        accessibilityRole="button"
+        accessibilityLabel={topics.length ? `Working on ${topics.map((t) => t.name).join(', ')}. Change topics.` : 'Pick what you’re working on'}
+        style={styles.where}
+      >
+        <View style={[styles.pin, topics[0] && { backgroundColor: tint(topics[0].color, 0.2) }]}>
+          <Ionicons name="bookmark-outline" size={20} color={topics[0]?.color ?? colors.forest} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {topics.length > 0 ? (
+            <TopicChips topics={topics} size={14} />
+          ) : (
+            <AppText weight="semibold" size={16} color={colors.mutedStrong}>
+              What are you working on?
+            </AppText>
+          )}
+        </View>
+        <Ionicons name="chevron-down" size={20} color={colors.forest} />
+      </Squishy>
+
       <SegmentedControl<StudyMode>
         options={[
           { value: 'open', label: 'Open', sub: 'no breaks' },
@@ -134,6 +161,7 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
       <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={lockIn} loading={starting} />
       <ErrorMessage error={startError} />
 
+      <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
       <OptionSheet
         visible={choosing}
         title="Where are you studying?"

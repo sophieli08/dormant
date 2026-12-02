@@ -37,8 +37,9 @@ export type StudyMode = 'open' | 'focus';
 export type StudySession = {
   id: string;
   spot: Pick<Spot, 'id' | 'name' | 'image'>;  // just these 3 fields of a Spot
-  project?: string;             // "Dormant"
-  projectTag?: string;          // "Spark Work"
+  topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
+  project?: string;             // older sessions: typed text from before topics ("Dormant")
+  projectTag?: string;          // older sessions: "Spark Work"
   notes?: string;
   startedAt: string;            // ISO date, e.g. "2026-11-29T19:15:00.000Z"
   endedAt: string | null;       // null = still running
@@ -49,6 +50,12 @@ export type StudySession = {
   focusMinutes?: number;        // focus mode: minutes per focus block (missing = 25)
   breakMinutes?: number;        // focus mode: minutes per break (missing = 5)
 };
+
+// One of your topics: a reusable label for what you work on ("CIS 1200", "Lunch", "Dormant")
+export type Topic = { id: string; name: string; color: string };
+
+// Sessions tab "By topic": hours per topic in the chosen range (topic null = sessions without one)
+export type TopicHours = { topic: Topic | null; hours: number };
 
 export type HomeStats = { streakDays: number; hoursThisWeek: number };
 

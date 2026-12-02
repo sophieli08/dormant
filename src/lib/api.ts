@@ -7,7 +7,7 @@
 import type {
   AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, ProfileSettings, ProfileStats, Spot,
-  StudyMode, StudySession, UserSearchResult,
+  StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -139,6 +139,7 @@ type SessionRow = {
   user_id: string;
   project: string | null;
   project_tag: string | null;
+  topics: { topic: { id: string; name: string; color: string } | null }[] | null;
   notes: string | null;
   started_at: string;
   ended_at: string | null;
@@ -152,7 +153,7 @@ type SessionRow = {
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url)';
+  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color))';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -162,6 +163,7 @@ function toSession(row: SessionRow): StudySession {
       name: row.spot?.name ?? 'Unknown spot',
       image: spotImage(row.spot?.image_url ?? null),
     },
+    topics: (row.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
     project: row.project ?? undefined,
     projectTag: row.project_tag ?? undefined,
     notes: row.notes ?? undefined,
@@ -209,7 +211,7 @@ export async function getActiveSession(): Promise<StudySession | null> {
   return data ? toSession(data as unknown as SessionRow) : null;
 }
 
-export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open'): Promise<StudySession> {
+export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open', topicIds: string[] = []): Promise<StudySession> {
   await supabase.rpc('end_my_stale_sessions');
   const { data, error } = await supabase
     .from('study_sessions')
@@ -221,7 +223,17 @@ export async function startSession(spotId: string, project?: string, mode: Study
     if (error.code === '23505') throw new Error('You already have a session running');
     throw new Error("Couldn't start your session. Check your connection and try again.");
   }
-  return toSession(data as unknown as SessionRow);
+  const session = toSession(data as unknown as SessionRow);
+  if (topicIds.length === 0) return session;
+  // the session has started either way; if the topics don't save, you can pick them on the timer
+  await setSessionTopics(session.id, topicIds).catch(() => {});
+  return getSession(session.id);
+}
+
+// Replaces a session's topics (your own session and topics only; at most 5)
+async function setSessionTopics(sessionId: string, topicIds: string[]) {
+  const { error } = await supabase.rpc('set_session_topics', { session_id: sessionId, topic_ids: topicIds });
+  if (error) throw new Error(/at most 5/i.test(error.message) ? 'Pick at most 5 topics' : "Couldn't save your topics. Try again.");
 }
 
 export async function pauseSession(sessionId: string): Promise<StudySession> {
@@ -244,11 +256,17 @@ export async function skipBreak(sessionId: string, secondsLeft: number): Promise
   return getSession(sessionId);
 }
 
-/** Renames or adds notes to a session — the running one or a finished one (your own only). */
+/** Changes a session's topics, notes or (older) project text: the running one or a finished one (your own only). */
 export async function updateSession(
   sessionId: string,
-  changes: { project?: string; projectTag?: string; notes?: string },
+  changes: { project?: string; projectTag?: string; notes?: string; topicIds?: string[] },
 ): Promise<StudySession> {
+  if (changes.topicIds !== undefined) {
+    await setSessionTopics(sessionId, changes.topicIds);
+    if (changes.project === undefined && changes.projectTag === undefined && changes.notes === undefined) {
+      return getSession(sessionId); // only the topics changed
+    }
+  }
   const update: { project?: string | null; project_tag?: string | null; notes?: string | null } = {};
   if (changes.project !== undefined) update.project = changes.project || null;
   if (changes.projectTag !== undefined) update.project_tag = changes.projectTag || null;
@@ -423,6 +441,58 @@ export async function getSessionHistory(next?: string): Promise<{ sessions: Stud
   return { sessions, next: sessions.length === 20 ? sessions[19].startedAt : null };
 }
 
+// ---------- Topics ----------
+// Your own reusable labels for what you work on. Colors are picked for you, in this order.
+export const TOPIC_COLORS = ['#6C874F', '#4F7CA8', '#C26B3C', '#8A5FA8', '#B88A2E', '#3C7A5E', '#C05B7A', '#5E8C8A'];
+
+/** Your topics, most recently used first (never-used ones after, newest first). */
+export async function getMyTopics(): Promise<Topic[]> {
+  const { data, error } = await supabase
+    .from('topics')
+    .select('id, name, color, last_used_at, created_at')
+    .eq('user_id', await myId())
+    .order('last_used_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false });
+  if (error) throw new Error("Couldn't load your topics. Try again.");
+  return (data as (Topic & { last_used_at: string | null })[]).map(({ id, name, color }) => ({ id, name, color }));
+}
+
+/** Makes a new topic (or returns the one you already have with that name). */
+export async function createTopic(name: string): Promise<Topic> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Give your topic a name');
+  if (clean.length > 30) throw new Error('Topic names are at most 30 characters');
+  const mine = await getMyTopics();
+  const existing = mine.find((t) => t.name.toLowerCase() === clean.toLowerCase());
+  if (existing) return existing;
+  const color = TOPIC_COLORS[mine.length % TOPIC_COLORS.length];
+  const { data, error } = await supabase.from('topics').insert({ name: clean, color }).select('id, name, color').single();
+  if (error) throw new Error("Couldn't add that topic. Try again.");
+  return data as Topic;
+}
+
+/** Deletes a topic. Its sessions stay; they just won't have a topic any more. */
+export async function deleteTopic(id: string): Promise<void> {
+  const { error } = await supabase.from('topics').delete().eq('id', id).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't delete that topic. Try again.");
+}
+
+/** Hours per topic for the Sessions tab ('week' Mon–Sun, 'month', 'all'), most first; no-topic time last. */
+export async function getTopicHours(range: HoursRange): Promise<TopicHours[]> {
+  const { data, error } = await supabase.rpc('get_topic_hours', { range });
+  if (error) throw new Error("Couldn't load your hours by topic. Try again.");
+  return (data as { id: string | null; name: string | null; color: string | null; hours: number }[]).map((r) => ({
+    topic: r.id ? { id: r.id, name: r.name ?? '', color: r.color ?? TOPIC_COLORS[0] } : null,
+    hours: Number(r.hours),
+  }));
+}
+
+// "CIS 1200, Group project" for Friend activity (or the typed text on older sessions)
+function topicText(row: SessionRow) {
+  const names = (row.topics ?? []).map((t) => t.topic?.name).filter(Boolean);
+  return names.length ? names.join(', ') : row.project;
+}
+
 // ---------- Stats ----------
 
 export async function getHomeStats(): Promise<HomeStats> {
@@ -589,7 +659,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
         avatar: avatarOf(x.profile),
       })),
       action: 'completed a study session',
-      detail: `${hours}h${where}${s.project ? ` · ${s.project}` : ''}`,
+      detail: `${hours}h${where}${topicText(s) ? ` · ${topicText(s)}` : ''}`,
       ago: timeAgo(s.ended_at!),
       at: s.ended_at!,
     });

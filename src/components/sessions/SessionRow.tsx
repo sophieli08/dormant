@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { SquircleImage } from '@/components/SquircleImage';
+import { TopicChips } from '@/components/Topics';
 import { makeStyles, useColors } from '@/constants/theme';
 import { dayLabel, sessionHours, timeLabel } from '@/lib/format';
 import type { StudySession } from '@/types';
@@ -29,6 +30,7 @@ export function SessionRow({ session, compact = false }: { session: StudySession
         <AppText weight="medium" size={compact ? 13 : 18} color={compact ? colors.mutedStrong : colors.forest}>
           {sessionHours(session)} h · {when}
         </AppText>
+        {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}
       </View>
       <Ionicons name="chevron-forward" size={compact ? 18 : 22} color={colors.forest} />
     </Pressable>

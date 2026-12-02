@@ -5,6 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
+import { tint, TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { concentric, fonts, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
 import {
@@ -24,11 +25,11 @@ import { pomodoro } from '@/lib/pomodoro';
 import { getSettings, useSettings } from '@/lib/settings';
 import { plural } from '@/lib/spots';
 import { listFrames } from '@/lib/timelapse';
-import type { Friend, Spot, StudySession } from '@/types';
+import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, TextInput, useWindowDimensions, Vibration, View } from 'react-native';
+import { ActivityIndicator, Image, useWindowDimensions, Vibration, View } from 'react-native';
 
 
 export default function StudySessionScreen() {
@@ -253,7 +254,7 @@ export default function StudySessionScreen() {
         </View>
         <ErrorMessage error={actionError} />
 
-        <ProjectCard session={s} onChange={setSession} />
+        <TopicCard session={s} onChange={setSession} />
 
         {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
 
@@ -345,37 +346,22 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
   );
 }
 
-// "Dormant / Spark Work" card. Tap the pencil to edit; ✓ saves, ✕ cancels.
-function ProjectCard({ session, onChange }: { session: StudySession; onChange: (s: StudySession) => void }) {
+// "What are you working on?": your topics for this session. Tap to pick some or make a new one.
+// Older sessions without a topic still show the text typed before topics existed.
+function TopicCard({ session, onChange }: { session: StudySession; onChange: (s: StudySession) => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const [editing, setEditing] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
-  const [project, setProject] = useState(session.project ?? '');
-  const [tag, setTag] = useState(session.projectTag ?? '');
 
-  function startEditing() {
-    setProject(session.project ?? '');
-    setTag(session.projectTag ?? '');
-    setError(undefined);
-    setEditing(true);
-  }
-
-  function cancel() {
-    setError(undefined);
-    setEditing(false);
-  }
-
-  async function save() {
-    if (saving) return;
+  async function choose(topics: Topic[]) {
     setSaving(true);
     setError(undefined);
     try {
-      onChange(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim() }));
-      setEditing(false);
+      onChange(await updateSession(session.id, { topicIds: topics.map((t) => t.id) }));
     } catch (e) {
-      setError(e as Error); // stay in edit mode so nothing typed is lost
+      setError(e as Error);
     } finally {
       setSaving(false);
     }
@@ -383,85 +369,32 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
 
   return (
     <>
-      <View style={styles.card}>
-        <View style={styles.iconBox}>
-          <Ionicons name="code-slash" size={20} color={colors.sage} />
+      <Squishy
+        onPress={() => setPicking(true)}
+        squish={0.97}
+        accessibilityRole="button"
+        accessibilityLabel={session.topics.length ? `Working on ${session.topics.map((t) => t.name).join(', ')}. Change topics.` : 'Pick what you’re working on'}
+        style={styles.card}
+      >
+        <View style={[styles.iconBox, session.topics[0] && { backgroundColor: tint(session.topics[0].color, 0.2) }]}>
+          <Ionicons name="bookmark-outline" size={20} color={session.topics[0]?.color ?? colors.sage} />
         </View>
-        <View style={{ flex: 1 }}>
-          {editing ? (
-            <>
-              <TextInput
-                value={project}
-                onChangeText={setProject}
-                placeholder="Project"
-                placeholderTextColor={colors.sage}
-                style={[styles.input, { fontFamily: fonts.bold }]}
-                autoFocus
-                returnKeyType="next"
-                editable={!saving}
-              />
-              <TextInput
-                value={tag}
-                onChangeText={setTag}
-                placeholder="Tag (e.g. Spark Work)"
-                placeholderTextColor={colors.sage}
-                style={[styles.input, { fontSize: textSize(15) }]}
-                returnKeyType="done"
-                onSubmitEditing={save}
-                editable={!saving}
-              />
-            </>
+        <View style={{ flex: 1, gap: 3 }}>
+          <AppText weight="bold" size={16} numberOfLines={1}>
+            What are you working on?
+          </AppText>
+          {session.topics.length > 0 ? (
+            <TopicChips topics={session.topics} />
           ) : (
-            <>
-              <AppText weight="bold" size={18} numberOfLines={1}>
-                {session.project || 'What are you working on?'}
-              </AppText>
-              <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
-                {session.projectTag || 'Add a project'}
-              </AppText>
-            </>
+            <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
+              {session.project || 'Pick a topic'}
+            </AppText>
           )}
         </View>
-        {editing ? (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable
-              onPress={cancel}
-              disabled={saving}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Cancel editing"
-              style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
-            >
-              <Ionicons name="close" size={20} color={colors.forest} />
-            </Pressable>
-            <Pressable
-              onPress={save}
-              disabled={saving}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel="Save project"
-              style={[styles.iconBox, { backgroundColor: colors.primary }]}
-            >
-              {saving ? (
-                <ActivityIndicator color={colors.onPrimary} />
-              ) : (
-                <Ionicons name="checkmark" size={20} color={colors.onPrimary} />
-              )}
-            </Pressable>
-          </View>
-        ) : (
-          <Pressable
-            onPress={startEditing}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Edit project"
-            style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
-          >
-            <Ionicons name="pencil-outline" size={20} color={colors.forest} />
-          </Pressable>
-        )}
-      </View>
+        {saving ? <ActivityIndicator color={colors.forest} /> : <Ionicons name="chevron-forward" size={20} color={colors.mutedStrong} />}
+      </Squishy>
       <ErrorMessage error={error} />
+      <TopicSheet visible={picking} selected={session.topics} onDone={choose} onClose={() => setPicking(false)} />
     </>
   );
 }
