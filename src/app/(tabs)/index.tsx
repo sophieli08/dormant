@@ -17,6 +17,8 @@ import { greeting } from '@/lib/daytime';
 import { elapsedMs, formatMinutes } from '@/lib/format';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
+import { withDistances } from '@/lib/spots';
+import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router, useFocusEffect } from 'expo-router';
 import type { StudySession } from '@/types';
@@ -62,6 +64,7 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
+  const here = useMyLocation(); // spot cards: real distance from you, closest first
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
   useLiveSessions(reloadFriends);
@@ -152,7 +155,7 @@ export default function Home() {
         style={{ marginHorizontal: -screenPadding }} // let cards slide to the screen edges
         contentContainerStyle={{ paddingHorizontal: screenPadding, gap: 14 }}
       >
-        {spots.data?.map((spot) => (
+        {spots.data && withDistances(spots.data, here).map((spot) => (
           <SpotCard key={spot.id} spot={spot} short width={cardWidth} onPress={() => router.push(`/spot/${spot.id}`)} />
         ))}
       </ScrollView>

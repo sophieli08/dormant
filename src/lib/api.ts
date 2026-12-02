@@ -30,18 +30,47 @@ type SpotRow = {
   longitude: number | null;
   opens_at: string | null; // "08:00:00"
   closes_at: string | null;
+  weekly_hours: Record<string, [string, string] | null> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
 };
 type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
 
-// Until the app asks for the user's location (stretch goal), distances are from College Green.
+// Spots are listed closest to College Green first; the app then measures from where you are.
 const CAMPUS_CENTER = { latitude: 39.9522, longitude: -75.1932 };
+
+function campusMiles(s: { latitude: number | null; longitude: number | null }) {
+  return s.latitude != null && s.longitude != null
+    ? milesBetween(CAMPUS_CENTER, { latitude: s.latitude, longitude: s.longitude })
+    : Infinity;
+}
 
 // "08:00:00" → "8:00 AM"
 function formatTime(time: string | null) {
   if (!time) return '';
   const [h, m] = time.split(':').map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// "8:00 AM – 2:00 AM", or "Open 24 hours" when there are no times
+function hoursText(open: string | null, close: string | null) {
+  return open && close ? `${formatTime(open)} – ${formatTime(close)}` : 'Open 24 hours';
+}
+
+// One day's hours: that day's entry in weekly_hours if it has one (null = closed), else the usual hours
+function dayHours(row: SpotRow, key: string) {
+  if (row.weekly_hours && key in row.weekly_hours) {
+    const day = row.weekly_hours[key];
+    return day ? hoursText(day[0], day[1]) : 'Closed';
+  }
+  return hoursText(row.opens_at, row.closes_at);
+}
+
+// "sat": today's weekday in Philadelphia (the spots' time zone, whatever the phone is set to)
+function todayKey() {
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()).toLowerCase().slice(0, 3);
 }
 
 // image_url is a file in the 'spot-photos' bucket, or a full URL
@@ -52,21 +81,18 @@ function spotImage(imageUrl: string | null) {
 }
 
 function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
-  const hasLocation = row.latitude != null && row.longitude != null;
+  const today = dayHours(row, todayKey());
   return {
     id: row.id,
     name: row.name,
     shortName: row.short_name,
     image: spotImage(row.image_url),
-    distanceMi: hasLocation
-      ? Math.round(milesBetween(CAMPUS_CENTER, { latitude: row.latitude!, longitude: row.longitude! }) * 10) / 10
-      : 0,
+    distanceMi: 0, // filled in on the phone from where you are (withDistances in lib/spots.ts)
     studyingCount: status?.studying_count ?? 0,
     about: row.about ?? '',
     features: row.features as Feature[],
-    hours: row.opens_at && row.closes_at
-      ? { open: formatTime(row.opens_at), close: formatTime(row.closes_at) }
-      : { open: 'Open 24 hours', close: '' },
+    todayHours: today === 'Closed' ? 'Closed today' : today,
+    week: DAY_KEYS.map((key, i) => ({ day: DAY_LABELS[i], hours: dayHours(row, key) })),
     isOpen: status?.is_open ?? true,
     address: row.address ?? '',
     latitude: row.latitude,
@@ -89,7 +115,8 @@ export async function getSpots(search = ''): Promise<Spot[]> {
   const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
   return (spots.data as SpotRow[])
     .map((row) => toSpot(row, byId.get(row.id)))
-    .sort((a, b) => a.distanceMi - b.distanceMi); // closest first
+    // closest to campus first; screens re-sort by distance from you when they know where you are
+    .sort((a, b) => campusMiles(a) - campusMiles(b));
 }
 
 export async function getSpot(id: string): Promise<Spot> {
@@ -652,6 +679,24 @@ export async function sendFriendRequest(userId: string): Promise<void> {
   if (error && error.code !== '23505') throw new Error("Couldn't send the request. Try again."); // 23505 = already sent
 }
 
+/** Requests you sent that the other person hasn't accepted yet, newest first. */
+export async function getSentRequests(): Promise<FriendRequest[]> {
+  const { data, error } = await supabase
+    .from('friendships')
+    .select('created_at, receiver:profiles!friendships_friend_id_fkey(id, full_name, avatar_url, username)')
+    .eq('user_id', await myId())
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+  if (error) throw new Error("Couldn't load your sent requests. Try again.");
+  return (data as unknown as { created_at: string; receiver: ProfileRow }[]).map((r) => ({
+    id: r.receiver.id,
+    name: r.receiver.full_name,
+    username: r.receiver.username ?? null,
+    avatar: avatarOf(r.receiver),
+    ago: timeAgo(r.created_at),
+  }));
+}
+
 /** Requests other people sent you that you haven't accepted yet, newest first. */
 export async function getFriendRequests(): Promise<FriendRequest[]> {
   const { data, error } = await supabase
@@ -814,9 +859,9 @@ export async function updateMyName(name: string): Promise<string> {
 export async function updateAvatar(localUri: string): Promise<string> {
   const userId = await myId();
 
-  // 1. square-ish 512px JPEG (~50 KB) instead of a 5 MB phone photo
-  const image = await ImageManipulator.manipulate(localUri).resize({ width: 512 }).renderAsync();
-  const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  // 1. a 400px JPEG (~30 KB) instead of a 5 MB phone photo: quick to upload, sharp at the sizes we show
+  const image = await ImageManipulator.manipulate(localUri).resize({ width: 400 }).renderAsync();
+  const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
   const bytes =
     Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
 
@@ -830,8 +875,8 @@ export async function updateAvatar(localUri: string): Promise<string> {
   const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
   if (error) throw new Error("Couldn't save your picture. Try again.");
 
-  // 4. clean up older pictures (if this fails, nothing breaks)
-  await deleteAvatarFiles(userId, path).catch(() => {});
+  // 4. clean up older pictures in the background: no need to wait (if it fails, nothing breaks)
+  deleteAvatarFiles(userId, path).catch(() => {});
   return url;
 }
 

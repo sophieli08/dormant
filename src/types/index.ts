@@ -10,11 +10,12 @@ export type Spot = {
   name: string;                 // full name: "Van Pelt-Dietrich Library Center"
   shortName: string;            // on Home cards: "Van Pelt Library"
   image: ImageSourcePropType;   // fake: require('...')   real: { uri: 'https://...' }
-  distanceMi: number;           // 0.4
+  distanceMi: number;           // 0.4 from where you are (0 = we don't know where you are: not shown)
   studyingCount: number;        // 80 → shown as "80+ studying"
   about: string;
   features: Feature[];
-  hours: { open: string; close: string };
+  todayHours: string;           // today in Philadelphia: "8:00 AM – 2:00 AM", "Open 24 hours" or "Closed today"
+  week: { day: string; hours: string }[]; // Mon → Sun: { day: 'Sat', hours: '10:00 AM – 6:00 PM' }, hours can be 'Closed'
   isOpen: boolean;
   address: string;
   latitude: number | null;      // for "nearest spot" (null = location not entered yet)

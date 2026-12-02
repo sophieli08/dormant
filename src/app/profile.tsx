@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { AppSwitch } from '@/components/AppSwitch';
 import { BackButton } from '@/components/GlassButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
@@ -38,7 +39,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 
 import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, TextInput, View } from 'react-native';
 
 const PHOTO = 76;
 const CARD_RADIUS = 18;
@@ -64,13 +65,17 @@ export default function ProfileScreen() {
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<Error>();
 
-  async function savePhoto(action: () => Promise<string | void>) {
+  // `preview`: show this right away (the photo you just picked) while it uploads
+  async function savePhoto(action: () => Promise<string | void>, preview?: string | null) {
+    const before = profile?.avatarUrl ?? null;
     setSavingPhoto(true);
     setPhotoError(undefined);
+    if (preview !== undefined) setChanges((c) => ({ ...c, avatarUrl: preview }));
     try {
       const url = await action();
       setChanges((c) => ({ ...c, avatarUrl: url ?? null }));
     } catch (e) {
+      setChanges((c) => ({ ...c, avatarUrl: before })); // put the old photo back
       setPhotoError(e as Error);
     } finally {
       setSavingPhoto(false);
@@ -89,12 +94,13 @@ export default function ProfileScreen() {
       mediaTypes: ['images'],
       allowsEditing: true, // lets you crop
       aspect: [1, 1], // to a square
-      quality: 0.9,
+      quality: 1, // no extra compression of the full-size photo here (slow); updateAvatar shrinks it
     };
     const result =
       source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (result.canceled) return;
-    savePhoto(() => updateAvatar(result.assets[0].uri));
+    const picked = result.assets[0].uri;
+    savePhoto(() => updateAvatar(picked), picked); // shows the new photo immediately
   }
 
   function changePhoto() {
@@ -355,13 +361,7 @@ export default function ProfileScreen() {
               onPress={() => setSheet('visibility')}
             />
             <Row icon="notifications-outline" label="Block & break alerts">
-              <Switch
-                value={settings.alerts}
-                onValueChange={setAlerts}
-                trackColor={{ true: colors.sage, false: colors.gray }}
-                thumbColor={colors.white}
-                accessibilityLabel="Block and break alerts"
-              />
+              <AppSwitch value={settings.alerts} onValueChange={setAlerts} accessibilityLabel="Block and break alerts" />
             </Row>
             <Row icon="moon-outline" label="Appearance" value={labelOf(APPEARANCE_OPTIONS, settings.appearance)} onPress={() => setSheet('appearance')} />
           </Section>
@@ -585,7 +585,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: PHOTO / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.2)', // light, so the new photo shows through while it uploads
   },
   badge: {
     position: 'absolute',

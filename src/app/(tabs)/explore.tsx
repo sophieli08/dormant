@@ -8,9 +8,10 @@ import { size, useColors } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
+import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
-import { matchesFilters } from '@/lib/spots';
+import { matchesFilters, withDistances } from '@/lib/spots';
 import { useDebounce } from '@/lib/useDebounce';
 import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
@@ -33,7 +34,8 @@ export default function Explore() {
   const { data: allSpots, error, reload } = spotsApi;
   const refresh = usePullToRefresh([spotsApi]); // pull down: fresh "N studying" counts
   useLiveSpotCounts(reload); // ...and they update by themselves when someone locks in or ends
-  const spots = allSpots?.filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
+  const here = useMyLocation(); // for "0.3 mi" and closest-first
+  const spots = allSpots && withDistances(allSpots, here).filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
   const list = useRef<FlatList<Spot>>(null);
 
   // new filters → start from the top of the list

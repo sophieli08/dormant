@@ -113,8 +113,8 @@ export default function Friends() {
           </AppText>
           {requestCount > 0 && (
             <View style={styles.badge}>
-              <AppText weight="bold" size={12} color={colors.white}>
-                {requestCount}
+              <AppText weight="bold" size={13} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+                {requestCount > 9 ? '9+' : requestCount}
               </AppText>
             </View>
           )}
@@ -426,19 +426,16 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(CARD_RADIUS),
     backgroundColor: colors.sageTint,
   },
+  // requests waiting: a small red tag inside the button, after "Add friends" (same red as Delete account)
   badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
+    minWidth: 22,
+    height: 22,
+    marginLeft: 2,
+    paddingHorizontal: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: colors.flame,
-    borderWidth: 2,
-    borderColor: colors.cream,
+    borderRadius: 11,
+    backgroundColor: colors.error,
   },
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges

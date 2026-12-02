@@ -11,6 +11,7 @@ import {
   getFriendRequests,
   getFriends,
   getMyProfile,
+  getSentRequests,
   removeFriend,
   searchUsers,
   sendFriendRequest,
@@ -54,6 +55,14 @@ export default function AddFriends() {
       status: 'incoming',
     })),
   );
+  // requests you sent that are still waiting (tap "Requested" to cancel one)
+  const sent = useApi(async (): Promise<Person[]> =>
+    (await getSentRequests()).map((r) => ({
+      ...r,
+      detail: [at(r.username), `sent ${r.ago}`].filter(Boolean).join(' · '),
+      status: 'requested',
+    })),
+  );
   const friends = useApi(async (): Promise<Person[]> =>
     (await getFriends()).map((f) => ({
       id: f.id,
@@ -88,6 +97,7 @@ export default function AddFriends() {
       await action(p.id);
       results.reload();
       requests.reload();
+      sent.reload();
       friends.reload();
     } catch (e) {
       setActionError(e as Error);
@@ -196,6 +206,14 @@ export default function AddFriends() {
           {!!requests.data?.length && (
             <Card title="Friend requests" count={requests.data.length}>
               <PeopleList people={requests.data} actions={actions} />
+            </Card>
+          )}
+
+          {/* Requests you sent that are still waiting (only when there are some) */}
+          <ErrorMessage error={sent.error} onRetry={sent.reload} />
+          {!!sent.data?.length && (
+            <Card title="Sent requests" count={sent.data.length}>
+              <PeopleList people={sent.data} actions={actions} />
             </Card>
           )}
 

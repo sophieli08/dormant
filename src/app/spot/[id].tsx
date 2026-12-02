@@ -8,9 +8,10 @@ import { makeStyles, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { getActiveSession, getMyProfile, getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
-import { spotMeta } from '@/lib/spots';
+import { spotMeta, withDistances } from '@/lib/spots';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
+import { useMyLocation } from '@/lib/useMyLocation';
 import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -35,6 +36,8 @@ export default function SpotDetail() {
   useLiveSpotCounts(reload); // "12 studying" stays up to date
   const [starting, setStarting] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
+  const [showWeek, setShowWeek] = useState(false); // tap Hours to see every day
+  const here = useMyLocation(); // "0.3 mi" from where you are
   const [startError, setStartError] = useState<string>();
   // Already studying somewhere? Then offer to go back to that session instead of starting a new one.
   const active = useApi(() => getActiveSession());
@@ -85,7 +88,7 @@ export default function SpotDetail() {
               {spot.name}
             </AppText>
             <AppText weight="medium" size={18}>
-              {spotMeta(spot)}
+              {spotMeta(withDistances([spot], here)[0])}
             </AppText>
           </View>
 
@@ -114,14 +117,32 @@ export default function SpotDetail() {
 
           <View>
             <Divider />
-            <InfoRow icon="time-outline" title="Hours">
+            <InfoRow icon="time-outline" title="Hours" onPress={() => setShowWeek(!showWeek)} expanded={showWeek}>
               <AppText weight="medium" size={15} color={spot.isOpen ? colors.sageLight : colors.error}>
                 {spot.isOpen ? 'Open now' : 'Closed'}
               </AppText>
               <AppText weight="medium" size={15}>
-                {' '}· {spot.hours.open} - {spot.hours.close}
+                {' '}· {spot.todayHours}
               </AppText>
             </InfoRow>
+            {showWeek && (
+              // Mon–Sun, today in bold
+              <View style={styles.week}>
+                {spot.week.map((d) => {
+                  const today = d.day === todayLabel();
+                  return (
+                    <View key={d.day} style={styles.weekRow}>
+                      <AppText weight={today ? 'bold' : 'regular'} size={15} style={{ width: 48 }}>
+                        {d.day}
+                      </AppText>
+                      <AppText weight={today ? 'bold' : 'regular'} size={15} color={d.hours === 'Closed' ? colors.error : colors.forest}>
+                        {d.hours}
+                      </AppText>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
             <Divider />
             <InfoRow icon="location-sharp" title="Location" onPress={openMaps}>
               <AppText weight="medium" size={15}>
@@ -191,11 +212,13 @@ function InfoRow({
   title,
   children,
   onPress,
+  expanded,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   children: ReactNode;
   onPress?: () => void;
+  expanded?: boolean; // shows a down arrow when open (for rows that open in place, like Hours)
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -208,9 +231,20 @@ function InfoRow({
         </AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>
       </View>
-      {onPress && <Ionicons name="chevron-forward" size={20} color={colors.sage} />}
+      {onPress && (
+        <Ionicons
+          name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'}
+          size={20}
+          color={colors.sage}
+        />
+      )}
     </Pressable>
   );
+}
+
+// "Sat": today's weekday in Philadelphia, to bold it in the week's hours
+function todayLabel() {
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
 }
 
 function Divider() {
@@ -226,4 +260,6 @@ const useStyles = makeStyles((colors) => ({
   features: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
+  week: { gap: 6, paddingLeft: 42, paddingBottom: 14 },
+  weekRow: { flexDirection: 'row', alignItems: 'center' },
 }));

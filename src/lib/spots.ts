@@ -40,3 +40,16 @@ export function nearestSpot(spots: Spot[], here: LatLng): { spot: Spot; miles: n
   }
   return best;
 }
+
+// The spots with real distances from `here` (where you are), closest first.
+// Without a location, distances stay 0, which the cards don't show.
+export function withDistances(spots: Spot[], here: LatLng | null | undefined): Spot[] {
+  if (!here) return spots;
+  return spots
+    .map((s) =>
+      s.latitude != null && s.longitude != null
+        ? { ...s, distanceMi: Math.max(0.1, Math.round(milesBetween(here, { latitude: s.latitude, longitude: s.longitude }) * 10) / 10) }
+        : s,
+    )
+    .sort((a, b) => (a.distanceMi || Infinity) - (b.distanceMi || Infinity));
+}

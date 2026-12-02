@@ -15,14 +15,13 @@ Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for
 
 ## Status (Dec 2026)
 
-Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–017; run 017 in the dashboard if it isn't yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
+Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–019; run any that haven't been run in the dashboard yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
 
 | | What | Who |
 |---|---|---|
 | 1 | **Glance at Advisors → Security.** The migrations were checked (Dec 2026) and should raise nothing: every table has RLS, every function has a fixed `search_path`, `spot_status` runs as the invoker, `pgcrypto` is in `extensions`, no bucket allows listing. Expected leftovers: *"RLS enabled, no policy"* on `login_attempts` (on purpose: only `email_for_login` uses it) and auth tips like *leaked password protection* (Pro plan only). Anything else: send a screenshot to the team. | Admin |
 | 2 | **Two-account test** (Final checklist at the bottom) | Anyone with two Penn accounts that are friends |
 | 3 | **Green Open Lounge (Hill)** isn't in `seed.sql` yet (Task 5). Add it with its address, hours, latitude/longitude and a photo in `spot-photos`. | Anyone (SQL Editor + Storage) |
-| 4 | *Stretch:* **Real distances on spot cards** from your location (Stretch goals) | Anyone |
 
 ---
 
@@ -206,6 +205,19 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
 - [x] Add real rows to `spots`: Tangen Hall, Van Pelt-Dietrich Library Center, Biotech Commons, Huntsman Hall, Green Open Lounge (Hill), plus any others you want. Include real addresses, hours, and latitude/longitude. *7 spots are in; **Green Open Lounge (Hill) is still missing.***
 - [x] Save the inserts as `supabase/seed.sql`.
 
+**Different hours on different days** (migration `20261201000018_weekly_hours.sql`): `opens_at` / `closes_at` are a spot's usual hours. For days that differ, set `weekly_hours` (Table Editor or SQL), listing only those days:
+
+```sql
+update public.spots
+   set weekly_hours = '{"fri": ["08:00", "22:00"], "sat": ["10:00", "18:00"], "sun": null}'
+ where name = 'Van Pelt-Dietrich Library Center';
+```
+
+- `"sat": ["10:00", "18:00"]` = 10 AM–6 PM on Saturdays. Closing after midnight is fine (`["08:00", "02:00"]`).
+- `"sun": null` = closed on Sundays.
+- Days: `mon tue wed thu fri sat sun`; days left out use the usual hours. Philadelphia time, 24-hour.
+- "Open now" (`spot_is_open`) follows each day's hours, including spots still open from the night before. The spot page shows today's hours and the whole week when you tap **Hours**.
+
 **Done when:** the Explore screen shows real spots with photos.
 
 ---
@@ -300,6 +312,8 @@ The Figma file shows friends but no screen for *adding* friends yet. Agree with 
 
 People without a profile photo get `assets/images/profile.png` as their avatar.
 
+**Developers are everyone's friends** (migration `20261201000019_dev_friends.sql`): when a profile is created at sign-up, `befriend_developers` adds an accepted friendship with every username in `auto_friend_usernames` (`ryan`, `sophie`, `kevin`). Change the list in the SQL Editor (`insert into public.auto_friend_usernames (username) values ('newdev');` / `delete … where username = '…'`). Usernames nobody has are skipped; it never blocks a sign-up.
+
 **Frontend:** the Add friends screen (`src/app/add-friends.tsx`, the person+ button on the Friends tab) uses all of the above.
 
 ---
@@ -358,7 +372,7 @@ Migration `20261201000016_username_login.sql`. The login screen takes a Penn ema
 
 ## Stretch goals
 
-- [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`. *Partly done:* Home's Lock in card can suggest the nearest spot from your location (Profile → "Lock in suggests"; `src/lib/location.ts`, `nearestSpot` in `src/lib/spots.ts`). The "0.4 mi" on spot cards is still measured from College Green. Spots need `latitude` / `longitude` filled in for this to work (all 7 in `seed.sql` have them; check any spot you add from the dashboard).
+- [x] **Real distances:** spot cards, Explore (closest first) and the spot page show miles from where you are (`useMyLocation` + `withDistances` in `src/lib/spots.ts`). Only when location is already allowed; it never asks just for this. Without it, no distance is shown. Spots need `latitude` / `longitude` (all 7 in `seed.sql` have them).
 - [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). `supabase/migrations/20261201000005_avatars.sql` (the public `avatars` bucket; each user can only change files in their own `<user_id>/` folder) has been run. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
 - [x] **Edit your name:** `updateMyName` in `api.ts` (updates `profiles.full_name` and the login's `full_name`).
 - **Weekly goal: dropped.** `20261201000012_week_and_goal_cleanup.sql` removes `profiles.weekly_goal_hours`.

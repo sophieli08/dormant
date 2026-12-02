@@ -1,11 +1,12 @@
 import { AppText } from '@/components/AppText';
+import { AppSwitch } from '@/components/AppSwitch';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Switch, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 
@@ -59,13 +60,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
           <AppText weight="semibold" size={18}>
             Record timelapse
           </AppText>
-          <Switch
-            value={on}
-            onValueChange={toggle}
-            disabled={!!blocked}
-            trackColor={{ true: colors.sage, false: colors.gray }}
-            thumbColor={colors.white}
-          />
+          <AppSwitch value={on} onValueChange={toggle} disabled={!!blocked} accessibilityLabel="Record timelapse" />
         </View>
         {blocked ? (
           <AppText size={13} color={colors.error} onPress={() => Linking.openSettings()}>
