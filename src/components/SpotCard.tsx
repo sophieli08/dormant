@@ -1,4 +1,4 @@
-import { colors, radius, squircle } from '@/constants/theme';
+import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import type { Spot } from '@/types';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -11,12 +11,18 @@ type Props = {
 };
 
 export function SpotCard({ spot, onPress, short = false, width }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [styles.card, width ? { width } : null, pressed && { opacity: 0.85 }]}
     >
-      <Image source={spot.image} style={styles.image} resizeMode="cover" />
+      <View>
+        <Image source={spot.image} style={styles.image} resizeMode="cover" />
+        {/* dark mode: dim the photo a little so it doesn't glare */}
+        {colors.photoDim > 0 && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${colors.photoDim})` }]} />}
+      </View>
       <View style={styles.info}>
         <AppText weight="bold" size={20} color={colors.brown} numberOfLines={1}>
           {short ? spot.shortName : spot.name}
@@ -29,12 +35,12 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...squircle(radius.card),
     overflow: 'hidden', // clips the photo to the rounded corners
   },
   image: { width: '100%', height: 160 },
   info: { paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-});
+}));

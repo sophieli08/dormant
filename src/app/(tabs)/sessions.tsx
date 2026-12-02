@@ -6,14 +6,14 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
 import { MonthView } from '@/components/sessions/MonthView';
 import { WeekView } from '@/components/sessions/WeekView';
-import { colors, size } from '@/constants/theme';
+import { makeStyles, size, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from '@/lib/api';
 import { dayLabel, sessionHours } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
 
 const RANGES: { value: HoursRange; label: string }[] = [
@@ -23,6 +23,8 @@ const RANGES: { value: HoursRange; label: string }[] = [
 ];
 
 export default function Sessions() {
+  const colors = useColors();
+  const styles = useStyles();
   const [range, setRange] = useState<HoursRange>('week');
   // all three load at once, so switching Week / Month / All is instant
   const week = useApi(() => getHours('week'));
@@ -70,6 +72,8 @@ export default function Sessions() {
 }
 
 function SessionRow({ session }: { session: StudySession }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={() => router.push(`/session-detail/${session.id}`)}
@@ -89,8 +93,8 @@ function SessionRow({ session }: { session: StudySession }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   photo: { width: 100, height: 100 },
   divider: { height: 1, backgroundColor: colors.line },
-});
+}));

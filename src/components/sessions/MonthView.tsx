@@ -1,28 +1,30 @@
 import { AppText } from '@/components/AppText';
-import { colors, squircle } from '@/constants/theme';
+import { makeStyles, Palette, squircle, useColors } from '@/constants/theme';
 import type { MonthSummary } from '@/types';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { ChangeBadge, StatsCard, muted } from './shared';
+import { Pressable, View } from 'react-native';
+import { ChangeBadge, StatsCard } from './shared';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TILE_RADIUS = 8;
 const RING_GAP = 3; // space between a tapped day and its ring
-const SPOT_COLORS = [colors.forest, colors.sage, '#A9B99A', '#D6C9A8'];
 
 // How dark a day is: more hours = darker green
-function shade(hours: number) {
-  if (hours === 0) return { bg: 'rgba(24,60,48,0.05)', text: 'rgba(24,60,48,0.4)' };
-  if (hours < 1.25) return { bg: '#E3E8DC', text: colors.forest };
-  if (hours < 2.5) return { bg: '#C5D0B9', text: colors.forest };
-  if (hours < 4) return { bg: colors.sage, text: colors.white };
-  return { bg: colors.forest, text: colors.white };
+function shade(colors: Palette, hours: number) {
+  if (hours === 0) return { bg: colors.heat0, text: colors.heat0Text };
+  if (hours < 1.25) return { bg: colors.heat1, text: colors.heatTextSoft };
+  if (hours < 2.5) return { bg: colors.heat2, text: colors.heatTextSoft };
+  if (hours < 4) return { bg: colors.heat3, text: colors.heatTextStrong };
+  return { bg: colors.heat4, text: colors.heatTextStrong };
 }
 
 // "Month": a calendar where each day's color shows how long you studied, then where the time went.
 // Tap a day to see its hours and where you studied; tap it again to go back to the month.
 export function MonthView({ data }: { data: MonthSummary }) {
+  const colors = useColors();
+  const spotColors = [colors.forest, colors.sage, colors.spot3, colors.spot4]; // "where the time went" colors
+  const styles = useStyles();
   const [picked, setPicked] = useState<number | null>(null); // day of the month (1–31), or null = whole month
   const pickedSpot = picked === null ? null : data.daySpots[picked - 1];
 
@@ -46,7 +48,7 @@ export function MonthView({ data }: { data: MonthSummary }) {
       <View style={{ gap: 6 }}>
         <View style={styles.week}>
           {WEEKDAYS.map((d, i) => (
-            <AppText key={i} size={11} color={muted} style={styles.weekday}>
+            <AppText key={i} size={11} color={colors.muted} style={styles.weekday}>
               {d}
             </AppText>
           ))}
@@ -55,7 +57,7 @@ export function MonthView({ data }: { data: MonthSummary }) {
           <View key={w} style={styles.week}>
             {week.map((day, i) => {
               if (day === null) return <View key={i} style={styles.empty} />;
-              const { bg, text } = shade(data.days[day - 1]);
+              const { bg, text } = shade(colors, data.days[day - 1]);
               const isPicked = picked === day;
               return (
                 <Pressable
@@ -88,7 +90,7 @@ export function MonthView({ data }: { data: MonthSummary }) {
                 flex: s.hours / spotTotal,
                 height: 10,
                 borderRadius: 5,
-                backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length],
+                backgroundColor: spotColors[i % spotColors.length],
                 opacity: picked === null || s.name === pickedSpot ? 1 : 0.25,
               }}
             />
@@ -97,7 +99,7 @@ export function MonthView({ data }: { data: MonthSummary }) {
         <View style={styles.legend}>
           {data.bySpot.map((s, i) => (
             <View key={s.name} style={[styles.legendItem, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
-              <View style={[styles.legendDot, { backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length] }]} />
+              <View style={[styles.legendDot, { backgroundColor: spotColors[i % spotColors.length] }]} />
               <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
                 {s.name}
               </AppText>
@@ -112,7 +114,7 @@ export function MonthView({ data }: { data: MonthSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   week: { flexDirection: 'row', gap: 6 },
   weekday: { flex: 1, textAlign: 'center' },
   day: { flex: 1, height: 30, alignItems: 'center', justifyContent: 'center', ...squircle(TILE_RADIUS) },
@@ -123,7 +125,7 @@ const styles = StyleSheet.create({
     bottom: -RING_GAP,
     left: -RING_GAP,
     borderWidth: 2,
-    borderColor: colors.forest,
+    borderColor: colors.primary,
     ...squircle(TILE_RADIUS + RING_GAP), // concentric, going outward: 8 + 3 = 11
   },
   empty: { flex: 1, height: 30 },
@@ -131,4 +133,4 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 16 },
   legendItem: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-});
+}));

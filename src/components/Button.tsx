@@ -1,6 +1,6 @@
-import { colors, radius, squircle } from '@/constants/theme';
+import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { AppText } from './AppText';
 
 type Props = {
@@ -12,16 +12,19 @@ type Props = {
   outline?: boolean;    // see-through with a green border ("Edit Session")
   disabled?: boolean;
   loading?: boolean;    // shows a spinner instead of the text
+  height?: number;      // override the height (e.g. 62 to match the Open/Focus switch)
 };
 
-export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false }: Props) {
+export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const inactive = disabled || loading;
-  const textColor = outline ? colors.forest : colors.white;
+  const textColor = outline ? colors.forest : colors.onPrimary;
   return (
     <Pressable
       onPress={onPress}
       disabled={inactive}
-      style={({ pressed }) => [styles.button, big && styles.big, outline && styles.outline, (pressed || inactive) && styles.dim]}
+      style={({ pressed }) => [styles.button, big && styles.big, outline && styles.outline, height !== undefined && { height }, (pressed || inactive) && styles.dim]}
     >
       {loading ? (
         <ActivityIndicator color={textColor} />
@@ -37,17 +40,18 @@ export function Button({ title, onPress, icon, iconSize, big = false, outline = 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    backgroundColor: colors.forest,
+    backgroundColor: colors.primary,
     ...squircle(radius.input),
   },
-  big: { height: 78, ...squircle(16) },
+  // dark mode: the big buttons glow like a lamp
+  big: { height: 78, ...squircle(16), ...(colors.dark ? { shadowColor: colors.primary, shadowOpacity: 0.45, shadowRadius: 18, shadowOffset: { width: 0, height: 0 } } : null) },
   outline: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.forest, ...squircle(16) },
   dim: { opacity: 0.7 },
-});
+}));

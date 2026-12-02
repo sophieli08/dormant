@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
-import { colors, screenPadding, squircle } from '@/constants/theme';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
+import { Pressable, ScrollView } from 'react-native';
 
 type Props<T extends string> = {
   options: { value: T; label: string }[];
@@ -10,6 +10,8 @@ type Props<T extends string> = {
 
 // A sideways-scrolling row of on/off chips. Several can be on at once.
 export function FilterChips<T extends string>({ options, selected, onChange }: Props<T>) {
+  const colors = useColors();
+  const styles = useStyles();
   function toggle(value: T) {
     onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
   }
@@ -33,7 +35,7 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
             style={[styles.chip, on && styles.on]}
             hitSlop={{ top: 6, bottom: 6 }}
           >
-            <AppText weight="semibold" size={15} color={on ? colors.white : colors.forest}>
+            <AppText weight="semibold" size={15} color={on ? colors.onPrimary : colors.forest}>
               {o.label}
             </AppText>
           </Pressable>
@@ -43,7 +45,7 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
   );
 }
 
-const styles = StyleSheet.create({
-  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.white, ...squircle(12) },
-  on: { backgroundColor: colors.forest },
-});
+const useStyles = makeStyles((colors) => ({
+  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
+  on: { backgroundColor: colors.primary },
+}));

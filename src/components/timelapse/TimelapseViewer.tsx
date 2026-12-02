@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +29,8 @@ type Props = {
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile.
 // After 5 s without a touch it goes black except for the timer (saves battery); tap to wake.
 export function TimelapseViewer({ from, sessionId, paused, everyMs, elapsedMs, closing, onRequestClose, onClosed }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const grow = useSharedValue(0); // 0 = shrunk into the tile, 1 = full screen
@@ -128,7 +130,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, elapsedMs, c
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   backdrop: { backgroundColor: '#000' },
   frame: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: '#000', borderCurve: 'continuous' },
   dim: { backgroundColor: '#000' },
@@ -145,4 +147,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
-});
+}));

@@ -4,7 +4,7 @@ import { FilterChips } from '@/components/FilterChips';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
-import { colors, size } from '@/constants/theme';
+import { size, useColors } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
@@ -23,6 +23,7 @@ const FILTERS: { value: SpotFilter; label: string }[] = [
 ];
 
 export default function Explore() {
+  const colors = useColors();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SpotFilter[]>([]);
   const query = useDebounce(search); // waits until you stop typing

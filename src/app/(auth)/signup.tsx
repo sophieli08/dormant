@@ -4,7 +4,7 @@ import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { validateEmail, validateMatch, validatePassword } from '@/lib/validation';
 import { router } from 'expo-router';
@@ -14,6 +14,7 @@ import { Pressable } from 'react-native';
 type Errors = { name?: string; email?: string; password?: string; confirm?: string };
 
 export default function Signup() {
+  const colors = useColors();
   const { signUp } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

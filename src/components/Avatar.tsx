@@ -1,4 +1,4 @@
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { Image, ImageSourcePropType, View } from 'react-native';
 
 type Props = {
@@ -8,6 +8,7 @@ type Props = {
 };
 
 export function Avatar({ source, size = 66, online = false }: Props) {
+  const colors = useColors();
   const dot = Math.round(size * 0.24);
   return (
     <View style={{ width: size, height: size }}>

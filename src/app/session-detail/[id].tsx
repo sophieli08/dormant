@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
-import { colors, fonts, radius, squircle, textSize } from '@/constants/theme';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { getSession, updateSession } from '@/lib/api';
 import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
 import { listFrames } from '@/lib/timelapse';
@@ -15,10 +15,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
 export default function SessionDetail() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
   const [saved, setSaved] = useState<StudySession>(); // the latest version after you save edits
@@ -42,6 +43,8 @@ export default function SessionDetail() {
 }
 
 function Details({ session, onSaved }: { session: StudySession; onSaved: (s: StudySession) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
@@ -164,7 +167,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   photo: { width: '100%', height: 185 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   card: {
@@ -184,7 +187,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     ...squircle(radius.input),
-    backgroundColor: 'rgba(0,0,0,0.07)',
+    backgroundColor: colors.notes,
   },
   input: { fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest, paddingVertical: 2 },
-});
+}));

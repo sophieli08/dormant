@@ -1,6 +1,6 @@
-import { colors, fonts, textSize } from '@/constants/theme';
+import { fonts, makeStyles, textSize, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 type Props = {
   value: string;
@@ -10,6 +10,8 @@ type Props = {
 
 // The rounded search box on Explore. Shows an ✕ to clear it once you've typed something.
 export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.bar}>
       <Ionicons name="search-outline" size={24} color={colors.brown} />
@@ -32,14 +34,14 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 16,
-    backgroundColor: 'rgba(0,0,0,0.14)',
+    backgroundColor: colors.field,
     borderRadius: 999, // pill shape
   },
   input: {
@@ -49,4 +51,4 @@ const styles = StyleSheet.create({
     fontSize: textSize(18),
     color: colors.forest,
   },
-});
+}));

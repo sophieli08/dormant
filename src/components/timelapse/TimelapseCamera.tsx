@@ -1,9 +1,9 @@
 import { AppText } from '@/components/AppText';
-import { colors, concentric, squircle } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { getLastShot, saveFrame, setLastShot } from '@/lib/timelapse';
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, View, ViewStyle } from 'react-native';
 
 type Props = {
   sessionId: string;
@@ -15,6 +15,8 @@ type Props = {
 
 // Front-camera preview that saves a photo every `everyMs`.
 export function TimelapseCamera({ sessionId, paused, everyMs, large = false, style }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
 
@@ -58,8 +60,8 @@ export function TimelapseCamera({ sessionId, paused, everyMs, large = false, sty
   );
 }
 
-const styles = StyleSheet.create({
-  tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.forest },
+const useStyles = makeStyles((colors) => ({
+  tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
   full: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   // badge sits 6pt from the corner: radius 12 − 6 = 6
   badge: {
@@ -76,4 +78,4 @@ const styles = StyleSheet.create({
   },
   badgeLarge: { left: 20, bottom: 40, height: 30, paddingHorizontal: 12, gap: 6, borderRadius: 15 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },
-});
+}));

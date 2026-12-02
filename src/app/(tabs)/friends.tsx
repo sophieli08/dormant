@@ -3,16 +3,15 @@ import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
-import { colors, concentric, size, squircle } from '@/constants/theme';
+import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getFriendActivity, getFriendsStudying, getLeaderboard, getMyProfile, getWeeklyRecap } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
 import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 
 const PREVIEW = 3; // friends shown before "See all"
-const muted = 'rgba(24,60,48,0.7)'; // softer dark green for second lines
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
@@ -20,6 +19,8 @@ const RECAP_PADDING = 12;
 const CHIP_HEIGHT = 30;
 
 export default function Friends() {
+  const colors = useColors();
+  const styles = useStyles();
   const { data: studying, error: studyingError, reload: reloadStudying } = useApi(() => getFriendsStudying());
   const { data: activity, error: activityError, reload: reloadActivity } = useApi(() => getFriendActivity());
   const { data: recap, error: recapError, reload: reloadRecap } = useApi(() => getWeeklyRecap());
@@ -63,7 +64,7 @@ export default function Friends() {
         ) : !shown ? (
           <ActivityIndicator color={colors.forest} />
         ) : shown.length === 0 ? (
-          <AppText color={muted}>None of your friends are studying right now.</AppText>
+          <AppText color={colors.mutedStrong}>None of your friends are studying right now.</AppText>
         ) : (
           shown.map((f, i) => (
             <Fragment key={f.id}>
@@ -108,7 +109,7 @@ export default function Friends() {
         ) : !activity ? (
           <ActivityIndicator color={colors.forest} />
         ) : activity.length === 0 ? (
-          <AppText color={muted}>No activity yet.</AppText>
+          <AppText color={colors.mutedStrong}>No activity yet.</AppText>
         ) : (
           activity.map((a, i) => (
             <Fragment key={a.id}>
@@ -136,6 +137,7 @@ export default function Friends() {
 
 // White rounded card with a title row (and an optional button on the right)
 function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.titleRow}>
@@ -148,6 +150,8 @@ function Card({ title, action, children }: { title: ReactNode; action?: ReactNod
 }
 
 function FriendRow({ friend }: { friend: Friend }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Avatar source={friend.avatar} size={44} />
@@ -155,7 +159,7 @@ function FriendRow({ friend }: { friend: Friend }) {
         <AppText weight="bold" size={16} numberOfLines={1}>
           {friend.name}
         </AppText>
-        <AppText size={13} color={muted} numberOfLines={1}>
+        <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
           {friend.studyingAt}
         </AppText>
       </View>
@@ -169,6 +173,8 @@ function FriendRow({ friend }: { friend: Friend }) {
 }
 
 function ActivityRow({ item }: { item: FriendActivity }) {
+  const colors = useColors();
+  const styles = useStyles();
   const names = item.people.map((p) => p.name.split(' ')[0]).join(' & '); // "Ryan & Carol"
   return (
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
@@ -180,7 +186,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
           </AppText>{' '}
           {item.action}
         </AppText>
-        <AppText size={12} color={muted}>
+        <AppText size={12} color={colors.mutedStrong}>
           {item.detail}
         </AppText>
       </View>
@@ -203,6 +209,8 @@ function LeaderRow({
   max: number;
   myAvatarUrl?: string | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const share = max > 0 ? entry.hours / max : 0;
   return (
     <View style={[styles.leaderRow, entry.isYou && styles.leaderYou]}>
@@ -228,6 +236,8 @@ function LeaderRow({
 }
 
 function RecapTile({ value, label }: { value?: number; label: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.tile}>
       <AppText weight="bold" size={26} color={colors.white}>
@@ -240,8 +250,8 @@ function RecapTile({ value, label }: { value?: number; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },
   chip: {
@@ -249,7 +259,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
     ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
-    backgroundColor: 'rgba(24,60,48,0.06)',
+    backgroundColor: colors.ink(0.06),
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
@@ -270,4 +280,4 @@ const styles = StyleSheet.create({
     ...squircle(concentric(CARD_RADIUS, RECAP_PADDING)), // 20 − 12 = 8
     backgroundColor: 'rgba(255,255,255,0.12)',
   },
-});
+}));

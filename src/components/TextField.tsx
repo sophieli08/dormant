@@ -1,7 +1,7 @@
-import { colors, fonts, radius, squircle, textSize } from '@/constants/theme';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, TextInputProps, View } from 'react-native';
+import { Pressable, TextInput, TextInputProps, View } from 'react-native';
 import { AppText } from './AppText';
 
 type Props = TextInputProps & {
@@ -11,6 +11,8 @@ type Props = TextInputProps & {
 };
 
 export function TextField({ icon, secure = false, error, ...inputProps }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const [hidden, setHidden] = useState(true);
 
   return (
@@ -40,14 +42,14 @@ export function TextField({ icon, secure = false, error, ...inputProps }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: {
     height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 15,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...squircle(radius.input),
     borderWidth: 1,
     borderColor: 'transparent', // no outline; turns red when there's an error
@@ -59,4 +61,4 @@ const styles = StyleSheet.create({
     fontSize: textSize(18),
     color: colors.forest,
   },
-});
+}));

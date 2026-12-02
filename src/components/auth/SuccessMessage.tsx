@@ -1,9 +1,9 @@
 import type React from 'react';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 type Props = {
   title: string;
@@ -16,6 +16,8 @@ type Props = {
 
 // Big check mark + title + message + button ("You're All Set!", "Password Reset!")
 export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'checkmark-sharp', children }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 20 }}>
       <View style={styles.circle}>
@@ -33,7 +35,7 @@ export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'c
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   circle: {
     alignSelf: 'center',
     width: 170,
@@ -45,4 +47,4 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   center: { textAlign: 'center' },
-});
+}));

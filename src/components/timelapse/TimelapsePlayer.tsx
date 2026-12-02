@@ -1,4 +1,4 @@
-import { colors, squircle } from '@/constants/theme';
+import { makeStyles, squircle } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -7,6 +7,7 @@ const FPS = 24; // photos per second when playing (24 = smooth, like film)
 
 // Plays the photos one after another, like a flipbook. Tap to pause/play.
 export function TimelapsePlayer({ frames }: { frames: string[] }) {
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
 
@@ -30,7 +31,7 @@ export function TimelapsePlayer({ frames }: { frames: string[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.forest },
+const useStyles = makeStyles((colors) => ({
+  frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.pine },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-});
+}));

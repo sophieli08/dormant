@@ -1,15 +1,17 @@
 import { AppText } from '@/components/AppText';
-import { colors, squircle } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { HoursSummary } from '@/types';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { ChangeBadge, StatsCard, muted } from './shared';
+import { Pressable, View } from 'react-native';
+import { ChangeBadge, StatsCard } from './shared';
 
 const CHART_H = 140;
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 // "Week": a calm bar per day. Tap a bar to see that day's hours; tap it again to go back to the week.
 export function WeekView({ data }: { data: HoursSummary }) {
+  const colors = useColors();
+  const styles = useStyles();
   const today = (new Date().getDay() + 6) % 7; // 0 = Monday … 6 = Sunday
   const max = Math.max(...data.bars.map((b) => b.hours), 1);
   const [picked, setPicked] = useState<number | null>(null); // the tapped day, or null = whole week
@@ -38,7 +40,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               style={styles.column}
             >
               <View
-                style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.forest }]}
+                style={[styles.bar, { height: Math.max((b.hours / max) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.primary }]}
               />
             </Pressable>
           ))}
@@ -49,7 +51,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               key={b.label}
               weight={i === highlighted ? 'bold' : 'regular'}
               size={12}
-              color={i === highlighted ? colors.forest : muted}
+              color={i === highlighted ? colors.forest : colors.muted}
               style={{ flex: 1, textAlign: 'center' }}
             >
               {b.label}
@@ -61,8 +63,8 @@ export function WeekView({ data }: { data: HoursSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 8 },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: '#CFD8C6', ...squircle(8) },
-});
+  bar: { backgroundColor: colors.barPale, ...squircle(8) },
+}));
