@@ -51,7 +51,6 @@ create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
   full_name text not null default '',
   avatar_url text,
-  weekly_goal_hours int not null default 10,
   created_at timestamptz not null default now()
 );
 
@@ -194,15 +193,17 @@ Do them in this order. Each one can be its own PR. Update the "STATUS" comment a
 
 Pause/resume/end are database functions (in `supabase/migrations/`) so times come from the server clock. The app can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` directly, so study hours can't be faked.
 | `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
-| `getRecentSessions()` | The user's last ~10 finished sessions with spot name and photo. |
+| `deleteSession(id)` | Deletes one of the user's own finished sessions. |
+| `getRecentSessions()` | The user's last 10 finished sessions with spot name and photo. |
+| `getSessionsOnDay(day)` | The user's sessions that started on `day` (`"2026-11-05"`, `America/New_York`), earliest first. Shown when you tap a day in the Month view. |
+| `getSessionHistory(next?)` | All finished sessions, newest first, 20 per page: `{ sessions, next }`. `next` is the last row's `started_at` (pass it back for the following page), or `null` on the last page. Used by the "All sessions" screen. |
 | `getHomeStats()` | Day streak and hours this week (Task 8). |
-| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. Only `'week'` is used now. |
-| `getMonthSummary()` | This month: `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month, `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
+| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. `changePct` is `null` when last week had no studying. Only `'week'` is used now. |
+| `getMonthSummary()` | This month: `month` (`"2026-11"`, worked out in the app), `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month (`null` if last month had no studying), `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
 | `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
 | `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
-| `getFriendActivity()` | Friends' recently finished sessions (and weekly goals hit), newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `kind` (`'session'` or `'goal'`), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
-| `getWeeklyRecap()` | Your hours this week and the average of your friends' hours this week. |
-| `getLeaderboard()` | You + your accepted friends with their study hours this week (Sunday–Saturday, `America/New_York`), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
+| `getFriendActivity()` | Friends' recently finished sessions, newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
+| `getLeaderboard()` | You + your accepted friends with their study hours this week (Monday–Sunday, `America/New_York`, the same week as Home and the Sessions chart), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
 
 Session length = `ended_at - started_at - paused_seconds`.
 
@@ -232,9 +233,9 @@ Write these as Postgres functions and call them with `supabase.rpc('function_nam
 
 - [ ] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
 - [ ] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
-- [ ] `get_weekly_recap()` → your hours and your friends' average.
+Every "this week" in the app is **Monday–Sunday in `America/New_York`**: Home, the Sessions chart and the leaderboard (`20261201000012_week_and_goal_cleanup.sql` moved the leaderboard from Sunday–Saturday). The weekly recap was dropped; the Friends tab works out the friend average from the leaderboard.
 
-**Done when:** after a few test sessions, the Home stats, Sessions chart, and Weekly Recap match what you'd calculate by hand.
+**Done when:** after a few test sessions, the Home stats, Sessions chart, and leaderboard match what you'd calculate by hand.
 
 ---
 
@@ -256,11 +257,12 @@ The Figma file shows friends but no screen for *adding* friends yet. Agree with 
 | `removeFriend(userId)` | Declines a request, cancels yours, or unfriends |
 | `getFriends()` | `Friend[]`: all your friends; `studyingAt` / `studyingForMin` set if they're studying now |
 | `getFriendsStudying()` | `Friend[]`: only friends studying now, longest first |
-| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions (two friends at the same spot at the same time become one item) and weekly goals hit, newest first |
-| `getLeaderboard()` | `LeaderboardEntry[]`: you + friends, hours this week (Sun–Sat), most first |
-| `getWeeklyRecap()` | Your hours this week and your friends' average |
+| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions (two friends at the same spot at the same time become one item), newest first |
+| `getLeaderboard()` | `LeaderboardEntry[]`: you + friends, hours this week (Mon–Sun), most first |
 
 People without a profile photo get `assets/images/profile.png` as their avatar.
+
+**Frontend:** the Add friends screen (`src/app/add-friends.tsx`, the person+ button on the Friends tab) uses all of the above.
 
 ---
 
@@ -282,7 +284,8 @@ Only needed if we let users share their study timelapse with friends (frontend g
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`.
 - [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
-- [ ] **Weekly goal:** "Ryan Saito hit their weekly goal" in Friend Activity uses `profiles.weekly_goal_hours`.
+- [x] **Edit your name:** `updateMyName` in `api.ts` (updates `profiles.full_name` and the login's `full_name`).
+- **Weekly goal: dropped.** `20261201000012_week_and_goal_cleanup.sql` removes `profiles.weekly_goal_hours`.
 
 ## Final checklist
 

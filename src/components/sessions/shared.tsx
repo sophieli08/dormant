@@ -30,17 +30,22 @@ export function StatsCard({ label, total, right, children }: { label: string; to
   );
 }
 
-// "↓ 13%" (orange) or "↑ 8%" (green), with "vs last week" under it
-export function ChangeBadge({ pct, compareLabel }: { pct: number; compareLabel: string }) {
+// "↓ 13%" (orange), "↑ 8%" (green) or "No change", with "vs last week" under it.
+// Shows nothing when there's no earlier period to compare with (pct = null).
+export function ChangeBadge({ pct, compareLabel }: { pct: number | null; compareLabel: string }) {
   const colors = useColors();
   const styles = useStyles();
+  if (pct === null) return null;
   const down = pct < 0;
+  const same = pct === 0;
+  const bg = same ? colors.ink(0.06) : down ? colors.downBg : colors.upBg;
+  const fg = same ? colors.mutedStrong : down ? colors.downText : colors.upText;
   return (
     <View style={{ alignItems: 'flex-end', gap: 4 }}>
-      <View style={[styles.badge, { backgroundColor: down ? colors.downBg : colors.upBg }]}>
-        <Ionicons name={down ? 'arrow-down' : 'arrow-up'} size={12} color={down ? colors.downText : colors.upText} />
-        <AppText weight="bold" size={13} color={down ? colors.downText : colors.upText}>
-          {Math.abs(pct)}%
+      <View style={[styles.badge, { backgroundColor: bg }]}>
+        {!same && <Ionicons name={down ? 'arrow-down' : 'arrow-up'} size={12} color={fg} />}
+        <AppText weight="bold" size={13} color={fg}>
+          {same ? 'No change' : `${Math.abs(pct)}%`}
         </AppText>
       </View>
       <AppText size={11} color={colors.muted}>

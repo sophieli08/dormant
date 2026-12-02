@@ -1,8 +1,12 @@
 import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, Palette, squircle, useColors } from '@/constants/theme';
+import { getSessionsOnDay } from '@/lib/api';
+import { useApi } from '@/lib/useApi';
 import type { MonthSummary } from '@/types';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Fragment, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { SessionRow } from './SessionRow';
 import { ChangeBadge, StatsCard } from './shared';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -110,7 +114,38 @@ export function MonthView({ data }: { data: MonthSummary }) {
           ))}
         </View>
       </View>
+
+      {/* the tapped day's sessions */}
+      {picked !== null && data.days[picked - 1] > 0 && <DaySessions day={`${data.month}-${String(picked).padStart(2, '0')}`} />}
     </StatsCard>
+  );
+}
+
+// "Sessions" list for one day ("2026-11-05"); tap one to open it
+function DaySessions({ day }: { day: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { data, error, reload } = useApi(() => getSessionsOnDay(day), [day]);
+  return (
+    <View>
+      <View style={styles.divider} />
+      {error ? (
+        <ErrorMessage error={error} onRetry={reload} />
+      ) : !data ? (
+        <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+      ) : data.length === 0 ? (
+        <AppText size={13} color={colors.mutedStrong} style={{ marginTop: 10 }}>
+          No sessions found for this day.
+        </AppText>
+      ) : (
+        data.map((s, i) => (
+          <Fragment key={s.id}>
+            {i > 0 && <View style={styles.divider} />}
+            <SessionRow session={s} compact />
+          </Fragment>
+        ))
+      )}
+    </View>
   );
 }
 
@@ -133,4 +168,5 @@ const useStyles = makeStyles((colors) => ({
   legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 16 },
   legendItem: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
+  divider: { height: 1, backgroundColor: colors.line },
 }));

@@ -16,8 +16,9 @@ import {
   updateSession,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatClock, formatCountdown, formatMinutes } from '@/lib/format';
+import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
+import { plural } from '@/lib/spots';
 import { listFrames } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -91,10 +92,8 @@ export default function StudySessionScreen() {
     );
   }
 
-  // elapsed = (now, or when the pause started) − start − time spent paused before
   const s = session; // a const the helper functions below can rely on
-  const end = s.pausedAt ? new Date(s.pausedAt).getTime() : now;
-  const elapsedMs = end - new Date(s.startedAt).getTime() - s.pausedSeconds * 1000;
+  const elapsedMs = elapsedOf(s, now);
 
   async function togglePause() {
     if (busy) return;
@@ -244,8 +243,7 @@ export default function StudySessionScreen() {
 
         <ProjectCard session={s} onChange={setSession} />
 
-        {/* studyingCount includes you, so leave yourself out */}
-        {spot && <HereCard friends={friendsHere} total={Math.max(spot.studyingCount - 1, 0)} placeName={placeName} />}
+        {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
 
         {onBreak && (
           <Button
@@ -276,7 +274,8 @@ function PhaseBuzz({ phaseKey }: { phaseKey: string }) {
 function HereCard({ friends, total, placeName }: { friends: Friend[]; total: number; placeName: string }) {
   const colors = useColors();
   const styles = useStyles();
-  const others = Math.max(total - friends.length, 0);
+  // the spot's count includes you and your friends, so leave them out
+  const others = Math.max(total - friends.length - 1, 0);
   const names = friends.slice(0, 2).map((f) => f.name.split(' ')[0]);
 
   return (
@@ -315,86 +314,143 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
             </AppText>
             {others > 0 && (
               <AppText size={13} color={colors.mutedStrong}>
-                plus {others} others at {placeName}
+                plus {plural(others, 'other')} at {placeName}
               </AppText>
             )}
           </>
-        ) : (
+        ) : others > 0 ? (
           <AppText size={16}>
             <AppText weight="bold" size={16}>
-              {others}+
+              {plural(others, 'other')}
             </AppText>{' '}
-            others studying at {placeName}
+            studying at {placeName}
           </AppText>
+        ) : (
+          <AppText size={16}>You’re the first one at {placeName}</AppText>
         )}
       </View>
     </View>
   );
 }
 
-// "Dormant / Spark Work" card. Tap the pencil to edit, the check to save.
+// "Dormant / Spark Work" card. Tap the pencil to edit; ✓ saves, ✕ cancels.
 function ProjectCard({ session, onChange }: { session: StudySession; onChange: (s: StudySession) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<Error>();
   const [project, setProject] = useState(session.project ?? '');
   const [tag, setTag] = useState(session.projectTag ?? '');
 
-  async function save() {
-    onChange(
-      await updateSession(session.id, {
-        project: project.trim(),
-        projectTag: tag.trim(),
-      }),
-    );
+  function startEditing() {
+    setProject(session.project ?? '');
+    setTag(session.projectTag ?? '');
+    setError(undefined);
+    setEditing(true);
+  }
+
+  function cancel() {
+    setError(undefined);
     setEditing(false);
   }
 
+  async function save() {
+    if (saving) return;
+    setSaving(true);
+    setError(undefined);
+    try {
+      onChange(await updateSession(session.id, { project: project.trim(), projectTag: tag.trim() }));
+      setEditing(false);
+    } catch (e) {
+      setError(e as Error); // stay in edit mode so nothing typed is lost
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <View style={styles.card}>
-      <View style={styles.iconBox}>
-        <Ionicons name="code-slash" size={20} color={colors.sage} />
-      </View>
-      <View style={{ flex: 1 }}>
+    <>
+      <View style={styles.card}>
+        <View style={styles.iconBox}>
+          <Ionicons name="code-slash" size={20} color={colors.sage} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {editing ? (
+            <>
+              <TextInput
+                value={project}
+                onChangeText={setProject}
+                placeholder="Project"
+                placeholderTextColor={colors.sage}
+                style={[styles.input, { fontFamily: fonts.bold }]}
+                autoFocus
+                returnKeyType="next"
+                editable={!saving}
+              />
+              <TextInput
+                value={tag}
+                onChangeText={setTag}
+                placeholder="Tag (e.g. Spark Work)"
+                placeholderTextColor={colors.sage}
+                style={[styles.input, { fontSize: textSize(15) }]}
+                returnKeyType="done"
+                onSubmitEditing={save}
+                editable={!saving}
+              />
+            </>
+          ) : (
+            <>
+              <AppText weight="bold" size={18} numberOfLines={1}>
+                {session.project || 'What are you working on?'}
+              </AppText>
+              <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
+                {session.projectTag || 'Add a project'}
+              </AppText>
+            </>
+          )}
+        </View>
         {editing ? (
-          <>
-            <TextInput
-              value={project}
-              onChangeText={setProject}
-              placeholder="Project"
-              placeholderTextColor={colors.sage}
-              style={[styles.input, { fontFamily: fonts.bold }]}
-              autoFocus
-            />
-            <TextInput
-              value={tag}
-              onChangeText={setTag}
-              placeholder="Tag (e.g. Spark Work)"
-              placeholderTextColor={colors.sage}
-              style={[styles.input, { fontSize: textSize(15) }]}
-              onSubmitEditing={save}
-            />
-          </>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable
+              onPress={cancel}
+              disabled={saving}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel editing"
+              style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
+            >
+              <Ionicons name="close" size={20} color={colors.forest} />
+            </Pressable>
+            <Pressable
+              onPress={save}
+              disabled={saving}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Save project"
+              style={[styles.iconBox, { backgroundColor: colors.primary }]}
+            >
+              {saving ? (
+                <ActivityIndicator color={colors.onPrimary} />
+              ) : (
+                <Ionicons name="checkmark" size={20} color={colors.onPrimary} />
+              )}
+            </Pressable>
+          </View>
         ) : (
-          <>
-            <AppText weight="bold" size={18} numberOfLines={1}>
-              {session.project || 'What are you working on?'}
-            </AppText>
-            <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
-              {session.projectTag || 'Add a project'}
-            </AppText>
-          </>
+          <Pressable
+            onPress={startEditing}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Edit project"
+            style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
+          >
+            <Ionicons name="pencil-outline" size={20} color={colors.forest} />
+          </Pressable>
         )}
       </View>
-      <Pressable
-        onPress={editing ? save : () => setEditing(true)}
-        hitSlop={8}
-        accessibilityLabel={editing ? 'Save project' : 'Edit project'}
-        style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
-      >
-        <Ionicons name={editing ? 'checkmark' : 'pencil-outline'} size={20} color={colors.forest} />
-      </Pressable>
-    </View>
+      <ErrorMessage error={error} />
+    </>
   );
 }
 

@@ -1,13 +1,17 @@
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { ComponentRef, Ref, useState } from 'react';
 import { Pressable, TextInput, TextInputProps, View } from 'react-native';
 import { AppText } from './AppText';
+
+// What a ref to a TextField points at (has .focus())
+export type TextFieldRef = ComponentRef<typeof TextInput>;
 
 type Props = TextInputProps & {
   icon?: keyof typeof Ionicons.glyphMap;
   secure?: boolean;   // password field: hides text and shows the eye button
   error?: string;     // red message under the field
+  ref?: Ref<TextFieldRef>; // lets a form move the cursor here (e.g. Return in the email field → password)
 };
 
 export function TextField({ icon, secure = false, error, ...inputProps }: Props) {
@@ -28,7 +32,12 @@ export function TextField({ icon, secure = false, error, ...inputProps }: Props)
           {...inputProps}
         />
         {secure && (
-          <Pressable onPress={() => setHidden(!hidden)} hitSlop={10}>
+          <Pressable
+            onPress={() => setHidden(!hidden)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+          >
             <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.sage} />
           </Pressable>
         )}

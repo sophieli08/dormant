@@ -1,7 +1,7 @@
 import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -10,9 +10,11 @@ type Props = {
   tab?: boolean;           // true on the 4 tab screens: room for the floating tab bar + shrink it on scroll
   transparent?: boolean;   // true = no cream background (to show something behind, like the waves)
   style?: StyleProp<ViewStyle>;
+  onRefresh?: () => void;  // scroll screens: pull down to reload (see usePullToRefresh)
+  refreshing?: boolean;
 };
 
-export function Screen({ children, scroll = false, tab = false, transparent = false, style }: Props) {
+export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false }: Props) {
   const colors = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
@@ -25,6 +27,9 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.forest} colors={[colors.forest]} /> : undefined
+            }
           >
             {children}
           </ScrollView>

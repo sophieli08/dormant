@@ -49,16 +49,17 @@ export type HoursRange = 'week' | 'month' | 'all';
 
 export type HoursSummary = {
   totalHours: number;
-  changePct: number;                         // -13 → "-13% from last week"
+  changePct: number | null;                  // -13 → "↓ 13% vs last week"; null = nothing to compare with (first week)
   bars: { label: string; hours: number }[];  // one per bar in the chart
 };
 
 // Sessions tab, "Month": a calendar of hours per day + where the time went
 export type MonthSummary = {
+  month: string;            // "2026-11": which month, so a tapped day can load its sessions
   monthLabel: string;       // "November"
   compareLabel: string;     // "vs October"
   totalHours: number;
-  changePct: number;        // vs the month before
+  changePct: number | null; // vs the month before; null = no studying last month to compare with
   firstWeekday: number;     // weekday of the 1st: 0 = Monday … 6 = Sunday
   days: number[];           // hours studied each day; days[0] is the 1st
   daySpots: (string | null)[]; // where you studied most that day (same order as days; null = no studying)
@@ -79,7 +80,6 @@ export type AllTimeSummary = {
 export type FriendActivity = {
   id: string;
   people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
-  kind: 'session' | 'goal';     // picks the icon: 📖 session, 🎯 goal
   action: string;               // "completed a study session"
   detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
   ago: string;                  // "4h ago"
@@ -99,8 +99,6 @@ export type LeaderboardEntry = {
   hours: number;                // study hours this week
   isYou: boolean;
 };
-
-export type WeeklyRecap = { yourHours: number; friendAverage: number };
 
 // ---------- Adding friends ----------
 

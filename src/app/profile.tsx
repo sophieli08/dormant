@@ -3,8 +3,8 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
-import { makeStyles, useColors } from '@/constants/theme';
-import { getMyProfile, removeAvatar, updateAvatar } from '@/lib/api';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { getMyProfile, removeAvatar, updateAvatar, updateMyName } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
@@ -12,7 +12,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, TextInput, View } from 'react-native';
 
 const PHOTO = 132;
 
@@ -26,6 +26,35 @@ export default function ProfileScreen() {
   const [saveError, setSaveError] = useState<Error>();
 
   const avatarUrl = changed !== undefined ? changed : (profile?.avatarUrl ?? null);
+
+  // Name: tap the pencil to edit
+  const [savedName, setSavedName] = useState<string>(); // after a change
+  const name = savedName ?? profile?.name ?? '';
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
+  const [nameError, setNameError] = useState<Error>();
+
+  function editName() {
+    setNameDraft(name);
+    setNameError(undefined);
+    setEditingName(true);
+  }
+
+  async function saveName() {
+    if (savingName) return;
+    if (nameDraft.trim() === name) return setEditingName(false); // nothing changed
+    setSavingName(true);
+    setNameError(undefined);
+    try {
+      setSavedName(await updateMyName(nameDraft));
+      setEditingName(false);
+    } catch (e) {
+      setNameError(e as Error);
+    } finally {
+      setSavingName(false);
+    }
+  }
 
   async function save(action: () => Promise<string | void>) {
     setSaving(true);
@@ -75,7 +104,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen style={{ paddingTop: 8, paddingBottom: 24 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }}>
+      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
         <Ionicons name="arrow-back" size={28} color={colors.forest} />
       </Pressable>
 
@@ -98,9 +127,62 @@ export default function ProfileScreen() {
             </View>
           </Pressable>
 
-          <AppText weight="bold" size={28} style={{ marginTop: 10 }}>
-            {profile.name || 'Your profile'}
-          </AppText>
+          {editingName ? (
+            <View style={styles.nameEdit}>
+              <TextInput
+                value={nameDraft}
+                onChangeText={setNameDraft}
+                placeholder="Your name"
+                placeholderTextColor={colors.sage}
+                autoFocus
+                autoCapitalize="words"
+                autoComplete="name"
+                returnKeyType="done"
+                onSubmitEditing={saveName}
+                editable={!savingName}
+                maxLength={60}
+                style={styles.nameInput}
+              />
+              <Pressable
+                onPress={() => setEditingName(false)}
+                disabled={savingName}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel"
+                style={styles.nameButton}
+              >
+                <Ionicons name="close" size={20} color={colors.forest} />
+              </Pressable>
+              <Pressable
+                onPress={saveName}
+                disabled={savingName}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel="Save name"
+                style={[styles.nameButton, { backgroundColor: colors.primary }]}
+              >
+                {savingName ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Ionicons name="checkmark" size={20} color={colors.onPrimary} />
+                )}
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              onPress={editName}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Edit your name"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}
+            >
+              <AppText weight="bold" size={28}>
+                {name || 'Add your name'}
+              </AppText>
+              <Ionicons name="pencil-outline" size={20} color={colors.mutedStrong} />
+            </Pressable>
+          )}
+          <ErrorMessage error={nameError} />
           <AppText color={colors.sage}>{profile.email}</AppText>
 
           <Pressable onPress={changePhoto} disabled={saving} hitSlop={8} style={{ marginTop: 8 }}>
@@ -119,6 +201,25 @@ export default function ProfileScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
+  nameEdit: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, alignSelf: 'stretch' },
+  nameInput: {
+    flex: 1,
+    height: 48,
+    paddingHorizontal: 14,
+    fontFamily: fonts.semibold,
+    fontSize: textSize(20),
+    color: colors.forest,
+    backgroundColor: colors.surface,
+    ...squircle(radius.input),
+  },
+  nameButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...squircle(radius.input),
+    backgroundColor: colors.ink(0.06),
+  },
   overlay: {
     position: 'absolute',
     inset: 0,

@@ -5,14 +5,15 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { getSpot, startSession } from '@/lib/api';
+import { getActiveSession, getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
+import { spotMeta } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
 import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 
 // Icon + label for each feature a spot can have
@@ -32,6 +33,11 @@ export default function SpotDetail() {
   const [starting, setStarting] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
   const [startError, setStartError] = useState<string>();
+  // Already studying somewhere? Then offer to go back to that session instead of starting a new one.
+  const active = useApi(() => getActiveSession());
+  const reloadActive = active.reload;
+  useFocusEffect(useCallback(() => reloadActive(), [reloadActive]));
+  const running = active.data;
 
   async function handleStart() {
     if (!spot) return;
@@ -42,6 +48,7 @@ export default function SpotDetail() {
       router.replace('/session'); // replace: going "back" from the timer shouldn't land here
     } catch (e) {
       setStartError((e as Error).message);
+      reloadActive(); // maybe one was started on another device: then offer to go to it
     } finally {
       setStarting(false);
     }
@@ -57,7 +64,7 @@ export default function SpotDetail() {
 
   return (
     <Screen scroll style={{ paddingTop: 8 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }}>
+      <Pressable onPress={() => router.back()} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
         <Ionicons name="arrow-back" size={28} color={colors.forest} />
       </Pressable>
 
@@ -76,7 +83,7 @@ export default function SpotDetail() {
               {spot.name}
             </AppText>
             <AppText weight="medium" size={18}>
-              {spot.distanceMi} mi · {spot.studyingCount}+ studying
+              {spotMeta(spot)}
             </AppText>
           </View>
 
@@ -122,34 +129,53 @@ export default function SpotDetail() {
             <Divider />
           </View>
 
-          {/* How do you want to study? */}
-          <View style={{ gap: 10, marginTop: 4 }}>
-            <AppText weight="bold" size={16}>
-              How do you want to study?
-            </AppText>
-            <SegmentedControl<StudyMode>
-              options={[
-                { value: 'open', label: 'Open', sub: 'no breaks' },
-                { value: 'focus', label: 'Focus', sub: `${FOCUS_MIN} + ${BREAK_MIN}` },
-              ]}
-              value={mode}
-              onChange={setMode}
-            />
-          </View>
+          {running ? (
+            // a session is already running: one at a time
+            <View style={{ gap: 10, marginTop: 4 }}>
+              <AppText weight="bold" size={16}>
+                {running.spot.id === spot.id ? 'You’re studying here right now' : `You’re studying at ${running.spot.name}`}
+              </AppText>
+              <Button
+                big
+                title="Go to your session"
+                icon="arrow-forward"
+                iconSize={28}
+                height={START_BUTTON_H}
+                onPress={() => router.push('/session')}
+              />
+            </View>
+          ) : (
+            <>
+              {/* How do you want to study? */}
+              <View style={{ gap: 10, marginTop: 4 }}>
+                <AppText weight="bold" size={16}>
+                  How do you want to study?
+                </AppText>
+                <SegmentedControl<StudyMode>
+                  options={[
+                    { value: 'open', label: 'Open', sub: 'no breaks' },
+                    { value: 'focus', label: 'Focus', sub: `${FOCUS_MIN} + ${BREAK_MIN}` },
+                  ]}
+                  value={mode}
+                  onChange={setMode}
+                />
+              </View>
 
-          <Button
-            big
-            title={mode === 'focus' ? 'Start focus block' : 'Start locking in'}
-            icon="play"
-            iconSize={28}
-            height={START_BUTTON_H}
-            onPress={handleStart}
-            loading={starting}
-          />
-          {startError && (
-            <AppText color={colors.error} style={{ textAlign: 'center' }}>
-              {startError}
-            </AppText>
+              <Button
+                big
+                title={mode === 'focus' ? 'Start focus block' : 'Start locking in'}
+                icon="play"
+                iconSize={28}
+                height={START_BUTTON_H}
+                onPress={handleStart}
+                loading={starting || active.loading}
+              />
+              {startError && (
+                <AppText color={colors.error} style={{ textAlign: 'center' }}>
+                  {startError}
+                </AppText>
+              )}
+            </>
           )}
         </>
       )}

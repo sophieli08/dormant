@@ -3,12 +3,12 @@ import { AuthHeader } from '@/components/auth/AuthHeader';
 import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
+import { TextField, TextFieldRef } from '@/components/TextField';
 import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { validateEmail, validateMatch, validatePassword } from '@/lib/validation';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable } from 'react-native';
 
 type Errors = { name?: string; email?: string; password?: string; confirm?: string };
@@ -24,8 +24,13 @@ export default function Signup() {
   const [formError, setFormError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  // Return in one field moves to the next; Return in the last one signs up
+  const emailRef = useRef<TextFieldRef>(null);
+  const passwordRef = useRef<TextFieldRef>(null);
+  const confirmRef = useRef<TextFieldRef>(null);
 
   async function handleSignUp() {
+    if (loading) return;
     // 1. Check every field and show all problems at once
     const next: Errors = {
       name: name.trim() ? undefined : 'Enter your name',
@@ -49,14 +54,15 @@ export default function Signup() {
     }
   }
 
-  // "Account Made" screen from Figma
+  // The account exists but can't log in until the email is confirmed, so that step comes first
   if (done) {
     return (
       <Screen style={{ justifyContent: 'center' }}>
         <SuccessMessage
-          title="You're All Set!"
-          message="Your Dormant account is ready. Confirm it from the email we sent to your Penn inbox, then start tracking your study sessions, explore study spots, and stay locked in."
-          buttonTitle="Log In"
+          icon="mail-outline"
+          title="Check your Penn email"
+          message={`We sent a confirmation link to ${email.trim()}. Tap it, then come back here and log in.`}
+          buttonTitle="Back to log in"
           onPress={() => router.back()}
         />
       </Screen>
@@ -67,7 +73,18 @@ export default function Signup() {
     <Screen scroll style={{ paddingTop: 60 }}>
       <AuthHeader title="Create Account" subtitle="Get started with Dormant" />
 
-      <TextField icon="person-outline" placeholder="Name" value={name} onChangeText={setName} autoCapitalize="words" error={errors.name} />
+      <TextField
+        icon="person-outline"
+        placeholder="Name"
+        value={name}
+        onChangeText={setName}
+        autoCapitalize="words"
+        autoComplete="name"
+        error={errors.name}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => emailRef.current?.focus()}
+      />
       <TextField
         icon="mail-outline"
         placeholder="Penn email"
@@ -76,9 +93,36 @@ export default function Signup() {
         keyboardType="email-address"
         autoComplete="email"
         error={errors.email}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        ref={emailRef}
       />
-      <TextField icon="lock-closed-outline" placeholder="Password" value={password} onChangeText={setPassword} secure autoComplete="new-password" error={errors.password} />
-      <TextField icon="lock-closed-outline" placeholder="Confirm Password" value={confirm} onChangeText={setConfirm} secure autoComplete="new-password" error={errors.confirm} />
+      <TextField
+        icon="lock-closed-outline"
+        placeholder="Password"
+        value={password}
+        onChangeText={setPassword}
+        secure
+        autoComplete="new-password"
+        error={errors.password}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => confirmRef.current?.focus()}
+        ref={passwordRef}
+      />
+      <TextField
+        icon="lock-closed-outline"
+        placeholder="Confirm Password"
+        value={confirm}
+        onChangeText={setConfirm}
+        secure
+        autoComplete="new-password"
+        error={errors.confirm}
+        returnKeyType="go"
+        onSubmitEditing={handleSignUp}
+        ref={confirmRef}
+      />
 
       {formError && (
         <AppText color={colors.error} style={{ textAlign: 'center' }}>
