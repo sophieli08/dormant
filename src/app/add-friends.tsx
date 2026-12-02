@@ -45,6 +45,8 @@ export default function AddFriends() {
     async (): Promise<Person[]> => (await searchUsers(query)).map((u) => ({ ...u, detail: at(u.username) })),
     [query],
   );
+  // still typing (the search waits until you pause) or the answer hasn't come back yet
+  const waiting = search.trim() !== query || results.loading;
   const requests = useApi(async (): Promise<Person[]> =>
     (await getFriendRequests()).map((r) => ({
       ...r,
@@ -176,7 +178,8 @@ export default function AddFriends() {
         <Card title="Results">
           {results.error ? (
             <ErrorMessage error={results.error} onRetry={results.reload} />
-          ) : !results.data ? (
+          ) : !results.data || (waiting && results.data.length === 0) ? (
+            // never say "No one found" for an older search while the new one is on its way
             <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
           ) : results.data.length === 0 ? (
             <AppText color={colors.mutedStrong}>

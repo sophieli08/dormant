@@ -14,7 +14,6 @@ const light = {
   line: 'rgba(24,60,48,0.1)', // dividers and the few borders we keep
   flame: '#E8622C',   // streak icon
   error: '#C0392B',   // error messages
-  peach: '#DF997A',   // "Forgot password?" link
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
   sageTint: 'rgba(160,188,154,0.5)', // see-through accent: pills, icon boxes
@@ -53,7 +52,6 @@ const dark: typeof light = {
   line: 'rgba(232,237,230,0.1)',
   flame: '#F0743A',
   error: '#E5675A',
-  peach: '#E9A27E',
   sageLight: '#7E9C66', // success check circle, leaderboard bars
   pine: '#1F3D31',    // leaderboard card, locked-in card
   sageTint: 'rgba(157,187,128,0.16)',
