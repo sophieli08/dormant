@@ -1,6 +1,5 @@
 import { AppText } from '@/components/AppText';
 import { AuthHeader } from '@/components/auth/AuthHeader';
-import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField, TextFieldRef } from '@/components/TextField';
@@ -27,7 +26,6 @@ export default function Signup() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
   // Return in one field moves to the next; Return in the last one signs up
   const usernameRef = useRef<TextFieldRef>(null);
   const emailRef = useRef<TextFieldRef>(null);
@@ -57,27 +55,13 @@ export default function Signup() {
         return;
       }
       await signUp(name.trim(), cleanUsername(username), email.trim(), password);
-      setDone(true);
+      // next: type the 6-digit code from the email
+      router.replace({ pathname: '/verify', params: { email: email.trim().toLowerCase() } });
     } catch (e) {
       setFormError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }
-
-  // The account exists but can't log in until the email is confirmed, so that step comes first
-  if (done) {
-    return (
-      <Screen style={{ justifyContent: 'center' }}>
-        <SuccessMessage
-          icon="mail-outline"
-          title="Check your Penn email"
-          message={`We sent a confirmation link to ${email.trim()}. Tap it, then come back here and log in.`}
-          buttonTitle="Back to log in"
-          onPress={() => router.back()}
-        />
-      </Screen>
-    );
   }
 
   return (
