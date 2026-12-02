@@ -1,4 +1,4 @@
-import { colors, isDark } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import {
   Outfit_400Regular,
@@ -16,6 +16,7 @@ import { useEffect } from 'react';
 SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts load
 
 export default function RootLayout() {
+  const colors = useColors();
   const [loaded, error] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold });
 
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function RootLayout() {
   return (
     // GestureHandlerRootView: needed for the slide gesture on the tab bar
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <AuthProvider>
         <RootStack />
       </AuthProvider>
@@ -36,6 +37,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
+  const colors = useColors();
   const { user } = useAuth();
 
   return (

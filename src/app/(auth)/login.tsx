@@ -4,13 +4,14 @@ import { Waves } from '@/components/auth/Waves';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors, isDark } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 export default function Login() {
+  const colors = useColors();
   const { signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,7 +37,7 @@ export default function Login() {
       <Screen scroll transparent style={{ paddingTop: 30 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
-          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163, tintColor: isDark ? colors.forest : undefined }} />
+          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163, tintColor: colors.dark ? colors.forest : undefined }} />
           <AppText weight="bold" size={60} style={{ marginTop: -50 }}>
             dormant
           </AppText>

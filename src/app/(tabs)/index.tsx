@@ -6,17 +6,19 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
-import { colors, isDark, screenPadding, size } from '@/constants/theme';
+import { makeStyles, screenPadding, size, START_BUTTON_H, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
 
 export default function Home() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const stats = useApi(() => getHomeStats());
@@ -54,8 +56,8 @@ export default function Home() {
         </AppText>
         <View style={styles.headerRight}>
           {/* dark mode: the navy shield sits on a small light tile so it stays visible */}
-          <View style={isDark ? styles.shieldTile : null}>
-            <Image source={require('@/assets/images/penn-shield.png')} style={isDark ? { width: 30, height: 34 } : { width: 42, height: 48 }} />
+          <View style={colors.dark ? styles.shieldTile : null}>
+            <Image source={require('@/assets/images/penn-shield.png')} style={colors.dark ? { width: 30, height: 34 } : { width: 42, height: 48 }} />
           </View>
           <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile">
             <ProfilePhoto url={profile.data?.avatarUrl} size={50} />
@@ -81,7 +83,7 @@ export default function Home() {
         <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      <Button big title="Lock in" icon="play" iconSize={32} onPress={handleLockIn} />
+      <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={handleLockIn} />
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>
@@ -136,7 +138,7 @@ function greeting() {
   return 'Good evening';
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   shieldTile: { padding: 6, borderRadius: 12, borderCurve: 'continuous', backgroundColor: 'rgba(236,239,230,0.92)' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 20 },
@@ -149,4 +151,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

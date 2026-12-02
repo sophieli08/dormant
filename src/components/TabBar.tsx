@@ -1,10 +1,10 @@
-import { GLASS_HIGHLIGHT, Glass, glassShadow } from '@/components/Glass';
-import { colors } from '@/constants/theme';
+import { Glass, glassShadow } from '@/components/Glass';
+import { makeStyles, useColors } from '@/constants/theme';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Reanimated, { SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -30,6 +30,7 @@ const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
 // Floating frosted-glass pill. Tap a tab, or slide your finger along the bar:
 // the highlight follows your finger, stretching with your speed, and snaps to the nearest tab when you let go.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const styles = useStyles();
   const count = state.routes.length;
   const x = useSharedValue(state.index * STEP); // where the highlight is (0 = first tab)
   const stretch = useSharedValue(1); // >1 = wider and flatter, like a moving blob
@@ -132,6 +133,8 @@ function Tab({
   label: string;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const iconStyle = useAnimatedStyle(() => {
     const distance = Math.abs(x.get() - index * STEP) / STEP; // 0 = highlight right here, 1 = one tab away
     return { transform: [{ scale: 1 + 0.08 * Math.max(0, 1 - distance) }] };
@@ -152,7 +155,7 @@ function Tab({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   shadow: { borderRadius: 999, ...glassShadow },
   pill: {
@@ -168,7 +171,7 @@ const styles = StyleSheet.create({
     width: TAB_W,
     height: TAB_H,
     borderRadius: TAB_H / 2,
-    backgroundColor: GLASS_HIGHLIGHT,
+    backgroundColor: colors.glassHighlight,
   },
   tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
-});
+}));

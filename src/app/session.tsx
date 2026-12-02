@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
-import { colors, concentric, fonts, ink, screenPadding, squircle, textSize } from '@/constants/theme';
+import { concentric, fonts, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -23,23 +23,12 @@ import type { Friend, Spot, StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  Vibration,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, Pressable, TextInput, useWindowDimensions, Vibration, View } from 'react-native';
 
-const muted = colors.mutedStrong;
-const BREAK_BG = colors.breakBg; // the whole screen turns soft green during a break
-const BREAK_RING = colors.breakRing; // brighter green ring while on a break
-const BREAK_TEXT = colors.breakText;
 
 export default function StudySessionScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const [session, setSession] = useState<StudySession | null>(); // undefined = loading, null = none running
   const [spot, setSpot] = useState<Spot>(); // for the short name and "others here"
   const [friendsHere, setFriendsHere] = useState<Friend[]>([]);
@@ -178,7 +167,7 @@ export default function StudySessionScreen() {
 
   return (
     // the whole screen turns soft green during a break
-    <View style={{ flex: 1, backgroundColor: onBreak ? BREAK_BG : colors.cream }}>
+    <View style={{ flex: 1, backgroundColor: onBreak ? colors.breakBg : colors.cream }}>
       <Screen scroll transparent style={{ paddingTop: 8, gap: 14 }}>
         {/* Back arrow + spot pill on one line */}
         <View style={styles.topRow}>
@@ -200,9 +189,9 @@ export default function StudySessionScreen() {
           <TimerRing
             size={ringSize}
             progress={focusMode ? pomo.phaseProgress : hourProgress}
-            color={onBreak ? BREAK_RING : colors.sage}
+            color={onBreak ? colors.breakRing : colors.sage}
           >
-            <AppText weight="medium" size={17} color={onBreak ? BREAK_TEXT : colors.sage}>
+            <AppText weight="medium" size={17} color={onBreak ? colors.breakText : colors.sage}>
               {status}
             </AppText>
             <AppText
@@ -284,6 +273,8 @@ function PhaseBuzz({ phaseKey }: { phaseKey: string }) {
 
 // "Carol and Kevin are here too / plus 38 others at Van Pelt"
 function HereCard({ friends, total, placeName }: { friends: Friend[]; total: number; placeName: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const others = Math.max(total - friends.length, 0);
   const names = friends.slice(0, 2).map((f) => f.name.split(' ')[0]);
 
@@ -322,7 +313,7 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
               {friends.length > 2 ? ` +${friends.length - 2}` : ''} {friends.length === 1 ? 'is' : 'are'} here too
             </AppText>
             {others > 0 && (
-              <AppText size={13} color={muted}>
+              <AppText size={13} color={colors.mutedStrong}>
                 plus {others} others at {placeName}
               </AppText>
             )}
@@ -342,6 +333,8 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
 
 // "Dormant / Spark Work" card. Tap the pencil to edit, the check to save.
 function ProjectCard({ session, onChange }: { session: StudySession; onChange: (s: StudySession) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [editing, setEditing] = useState(false);
   const [project, setProject] = useState(session.project ?? '');
   const [tag, setTag] = useState(session.projectTag ?? '');
@@ -386,7 +379,7 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
             <AppText weight="bold" size={18} numberOfLines={1}>
               {session.project || 'What are you working on?'}
             </AppText>
-            <AppText size={15} color={muted} numberOfLines={1}>
+            <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
               {session.projectTag || 'Add a project'}
             </AppText>
           </>
@@ -396,7 +389,7 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
         onPress={editing ? save : () => setEditing(true)}
         hitSlop={8}
         accessibilityLabel={editing ? 'Save project' : 'Edit project'}
-        style={[styles.iconBox, { backgroundColor: ink(0.06) }]}
+        style={[styles.iconBox, { backgroundColor: colors.ink(0.06) }]}
       >
         <Ionicons name={editing ? 'checkmark' : 'pencil-outline'} size={20} color={colors.forest} />
       </Pressable>
@@ -407,7 +400,7 @@ function ProjectCard({ session, onChange }: { session: StudySession; onChange: (
 const CARD_RADIUS = 22;
 const CARD_PADDING = 12;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -435,7 +428,7 @@ const styles = StyleSheet.create({
     ...squircle(16),
   },
   pause: { backgroundColor: colors.pauseBg },
-  end: { backgroundColor: ink(0.08) },
+  end: { backgroundColor: colors.ink(0.08) },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,4 +461,4 @@ const styles = StyleSheet.create({
     color: colors.forest,
     paddingVertical: 2,
   },
-});
+}));

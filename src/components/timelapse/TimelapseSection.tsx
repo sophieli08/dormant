@@ -1,10 +1,10 @@
 import { AppText } from '@/components/AppText';
-import { colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { timelapseSupported } from '@/lib/timelapse';
 import { useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
 import { ComponentRef, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Pressable, Switch, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 
@@ -14,6 +14,8 @@ const EVERY_MS = 3000; // one photo every 3 seconds (fixed: that's how Dormant t
 
 // The "Record timelapse" switch on the Study Session screen (+ the camera when it's on).
 export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const [permission, requestPermission] = useCameraPermissions();
   const [on, setOn] = useState(false); // off by default: the camera only runs when you ask
   const tile = useRef<ComponentRef<typeof Pressable>>(null);
@@ -103,8 +105,8 @@ function StayAwake() {
   return null;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   tilePlaceholder: { width: 96, height: 128, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.pine },
-});
+}));

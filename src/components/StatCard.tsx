@@ -1,6 +1,6 @@
-import { colors, concentric, squircle } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { AppText } from './AppText';
 
 type Props = {
@@ -16,7 +16,10 @@ function tint(hex: string, alpha: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-export function StatCard({ icon, iconColor = colors.forest, value, label }: Props) {
+export function StatCard({ icon, iconColor: iconColorProp, value, label }: Props) {
+  const colors = useColors();
+  const iconColor = iconColorProp ?? colors.forest;
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={[styles.iconBox, { backgroundColor: tint(iconColor, 0.14) }]}>
@@ -37,7 +40,7 @@ export function StatCard({ icon, iconColor = colors.forest, value, label }: Prop
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     flex: 1, // two cards in a row split the width evenly
     gap: 14,
@@ -52,4 +55,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

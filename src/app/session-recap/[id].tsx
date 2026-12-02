@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { getSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { sessionHours } from '@/lib/format';
@@ -16,6 +16,7 @@ import { View } from 'react-native';
 
 // Shown after "End Session" when the session has a timelapse.
 export default function SessionRecap() {
+  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: session, error, reload } = useApi(() => getSession(id), [id]);
   const [frames, setFrames] = useState(() => listFrames(id));

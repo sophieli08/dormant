@@ -5,7 +5,7 @@ import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { validateEmail } from '@/lib/validation';
 import { router } from 'expo-router';
@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 export default function ForgotPassword() {
+  const colors = useColors();
   const { sendPasswordReset } = useAuth();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string>();

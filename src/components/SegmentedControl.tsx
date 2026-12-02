@@ -1,7 +1,7 @@
-import { GLASS_HIGHLIGHT, Glass, glassShadow } from '@/components/Glass';
-import { colors } from '@/constants/theme';
+import { Glass, glassShadow } from '@/components/Glass';
+import { makeStyles, useColors } from '@/constants/theme';
 import { useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Reanimated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -21,6 +21,8 @@ const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
 
 // The "Week | Month | All" switch: a liquid-glass pill with a highlight you can tap or drag.
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
+  const colors = useColors();
+  const styles = useStyles();
   const count = options.length;
   const optionH = options.some((o) => o.sub) ? 50 : OPTION_H; // taller when there's a second line
   const index = Math.max(options.findIndex((o) => o.value === value), 0);
@@ -117,10 +119,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   shadow: { borderRadius: 999, ...glassShadow, shadowOpacity: 0.12 }, // a little softer: it sits on the page, not floating
   pill: { padding: PAD },
   row: { flexDirection: 'row', gap: GAP },
-  blob: { position: 'absolute', left: 0, top: 0, backgroundColor: GLASS_HIGHLIGHT },
+  blob: { position: 'absolute', left: 0, top: 0, backgroundColor: colors.glassHighlight },
   option: { flex: 1, height: OPTION_H, alignItems: 'center', justifyContent: 'center' },
-});
+}));

@@ -1,4 +1,4 @@
-import { colors, radius, squircle } from '@/constants/theme';
+import { radius, squircle, useColors } from '@/constants/theme';
 import { Image, ImageSourcePropType, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
 // A photo with squircle corners. iPhone applies the smooth curve to boxes, not to images,
 // so the photo sits inside a squircle box that clips it.
 export function SquircleImage({ source, style, r = radius.card }: Props) {
+  const colors = useColors();
   return (
     <View style={[squircle(r), { overflow: 'hidden' }, style]}>
       <Image source={source} style={{ width: '100%', height: '100%' }} resizeMode="cover" />

@@ -3,7 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
-import { colors } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { getMyProfile, removeAvatar, updateAvatar } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
@@ -12,11 +12,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, View } from 'react-native';
 
 const PHOTO = 132;
 
 export default function ProfileScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { signOut } = useAuth();
   const { data: profile, error, reload } = useApi(() => getMyProfile());
   const [changed, setChanged] = useState<string | null>(); // the new picture after a change (null = removed)
@@ -116,7 +118,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   overlay: {
     position: 'absolute',
     inset: 0,
@@ -138,4 +140,4 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: colors.cream,
   },
-});
+}));

@@ -1,4 +1,4 @@
-import { colors, screenPadding } from '@/constants/theme';
+import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export function Screen({ children, scroll = false, tab = false, transparent = false, style }: Props) {
+  const colors = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
       {/* pushes content up when the keyboard opens, so inputs aren't hidden */}

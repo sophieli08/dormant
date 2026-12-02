@@ -3,7 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
-import { colors } from '@/constants/theme';
+import { makeStyles, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
@@ -13,7 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
 
 // Icon + label for each feature a spot can have
 const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }> = {
@@ -25,6 +25,8 @@ const FEATURES: Record<Feature, { label: string; icon: keyof typeof MaterialComm
 };
 
 export default function SpotDetail() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
   const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
   const [starting, setStarting] = useState(false);
@@ -139,7 +141,8 @@ export default function SpotDetail() {
             big
             title={mode === 'focus' ? 'Start focus block' : 'Start locking in'}
             icon="play"
-            iconSize={32}
+            iconSize={28}
+            height={START_BUTTON_H}
             onPress={handleStart}
             loading={starting}
           />
@@ -166,6 +169,8 @@ function InfoRow({
   children: ReactNode;
   onPress?: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.row}>
       <Ionicons name={icon} size={26} color={colors.forest} />
@@ -181,10 +186,11 @@ function InfoRow({
 }
 
 function Divider() {
+  const colors = useColors();
   return <View style={{ height: 1, backgroundColor: colors.line }} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   photo: {
     width: '100%',
     height: 185,
@@ -192,4 +198,4 @@ const styles = StyleSheet.create({
   features: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   feature: { width: '25%', alignItems: 'center', gap: 4 }, // 4 equal columns, even if a spot has fewer features
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
-});
+}));

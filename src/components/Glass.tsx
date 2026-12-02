@@ -1,5 +1,5 @@
 import { BlurView } from 'expo-blur';
-import { colors, isDark } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ReactNode } from 'react';
 import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -8,6 +8,8 @@ import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 // iOS 26+: Apple's real Liquid Glass. Older iPhones: blur + frosted white. Android/web: frosted white.
 // `style` sets the shape (padding, borderRadius, flexDirection...).
 export function Glass({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
+  const styles = useStyles();
   if (isLiquidGlassAvailable()) {
     return (
       <GlassView glassEffectStyle="regular" style={[styles.base, style]}>
@@ -17,7 +19,7 @@ export function Glass({ children, style }: { children: ReactNode; style?: StyleP
   }
   return (
     <View style={[styles.base, style]}>
-      {Platform.OS === 'ios' ? <BlurView intensity={60} tint={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} /> : null}
+      {Platform.OS === 'ios' ? <BlurView intensity={60} tint={colors.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, styles.frost]} />
       <View style={styles.highlight} />
       {children}
@@ -34,10 +36,7 @@ export const glassShadow: ViewStyle = {
   elevation: 12,
 };
 
-// The sliding highlight inside glass controls
-export const GLASS_HIGHLIGHT = colors.glassHighlight;
-
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     overflow: 'hidden',
     borderWidth: 1,
@@ -47,4 +46,4 @@ const styles = StyleSheet.create({
   frost: { backgroundColor: colors.glassFrost },
   // thin bright line along the top edge, like light catching glass
   highlight: { position: 'absolute', top: 0, left: 20, right: 20, height: 1, backgroundColor: colors.glassShine },
-});
+}));

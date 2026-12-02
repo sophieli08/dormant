@@ -1,21 +1,22 @@
 import { AppText } from '@/components/AppText';
-import { colors, concentric, squircle } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 export const CARD_RADIUS = 22;
 export const CARD_PADDING = 14;
 export const INNER_RADIUS = concentric(CARD_RADIUS, CARD_PADDING); // 22 − 14 = 8 (badges and tiles)
-export const muted = colors.muted;
 
 // The white card each view sits in, with "This week / 16.5h" on the left and an optional badge on the right
 export function StatsCard({ label, total, right, children }: { label: string; total: string; right?: ReactNode; children: ReactNode }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <View>
-          <AppText size={13} color={muted}>
+          <AppText size={13} color={colors.muted}>
             {label}
           </AppText>
           <AppText weight="bold" size={34} style={{ letterSpacing: -0.5 }}>
@@ -31,6 +32,8 @@ export function StatsCard({ label, total, right, children }: { label: string; to
 
 // "↓ 13%" (orange) or "↑ 8%" (green), with "vs last week" under it
 export function ChangeBadge({ pct, compareLabel }: { pct: number; compareLabel: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const down = pct < 0;
   return (
     <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -40,16 +43,16 @@ export function ChangeBadge({ pct, compareLabel }: { pct: number; compareLabel: 
           {Math.abs(pct)}%
         </AppText>
       </View>
-      <AppText size={11} color={muted}>
+      <AppText size={11} color={colors.muted}>
         {compareLabel}
       </AppText>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { gap: 16, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   // sits in the card's top-right corner: concentric with it
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 26, paddingHorizontal: 8, ...squircle(INNER_RADIUS) },
-});
+}));

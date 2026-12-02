@@ -1,4 +1,4 @@
-import { colors, radius, squircle } from '@/constants/theme';
+import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import type { Spot } from '@/types';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -11,6 +11,8 @@ type Props = {
 };
 
 export function SpotCard({ spot, onPress, short = false, width }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -33,7 +35,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.surface,
     ...squircle(radius.card),
@@ -41,4 +43,4 @@ const styles = StyleSheet.create({
   },
   image: { width: '100%', height: 160 },
   info: { paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
-});
+}));

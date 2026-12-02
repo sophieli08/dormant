@@ -1,7 +1,7 @@
-import { Appearance, Platform, ViewStyle } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, ViewStyle } from 'react-native';
 
-// Two palettes with the same names. The app uses the one matching the phone's
-// Light/Dark setting when it opens (switching the setting needs an app restart).
+// Two palettes with the same names. The app follows the phone's Light/Dark setting
+// and switches instantly (see useColors and makeStyles at the bottom).
 // Dark = "lamp light": near-black forest, warm amber accents (see the Design canvas).
 const light = {
   cream: '#F3EFE5',   // app background
@@ -81,12 +81,31 @@ const dark: typeof light = {
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };
 
-export const isDark = Appearance.getColorScheme() === 'dark';
-export const colors = isDark ? dark : light;
+export type Palette = typeof light & {
+  dark: boolean;                    // true in dark mode
+  ink: (alpha: number) => string;   // see-through text color: ink(0.06) = faint tint, ink(0.6) = muted text
+};
 
-// See-through version of the text color: ink(0.06) = a faint tint for boxes, ink(0.6) = muted text
-export function ink(alpha: number) {
-  return isDark ? `rgba(236,239,230,${alpha})` : `rgba(24,60,48,${alpha})`;
+const lightPalette: Palette = { ...light, dark: false, ink: (a) => `rgba(24,60,48,${a})` };
+const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(236,239,230,${a})` };
+
+// The colors for the phone's current Light/Dark setting. Screens that call this
+// re-draw the moment the setting changes, with no restart.
+export function useColors(): Palette {
+  return useColorScheme() === 'dark' ? darkPalette : lightPalette;
+}
+
+// Builds a file's styles for both themes once, then hands back the right set:
+//   const useStyles = makeStyles((colors) => ({ card: { backgroundColor: colors.surface } }));
+//   ...inside the component: const styles = useStyles();
+type StyleGroup = Parameters<typeof StyleSheet.create>[0]; // what StyleSheet.create accepts
+
+export function makeStyles<S extends StyleGroup>(build: (colors: Palette) => S & StyleGroup) {
+  const forLight = StyleSheet.create(build(lightPalette));
+  const forDark = StyleSheet.create(build(darkPalette));
+  return function useStyles() {
+    return useColors().dark ? forDark : forLight;
+  };
 }
 
 export const fonts = {
@@ -112,6 +131,10 @@ export const size = {
   small: 14,
   tab: 12,    // tab bar labels
 };
+
+// Height of the start buttons (Lock in, Start locking in, Start focus block):
+// the same as the Open/Focus switch above them (50 option + 2 × 5 padding + 2 × 1 edge)
+export const START_BUTTON_H = 62;
 
 export const radius = {
   input: 12, // text fields, buttons, small boxes

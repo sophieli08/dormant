@@ -1,4 +1,4 @@
-import { colors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -12,7 +12,9 @@ type Props = {
 };
 
 // A circular progress ring that fills clockwise from the top.
-export function TimerRing({ size, progress, thickness = 14, color = colors.sage, children }: Props) {
+export function TimerRing({ size, progress, thickness = 14, color: colorProp, children }: Props) {
+  const colors = useColors();
+  const color = colorProp ?? colors.sage;
   const r = (size - thickness) / 2;
   const circumference = 2 * Math.PI * r;
   const filled = Math.min(Math.max(progress, 0), 1) * circumference;
