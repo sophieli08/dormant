@@ -1,0 +1,32 @@
+import type { Option } from '@/components/OptionSheet';
+import type { AppearanceSetting } from './settings';
+
+// The choices shown in each settings sheet (Profile, and the Friends tab banner)
+
+// Focus & break length, saved as "25/5"
+export const FOCUS_OPTIONS: Option<string>[] = [
+  { value: '25/5', label: '25 min focus · 5 min break', sub: 'Classic Pomodoro' },
+  { value: '50/10', label: '50 min focus · 10 min break', sub: 'Longer stretches' },
+  { value: '90/20', label: '90 min focus · 20 min break', sub: 'Deep work' },
+  { value: '15/3', label: '15 min focus · 3 min break', sub: 'Short bursts for getting started' },
+];
+
+export const VISIBILITY_OPTIONS: Option<boolean>[] = [
+  { value: true, label: 'Friends', sub: 'Your friends see where you’re studying right now' },
+  { value: false, label: 'Only me', sub: 'Friends still see your finished sessions, not where you are' },
+];
+
+export const APPEARANCE_OPTIONS: Option<AppearanceSetting>[] = [
+  { value: 'system', label: 'System', sub: 'Match your phone’s Light / Dark setting' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark', sub: 'Lamp light' },
+];
+
+export const TIMELAPSE_OPTIONS: Option<boolean>[] = [
+  { value: true, label: 'On', sub: 'Start recording when you lock in. Photos stay on your phone.' },
+  { value: false, label: 'Off', sub: 'Turn it on yourself from the timer' },
+];
+
+export function labelOf<T>(options: Option<T>[], value: T) {
+  return options.find((o) => o.value === value)?.label ?? '';
+}

@@ -3,16 +3,19 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { LockedInCard } from '@/components/LockedInCard';
 import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { StatCard } from '@/components/StatCard';
 import { makeStyles, screenPadding, size, START_BUTTON_H, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { elapsedMs, formatMinutes } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import type { StudySession } from '@/types';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -34,13 +37,25 @@ export default function Home() {
   const { reload: reloadActive } = active;
   // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture,
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
+  const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   useFocusEffect(useCallback(() => {
     reloadProfile();
     reloadStats();
     reloadSpots();
     reloadFriends();
+    setPaused(undefined);
     reloadActive();
   }, [reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive]));
+  const running = paused ?? active.data; // the session in progress, or null
+
+  // tick once a second while a session runs, for the card and "You're 1h 14m in"
+  const [now, setNow] = useState(() => Date.now());
+  const ticking = !!running && !running.pausedAt;
+  useEffect(() => {
+    if (!ticking) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
   const [checking, setChecking] = useState(false);
   const [lockInError, setLockInError] = useState<Error>();
@@ -57,17 +72,26 @@ export default function Home() {
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
 
+  // No session yet: your default spot (Profile → Default spot), or Explore to pick one
+  function openStart() {
+    const id = profile.data?.defaultSpotId;
+    if (id) router.push({ pathname: '/spot/[id]', params: { id } });
+    else router.push('/explore');
+  }
+
   async function handleLockIn() {
     // Already studying? Go back to the timer. Otherwise pick a spot first.
     if (active.data !== undefined && !active.loading) {
-      router.push(active.data ? '/session' : '/explore');
+      if (active.data) router.push('/session');
+      else openStart();
       return;
     }
     // not loaded yet (slow connection): ask now, with a spinner on the button
     setChecking(true);
     setLockInError(undefined);
     try {
-      router.push((await getActiveSession()) ? '/session' : '/explore');
+      if (await getActiveSession()) router.push('/session');
+      else openStart();
     } catch (e) {
       setLockInError(e as Error);
     } finally {
@@ -76,7 +100,12 @@ export default function Home() {
   }
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={() => {
+        setPaused(undefined);
+        refresh.onRefresh();
+      }}
+      refreshing={refresh.refreshing}
+    >
       {/* Header: logo, Penn shield, profile */}
       <View style={styles.header}>
         <AppText weight="bold" size={size.logo}>
@@ -99,9 +128,22 @@ export default function Home() {
           {greeting()}, {firstName}
         </AppText>
         <AppText size={20} color={colors.sage}>
-          Ready to lock in?
+          {!running
+            ? 'Ready to lock in?'
+            : running.pausedAt
+              ? `Paused at ${formatMinutes(Math.floor(elapsedMs(running, now) / 60000))}.`
+              : `You’re ${formatMinutes(Math.floor(elapsedMs(running, now) / 60000))} in. Nice.`}
         </AppText>
       </View>
+
+      {running && (
+        <LockedInCard
+          session={running}
+          now={now}
+          onChange={setPaused}
+          shortName={spots.data?.find((s) => s.id === running.spot.id)?.shortName}
+        />
+      )}
 
       <ErrorMessage error={error} onRetry={retry} />
 
@@ -111,16 +153,12 @@ export default function Home() {
         <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
       </View>
 
-      <Button
-        big
-        height={START_BUTTON_H}
-        title={active.data ? 'Back to session' : 'Lock in'}
-        icon={active.data ? 'arrow-forward' : 'play'}
-        iconSize={28}
-        onPress={handleLockIn}
-        loading={checking}
-      />
-      <ErrorMessage error={lockInError} onRetry={handleLockIn} />
+      {!running && (
+        <>
+          <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={handleLockIn} loading={checking} />
+          <ErrorMessage error={lockInError} onRetry={handleLockIn} />
+        </>
+      )}
 
       {/* Your campus: cards scroll sideways */}
       <AppText weight="bold" size={size.h2}>

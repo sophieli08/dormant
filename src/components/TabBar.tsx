@@ -105,7 +105,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>
       <Animated.View style={[styles.column, { opacity, transform: [{ translateY }, { scale }] }]}>
-        {active && <ActiveSessionBar session={active} width={count * TAB_W + (count - 1) * GAP + PAD * 2} />}
+        {/* not on Home: Home shows the bigger locked-in card instead */}
+        {active && state.routes[state.index].name !== 'index' && (
+          <ActiveSessionBar session={active} width={count * TAB_W + (count - 1) * GAP + PAD * 2} />
+        )}
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={styles.shadow}>
             <Glass style={styles.pill}>

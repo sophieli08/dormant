@@ -22,6 +22,7 @@ export type Spot = {
 export type Friend = {
   id: string;
   name: string;
+  username?: string | null;     // "sophie.li" (shown as @sophie.li); null = hasn't picked one
   avatar: ImageSourcePropType;
   studyingAt?: string;          // ? = optional; missing if they're not studying
   studyingForMin?: number;      // 74 → "1h 14m"
@@ -41,6 +42,8 @@ export type StudySession = {
   mode?: StudyMode;             // missing = 'open'
   pausedSeconds: number;        // total time spent paused (already finished pauses)
   pausedAt: string | null;      // when the current pause started; null = running
+  focusMinutes?: number;        // focus mode: minutes per focus block (missing = 25)
+  breakMinutes?: number;        // focus mode: minutes per break (missing = 5)
 };
 
 export type HomeStats = { streakDays: number; hoursThisWeek: number };
@@ -90,7 +93,19 @@ export type Profile = {
   name: string;
   email: string;
   avatarUrl: string | null; // null = no picture yet (show the default)
+  username: string | null;  // what friends search for; null = not picked yet (the app asks)
+  memberSince: string;      // ISO date the account was made
+  focusMinutes: number;     // focus mode lengths for new sessions: 25
+  breakMinutes: number;     // 5
+  defaultSpotId: string | null; // "Lock in" opens this spot; null = pick one on Explore
+  shareStudying: boolean;   // true = friends can see where you're studying right now
 };
+
+// Settings saved on your profile (the rest are on the phone, see src/lib/settings.ts)
+export type ProfileSettings = Pick<Profile, 'focusMinutes' | 'breakMinutes' | 'defaultSpotId' | 'shareStudying'>;
+
+// The three numbers at the top of Profile
+export type ProfileStats = { totalHours: number; streakDays: number; friends: number };
 
 export type LeaderboardEntry = {
   id: string;
@@ -112,6 +127,7 @@ export type FriendStatus =
 export type UserSearchResult = {
   id: string;
   name: string;
+  username: string | null;      // shown as @username, so two people with the same name are easy to tell apart
   avatar: ImageSourcePropType;
   status: FriendStatus;
 };
@@ -119,6 +135,7 @@ export type UserSearchResult = {
 export type FriendRequest = {
   id: string;                   // the user who sent it; pass to acceptFriendRequest / removeFriend
   name: string;
+  username: string | null;
   avatar: ImageSourcePropType;
   ago: string;                  // "2h ago"
 };

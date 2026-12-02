@@ -1,4 +1,4 @@
-import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { AppText } from './AppText';
@@ -10,26 +10,20 @@ type Props = {
   label: string;   // "day streak", "this week"
 };
 
-// '#E8622C' + 0.12 → 'rgba(232,98,44,0.12)' (a soft tint of the icon's color)
-function tint(hex: string, alpha: number) {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
-}
-
-export function StatCard({ icon, iconColor: iconColorProp, value, label }: Props) {
+// Home stat card: a big icon on the left, the number and its label stacked to the right.
+//   🔥  8
+//       day streak
+export function StatCard({ icon, iconColor, value, label }: Props) {
   const colors = useColors();
-  const iconColor = iconColorProp ?? colors.forest;
   const styles = useStyles();
   return (
     <View style={styles.card}>
-      <View style={[styles.iconBox, { backgroundColor: tint(iconColor, 0.14) }]}>
-        <Ionicons name={icon} size={22} color={iconColor} />
-      </View>
-      <View>
-        <AppText weight="bold" size={30}>
+      <Ionicons name={icon} size={40} color={iconColor ?? colors.forest} />
+      <View style={{ flexShrink: 1 }}>
+        <AppText weight="bold" size={34} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 40 }}>
           {value}
         </AppText>
-        <AppText size={16} color={colors.sage}>
+        <AppText size={18} color={colors.sage} numberOfLines={1}>
           {label}
         </AppText>
       </View>
@@ -37,22 +31,17 @@ export function StatCard({ icon, iconColor: iconColorProp, value, label }: Props
   );
 }
 
-const CARD_RADIUS = 20;
-const CARD_PADDING = 14;
-
 const useStyles = makeStyles((colors) => ({
   card: {
     flex: 1, // two cards in a row split the width evenly
-    gap: 14,
-    padding: CARD_PADDING,
-    backgroundColor: colors.surface,
-    ...squircle(CARD_RADIUS),
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line, // thin outline, like the design
+    ...squircle(20),
   },
 }));

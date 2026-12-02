@@ -1,11 +1,21 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
-import { getFriendActivity, getFriendRequests, getFriendsStudying, getLeaderboard, getMyProfile } from '@/lib/api';
+import {
+  getActiveSession,
+  getFriendActivity,
+  getFriendRequests,
+  getFriendsStudying,
+  getLeaderboard,
+  getMyProfile,
+  updateMySettings,
+} from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
+import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity, LeaderboardEntry } from '@/types';
@@ -32,17 +42,40 @@ export default function Friends() {
   const { data: activity, error: activityError, reload: reloadActivity } = activityApi;
   const { data: board, error: boardError, reload: reloadBoard } = boardApi;
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
+  const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi]);
-  // back from Add friends: new friends and requests show up
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi]);
+  // back from Add friends or Profile: new friends, requests and your visibility show up
   const reloadRequests = requestsApi.reload;
+  const reloadMe = meApi.reload;
+  const reloadActive = activeApi.reload;
+  // Who sees where you study: shown in the banner, changed with "Change"
+  const [sharing, setSharing] = useState<boolean>(); // after a change here, until the next reload
   useFocusEffect(
     useCallback(() => {
       reloadRequests();
       reloadStudying();
       reloadBoard();
-    }, [reloadRequests, reloadStudying, reloadBoard]),
+      setSharing(undefined); // may have changed on Profile
+      reloadMe();
+      reloadActive();
+    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive]),
   );
+  const visible = sharing ?? me?.shareStudying ?? true;
+  const [choosing, setChoosing] = useState(false);
+  const [visibilityError, setVisibilityError] = useState<Error>();
+
+  async function changeVisibility(next: boolean) {
+    if (next === visible) return;
+    setSharing(next);
+    setVisibilityError(undefined);
+    try {
+      await updateMySettings({ shareStudying: next });
+    } catch (e) {
+      setSharing(!next);
+      setVisibilityError(e as Error);
+    }
+  }
   const requestCount = requestsApi.data?.length ?? 0;
   const noFriends = board !== undefined && board.every((e) => e.isYou); // the leaderboard is you + your friends
   const [showAll, setShowAll] = useState(false);
@@ -63,7 +96,10 @@ export default function Friends() {
           accessibilityLabel={requestCount ? `Add friends, ${requestCount} requests waiting` : 'Add friends'}
           style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.8 }]}
         >
-          <Ionicons name="person-add" size={18} color={colors.onPrimary} />
+          <Ionicons name="add" size={20} color={colors.onPrimary} />
+          <AppText weight="bold" size={15} color={colors.onPrimary}>
+            Add friends
+          </AppText>
           {requestCount > 0 && (
             <View style={styles.badge}>
               <AppText weight="bold" size={12} color={colors.white}>
@@ -73,6 +109,39 @@ export default function Friends() {
           )}
         </Pressable>
       </View>
+
+      {/* You're visible to friends · Change */}
+      {me && (
+        <View style={styles.visibility}>
+          <Ionicons name={visible ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.forest} />
+          <View style={{ flex: 1 }}>
+            <AppText weight="bold" size={15}>
+              {visible ? 'You’re visible to friends' : 'You’re hidden from friends'}
+            </AppText>
+            <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+              {!visible
+                ? 'They can’t see where you’re studying'
+                : activeApi.data
+                  ? `They can see you’re at ${activeApi.data.spot.name}`
+                  : 'They’ll see where you are when you lock in'}
+            </AppText>
+          </View>
+          <Pressable onPress={() => setChoosing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Change who sees where you study">
+            <AppText weight="bold" size={15} color={colors.sage}>
+              Change
+            </AppText>
+          </Pressable>
+        </View>
+      )}
+      <ErrorMessage error={visibilityError} />
+      <OptionSheet
+        visible={choosing}
+        title="Who sees where I study"
+        options={VISIBILITY_OPTIONS}
+        selected={visible}
+        onSelect={changeVisibility}
+        onClose={() => setChoosing(false)}
+      />
 
       {/* Now studying */}
       <Card
@@ -301,12 +370,23 @@ function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   addButton: {
-    width: 44,
-    height: 44,
+    height: 42,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 22,
+    gap: 6,
+    paddingLeft: 12,
+    paddingRight: 16,
+    ...squircle(12),
     backgroundColor: colors.primary,
+  },
+  visibility: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    ...squircle(CARD_RADIUS),
+    backgroundColor: colors.sageTint,
   },
   badge: {
     position: 'absolute',

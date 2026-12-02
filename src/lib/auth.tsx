@@ -9,7 +9,7 @@ type AuthValue = {
   user: User | null;
   signIn: (email: string, password: string) => Promise<void>;
   // Creates the account but does NOT log in: the user must confirm their Penn email first.
-  signUp: (name: string, email: string, password: string) => Promise<void>;
+  signUp: (name: string, username: string, email: string, password: string) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -124,11 +124,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw readable(error);
     },
-    signUp: async (name, email, password) => {
+    signUp: async (name, username, email, password) => {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: name } },
+        // the database copies these onto the new profile (handle_new_user)
+        options: { data: { full_name: name, username } },
       });
       if (error) throw readable(error);
       // With email confirmation on, Supabase doesn't error for an existing email

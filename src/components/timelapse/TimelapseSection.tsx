@@ -1,9 +1,10 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, useColors } from '@/constants/theme';
+import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
-import { ComponentRef, useRef, useState } from 'react';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Switch, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
@@ -21,6 +22,15 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const tile = useRef<ComponentRef<typeof Pressable>>(null);
   const [zoomFrom, setZoomFrom] = useState<Rect>(); // set = the full-screen view is open
   const [closing, setClosing] = useState(false);
+
+  // Profile → Timelapse "On": start recording by itself, but only right after you lock in
+  // (coming back to the timer later shouldn't turn it back on if you switched it off).
+  const startedFresh = useRef(elapsedMs < 60_000);
+  useEffect(() => {
+    if (!startedFresh.current || !permission || !timelapseSupported || !getSettings().timelapse) return;
+    startedFresh.current = false; // once
+    toggle(true);
+  }, [permission]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Tap the small preview: find where it is on screen, then open the full-screen view from there
   function openBig() {

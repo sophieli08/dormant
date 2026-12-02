@@ -1,0 +1,56 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSyncExternalStore } from 'react';
+import { Appearance } from 'react-native';
+
+// Settings kept on this phone (the ones that belong to the device, not your account).
+// Focus length, default spot and who sees where you study are on your profile instead (api.ts).
+export type AppearanceSetting = 'system' | 'light' | 'dark';
+export type LocalSettings = {
+  appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
+  alerts: boolean;        // focus mode: buzz + notify when a block or break ends
+  timelapse: boolean;     // start recording a timelapse automatically when you lock in
+};
+
+const KEY = 'dormant.settings';
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false };
+
+let current: LocalSettings = DEFAULTS;
+const listeners = new Set<() => void>();
+
+function applyAppearance(a: AppearanceSetting) {
+  Appearance.setColorScheme(a === 'system' ? 'unspecified' : a);
+}
+
+// Read the saved settings once when the app starts (see _layout.tsx)
+export async function loadSettings() {
+  try {
+    const saved = await AsyncStorage.getItem(KEY);
+    if (saved) current = { ...DEFAULTS, ...JSON.parse(saved) };
+  } catch {
+    // unreadable: keep the defaults
+  }
+  applyAppearance(current.appearance);
+  listeners.forEach((l) => l());
+}
+
+export function getSettings() {
+  return current;
+}
+
+export function updateSettings(changes: Partial<LocalSettings>) {
+  current = { ...current, ...changes };
+  if (changes.appearance) applyAppearance(changes.appearance);
+  listeners.forEach((l) => l());
+  AsyncStorage.setItem(KEY, JSON.stringify(current)).catch(() => {});
+}
+
+// const settings = useSettings(); re-draws when a setting changes
+export function useSettings() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => current,
+  );
+}

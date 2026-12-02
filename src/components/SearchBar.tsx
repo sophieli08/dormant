@@ -1,21 +1,24 @@
 import { fonts, makeStyles, textSize, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ComponentRef, Ref } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 type Props = {
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
+  ref?: Ref<ComponentRef<typeof TextInput>>; // lets a screen put the cursor here
 };
 
 // The rounded search box on Explore. Shows an ✕ to clear it once you've typed something.
-export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Props) {
+export function SearchBar({ value, onChangeText, placeholder = 'Search', ref }: Props) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <View style={styles.bar}>
       <Ionicons name="search-outline" size={24} color={colors.brown} />
       <TextInput
+        ref={ref}
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
@@ -26,7 +29,7 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search' }: Props
         clearButtonMode="never"
       />
       {value.length > 0 && (
-        <Pressable onPress={() => onChangeText('')} hitSlop={10}>
+        <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
           <Ionicons name="close-circle" size={22} color={colors.brown} />
         </Pressable>
       )}

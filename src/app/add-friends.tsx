@@ -8,18 +8,21 @@ import {
   acceptFriendRequest,
   getFriendRequests,
   getFriends,
+  getMyProfile,
   removeFriend,
   searchUsers,
   sendFriendRequest,
 } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
+import { shareInvite } from '@/lib/invite';
 import { useApi } from '@/lib/useApi';
 import { useDebounce } from '@/lib/useDebounce';
 import type { FriendStatus } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, ImageSourcePropType, Pressable, View } from 'react-native';
+import { ComponentRef, Fragment, ReactNode, useRef, useState } from 'react';
+import { ActivityIndicator, ImageSourcePropType, Pressable, TextInput, View } from 'react-native';
 
 // One row: a search result, a request, or a friend
 type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
@@ -27,15 +30,25 @@ type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: s
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
 
-// Find classmates by name and add them; answer friend requests; see your friends.
+// Find classmates by username and add them; answer friend requests; see your friends.
 export default function AddFriends() {
   const colors = useColors();
+  const styles = useStyles();
   const [search, setSearch] = useState('');
   const query = useDebounce(search.trim());
   const searching = query.length >= 2;
-  const results = useApi(async (): Promise<Person[]> => (await searchUsers(query)).map((u) => ({ ...u, detail: '' })), [query]);
+  // "@sophie.li" under each name, so two people with the same name are easy to tell apart
+  const at = (username?: string | null) => (username ? `@${username}` : '');
+  const results = useApi(
+    async (): Promise<Person[]> => (await searchUsers(query)).map((u) => ({ ...u, detail: at(u.username) })),
+    [query],
+  );
   const requests = useApi(async (): Promise<Person[]> =>
-    (await getFriendRequests()).map((r) => ({ ...r, detail: `Asked ${r.ago}`, status: 'incoming' })),
+    (await getFriendRequests()).map((r) => ({
+      ...r,
+      detail: [at(r.username), `asked ${r.ago}`].filter(Boolean).join(' · '),
+      status: 'incoming',
+    })),
   );
   const friends = useApi(async (): Promise<Person[]> =>
     (await getFriends()).map((f) => ({
@@ -43,10 +56,23 @@ export default function AddFriends() {
       name: f.name,
       avatar: f.avatar,
       status: 'friends',
-      detail: f.studyingAt ? `Studying at ${f.studyingAt}` : '',
+      detail: [at(f.username), f.studyingAt ? `studying at ${f.studyingAt}` : ''].filter(Boolean).join(' · '),
     })),
   );
+  const me = useApi(() => getMyProfile()); // to ask for a username if you don't have one
   const [busyId, setBusyId] = useState<string>(); // the row whose button is working
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const { user } = useAuth();
+
+  async function invite() {
+    if (!user) return;
+    setActionError(undefined);
+    try {
+      await shareInvite(user.id);
+    } catch {
+      setActionError(new Error('Couldn’t open sharing. Try again.'));
+    }
+  }
   const [actionError, setActionError] = useState<Error>();
 
   // Run an add/accept/decline/remove, then refresh every list (someone can move from Requests to Friends)
@@ -123,7 +149,32 @@ export default function AddFriends() {
       <AppText weight="bold" size={size.logo}>
         Add friends
       </AppText>
-      <SearchBar value={search} onChangeText={setSearch} placeholder="Search by name" />
+
+      {/* Find friends: Search · My QR · Invite link */}
+      <View style={styles.card}>
+        <AppText weight="bold" size={18} style={{ marginBottom: 8 }}>
+          Find friends
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Way icon="search" label="Search" onPress={() => searchRef.current?.focus()} />
+          <Way icon="qr-code-outline" label="My QR" onPress={() => router.push('/my-qr')} />
+          <Way icon="share-outline" label="Invite link" onPress={invite} />
+        </View>
+      </View>
+
+      {me.data && !me.data.username && (
+        <Pressable onPress={() => router.push('/profile')} style={styles.notice} accessibilityRole="button">
+          <Ionicons name="at" size={20} color={colors.forest} />
+          <AppText size={14} style={{ flex: 1 }}>
+            <AppText weight="bold" size={14}>
+              Pick a username
+            </AppText>{' '}
+            so friends can find you. Tap to open Profile.
+          </AppText>
+        </Pressable>
+      )}
+
+      <SearchBar ref={searchRef} value={search} onChangeText={setSearch} placeholder="Search by username" />
       <ErrorMessage error={actionError} />
 
       {searching ? (
@@ -168,6 +219,27 @@ export default function AddFriends() {
         </>
       )}
     </Screen>
+  );
+}
+
+// One way to find friends: a tinted square with an icon, and a label under it
+function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [{ flex: 1, alignItems: 'center', gap: 6 }, pressed && { opacity: 0.7 }]}
+    >
+      <View style={styles.wayIcon}>
+        <Ionicons name={icon} size={24} color={colors.forest} />
+      </View>
+      <AppText weight="medium" size={14}>
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
 
@@ -286,6 +358,22 @@ function IconPill({
 const useStyles = makeStyles((colors) => ({
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    ...squircle(16),
+    backgroundColor: colors.sageTint,
+  },
+  wayIcon: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...squircle(16),
+    backgroundColor: colors.ink(0.06),
+  },
   divider: { height: 1, backgroundColor: colors.line },
   pill: {
     height: 34,
