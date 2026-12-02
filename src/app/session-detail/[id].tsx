@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { deleteSession, getSession, updateSession } from '@/lib/api';
@@ -173,6 +174,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
             Timelapse
           </AppText>
           <TimelapsePlayer frames={frames} />
+          <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
           <ExportGifButton frames={frames} />
         </>
       )}

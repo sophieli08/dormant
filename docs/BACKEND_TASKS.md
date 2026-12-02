@@ -266,15 +266,17 @@ People without a profile photo get `assets/images/profile.png` as their avatar.
 
 ---
 
-## Task 10 (optional) — Timelapse uploads
+## Task 10 — Timelapse sharing (done)
 
-Only needed if we let users share their study timelapse with friends (frontend guide Step 14). Until then, timelapse photos stay on the phone and need no backend.
+Migration `20261201000015_timelapse_sharing.sql`:
 
-- [ ] Create a **private** Storage bucket `timelapses`. Store files at `<user_id>/<session_id>/0001.jpg`.
-- [ ] Storage policies: users can upload and delete only inside their own `<user_id>/` folder; accepted friends can read it (reuse `are_friends`).
-- [ ] Add `timelapse_frames int` to `study_sessions` (null = no timelapse).
-- [ ] Add to `api.ts`: `uploadTimelapse(sessionId, frameUris)` and `getTimelapse(sessionId)` (returns signed URLs).
-- [ ] Deleting a session or account deletes its photos.
+- [x] **Private** Storage bucket `timelapses`. Files at `<user_id>/<session_id>/0001.jpg`.
+- [x] Storage policies: you can upload, replace and delete only inside your own `<user_id>/` folder; you and your accepted friends can read it (`can_see_timelapse`, which uses `are_friends`).
+- [x] `study_sessions.timelapse_frames int` (null = not shared).
+- [x] `api.ts`: `shareTimelapse(sessionId, frameUris, onProgress)` uploads up to 240 photos (evenly spaced, 480px wide), `unshareTimelapse(sessionId)`, `getSharedTimelapse(sessionId)` returns signed links (1 hour).
+- [x] Deleting a session or your account deletes its uploaded photos (`deleteSession`, `deleteMyAccount`).
+
+Sharing is per session: "Share with friends" on the post-session recap and on session detail. Friends see "Watch timelapse" on that session in Friend activity (`FriendActivity.timelapse`).
 
 **Done when:** a friend can watch your timelapse from Friend Activity, and someone who isn't your friend gets an error.
 

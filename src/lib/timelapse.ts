@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 // Timelapse photos live on the phone, one folder per session:
 //   <app documents>/timelapses/<sessionId>/<time taken>.jpg
-// Nothing is uploaded. (Sharing with friends is backend Task 10.)
+// Nothing is uploaded unless you tap "Share with friends" (shareTimelapse in api.ts).
 
 function folder(sessionId: string) {
   return new Directory(Paths.document, 'timelapses', sessionId);

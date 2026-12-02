@@ -120,11 +120,12 @@ type SessionRow = {
   mode: StudyMode;
   focus_minutes: number;
   break_minutes: number;
+  timelapse_frames: number | null;
   spot: { id: string; name: string; image_url: string | null } | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, spot:spots(id, name, image_url)';
+  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url)';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -144,6 +145,7 @@ function toSession(row: SessionRow): StudySession {
     mode: row.mode ?? 'open',
     focusMinutes: row.focus_minutes ?? 25,
     breakMinutes: row.break_minutes ?? 5,
+    sharedFrames: row.timelapse_frames ?? null,
   };
 }
 
@@ -269,6 +271,96 @@ export async function deleteSession(id: string): Promise<void> {
     .select('id');
   if (error) throw new Error("Couldn't delete this session. Try again.");
   if (data.length === 0) throw new Error('Session not found');
+  await removeSharedTimelapse(await myId(), id).catch(() => {}); // storage isn't cleaned up by the database
+}
+
+// ---------- Sharing timelapses with friends ----------
+// Photos stay on the phone until you share. Sharing uploads up to MAX_SHARED of them (evenly
+// spaced, shrunk to 480px wide) to the private "timelapses" bucket at <you>/<session>/0001.jpg.
+// Only you and your accepted friends can open them (rules in 20261201000015_timelapse_sharing.sql).
+
+const MAX_SHARED = 240; // 10 seconds of playback; an hour of photos (every 3 s) is ~1,200
+const SHARE_WIDTH = 480;
+
+/** Uploads a session's timelapse so your friends can watch it. onProgress gets 0 → 1. */
+export async function shareTimelapse(sessionId: string, frameUris: string[], onProgress?: (done: number) => void): Promise<number> {
+  const me = await myId();
+  if (frameUris.length === 0) throw new Error('This session has no timelapse');
+
+  // every nth photo, so a long session still plays from start to end
+  const step = frameUris.length / Math.min(frameUris.length, MAX_SHARED);
+  const picked = Array.from({ length: Math.min(frameUris.length, MAX_SHARED) }, (_, i) => frameUris[Math.floor(i * step)]);
+
+  await removeSharedTimelapse(me, sessionId).catch(() => {}); // re-sharing replaces the old upload
+
+  let done = 0;
+  async function upload(uri: string, i: number) {
+    const image = await ImageManipulator.manipulate(uri).resize({ width: SHARE_WIDTH }).renderAsync();
+    const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.6 });
+    const bytes = await new File(small.uri).bytes();
+    const path = `${me}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`;
+    const { error } = await supabase.storage.from('timelapses').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+    if (error) throw new Error("Couldn't upload your timelapse. Check your connection and try again.");
+    onProgress?.(++done / picked.length);
+  }
+  // 4 at a time: quick, without flooding a phone connection
+  for (let i = 0; i < picked.length; i += 4) {
+    await Promise.all(picked.slice(i, i + 4).map((uri, j) => upload(uri, i + j)));
+  }
+
+  const { error } = await supabase
+    .from('study_sessions')
+    .update({ timelapse_frames: picked.length })
+    .eq('id', sessionId)
+    .eq('user_id', me);
+  if (error) throw new Error("Couldn't finish sharing. Try again.");
+  return picked.length;
+}
+
+/** Stops sharing: deletes the uploaded photos (the ones on your phone stay). */
+export async function unshareTimelapse(sessionId: string): Promise<void> {
+  const me = await myId();
+  const { error } = await supabase
+    .from('study_sessions')
+    .update({ timelapse_frames: null })
+    .eq('id', sessionId)
+    .eq('user_id', me);
+  if (error) throw new Error("Couldn't stop sharing. Try again.");
+  await removeSharedTimelapse(me, sessionId).catch(() => {});
+}
+
+/** Links to a shared timelapse's photos, in order (yours or a friend's). Each link works for an hour. */
+export async function getSharedTimelapse(sessionId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select('user_id, timelapse_frames')
+    .eq('id', sessionId)
+    .maybeSingle();
+  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (!data?.timelapse_frames) throw new Error('This timelapse isn’t shared');
+  const paths = Array.from(
+    { length: data.timelapse_frames },
+    (_, i) => `${data.user_id}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`,
+  );
+  const signed = await supabase.storage.from('timelapses').createSignedUrls(paths, 60 * 60);
+  if (signed.error || signed.data.some((s) => !s.signedUrl)) {
+    throw new Error('You can only watch timelapses your friends shared');
+  }
+  return signed.data.map((s) => s.signedUrl as string); // checked above: none are missing
+}
+
+// Deletes one session's uploaded photos
+async function removeSharedTimelapse(userId: string, sessionId: string) {
+  const folder = `${userId}/${sessionId}`;
+  const { data } = await supabase.storage.from('timelapses').list(folder, { limit: 1000 });
+  const files = (data ?? []).map((f) => `${folder}/${f.name}`);
+  if (files.length) await supabase.storage.from('timelapses').remove(files);
+}
+
+// Deletes every timelapse you've shared (used when deleting your account)
+async function removeAllSharedTimelapses(userId: string) {
+  const { data } = await supabase.storage.from('timelapses').list(userId, { limit: 1000 });
+  for (const folder of data ?? []) await removeSharedTimelapse(userId, folder.name);
 }
 
 /** Your finished sessions that started on `day` ("2026-11-05", Philadelphia time), earliest first. */
@@ -464,6 +556,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     const where = s.spot?.name ? ` @ ${s.spot.name}` : '';
     items.push({
       id: s.id,
+      timelapse: !!s.timelapse_frames,
       people: [s, partner].filter((x): x is FriendSessionRow => !!x).map((x) => ({
         name: x.profile?.full_name || 'A friend',
         avatar: avatarOf(x.profile),
@@ -679,6 +772,7 @@ export async function getProfileStats(): Promise<ProfileStats> {
 export async function deleteMyAccount(): Promise<void> {
   const userId = await myId();
   await deleteAvatarFiles(userId).catch(() => {}); // storage isn't cleaned up by the database
+  await removeAllSharedTimelapses(userId).catch(() => {});
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw new Error("Couldn't delete your account. Try again.");
   await supabase.auth.signOut({ scope: 'local' }); // the login no longer exists
