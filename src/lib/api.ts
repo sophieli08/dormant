@@ -6,13 +6,14 @@
  */
 import type {
   AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
-  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, Spot, StudyMode,
-  StudySession, UserSearchResult,
+  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, ProfileSettings, ProfileStats, Spot,
+  StudyMode, StudySession, UserSearchResult,
 } from '@/types';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 import { sessionHours } from './format';
+import { cleanUsername, validateUsername } from './validation';
 import { supabase } from './supabase';
 
 // ---------- Spots ----------
@@ -123,11 +124,13 @@ type SessionRow = {
   paused_seconds: number;
   paused_at: string | null;
   mode: StudyMode;
+  focus_minutes: number;
+  break_minutes: number;
   spot: { id: string; name: string; image_url: string | null } | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, spot:spots(id, name, image_url)';
+  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, spot:spots(id, name, image_url)';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -145,6 +148,8 @@ function toSession(row: SessionRow): StudySession {
     pausedSeconds: row.paused_seconds,
     pausedAt: row.paused_at,
     mode: row.mode ?? 'open',
+    focusMinutes: row.focus_minutes ?? 25,
+    breakMinutes: row.break_minutes ?? 5,
   };
 }
 
@@ -356,7 +361,7 @@ export async function getAllTimeSummary(): Promise<AllTimeSummary> {
 
 // ---------- Friends ----------
 
-type ProfileRow = { id: string; full_name: string; avatar_url: string | null };
+type ProfileRow = { id: string; full_name: string; avatar_url: string | null; username?: string | null };
 
 function avatarOf(profile: ProfileRow | null | undefined) {
   return profile?.avatar_url ? { uri: profile.avatar_url } : DEFAULT_AVATAR;
@@ -382,7 +387,7 @@ async function friendIds(me: string): Promise<string[]> {
 }
 
 type FriendSessionRow = SessionRow & { profile: ProfileRow | null };
-const FRIEND_SESSION_COLUMNS = `${SESSION_COLUMNS}, profile:profiles(id, full_name, avatar_url)`;
+const FRIEND_SESSION_COLUMNS = `${SESSION_COLUMNS}, profile:profiles(id, full_name, avatar_url, username)`;
 
 async function friendsActiveSessions(ids: string[]): Promise<FriendSessionRow[]> {
   if (ids.length === 0) return [];
@@ -406,7 +411,7 @@ export async function getFriends(): Promise<Friend[]> {
   const ids = await friendIds(await myId());
   if (ids.length === 0) return [];
   const [profiles, sessions] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, avatar_url').in('id', ids).order('full_name'),
+    supabase.from('profiles').select('id, full_name, avatar_url, username').in('id', ids).order('full_name'),
     friendsActiveSessions(ids),
   ]);
   if (profiles.error) throw new Error("Couldn't load your friends. Try again.");
@@ -416,6 +421,7 @@ export async function getFriends(): Promise<Friend[]> {
     return {
       id: p.id,
       name: p.full_name,
+      username: p.username ?? null,
       avatar: avatarOf(p),
       studyingAt: s?.spot?.name,
       studyingForMin: s ? minutesStudied(s) : undefined,
@@ -509,13 +515,19 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
 
 // ---------- Adding friends ----------
 
-/** People whose name matches the search, with how you're connected to each. */
+/** People whose username contains the search ("@" optional), with how you're connected to each. */
 export async function searchUsers(query: string): Promise<UserSearchResult[]> {
-  const q = query.replace(/[,()*%\\:."]/g, ' ').trim();
+  const q = cleanUsername(query).replace(/[^a-z0-9_.]/g, ''); // only characters a username can have
   if (q.length < 2) return [];
   const me = await myId();
   const [people, links] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, avatar_url').ilike('full_name', `%${q}%`).neq('id', me).order('full_name').limit(20),
+    supabase
+      .from('profiles')
+      .select('id, full_name, avatar_url, username')
+      .ilike('username', `%${q.replace(/_/g, '\\_')}%`) // "_" means "any letter" in a search: match it literally
+      .neq('id', me)
+      .order('username')
+      .limit(20),
     supabase.from('friendships').select('user_id, friend_id, status'),
   ]);
   if (people.error || links.error) throw new Error("Couldn't search right now. Try again.");
@@ -525,12 +537,15 @@ export async function searchUsers(query: string): Promise<UserSearchResult[]> {
     const other = f.user_id === me ? f.friend_id : f.user_id;
     statusById.set(other, f.status === 'accepted' ? 'friends' : f.user_id === me ? 'requested' : 'incoming');
   }
-  return (people.data as ProfileRow[]).map((p) => ({
-    id: p.id,
-    name: p.full_name,
-    avatar: avatarOf(p),
-    status: statusById.get(p.id) ?? 'none',
-  }));
+  return (people.data as ProfileRow[])
+    .map((p) => ({
+      id: p.id,
+      name: p.full_name,
+      username: p.username ?? null,
+      avatar: avatarOf(p),
+      status: statusById.get(p.id) ?? 'none',
+    }))
+    .sort((a, b) => Number(b.username === q) - Number(a.username === q)); // exact match first
 }
 
 /** Sends a request. If they already sent you one, this accepts it instead. */
@@ -554,7 +569,7 @@ export async function sendFriendRequest(userId: string): Promise<void> {
 export async function getFriendRequests(): Promise<FriendRequest[]> {
   const { data, error } = await supabase
     .from('friendships')
-    .select('created_at, sender:profiles!friendships_user_id_fkey(id, full_name, avatar_url)')
+    .select('created_at, sender:profiles!friendships_user_id_fkey(id, full_name, avatar_url, username)')
     .eq('friend_id', await myId())
     .eq('status', 'pending')
     .order('created_at', { ascending: false });
@@ -562,6 +577,7 @@ export async function getFriendRequests(): Promise<FriendRequest[]> {
   return (data as unknown as { created_at: string; sender: ProfileRow }[]).map((r) => ({
     id: r.sender.id,
     name: r.sender.full_name,
+    username: r.sender.username ?? null,
     avatar: avatarOf(r.sender),
     ago: timeAgo(r.created_at),
   }));
@@ -588,15 +604,110 @@ export async function removeFriend(userId: string): Promise<void> {
   if (error) throw new Error("Couldn't update this friend. Try again.");
 }
 
+/** One person, for an invite link or QR code: who they are and how you're connected. */
+export async function getPerson(userId: string): Promise<UserSearchResult & { isYou: boolean }> {
+  const me = await myId();
+  const [person, link] = await Promise.all([
+    supabase.from('profiles').select('id, full_name, avatar_url, username').eq('id', userId).maybeSingle(),
+    supabase
+      .from('friendships')
+      .select('user_id, status')
+      .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`)
+      .maybeSingle(),
+  ]);
+  if (person.error || link.error) throw new Error("Couldn't load this person. Try again.");
+  if (!person.data) throw new Error('This invite link doesn’t match anyone on Dormant');
+  const p = person.data as ProfileRow;
+  const status: FriendStatus = !link.data
+    ? 'none'
+    : link.data.status === 'accepted'
+      ? 'friends'
+      : link.data.user_id === me
+        ? 'requested'
+        : 'incoming';
+  return { id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me };
+}
+
 // ---------- Profile ----------
 
 export async function getMyProfile(): Promise<Profile> {
   const { data: auth } = await supabase.auth.getSession();
   const user = auth.session?.user;
   if (!user) throw new Error('You need to log in again');
-  const { data, error } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('full_name, avatar_url, username, created_at, focus_minutes, break_minutes, default_spot_id, share_studying')
+    .eq('id', user.id)
+    .single();
   if (error) throw new Error("Couldn't load your profile");
-  return { id: user.id, email: user.email ?? '', name: data.full_name, avatarUrl: data.avatar_url };
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    name: data.full_name,
+    avatarUrl: data.avatar_url,
+    username: data.username,
+    memberSince: data.created_at,
+    focusMinutes: data.focus_minutes,
+    breakMinutes: data.break_minutes,
+    defaultSpotId: data.default_spot_id,
+    shareStudying: data.share_studying,
+  };
+}
+
+/** Saves any of the settings kept on your profile. */
+export async function updateMySettings(changes: Partial<ProfileSettings>): Promise<void> {
+  const update: Record<string, unknown> = {};
+  if (changes.focusMinutes !== undefined) update.focus_minutes = changes.focusMinutes;
+  if (changes.breakMinutes !== undefined) update.break_minutes = changes.breakMinutes;
+  if (changes.defaultSpotId !== undefined) update.default_spot_id = changes.defaultSpotId;
+  if (changes.shareStudying !== undefined) update.share_studying = changes.shareStudying;
+  const { error } = await supabase.from('profiles').update(update).eq('id', await myId());
+  if (error) throw new Error("Couldn't save that setting. Try again.");
+}
+
+/** Total hours studied, current day streak, and number of friends (top of Profile). */
+export async function getProfileStats(): Promise<ProfileStats> {
+  const me = await myId();
+  const [allTime, home, friends] = await Promise.all([
+    supabase.rpc('get_all_time_summary'),
+    supabase.rpc('get_home_stats'),
+    friendIds(me),
+  ]);
+  if (allTime.error || home.error) throw new Error("Couldn't load your stats. Try again.");
+  return {
+    totalHours: Number(allTime.data.total_hours),
+    streakDays: home.data.streak_days,
+    friends: friends.length,
+  };
+}
+
+/** Deletes your account for good: pictures, sessions, friends and profile. Logs you out. */
+export async function deleteMyAccount(): Promise<void> {
+  const userId = await myId();
+  await deleteAvatarFiles(userId).catch(() => {}); // storage isn't cleaned up by the database
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw new Error("Couldn't delete your account. Try again.");
+  await supabase.auth.signOut({ scope: 'local' }); // the login no longer exists
+}
+
+/** Is this username free? Works before logging in (the sign-up form uses it). */
+export async function usernameAvailable(username: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('username_available', { name: cleanUsername(username) });
+  if (error) throw new Error("Couldn't check that username. Try again.");
+  return data as boolean;
+}
+
+/** Pick or change your username. Returns it as saved (lowercase). */
+export async function updateMyUsername(username: string): Promise<string> {
+  const problem = validateUsername(username);
+  if (problem) throw new Error(problem);
+  const clean = cleanUsername(username);
+  const { error } = await supabase.from('profiles').update({ username: clean }).eq('id', await myId());
+  if (error) {
+    if (error.code === '23505') throw new Error(`@${clean} is taken. Try another.`); // someone else has it
+    throw new Error("Couldn't save your username. Try again.");
+  }
+  return clean;
 }
 
 // Change your name: on your profile (what friends see) and your login (the Home greeting)

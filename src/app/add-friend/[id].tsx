@@ -1,0 +1,103 @@
+import { AppText } from '@/components/AppText';
+import { Avatar } from '@/components/Avatar';
+import { Button } from '@/components/Button';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Screen } from '@/components/Screen';
+import { useColors } from '@/constants/theme';
+import { acceptFriendRequest, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
+import { useApi } from '@/lib/useApi';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+
+// Opened by an invite link or a scanned QR code: who this is, and a button to add them.
+export default function AddFriendFromLink() {
+  const colors = useColors();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: person, error, reload } = useApi(() => getPerson(id), [id]);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<Error>();
+
+  async function act(action: (userId: string) => Promise<void>) {
+    setBusy(true);
+    setActionError(undefined);
+    try {
+      await action(id);
+      reload();
+    } catch (e) {
+      setActionError(e as Error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const first = person?.name.split(' ')[0] ?? '';
+
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/friends'); // opened straight from a link
+  }
+
+  return (
+    <Screen scroll style={{ paddingTop: 8, gap: 16 }}>
+      <Pressable onPress={goBack} hitSlop={12} style={{ alignSelf: 'flex-start' }} accessibilityRole="button" accessibilityLabel="Back">
+        <Ionicons name="arrow-back" size={28} color={colors.forest} />
+      </Pressable>
+
+      {error ? (
+        <ErrorMessage error={error} onRetry={reload} />
+      ) : !person ? (
+        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+      ) : (
+        <View style={{ alignItems: 'center', gap: 10, marginTop: 30 }}>
+          <Avatar source={person.avatar} size={110} />
+          <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
+            {person.name}
+          </AppText>
+          {person.username && (
+            <AppText weight="semibold" size={16} color={colors.mutedStrong} style={{ marginTop: -6 }}>
+              @{person.username}
+            </AppText>
+          )}
+          <AppText color={colors.mutedStrong} style={{ textAlign: 'center', marginBottom: 10 }}>
+            {person.isYou
+              ? 'This is your own invite. Share it with a friend so they can add you.'
+              : person.status === 'friends'
+                ? `You and ${first} are friends.`
+                : person.status === 'requested'
+                  ? `Waiting for ${first} to accept.`
+                  : person.status === 'incoming'
+                    ? `${first} wants to be friends.`
+                    : `Add ${first} to see when they’re studying.`}
+          </AppText>
+
+          {!person.isYou && (
+            <View style={{ alignSelf: 'stretch', gap: 10 }}>
+              {person.status === 'none' && <Button title="Add friend" icon="person-add" onPress={() => act(sendFriendRequest)} loading={busy} />}
+              {person.status === 'incoming' && (
+                <>
+                  <Button title="Accept" icon="checkmark" onPress={() => act(acceptFriendRequest)} loading={busy} />
+                  <Button outline title="Decline" onPress={() => act(removeFriend)} disabled={busy} />
+                </>
+              )}
+              {person.status === 'requested' && (
+                <Button
+                  outline
+                  title="Cancel request"
+                  onPress={async () => {
+                    if (await confirm(`Cancel your request to ${first}?`, undefined, 'Cancel request')) act(removeFriend);
+                  }}
+                  disabled={busy}
+                />
+              )}
+              {person.status === 'friends' && <Button outline title="Done" onPress={goBack} />}
+            </View>
+          )}
+          <ErrorMessage error={actionError} />
+        </View>
+      )}
+    </Screen>
+  );
+}

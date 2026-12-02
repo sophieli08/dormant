@@ -1,5 +1,6 @@
 import { useColors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { loadSettings } from '@/lib/settings';
 import {
   Outfit_400Regular,
   Outfit_500Medium,
@@ -11,19 +12,24 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts load
 
 export default function RootLayout() {
   const colors = useColors();
   const [loaded, error] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold });
+  const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
 
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    loadSettings().finally(() => setSettingsReady(true));
+  }, []);
 
-  if (!loaded && !error) return null;
+  useEffect(() => {
+    if ((loaded || error) && settingsReady) SplashScreen.hideAsync();
+  }, [loaded, error, settingsReady]);
+
+  if ((!loaded && !error) || !settingsReady) return null;
 
   return (
     // GestureHandlerRootView: needed for the slide gesture on the tab bar
@@ -56,6 +62,8 @@ function RootStack() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="add-friends" />
         <Stack.Screen name="session-history" />
+        <Stack.Screen name="my-qr" />
+        <Stack.Screen name="add-friend/[id]" />
         <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>

@@ -6,17 +6,21 @@ import { Screen } from '@/components/Screen';
 import { TextField, TextFieldRef } from '@/components/TextField';
 import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { validateEmail, validateMatch, validatePassword } from '@/lib/validation';
+import { usernameAvailable } from '@/lib/api';
+import { useUsernameCheck } from '@/lib/useUsernameCheck';
+import { cleanUsername, validateEmail, validateMatch, validatePassword, validateUsername } from '@/lib/validation';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-type Errors = { name?: string; email?: string; password?: string; confirm?: string };
+type Errors = { name?: string; username?: string; email?: string; password?: string; confirm?: string };
 
 export default function Signup() {
   const colors = useColors();
   const { signUp } = useAuth();
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const usernameCheck = useUsernameCheck(username); // "@sophie is free" / "is taken" as you type
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -25,6 +29,7 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   // Return in one field moves to the next; Return in the last one signs up
+  const usernameRef = useRef<TextFieldRef>(null);
   const emailRef = useRef<TextFieldRef>(null);
   const passwordRef = useRef<TextFieldRef>(null);
   const confirmRef = useRef<TextFieldRef>(null);
@@ -34,6 +39,7 @@ export default function Signup() {
     // 1. Check every field and show all problems at once
     const next: Errors = {
       name: name.trim() ? undefined : 'Enter your name',
+      username: validateUsername(username) ?? (usernameCheck.status === 'taken' ? usernameCheck.message : undefined),
       email: validateEmail(email),
       password: validatePassword(password),
       confirm: validateMatch(password, confirm),
@@ -45,7 +51,12 @@ export default function Signup() {
     setFormError(undefined);
     setLoading(true);
     try {
-      await signUp(name.trim(), email.trim(), password);
+      // check once more right before signing up (someone may have just taken it)
+      if (!(await usernameAvailable(username))) {
+        setErrors({ username: `@${cleanUsername(username)} is taken. Try another.` });
+        return;
+      }
+      await signUp(name.trim(), cleanUsername(username), email.trim(), password);
       setDone(true);
     } catch (e) {
       setFormError((e as Error).message);
@@ -83,8 +94,29 @@ export default function Signup() {
         error={errors.name}
         returnKeyType="next"
         submitBehavior="submit"
-        onSubmitEditing={() => emailRef.current?.focus()}
+        onSubmitEditing={() => usernameRef.current?.focus()}
       />
+      <View style={{ gap: 4 }}>
+        <TextField
+          icon="at"
+          placeholder="Username (friends find you by this)"
+          value={username}
+          onChangeText={(t) => setUsername(t.replace(/\s/g, ''))}
+          autoComplete="username-new"
+          textContentType="username"
+          maxLength={21}
+          error={errors.username}
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => emailRef.current?.focus()}
+          ref={usernameRef}
+        />
+        {!errors.username && usernameCheck.message && (
+          <AppText size={14} color={usernameCheck.status === 'available' ? colors.sage : colors.error}>
+            {usernameCheck.message}
+          </AppText>
+        )}
+      </View>
       <TextField
         icon="mail-outline"
         placeholder="Penn email"

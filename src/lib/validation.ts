@@ -17,3 +17,17 @@ export function validatePassword(password: string) {
 export function validateMatch(password: string, confirm: string) {
   if (password !== confirm) return "Passwords don't match";
 }
+
+// Usernames: 3–20 letters, numbers, "_" or ".", starting with a letter or number. Saved lowercase.
+export function cleanUsername(username: string) {
+  return username.trim().replace(/^@/, '').toLowerCase();
+}
+
+export function validateUsername(username: string) {
+  const u = cleanUsername(username);
+  if (!u) return 'Pick a username';
+  if (u.length < 3) return 'Usernames are at least 3 characters';
+  if (u.length > 20) return 'Usernames are at most 20 characters';
+  if (!/^[a-z0-9]/.test(u)) return 'Start with a letter or number';
+  if (!/^[a-z0-9_.]+$/.test(u)) return 'Use only letters, numbers, _ and .';
+}

@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { getActiveSession, getSpot, startSession } from '@/lib/api';
+import { getActiveSession, getMyProfile, getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
@@ -35,6 +35,7 @@ export default function SpotDetail() {
   const [startError, setStartError] = useState<string>();
   // Already studying somewhere? Then offer to go back to that session instead of starting a new one.
   const active = useApi(() => getActiveSession());
+  const me = useApi(() => getMyProfile()); // your focus & break length (set on Profile)
   const reloadActive = active.reload;
   useFocusEffect(useCallback(() => reloadActive(), [reloadActive]));
   const running = active.data;
@@ -154,7 +155,7 @@ export default function SpotDetail() {
                 <SegmentedControl<StudyMode>
                   options={[
                     { value: 'open', label: 'Open', sub: 'no breaks' },
-                    { value: 'focus', label: 'Focus', sub: `${FOCUS_MIN} + ${BREAK_MIN}` },
+                    { value: 'focus', label: 'Focus', sub: `${me.data?.focusMinutes ?? FOCUS_MIN} + ${me.data?.breakMinutes ?? BREAK_MIN}` },
                   ]}
                   value={mode}
                   onChange={setMode}

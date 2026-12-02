@@ -250,7 +250,7 @@ The Figma file shows friends but no screen for *adding* friends yet. Agree with 
 
 | Function | Returns / does |
 |---|---|
-| `searchUsers(query)` | `UserSearchResult[]`: people whose **name** matches (2+ letters), each with `status`: `'none'` → show "Add", `'requested'` → "Requested", `'incoming'` → "Accept", `'friends'` |
+| `searchUsers(query)` | `UserSearchResult[]`: people whose **username** contains the search (2+ characters, `@` optional), exact match first, each with `status`: `'none'` → show "Add", `'requested'` → "Requested", `'incoming'` → "Accept", `'friends'` |
 | `sendFriendRequest(userId)` | Sends a request. If they already sent you one, accepts it instead. |
 | `getFriendRequests()` | `FriendRequest[]`: requests sent to you, newest first (`id`, `name`, `avatar`, `ago`) |
 | `acceptFriendRequest(userId)` | Accepts their request |
@@ -277,6 +277,32 @@ Only needed if we let users share their study timelapse with friends (frontend g
 - [ ] Deleting a session or account deletes its photos.
 
 **Done when:** a friend can watch your timelapse from Friend Activity, and someone who isn't your friend gets an error.
+
+---
+
+## Task 11 — Profile settings (done)
+
+Migration `20261201000013_profile_settings.sql` (run it before using the app from this branch: the app reads the new columns):
+
+- `profiles`: `focus_minutes` / `break_minutes` (default 25 / 5), `default_spot_id`, `share_studying` (default true). The app may update these.
+- `study_sessions`: `focus_minutes` / `break_minutes`, copied from your profile by a trigger when a session starts, so changing the setting mid-session doesn't move the countdown. `skip_break` uses them instead of 25/5.
+- **Who sees where I study:** the read policy on `study_sessions` now hides a friend's *running* session unless they share it. Finished sessions (Friend activity) stay visible to friends. Spot counts are unaffected.
+- `delete_my_account()`: deletes your login; profile, sessions and friendships go with it (on delete cascade). The app deletes your avatar files first.
+
+New in `api.ts`: `updateMySettings`, `getProfileStats`, `deleteMyAccount`, `getPerson` (invite links / QR codes). `getMyProfile` also returns `memberSince`, `focusMinutes`, `breakMinutes`, `defaultSpotId`, `shareStudying`.
+
+Kept on the phone instead (`src/lib/settings.ts`): Appearance, Block & break alerts, Timelapse on/off.
+
+---
+
+## Task 12 — Usernames (done)
+
+Migration `20261201000014_usernames.sql`. You sign up with your Penn email but pick any free username (not your name); friends search by it.
+
+- `profiles.username`: lowercase, 3–20 letters / numbers / `_` / `.`, starting with a letter or number. Unique. `null` = not picked yet (accounts from before usernames); the app asks them on Profile and Add friends.
+- `username_available(name)`: callable before logging in, so the sign-up form checks as you type.
+- `handle_new_user` copies `username` from the sign-up form. If it was taken in the meantime, the account is still created without one (sign-up never fails over a username).
+- New in `api.ts`: `usernameAvailable`, `updateMyUsername` (a taken name gives "@x is taken"). `signUp` in `auth.tsx` takes the username.
 
 ---
 

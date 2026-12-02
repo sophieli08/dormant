@@ -15,9 +15,11 @@ import {
   skipBreak,
   updateSession,
 } from '@/lib/api';
+import { syncPhaseAlerts } from '@/lib/alerts';
 import { confirm } from '@/lib/confirm';
 import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
+import { getSettings, useSettings } from '@/lib/settings';
 import { plural } from '@/lib/spots';
 import { listFrames } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession } from '@/types';
@@ -69,6 +71,13 @@ export default function StudySessionScreen() {
     return () => clearInterval(timer);
   }, [paused]);
 
+  // Focus mode: schedule the "Break time" / "Back to it" notifications for when the phone is locked.
+  // Runs again after a pause, resume or skipped break (those change these fields).
+  const { alerts } = useSettings();
+  useEffect(() => {
+    if (session) syncPhaseAlerts(session);
+  }, [session?.id, session?.mode, session?.startedAt, session?.pausedAt, session?.pausedSeconds, alerts]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (session === undefined) {
     return (
       <Screen style={{ justifyContent: 'center' }}>
@@ -117,6 +126,7 @@ export default function StudySessionScreen() {
     setActionError(undefined);
     try {
       await endSession(s.id);
+      syncPhaseAlerts(null); // no more block/break notifications
       if (listFrames(s.id).length > 0) {
         router.replace(`/session-recap/${s.id}`); // show the timelapse first
       } else {
@@ -137,7 +147,7 @@ export default function StudySessionScreen() {
   const ringSize = Math.min(width - screenPadding * 2 - 20, 300);
   const hourProgress = (elapsedMs % 3_600_000) / 3_600_000; // open mode: the ring goes around once an hour
   const focusMode = s.mode === 'focus';
-  const pomo = pomodoro(elapsedMs); // only used in focus mode
+  const pomo = pomodoro(elapsedMs, s.focusMinutes, s.breakMinutes); // only used in focus mode
   const onBreak = focusMode && pomo.phase === 'break';
 
   // the line above the big number
@@ -260,11 +270,11 @@ export default function StudySessionScreen() {
   );
 }
 
-// Buzzes the phone when a focus block or break ends (while the app is open)
+// Buzzes the phone when a focus block or break ends (while the app is open), if alerts are on
 function PhaseBuzz({ phaseKey }: { phaseKey: string }) {
   const last = useRef(phaseKey);
   useEffect(() => {
-    if (last.current !== phaseKey) Vibration.vibrate([0, 300, 150, 300]);
+    if (last.current !== phaseKey && getSettings().alerts) Vibration.vibrate([0, 300, 150, 300]);
     last.current = phaseKey;
   }, [phaseKey]);
   return null;
