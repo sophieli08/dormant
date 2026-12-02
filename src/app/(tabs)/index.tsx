@@ -15,6 +15,7 @@ import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSp
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
 import { elapsedMs, formatMinutes } from '@/lib/format';
+import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router, useFocusEffect } from 'expo-router';
@@ -61,6 +62,9 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
+  // live: "N studying" on the spot cards, and friends starting or ending sessions
+  useLiveSpotCounts(reloadSpots);
+  useLiveSessions(reloadFriends);
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {

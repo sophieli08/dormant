@@ -6,6 +6,7 @@ import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
 import { size, useColors } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
+import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
@@ -31,6 +32,7 @@ export default function Explore() {
   const spotsApi = useApi(() => getSpots(query), [query]);
   const { data: allSpots, error, reload } = spotsApi;
   const refresh = usePullToRefresh([spotsApi]); // pull down: fresh "N studying" counts
+  useLiveSpotCounts(reload); // ...and they update by themselves when someone locks in or ends
   const spots = allSpots?.filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
   const list = useRef<FlatList<Spot>>(null);
 
