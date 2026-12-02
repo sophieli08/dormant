@@ -13,17 +13,85 @@ Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for
 
 ---
 
+## Status (Dec 2026)
+
+Tasks 1–12 are built: every function in `api.ts` and `auth.tsx` uses Supabase, and all SQL is in `supabase/migrations/` (001–015, all run in the dashboard). **What's left:**
+
+| | What | Who |
+|---|---|---|
+| 1 | **Email sending**, so people outside the Supabase team can sign up and reset their password. See [Admin setup: email sending](#admin-setup-email-sending) right below. | An Owner or Administrator of the Supabase organization |
+| 2 | **Check three dashboard settings:** "Confirm email" is on, Advisors → Security shows no warnings, the redirect URLs are set (all in the admin setup below) | Admin |
+| 3 | **Two-account test** (Final checklist at the bottom) | Anyone with two Penn accounts that are friends |
+| 4 | **Green Open Lounge (Hill)** isn't in `seed.sql` yet (Task 5). Add it with its address, hours, latitude/longitude and a photo in `spot-photos`. | Anyone (SQL Editor + Storage) |
+| 5 | *Optional:* **6-digit codes instead of email links** for sign-up and password reset. The app version is written but not merged yet (see Part C of the admin setup). | Frontend + admin |
+| 6 | *Stretch:* **Live updates** with Supabase Realtime (Task 7) | Anyone |
+| 7 | *Stretch:* **Real distances on spot cards** from your location (Stretch goals) | Anyone |
+
+---
+
+## Admin setup: email sending
+
+**Why:** Supabase's built-in email only delivers to members of the Supabase team, and only a few emails an hour. Anyone else who signs up never gets their confirmation email, so they can't use the app. Password reset emails have the same problem.
+
+**Who can do this:** only an **Owner or Administrator** of the Supabase organization. For a Developer the "Enable custom SMTP" switch is grayed out. To make someone an Administrator: click the organization name (top left) → **Team** → change their role. About 20 minutes.
+
+We use **[Brevo](https://www.brevo.com)** (free, about 300 emails a day, no domain needed; Swipe4Impact uses it too). Keep the Brevo login and the SMTP key out of the repo and group chats.
+
+### Part A: Brevo
+
+1. **Sign up** at brevo.com, ideally with a shared team email rather than someone's personal one (its username shows in the sender address). Finish their sign-up questions and confirm the email.
+2. **Sender:** Brevo → **Senders, Domains & Dedicated IPs → Senders** → add and verify an email address. Because it's a free address (Gmail etc.), Brevo sends from `<that username>@<account number>.brevosend.com` automatically. Replies still go to the real address.
+3. **SMTP details:** click your name (top right) → **SMTP & API** → **SMTP** tab. Note the **SMTP server** (`smtp-relay.brevo.com`), **Port** (`587`) and **Login** (like `12345678@smtp-brevo.com`). Click **Generate a new SMTP key** and copy it right away (it's shown once).
+
+### Part B: Supabase dashboard
+
+4. **Authentication → Emails → SMTP Settings** → turn on **Enable custom SMTP**:
+   - Sender email: the address you verified in Brevo (step 2)
+   - Sender name: `Dormant`
+   - Host: `smtp-relay.brevo.com`
+   - Port: `587`
+   - Username: the Brevo **Login**
+   - Password: the **SMTP key**
+   - **Save changes**.
+5. **Authentication → Rate Limits** → emails per hour: `100` → **Save**. (Supabase keeps a very low limit even after custom SMTP.)
+6. **Authentication → Sign In / Providers → Email** → **Confirm email** is **on** (without it, anyone can sign up with a made-up `@upenn.edu` address) → **Save**.
+7. **Authentication → URL Configuration → Redirect URLs** should include all three: `dormant://reset-password`, `exp://**` (Expo Go) and `http://localhost:8081/**` (web). Add any that are missing → **Save**.
+8. **Authentication → Emails → Templates → Reset Password.** In the body, find `{{ .ConfirmationURL }}` (inside `href="..."`) and replace just that with:
+   ```
+   {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery
+   ```
+   **Save**. Why: Penn email is Outlook, whose Safe Links scanner opens links before the student does. The default link is used up by that, so students see "This reset link has expired". This link is only used up when the student saves a new password (`auth.tsx` already handles it). Leave the **Confirm signup** template as it is.
+9. **Advisors → Security**: should list no warnings. If it does, send a screenshot to the team.
+
+**Check it works:**
+- Sign up in the app with a Penn email that **isn't** on the Supabase team. The confirmation email should arrive within a minute (look in **Junk** too). Tap the link. Your browser may then show an error page (it goes to the Site URL); that's fine, the account is confirmed. Go back to the app and log in.
+- Log out → **Forgot password?** → open the reset email **on the phone** → the app opens on "Create a new password" → save → log in with it.
+- If no email arrives: Supabase → **Logs → Auth** shows SMTP errors; Brevo → **Transactional → Logs** shows what was sent.
+
+### Part C (optional, later): 6-digit codes instead of links
+
+Links in email can still be awkward: Outlook may scan or rewrite them, and an app link (`dormant://…`) doesn't always open from an email. Swipe4Impact uses 6-digit codes instead: the student types the code from the email into the app. Dormant's version of this is written (code screens for sign-up and reset, `supabase/templates/confirmation.html` and `recovery.html`) but **not merged**, because it only works once Parts A and B are done. Sophie has it saved; when you're ready:
+
+1. Merge the code-sign-in pull request.
+2. **Authentication → Sign In / Providers → Email**: Email OTP Length `6`, Email OTP Expiration `3600` → **Save**.
+3. **Templates → Confirm signup**: Subject `Your Dormant code`, Body = the whole of `supabase/templates/confirmation.html` → **Save**.
+4. **Templates → Reset Password**: Subject `Reset your Dormant password`, Body = the whole of `supabase/templates/recovery.html` (this replaces the step 8 change) → **Save**.
+
+Do steps 2–4 right after merging: until then, the app asks for a code while the emails still contain links.
+
+---
+
 ## Task 1 — Set up Supabase
 
-- [ ] Create a free Supabase project. Invite your teammate to it (Organization → Team).
-- [ ] Install the client: `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage`
-- [ ] Create `.env` (not committed) and `.env.example` (committed, blank values):
+- [x] Create a free Supabase project. Invite your teammate to it (Organization → Team).
+- [x] Install the client: `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage`
+- [x] Create `.env` (not committed) and `.env.example` (committed, blank values):
   ```
   EXPO_PUBLIC_SUPABASE_URL=
   EXPO_PUBLIC_SUPABASE_ANON_KEY=
   ```
   Use the project URL and the anon / publishable key from Project Settings → API. **Never** put the `service_role` / secret key in the app.
-- [ ] Create `src/lib/supabase.ts`:
+- [x] Create `src/lib/supabase.ts`:
   ```ts
   import 'react-native-url-polyfill/auto';
   import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -36,7 +104,7 @@ Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for
   );
   ```
   (`npx expo install react-native-url-polyfill` too.)
-- [ ] Save every SQL change as a file in `supabase/migrations/` so the schema is in git, not only in the dashboard.
+- [x] Save every SQL change as a file in `supabase/migrations/` so the schema is in git, not only in the dashboard.
 
 **Done when:** the app starts with your `.env` and `supabase.from('spots').select()` doesn't error.
 
@@ -100,10 +168,10 @@ create table public.friendships (
 
 Without these, anyone with the app could read or change everyone's data. Turn on Row Level Security for every table and add policies:
 
-- [ ] `profiles`: logged-in users can read all profiles; users can update only their own.
-- [ ] `spots`: logged-in users can read; nobody can write from the app (you add spots from the dashboard).
-- [ ] `study_sessions`: users can insert/update only their own; users can read their own **and their accepted friends'** sessions.
-- [ ] `friendships`: users can see and create rows where they're `user_id` or `friend_id`; only the `friend_id` side can accept.
+- [x] `profiles`: logged-in users can read all profiles; users can update only their own.
+- [x] `spots`: logged-in users can read; nobody can write from the app (you add spots from the dashboard).
+- [x] `study_sessions`: users can insert/update only their own; users can read their own **and their accepted friends'** sessions.
+- [x] `friendships`: users can see and create rows where they're `user_id` or `friend_id`; only the `friend_id` side can accept.
 
 Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean` and use it in the policies.
 
@@ -113,7 +181,7 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
 
 ## Task 4 — Auth (Penn emails only)
 
-- [ ] **Block non-Penn emails on the server.** The app checks too, but that check can be bypassed. This one can't:
+- [x] **Block non-Penn emails on the server.** The app checks too, but that check can be bypassed. This one can't:
   ```sql
   create or replace function public.enforce_penn_email()
   returns trigger language plpgsql security definer set search_path = '' as $$
@@ -128,8 +196,8 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   before insert on auth.users
   for each row execute function public.enforce_penn_email();
   ```
-- [ ] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address.
-- [ ] **Auto-create a profile** when someone signs up:
+- [ ] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address. *Admin: check it's on (Admin setup step 6).*
+- [x] **Auto-create a profile** when someone signs up:
   ```sql
   create or replace function public.handle_new_user()
   returns trigger language plpgsql security definer set search_path = '' as $$
@@ -143,7 +211,7 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   after insert on auth.users
   for each row execute function public.handle_new_user();
   ```
-- [ ] **Rewrite `src/lib/auth.tsx`** with Supabase:
+- [x] **Rewrite `src/lib/auth.tsx`** with Supabase:
   - `signUp` → `supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })`
   - `signIn` → `supabase.auth.signInWithPassword(...)`
   - `signOut` → `supabase.auth.signOut()`
@@ -151,12 +219,12 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
   - Set `user` from `supabase.auth.getSession()` on start and `supabase.auth.onAuthStateChange(...)` after that, so users stay logged in after closing the app.
   - Throw readable errors. The screens show `error.message` to the user.
 - [x] **Password reset link → app:** `"scheme": "dormant"` is in `app.json`. Add these to Authentication → URL Configuration → Redirect URLs: `dormant://reset-password`, `exp://**` (Expo Go) and `http://localhost:8081/**` (web). `updatePassword` in `auth.tsx` handles the rest.
-- [ ] **Reset email template — skipped for the showcase prototype.** Known issue: Penn email is Outlook, whose Safe Links scanner opens every link before the user does. That uses up Supabase's one-time reset link, so Penn users get "This reset link has expired" (`otp_expired`). Reset works for inboxes that don't pre-scan links. To fix it properly: set up custom SMTP (Authentication → Emails → SMTP Settings; Supabase only allows editing templates with custom SMTP), then in the Reset Password template replace `{{ .ConfirmationURL }}` with
+- [ ] **Reset email template: see [Admin setup](#admin-setup-email-sending) steps 4–8.** Known issue: Penn email is Outlook, whose Safe Links scanner opens every link before the user does. That uses up Supabase's one-time reset link, so Penn users get "This reset link has expired" (`otp_expired`). Reset works for inboxes that don't pre-scan links. To fix it properly: set up custom SMTP (Authentication → Emails → SMTP Settings; Supabase only allows editing templates with custom SMTP), then in the Reset Password template replace `{{ .ConfirmationURL }}` with
   ```
   {{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery
   ```
   `auth.tsx` already handles both link types.
-- **Built-in email limits (fine for the showcase):** Supabase's default sender only emails members of the Supabase team and only a few per hour. Invite teammates in Organization → Team before they sign up. Custom SMTP removes both limits.
+- [ ] **Custom email sending (Brevo):** Supabase's default sender only emails members of the Supabase team and only a few per hour, so nobody else can sign up. See [Admin setup](#admin-setup-email-sending).
 
 **Done when:**
 - `you@gmail.com` can't sign up (error shows in the app)
@@ -167,9 +235,9 @@ Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean
 
 ## Task 5 — Study spots data
 
-- [ ] Create a public Storage bucket `spot-photos` and upload the spot photos (export them from Figma).
-- [ ] Add real rows to `spots`: Tangen Hall, Van Pelt-Dietrich Library Center, Biotech Commons, Huntsman Hall, Green Open Lounge (Hill), plus any others you want. Include real addresses, hours, and latitude/longitude.
-- [ ] Save the inserts as `supabase/seed.sql`.
+- [x] Create a public Storage bucket `spot-photos` and upload the spot photos (export them from Figma).
+- [x] Add real rows to `spots`: Tangen Hall, Van Pelt-Dietrich Library Center, Biotech Commons, Huntsman Hall, Green Open Lounge (Hill), plus any others you want. Include real addresses, hours, and latitude/longitude. *7 spots are in; **Green Open Lounge (Hill) is still missing.***
+- [x] Save the inserts as `supabase/seed.sql`.
 
 **Done when:** the Explore screen shows real spots with photos.
 
@@ -215,15 +283,15 @@ Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_
 
 ## Task 7 — "N studying here" counts
 
-- [ ] `studyingCount` for a spot = number of sessions at that spot where `ended_at is null`. A database view is easiest:
+- [x] `studyingCount` for a spot = number of sessions at that spot where `ended_at is null`. A database view is easiest: *(done as `spot_status`, migrations 008 and 011)*
   ```sql
   create view public.spot_counts with (security_invoker = false) as
   select spot_id, count(*)::int as studying_count
   from public.study_sessions where ended_at is null group by spot_id;
   ```
   (This view only exposes counts, not who is studying, so it's fine for it to bypass RLS.)
-- [ ] Auto-end forgotten sessions: if someone leaves a session running for over 12 hours, end it. Either check on app open, or use a scheduled job (Supabase → Integrations → Cron).
-- [ ] **Stretch:** use Supabase Realtime on `study_sessions` so the counts and "Friends studying now" update live without refreshing.
+- [x] Auto-end forgotten sessions: if someone leaves a session running for over 12 hours, end it. Either check on app open, or use a scheduled job (Supabase → Integrations → Cron). *(done on app open: `end_my_stale_sessions`, migration 009)*
+- [ ] **Stretch (not started):** use Supabase Realtime on `study_sessions` so the counts and "Friends studying now" update live without refreshing.
 
 ---
 
@@ -231,8 +299,8 @@ Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_
 
 Write these as Postgres functions and call them with `supabase.rpc('function_name', {...})`. This is faster and simpler than downloading every session to the phone.
 
-- [ ] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
-- [ ] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
+- [x] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
+- [x] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
 Every "this week" in the app is **Monday–Sunday in `America/New_York`**: Home, the Sessions chart and the leaderboard (`20261201000012_week_and_goal_cleanup.sql` moved the leaderboard from Sunday–Saturday). The weekly recap was dropped; the Friends tab works out the friend average from the leaderboard.
 
 **Done when:** after a few test sessions, the Home stats, Sessions chart, and leaderboard match what you'd calculate by hand.
@@ -311,13 +379,17 @@ Migration `20261201000014_usernames.sql`. You sign up with your Penn email but p
 ## Stretch goals
 
 - [ ] **Real distances:** `expo-location` for the user's position, then compute miles to each spot's lat/long (haversine formula) in `getSpots`. *Partly done:* Home's Lock in card can suggest the nearest spot from your location (Profile → "Lock in suggests"; `src/lib/location.ts`, `nearestSpot` in `src/lib/spots.ts`). The "0.4 mi" on spot cards is still measured from College Green. Spots need `latitude` / `longitude` filled in for this to work (all 7 in `seed.sql` have them; check any spot you add from the dashboard).
-- [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). **To do:** apply `supabase/migrations/20261201000005_avatars.sql` (creates the public `avatars` bucket and rules so each user can only change files in their own `<user_id>/` folder), then test uploading a picture with a real account. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
+- [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). `supabase/migrations/20261201000005_avatars.sql` (the public `avatars` bucket; each user can only change files in their own `<user_id>/` folder) has been run. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
 - [x] **Edit your name:** `updateMyName` in `api.ts` (updates `profiles.full_name` and the login's `full_name`).
 - **Weekly goal: dropped.** `20261201000012_week_and_goal_cleanup.sql` removes `profiles.weekly_goal_hours`.
 
 ## Final checklist
 
-- [ ] Every table has RLS on (Supabase → Advisors → Security shows no warnings)
-- [ ] No secrets in git (`git log -p | grep -i service_role` finds nothing)
-- [ ] All SQL is in `supabase/migrations/` and `supabase/seed.sql`
-- [ ] Tested with two real Penn accounts who are friends with each other
+- [ ] Every table has RLS on (Supabase → Advisors → Security shows no warnings). *Admin: Admin setup step 9.*
+- [x] No secrets in git (`git log -p | grep -i service_role` finds nothing)
+- [x] All SQL is in `supabase/migrations/` and `supabase/seed.sql`
+- [ ] Tested with two real Penn accounts who are friends with each other (A and B), plus one that isn't (C):
+  - A starts a session: B sees A in "Now studying"; C doesn't.
+  - A sets Profile → Who sees where I study → **Only me**: A disappears from B's "Now studying".
+  - A shares a timelapse: B can watch it from Friend activity; C can't.
+  - The leaderboard and Friend activity show the right people and hours.
