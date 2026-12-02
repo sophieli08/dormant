@@ -55,9 +55,6 @@ update public.friendships f set status = 'accepted'
    (least(p.me, p.jordan), greatest(p.me, p.jordan)),
    (least(p.maya, p.jordan), greatest(p.maya, p.jordan)));
 
--- Maya's weekly goal is low enough that "Maya hit her weekly goal" shows by Tuesday
-update public.profiles set weekly_goal_hours = 6 where id = (select maya from demo_people);
-
 -- ---------- past sessions ----------
 -- spot #1..7 by name, so the same number always means the same place
 create temporary table demo_spots on commit drop as
@@ -88,7 +85,7 @@ select p.me,
        0, 'open'
   from demo_people p, generate_series(2, 16, 2) d;
 
--- Maya: two long sessions a day for 10 days (she'll top the leaderboard and hit her weekly goal).
+-- Maya: two long sessions a day for 10 days (she'll top the leaderboard).
 insert into public.study_sessions (user_id, spot_id, project, started_at, ended_at, paused_seconds, mode)
 select p.maya,
        (select id from demo_spots where n = 1 + d % 3),

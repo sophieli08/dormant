@@ -1,9 +1,13 @@
+import { ActiveSessionBar } from '@/components/ActiveSessionBar';
 import { Glass, glassShadow } from '@/components/Glass';
 import { makeStyles, useColors } from '@/constants/theme';
+import { getActiveSession } from '@/lib/api';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
+import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useEffect } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Reanimated, { SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
@@ -35,6 +39,17 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const x = useSharedValue(state.index * STEP); // where the highlight is (0 = first tab)
   const stretch = useSharedValue(1); // >1 = wider and flatter, like a moving blob
   const dragging = useSharedValue(0); // 1 while your finger is on the bar
+
+  // The running session, shown as a bar above the tabs. Checked again when you come back to the tabs
+  // (e.g. after starting or ending a session) and when you switch tabs.
+  const [active, setActive] = useState<StudySession | null>(null);
+  const refreshActive = useCallback(() => {
+    getActiveSession()
+      .then(setActive)
+      .catch(() => {}); // it's an extra: if it fails, just don't show the bar
+  }, []);
+  useFocusEffect(refreshActive);
+  useEffect(refreshActive, [state.index, refreshActive]);
 
   // When the selected tab changes (tap, or switching in code), slide the highlight there with a wobble
   useEffect(() => {
@@ -89,9 +104,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>
-      <Animated.View style={[styles.shadow, { opacity, transform: [{ translateY }, { scale }] }]}>
+      <Animated.View style={[styles.column, { opacity, transform: [{ translateY }, { scale }] }]}>
+        {active && <ActiveSessionBar session={active} width={count * TAB_W + (count - 1) * GAP + PAD * 2} />}
         <GestureDetector gesture={pan}>
-          <View collapsable={false}>
+          <View collapsable={false} style={styles.shadow}>
             <Glass style={styles.pill}>
               <Reanimated.View pointerEvents="none" style={[styles.blob, blobStyle]} />
               {state.routes.map((route, index) => {
@@ -157,6 +173,7 @@ function Tab({
 
 const useStyles = makeStyles((colors) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  column: { alignItems: 'center', gap: 8 },
   shadow: { borderRadius: 999, ...glassShadow },
   pill: {
     flexDirection: 'row',

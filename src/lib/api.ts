@@ -7,7 +7,7 @@
 import type {
   AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Profile, Spot, StudyMode,
-  StudySession, UserSearchResult, WeeklyRecap,
+  StudySession, UserSearchResult,
 } from '@/types';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -254,6 +254,57 @@ export async function getRecentSessions(): Promise<StudySession[]> {
   return (data as unknown as SessionRow[]).map(toSession);
 }
 
+// "2026-11-05" for a moment, in Philadelphia time
+function nyDay(when: string | Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(when));
+}
+
+/** Deletes one of your finished sessions for good. */
+export async function deleteSession(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', await myId())
+    .not('ended_at', 'is', null)
+    .select('id');
+  if (error) throw new Error("Couldn't delete this session. Try again.");
+  if (data.length === 0) throw new Error('Session not found');
+}
+
+/** Your finished sessions that started on `day` ("2026-11-05", Philadelphia time), earliest first. */
+export async function getSessionsOnDay(day: string): Promise<StudySession[]> {
+  // fetch a 3-day window, then keep the ones that fall on `day` in Philadelphia
+  const from = new Date(`${day}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - 1);
+  const to = new Date(`${day}T00:00:00Z`);
+  to.setUTCDate(to.getUTCDate() + 2);
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select(SESSION_COLUMNS)
+    .eq('user_id', await myId())
+    .not('ended_at', 'is', null)
+    .gte('started_at', from.toISOString())
+    .lt('started_at', to.toISOString())
+    .order('started_at', { ascending: true });
+  if (error) throw new Error("Couldn't load that day's sessions. Try again.");
+  return (data as unknown as SessionRow[]).map(toSession).filter((s) => nyDay(s.startedAt) === day);
+}
+
+/** All your finished sessions, newest first, 20 at a time. Pass the last page's `next` to get the following one. */
+export async function getSessionHistory(next?: string): Promise<{ sessions: StudySession[]; next: string | null }> {
+  let query = supabase
+    .from('study_sessions')
+    .select(SESSION_COLUMNS)
+    .eq('user_id', await myId())
+    .not('ended_at', 'is', null);
+  if (next) query = query.lt('started_at', next);
+  const { data, error } = await query.order('started_at', { ascending: false }).limit(20);
+  if (error) throw new Error("Couldn't load your sessions. Try again.");
+  const sessions = (data as unknown as SessionRow[]).map(toSession);
+  return { sessions, next: sessions.length === 20 ? sessions[19].startedAt : null };
+}
+
 // ---------- Stats ----------
 
 export async function getHomeStats(): Promise<HomeStats> {
@@ -276,6 +327,7 @@ export async function getMonthSummary(): Promise<MonthSummary> {
   const { data, error } = await supabase.rpc('get_month_summary');
   if (error) throw new Error("Couldn't load this month. Try again.");
   return {
+    month: nyDay(new Date()).slice(0, 7), // "2026-11"
     monthLabel: data.month_label,
     compareLabel: data.compare_label,
     totalHours: Number(data.total_hours),
@@ -416,25 +468,10 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
         name: x.profile?.full_name || 'A friend',
         avatar: avatarOf(x.profile),
       })),
-      kind: 'session',
       action: 'completed a study session',
       detail: `${hours}h${where}${s.project ? ` · ${s.project}` : ''}`,
       ago: timeAgo(s.ended_at!),
       at: s.ended_at!,
-    });
-  }
-
-  // Friends who reached their weekly goal this week
-  for (const p of await leaderboardRows()) {
-    if (p.is_you || !p.last_ended_at || p.weekly_goal_hours <= 0 || Number(p.hours) < p.weekly_goal_hours) continue;
-    items.push({
-      id: `goal-${p.id}`,
-      people: [{ name: p.full_name, avatar: avatarOf(p) }],
-      kind: 'goal',
-      action: 'hit their weekly goal',
-      detail: `${p.weekly_goal_hours} hours this week`,
-      ago: timeAgo(p.last_ended_at),
-      at: p.last_ended_at,
     });
   }
 
@@ -449,8 +486,6 @@ type LeaderboardRow = {
   avatar_url: string | null;
   is_you: boolean;
   hours: number;
-  weekly_goal_hours: number;
-  last_ended_at: string | null;
 };
 
 async function leaderboardRows(): Promise<LeaderboardRow[]> {
@@ -459,7 +494,7 @@ async function leaderboardRows(): Promise<LeaderboardRow[]> {
   return data as LeaderboardRow[];
 }
 
-/** You and your friends with study hours this week (Sunday–Saturday), most first. */
+/** You and your friends with study hours this week (Monday–Sunday, like the rest of the app), most first. */
 export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   return (await leaderboardRows())
     .map((p) => ({
@@ -470,12 +505,6 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
       isYou: p.is_you,
     }))
     .sort((a, b) => b.hours - a.hours);
-}
-
-export async function getWeeklyRecap(): Promise<WeeklyRecap> {
-  const { data, error } = await supabase.rpc('get_weekly_recap');
-  if (error) throw new Error("Couldn't load your weekly recap. Try again.");
-  return { yourHours: Number(data.your_hours), friendAverage: Number(data.friend_average) };
 }
 
 // ---------- Adding friends ----------
@@ -568,6 +597,17 @@ export async function getMyProfile(): Promise<Profile> {
   const { data, error } = await supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single();
   if (error) throw new Error("Couldn't load your profile");
   return { id: user.id, email: user.email ?? '', name: data.full_name, avatarUrl: data.avatar_url };
+}
+
+// Change your name: on your profile (what friends see) and your login (the Home greeting)
+export async function updateMyName(name: string): Promise<string> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Enter your name');
+  if (clean.length > 60) throw new Error('That name is too long');
+  const { error } = await supabase.from('profiles').update({ full_name: clean }).eq('id', await myId());
+  if (error) throw new Error("Couldn't save your name. Try again.");
+  await supabase.auth.updateUser({ data: { full_name: clean } });
+  return clean;
 }
 
 // Shrinks the photo, uploads it to the "avatars" bucket, saves its link on your profile,
