@@ -1,11 +1,11 @@
-import * as Linking from 'expo-linking';
 import { Share } from 'react-native';
 
 // Friend invites: a link (and the same link as a QR code) that opens your Add-friend page.
-// In Expo Go it's an exp:// link that works while the dev server runs; in the real app it's dormant://.
+// It always points at the website, so anyone can open it in a browser, with or without the app.
+const SITE_URL = 'https://trydormant.vercel.app';
 
 export function inviteLink(userId: string) {
-  return Linking.createURL(`/add-friend/${userId}`);
+  return `${SITE_URL}/add-friend/${userId}`;
 }
 
 // The person id inside an invite link or scanned QR code, or null if it isn't one of ours
