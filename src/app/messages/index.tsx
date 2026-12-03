@@ -102,20 +102,24 @@ export default function Messages() {
 function FriendStrip({ friends }: { friends: Friend[] }) {
   const colors = useColors();
   const styles = useStyles();
+  // room for the "where they're studying" bubbles only when someone is studying
+  const anyStudying = friends.some(isStudying);
   return (
     // runs right to the screen's edges, so it scrolls under them
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -screenPadding }} contentContainerStyle={{ gap: 4, paddingHorizontal: screenPadding - 8 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -screenPadding }} contentContainerStyle={{ gap: 2, paddingHorizontal: screenPadding - 4 }}>
       {friends.map((f) => {
         const studying = isStudying(f);
         return (
           // the photo is the button (glass, squishes); the bubble and name are just labels
           <View key={f.id} style={styles.stripItem}>
             {/* the bubble over their photo, like a note: where they're studying */}
-            <View style={[styles.note, !studying && { opacity: 0 }]} aria-hidden>
-              <AppText size={11} numberOfLines={2} style={{ textAlign: 'center' }}>
-                {studying ? (f.studyingAt ?? 'Studying') : ' '}
-              </AppText>
-            </View>
+            {anyStudying && (
+              <View style={[styles.note, !studying && { opacity: 0 }]} aria-hidden>
+                <AppText size={11} numberOfLines={2} style={{ textAlign: 'center' }}>
+                  {studying ? (f.studyingAt ?? 'Studying') : ' '}
+                </AppText>
+              </View>
+            )}
             <PersonAvatar
               id={f.id}
               source={f.avatar}
@@ -269,10 +273,10 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   rowText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
-  stripItem: { width: 80, alignItems: 'center' },
+  stripItem: { width: 72, alignItems: 'center' }, // 64pt photo: about 10pt between photos
   note: {
     height: 36,
-    maxWidth: 80,
+    maxWidth: 72,
     paddingHorizontal: 8,
     paddingVertical: 4,
     marginBottom: -4,
