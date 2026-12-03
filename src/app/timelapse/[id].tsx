@@ -5,7 +5,7 @@ import { Screen } from '@/components/Screen';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getSession, getSharedTimelapse } from '@/lib/api';
-import { fullDayLabel, sessionHours } from '@/lib/format';
+import { fullDayLabel, sessionDuration } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -53,7 +53,7 @@ export default function WatchTimelapse() {
         </AppText>
         {s && (
           <AppText weight="medium" size={16} color={colors.mutedStrong}>
-            {sessionHours(s)}h at {s.spot.name} · {fullDayLabel(s.startedAt)}
+            {sessionDuration(s)} at {s.spot.name} · {fullDayLabel(s.startedAt)}
             {s.topics.length ? ` · ${s.topics.map((t) => t.name).join(', ')}` : s.project ? ` · ${s.project}` : ''}
           </AppText>
         )}

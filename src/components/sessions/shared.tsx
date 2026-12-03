@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { concentric, heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -19,7 +19,7 @@ export function StatsCard({ label, total, right, children }: { label: string; to
           <AppText size={13} color={colors.muted}>
             {label}
           </AppText>
-          <AppText weight="bold" size={34} style={{ letterSpacing: -0.5 }}>
+          <AppText weight="black" size={34} style={heroNumber(34)}>
             {total}
           </AppText>
         </View>

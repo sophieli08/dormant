@@ -12,7 +12,7 @@ import type {
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
-import { sessionHours } from './format';
+import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { cleanUsername, validateUsername } from './validation';
 import { noteCurrentSession } from './currentSession';
@@ -675,7 +675,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     used.add(s.id);
     const partner = sessions.find((o) => !used.has(o.id) && overlaps(s, o));
     if (partner) used.add(partner.id);
-    const hours = sessionHours({ startedAt: s.started_at, endedAt: s.ended_at, pausedSeconds: s.paused_seconds });
+    const duration = sessionDuration({ startedAt: s.started_at, endedAt: s.ended_at, pausedSeconds: s.paused_seconds });
     const where = s.spot?.name ? ` @ ${s.spot.name}` : '';
     items.push({
       id: s.id,
@@ -685,7 +685,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
         avatar: avatarOf(x.profile),
       })),
       action: 'completed a study session',
-      detail: `${hours}h${where}${topicText(s) ? ` · ${topicText(s)}` : ''}`,
+      detail: `${duration}${where}${topicText(s) ? ` · ${topicText(s)}` : ''}`,
       ago: timeAgo(s.ended_at!),
       at: s.ended_at!,
     });

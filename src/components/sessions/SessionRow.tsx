@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { SquircleImage } from '@/components/SquircleImage';
 import { TopicChips } from '@/components/Topics';
 import { makeStyles, useColors } from '@/constants/theme';
-import { dayLabel, sessionHours, timeLabel } from '@/lib/format';
+import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -28,7 +28,7 @@ export function SessionRow({ session, compact = false }: { session: StudySession
           {session.spot.name}
         </AppText>
         <AppText weight="medium" size={compact ? 13 : 18} color={compact ? colors.mutedStrong : colors.forest}>
-          {sessionHours(session)} h · {when}
+          {sessionDuration(session)} · {when}
         </AppText>
         {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}
       </View>

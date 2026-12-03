@@ -1,6 +1,6 @@
 import { Glass } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { glassCorners, makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -71,6 +71,6 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   big: { height: 78, ...squircle(16) },
-  outline: { backgroundColor: 'transparent', ...squircle(16) },
+  outline: { backgroundColor: 'transparent', ...glassCorners(16) }, // glass: full roundness (theme.ts)
   dim: { opacity: 0.7 },
 }));

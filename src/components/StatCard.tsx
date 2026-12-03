@@ -1,4 +1,4 @@
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { AppText } from './AppText';
@@ -22,7 +22,7 @@ export function StatCard({ icon, iconColor, value, label, onPress }: Props) {
     <Squishy squish={0.94} onPress={onPress} disabled={!onPress} accessibilityRole="button" style={styles.card}>
       <Ionicons name={icon} size={40} color={iconColor ?? colors.forest} />
       <View style={{ flexShrink: 1 }}>
-        <AppText weight="bold" size={34} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 40 }}>
+        <AppText weight="black" size={34} numberOfLines={1} adjustsFontSizeToFit style={[{ lineHeight: 40 }, heroNumber(34)]}>
           {value}
         </AppText>
         <AppText size={18} color={colors.sage} numberOfLines={1}>

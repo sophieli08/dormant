@@ -1,5 +1,5 @@
 import { useSettings } from '@/lib/settings';
-import { Platform, StyleSheet, useColorScheme, ViewStyle } from 'react-native';
+import { Platform, StyleSheet, TextStyle, useColorScheme, ViewStyle } from 'react-native';
 
 // Two palettes with the same names. The app follows the phone's Light/Dark setting
 // and switches instantly (see useColors and makeStyles at the bottom).
@@ -116,7 +116,17 @@ export const fonts = {
   medium: 'Figtree_500Medium',
   semibold: 'Figtree_600SemiBold',
   bold: 'Figtree_700Bold',
+  black: 'Figtree_900Black', // only for the one big number on a screen (heroNumber below)
 };
+
+/**
+ * The one big stat on a screen ("14.5h", the timer): Figtree Black with tight letter spacing.
+ * Use with <AppText weight="black">. Live timers also get tabular digits (all the same width),
+ * so the numbers don't wiggle as they tick.
+ */
+export function heroNumber(size: number, { timer = false } = {}): TextStyle {
+  return { letterSpacing: -textSize(size) * 0.04, ...(timer && { fontVariant: ['tabular-nums'] }) };
+}
 
 // All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
 // Change this one number to make every screen's text bigger or smaller.
@@ -147,16 +157,37 @@ export const radius = {
 
 // Apple-style "squircle" corners: the curve eases into the straight edge instead of meeting it with a kink.
 // iPhone: borderCurve 'continuous' (what iOS uses). Browser: CSS corner-shape: squircle, which needs a
-// bigger radius to look the same. Android: normal round corners (it has no squircle option).
-export function squircle(r: number): ViewStyle {
-  if (Platform.OS === 'web') return { borderRadius: Math.round(r * 1.6), cornerShape: 'squircle' } as ViewStyle;
+// bigger radius to look the same; browsers without it (Safari) get plain round corners at the radius
+// itself. Android: normal round corners (it has no squircle option).
+const webSquircle =
+  Platform.OS === 'web' && typeof CSS !== 'undefined' && !!CSS.supports?.('corner-shape', 'squircle');
+
+function corners(r: number): ViewStyle {
+  if (Platform.OS === 'web') {
+    return webSquircle ? ({ borderRadius: Math.round(r * 1.6), cornerShape: 'squircle' } as ViewStyle) : { borderRadius: Math.round(r) };
+  }
   return { borderRadius: r, borderCurve: 'continuous' };
+}
+
+// Plain boxes (cards, buttons, photos, chips) are drawn a bit less rounded than the number written,
+// so they read as flat next to the rounder liquid glass. Change this one number to adjust them all.
+const FLAT_ROUNDING = 0.75;
+
+/** Corners for plain boxes: `r` is the design radius, drawn FLAT_ROUNDING as round. */
+export function squircle(r: number): ViewStyle {
+  return corners(r * FLAT_ROUNDING);
+}
+
+/** Corners for liquid glass: fully as round as `r`, so glass stands apart from plain boxes. */
+export function glassCorners(r: number): ViewStyle {
+  return corners(r);
 }
 
 // Nested corners: a rounded box inside a rounded box should use
 //   inner radius = outer radius − the gap between them
 // so the two curves stay the same distance apart all the way around the corner.
+// (For use with squircle(): the gap is unscaled on screen, so it's counted before squircle's scaling.)
 export function concentric(outerRadius: number, gap: number) {
-  return Math.max(outerRadius - gap, 0);
+  return Math.max(outerRadius - gap / FLAT_ROUNDING, 0);
 }
 export const screenPadding = 27;

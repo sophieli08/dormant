@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/GlassButton';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import { getPlan, getPlanRecap, repeatPlan } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { plural } from '@/lib/spots';
@@ -97,7 +97,7 @@ export default function PlanRecapScreen() {
         <>
           {/* 7h 55m studied together */}
           <View style={styles.hero}>
-            <AppText weight="bold" size={44} color={colors.white} style={{ fontVariant: ['tabular-nums'] }}>
+            <AppText weight="black" size={44} color={colors.white} style={heroNumber(44)}>
               {formatMinutes(recap.totalMinutes)}
             </AppText>
             <AppText weight="medium" size={16} color="rgba(255,255,255,0.8)">

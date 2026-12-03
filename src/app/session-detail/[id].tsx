@@ -13,7 +13,7 @@ import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { deleteSession, getSession, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { fullDayLabel, sessionHours, timeLabel } from '@/lib/format';
+import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import { deleteTimelapse, listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
@@ -96,7 +96,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   async function handleDelete() {
     const ok = await confirm(
       'Delete this session?',
-      `${sessionHours(session)} hours at ${session.spot.name} will be removed from your stats. This can’t be undone.`,
+      `${sessionDuration(session)} at ${session.spot.name} will be removed from your stats. This can’t be undone.`,
       'Delete',
     );
     if (!ok) return;
@@ -145,7 +145,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <Ionicons name="time-outline" size={36} color={colors.forest} />
           <View style={{ flex: 1 }}>
             <AppText weight="bold" size={22}>
-              {sessionHours(session)} hours
+              {sessionDuration(session)}
             </AppText>
             {session.endedAt && (
               <AppText weight="medium" size={14} numberOfLines={1} adjustsFontSizeToFit>
@@ -163,7 +163,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           accessibilityLabel={session.topics.length ? `Topics: ${session.topics.map((t) => t.name).join(', ')}. Change them.` : 'Add a topic'}
           style={styles.half}
         >
-          <Ionicons name="bookmark-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
+          <Ionicons name="pencil-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
           <View style={{ flex: 1, gap: 2 }}>
             {session.topics.length > 0 ? (
               <TopicChips topics={session.topics} size={14} />

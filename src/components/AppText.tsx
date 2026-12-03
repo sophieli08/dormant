@@ -2,7 +2,7 @@ import { fonts, textSize, useColors } from '@/constants/theme';
 import { Text, TextProps } from 'react-native';
 
 type Props = TextProps & {
-  weight?: keyof typeof fonts; // 'regular' | 'medium' | 'semibold' | 'bold'
+  weight?: keyof typeof fonts; // 'regular' | 'medium' | 'semibold' | 'bold' | 'black' (big numbers)
   size?: number;
   color?: string;
 };

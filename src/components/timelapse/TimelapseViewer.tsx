@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { makeStyles, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -119,7 +119,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
 
         {/* the timer: always visible, even when dimmed */}
         <Reanimated.View pointerEvents="none" style={[styles.clockWrap, { top: insets.top + 64 }, clockStyle]}>
-          <AppText weight="bold" size={56} color={colors.white} style={styles.clock}>
+          <AppText weight="black" size={56} color={colors.white} style={[styles.clock, heroNumber(56, { timer: true })]}>
             {formatClock(elapsedMs)}
           </AppText>
           {(paused || dimmed) && (
@@ -155,7 +155,7 @@ const useStyles = makeStyles((colors) => ({
   frame: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: '#000', borderCurve: 'continuous' },
   dim: { backgroundColor: '#000' },
   clockWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  clock: { fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 },
+  clock: { textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8 },
   top: {
     position: 'absolute',
     left: 0,

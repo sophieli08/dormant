@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { pauseSession, resumeSession } from '@/lib/api';
 import { elapsedMs, formatClock } from '@/lib/format';
@@ -62,7 +62,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         </AppText>
       </View>
       <View style={styles.timeRow}>
-        <AppText weight="bold" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={styles.time}>
+        <AppText weight="black" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={[styles.time, heroNumber(50, { timer: true })]}>
           {formatClock(elapsed)}
         </AppText>
         <Squishy
@@ -104,7 +104,7 @@ const useStyles = makeStyles((colors) => ({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  time: { flex: 1, fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  time: { flex: 1 },
   square: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', ...squircle(12) },
   pause: { backgroundColor: colors.sageLight },
   open: { backgroundColor: 'rgba(255,255,255,0.12)' },

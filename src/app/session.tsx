@@ -6,9 +6,9 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
-import { tint, TopicChips, TopicSheet } from '@/components/Topics';
+import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { concentric, fonts, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
+import { concentric, fonts, heroNumber, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -221,16 +221,16 @@ export default function StudySessionScreen() {
               {status}
             </AppText>
             <AppText
-              weight="bold"
+              weight="black"
               size={64}
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[styles.clock, { maxWidth: ringSize - 56 }]}
+              style={[styles.clock, heroNumber(64, { timer: true }), { maxWidth: ringSize - 56 }]}
             >
               {focusMode ? formatCountdown(pomo.phaseLeftMs) : formatClock(elapsedMs)}
             </AppText>
             {focusMode && (
-              <AppText weight="medium" size={13} color={colors.muted}>
+              <AppText weight="medium" size={13} color={colors.muted} style={{ fontVariant: ['tabular-nums'] }}>
                 {onBreak ? `Block ${pomo.block + 1} next` : `${formatClock(elapsedMs)} total`}
               </AppText>
             )}
@@ -473,8 +473,8 @@ function TopicCard({ session, onChange }: { session: StudySession; onChange: (s:
         accessibilityLabel={session.topics.length ? `Working on ${session.topics.map((t) => t.name).join(', ')}. Change topics.` : 'Pick what you’re working on'}
         style={styles.card}
       >
-        <View style={[styles.iconBox, session.topics[0] && { backgroundColor: tint(session.topics[0].color, 0.2) }]}>
-          <Ionicons name="bookmark-outline" size={20} color={session.topics[0]?.color ?? colors.sage} />
+        <View style={styles.iconSlot}>
+          <Ionicons name="pencil-outline" size={24} color={session.topics[0]?.color ?? colors.sage} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <AppText weight="bold" size={16} numberOfLines={1}>
@@ -516,7 +516,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     backgroundColor: colors.sageTint,
   },
-  clock: { fontVariant: ['tabular-nums'], marginVertical: 2 }, // tabular = digits don't jiggle
+  clock: { marginVertical: 2 },
   action: {
     flex: 1,
     height: 56,
@@ -536,6 +536,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(CARD_RADIUS),
     backgroundColor: colors.surface,
   },
+  iconSlot: { width: 32, alignItems: 'center' }, // "What are you working on?": just the icon, no box
   // boxes in the card's corners: radius 22 − 12 padding = 10
   iconBox: {
     width: 44,

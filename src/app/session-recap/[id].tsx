@@ -9,7 +9,7 @@ import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { useColors } from '@/constants/theme';
 import { getSession, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { sessionHours } from '@/lib/format';
+import { sessionDuration } from '@/lib/format';
 import { deleteTimelapse, listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -41,7 +41,7 @@ export default function SessionRecap() {
         </AppText>
         {session && (
           <AppText weight="medium" size={18} color={colors.sage}>
-            {sessionHours(session)} hours at {session.spot.name}
+            {sessionDuration(session)} at {session.spot.name}
           </AppText>
         )}
         {session && <FocusScoreLine session={session} centered />}

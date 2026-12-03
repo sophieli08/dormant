@@ -3,7 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { tint, TopicChips, TopicSheet } from '@/components/Topics';
+import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
 import { startSession } from '@/lib/api';
@@ -113,7 +113,7 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
         style={styles.where}
       >
         <View style={styles.pin}>
-          <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={20} color={colors.forest} />
+          <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={24} color={colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
           <AppText weight="bold" size={18} numberOfLines={1}>
@@ -134,8 +134,8 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
         accessibilityLabel={topics.length ? `Working on ${topics.map((t) => t.name).join(', ')}. Change topics.` : 'Pick what you’re working on'}
         style={styles.where}
       >
-        <View style={[styles.pin, topics[0] && { backgroundColor: tint(topics[0].color, 0.2) }]}>
-          <Ionicons name="bookmark-outline" size={20} color={topics[0]?.color ?? colors.forest} />
+        <View style={styles.pin}>
+          <Ionicons name="pencil-outline" size={24} color={topics[0]?.color ?? colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
           {topics.length > 0 ? (
@@ -182,12 +182,6 @@ function round(miles: number) {
 const useStyles = makeStyles((colors) => ({
   card: { gap: 12, padding: 12, ...squircle(22), backgroundColor: colors.surface },
   where: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 2 },
-  pin: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...squircle(12),
-    backgroundColor: colors.sageTint,
-  },
+  // just the icon, in a fixed-width slot so the two rows' text lines up
+  pin: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
 }));

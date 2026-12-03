@@ -16,11 +16,21 @@ export function formatMinutes(minutes: number) {
   const m = total % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
-// A finished session's study time in hours: 4.1
-export function sessionHours(session: { startedAt: string; endedAt: string | null; pausedSeconds: number }) {
-  if (!session.endedAt) return 0;
+// 45 → "45 min", 80 → "1 hr 20 min", 120 → "2 hr", 0.5 → "<1 min"
+export function formatDuration(minutes: number) {
+  const total = Math.max(0, Math.floor(minutes));
+  if (total < 1) return '<1 min';
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+}
+
+// A finished session's study time, exactly: "45 min", "1 hr 20 min"
+export function sessionDuration(session: { startedAt: string; endedAt: string | null; pausedSeconds: number }) {
+  if (!session.endedAt) return formatDuration(0);
   const ms = new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime();
-  return Math.round(((ms / 1000 - session.pausedSeconds) / 3600) * 10) / 10;
+  return formatDuration((ms / 1000 - session.pausedSeconds) / 60);
 }
 
 // "Today", "Yesterday", or a date like "Nov 27"

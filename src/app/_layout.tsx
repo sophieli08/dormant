@@ -12,6 +12,7 @@ import {
   Figtree_500Medium,
   Figtree_600SemiBold,
   Figtree_700Bold,
+  Figtree_900Black,
   useFonts,
 } from '@expo-google-fonts/figtree';
 import { Stack } from 'expo-router';
@@ -25,7 +26,7 @@ SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts lo
 
 export default function RootLayout() {
   const colors = useColors();
-  const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
+  const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_900Black });
   const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
 
   useEffect(() => {
