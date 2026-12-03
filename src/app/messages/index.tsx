@@ -1,3 +1,4 @@
+import { slide } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
@@ -19,7 +20,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-const openChat = (friendId: string) => router.push({ pathname: '/messages/[id]', params: { id: friendId } });
+const openChat = (friendId: string) => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id: friendId } }));
 const firstName = (name: string) => name.split(' ')[0];
 const isStudying = (f: Friend) => f.studyingForMin !== undefined;
 
@@ -49,7 +50,7 @@ export default function Messages() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <BackButton />
+      <BackButton onPress={() => slide('back', () => router.back())} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Heading mobileSize={size.logo}>Messages</Heading>
         <IconButton icon="create-outline" iconSize={28} label="New message" onPress={() => setPicking(true)} />

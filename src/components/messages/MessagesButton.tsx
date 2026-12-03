@@ -1,3 +1,4 @@
+import { slide } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { GlassButton } from '@/components/GlassButton';
 import { makeStyles, useColors } from '@/constants/theme';
@@ -14,7 +15,7 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
   const disc = size - 10; // the profile photo's size inside its ring
   return (
     <View>
-      <GlassButton onPress={() => router.push('/messages')} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}>
+      <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}>
         <View style={[styles.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
           <ChatBubble size={Math.round(disc * 0.54)} color={colors.forest} />
         </View>

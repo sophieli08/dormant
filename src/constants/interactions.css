@@ -42,3 +42,29 @@
   [data-press]:active { scale: 1; }
   [role="progressbar"]:not([aria-valuenow]) > div { animation-play-state: paused; }
 }
+
+/* Slide (src/lib/slide.ts): the iOS push between Messages screens, like Instagram's DMs.
+   forward: the new screen slides in from the right over the old one, which drifts left and dims.
+   back: the top screen slides off to the right, uncovering the one under it. */
+@keyframes slide-in-from-right { from { transform: translateX(100%); } }
+@keyframes slide-out-to-right { to { transform: translateX(100%); } }
+@keyframes slide-under-left { to { transform: translateX(-30%); filter: brightness(0.9); } }
+@keyframes slide-from-under-left { from { transform: translateX(-30%); filter: brightness(0.9); } }
+html[data-slide]::view-transition-old(root),
+html[data-slide]::view-transition-new(root) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+html[data-slide='forward']::view-transition-old(root) { animation-name: slide-under-left; }
+html[data-slide='forward']::view-transition-new(root) {
+  animation-name: slide-in-from-right;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+}
+html[data-slide='back']::view-transition-old(root) {
+  z-index: 1;
+  animation-name: slide-out-to-right;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
+}
+html[data-slide='back']::view-transition-new(root) { animation-name: slide-from-under-left; }

@@ -1,3 +1,4 @@
+import { slide } from '@/lib/slide';
 import { DevBadge } from '@/components/DevBadge';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
@@ -121,7 +122,7 @@ export default function PersonPage() {
       <Button
         title={`Message ${first}`}
         renderIcon={(size, color) => <ChatBubble size={size} color={color} />}
-        onPress={() => router.push({ pathname: '/messages/[id]', params: { id } })}
+        onPress={() => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id } }))}
       />
 
       {/* the friends you have in common */}

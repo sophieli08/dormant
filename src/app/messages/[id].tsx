@@ -1,3 +1,4 @@
+import { slide } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
@@ -153,7 +154,7 @@ export default function Chat() {
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       {/* who you're talking to: tap their photo or name for their profile */}
       <View style={styles.header}>
-        <BackButton />
+        <BackButton onPress={() => slide('back', () => router.back())} />
         {person.data && (
           <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={40} />
         )}
