@@ -5,7 +5,6 @@ import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { Plant, streakPlant } from '@/components/sprout/Sprout';
 import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
 import { startSession } from '@/lib/api';
 import { getMyLocation } from '@/lib/location';
@@ -22,12 +21,11 @@ type Props = {
   spots: Spot[] | undefined;
   profile: Profile | undefined; // default spot and focus lengths
   onStarted?: () => void; // a session started (Home reloads)
-  dormant?: boolean; // your sprout is asleep (the streak ran out): "Wake it up"
 };
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
 // Open or Focus, and Lock in. Starts the session right here.
-export function LockInCard({ spots, profile, onStarted, dormant = false }: Props) {
+export function LockInCard({ spots, profile, onStarted }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { suggest } = useSettings(); // Profile → "Lock in suggests"
@@ -106,21 +104,6 @@ export function LockInCard({ spots, profile, onStarted, dormant = false }: Props
 
   return (
     <View style={styles.card}>
-      {/* asleep: your sprout curled up after a few days off. It never dies: one session wakes it. */}
-      {dormant && (
-        <View style={styles.dormant}>
-          <Plant spec={streakPlant(0, true)} height={54} label="Your sprout, asleep" />
-          <View style={{ flex: 1 }}>
-            <AppText weight="bold" size={16}>
-              Your sprout is dormant
-            </AppText>
-            <AppText size={13} color={colors.mutedStrong}>
-              One session wakes it up. No guilt.
-            </AppText>
-          </View>
-        </View>
-      )}
-
       {/* Where: tap to change */}
       <Squishy
         onPress={() => setChoosing(true)}
@@ -175,7 +158,7 @@ export function LockInCard({ spots, profile, onStarted, dormant = false }: Props
         onChange={setMode}
       />
 
-      <Button big height={START_BUTTON_H} title={dormant ? 'Wake it up' : 'Lock in'} icon={dormant ? 'sunny' : 'play'} iconSize={28} onPress={lockIn} loading={starting} />
+      <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={lockIn} loading={starting} />
       <ErrorMessage error={startError} />
 
       <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
@@ -198,7 +181,6 @@ function round(miles: number) {
 
 const useStyles = makeStyles((colors) => ({
   card: { gap: 12, padding: 12, ...squircle(22), backgroundColor: colors.surface },
-  dormant: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
   where: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 2 },
   // just the icon, in a fixed-width slot so the two rows' text lines up
   pin: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },

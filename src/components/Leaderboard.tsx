@@ -5,6 +5,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { formatHours } from '@/lib/format';
 import type { LeaderboardEntry } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, View } from 'react-native';
@@ -101,29 +102,29 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
         <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
       </View>
       <AppText weight="bold" size={16} color={colors.white} style={styles.hours}>
-        {entry.hours}h
+        {formatHours(entry.hours)}
       </AppText>
     </View>
   );
 }
 
-// "Friend average 3.5h · you're 4.6h ahead" under the leaderboard (worked out from everyone on it)
+// "Friend average 3h 30m · you're 4h 36m ahead" under the leaderboard (worked out from everyone on it)
 function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
   const colors = useColors();
   const styles = useStyles();
   const friends = board.filter((e) => !e.isYou);
   if (friends.length === 0) return null;
-  const average = Math.round((friends.reduce((sum, e) => sum + e.hours, 0) / friends.length) * 10) / 10;
+  const average = Math.round((friends.reduce((sum, e) => sum + e.hours, 0) / friends.length) * 60) / 60; // whole minutes
   const mine = board.find((e) => e.isYou)?.hours ?? 0;
-  const diff = Math.round(Math.abs(mine - average) * 10) / 10;
+  const diff = Math.round(Math.abs(mine - average) * 60) / 60;
   // nothing on the right when you're exactly at the average
-  const compare = diff === 0 ? null : mine > average ? `you’re ${diff}h ahead` : `${diff}h to catch up`;
+  const compare = diff === 0 ? null : mine > average ? `you’re ${formatHours(diff)} ahead` : `${formatHours(diff)} to catch up`;
   return (
     <View style={styles.average}>
       <AppText size={14} color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
         Friend average{' '}
         <AppText weight="bold" size={14} color={colors.white}>
-          {average}h
+          {formatHours(average)}
         </AppText>
       </AppText>
       {compare && (

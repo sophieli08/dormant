@@ -53,20 +53,6 @@
         user-select: none;
         -webkit-user-drag: none;
       }
-      /* The sprout's motion (src/components/sprout): a new leaf unfurls from where it joins the stem,
-         plants sway a little, a sleeping sprout's z's drift up, a seed cracks open and pops up. */
-      .sp-unfurl { transform-box: view-box; transform-origin: 0 0; animation: sp-unfurl 0.9s cubic-bezier(0.32, 0.72, 0, 1) both; }
-      @keyframes sp-unfurl { from { transform: scale(0.05) rotate(-40deg); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
-      .sp-sway { transform-box: view-box; transform-origin: 20px 100px; animation: sp-sway 7s ease-in-out infinite; }
-      @keyframes sp-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
-      .sp-z { animation: sp-z 3.2s ease-in-out infinite; }
-      .sp-z2 { animation-delay: 1.6s; }
-      @keyframes sp-z { 0% { opacity: 0; transform: translate(0, 3px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
-      .sp-rise { transform-box: view-box; transform-origin: 20px 100px; animation: sp-rise 0.7s cubic-bezier(0.32, 0.72, 0, 1) both; }
-      @keyframes sp-rise { from { transform: scale(0.2, 0); opacity: 0; } to { transform: none; opacity: 1; } }
-      @media (prefers-reduced-motion: reduce) {
-        .sp-unfurl, .sp-sway, .sp-z, .sp-rise { animation: none; }
-      }
       /* scrolling only: no pinch or double-tap zoom (Android and most browsers) */
       html,
       body {

@@ -13,7 +13,6 @@ import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { Crowned, isLeader } from '@/components/Crown';
-import { Plant, streakPlant } from '@/components/sprout/Sprout';
 import { getMyLocation, locationBlocked } from '@/lib/location';
 import {
   APPEARANCE_OPTIONS,
@@ -327,11 +326,7 @@ export default function ProfileScreen() {
           {/* 140h studied · 8 day streak · 12 friends */}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Stat value={stats.data ? formatHours(stats.data.totalHours) : '–'} label="studied" />
-            <Stat
-              value={stats.data ? String(stats.data.streakDays) : '–'}
-              label="day streak"
-              art={<Plant spec={streakPlant(stats.data?.streakDays ?? 1, (stats.data?.totalHours ?? 1) > 0)} height={30} sway />}
-            />
+            <Stat value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" />
             <Stat value={stats.data ? String(stats.data.friends) : '–'} label="friends" />
           </View>
           <ErrorMessage error={stats.error} onRetry={stats.reload} />
@@ -440,18 +435,14 @@ export default function ProfileScreen() {
   );
 }
 
-function Stat({ value, label, art }: { value: string; label: string; art?: ReactNode }) {
+function Stat({ value, label }: { value: string; label: string }) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <View style={styles.stat}>
-      {/* the streak's sprout sits beside its number, so all three cards stay the same height */}
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 30 }}>
-        {art}
-        <AppText weight="bold" size={24}>
-          {value}
-        </AppText>
-      </View>
+      <AppText weight="bold" size={24}>
+        {value}
+      </AppText>
       <AppText size={13} color={colors.mutedStrong}>
         {label}
       </AppText>

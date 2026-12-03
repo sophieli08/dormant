@@ -743,7 +743,7 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
       id: p.id,
       name: p.is_you ? 'You' : p.full_name.split(' ')[0] || 'Friend',
       avatar: avatarOf(p),
-      hours: Number(p.hours),
+      hours: Math.round(Number(p.hours) * 60) / 60, // whole minutes, so two people showing the same time tie for the crown
       isYou: p.is_you,
     }))
     .sort((a, b) => b.hours - a.hours);
@@ -1270,18 +1270,6 @@ export async function updateMySettings(changes: Partial<ProfileSettings>): Promi
 }
 
 /** Total hours studied, current day streak, and number of friends (top of Profile). */
-/** Have you ever finished a session? (A streak of 0 then means your sprout is asleep, not a new seed.) */
-export async function hasStudied(): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .select('id')
-    .eq('user_id', await myId())
-    .not('ended_at', 'is', null)
-    .limit(1);
-  if (error) throw new Error("Couldn't load your sessions. Try again.");
-  return data.length > 0;
-}
-
 export async function getProfileStats(): Promise<ProfileStats> {
   const me = await myId();
   const [allTime, home, friends] = await Promise.all([

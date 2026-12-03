@@ -12,11 +12,11 @@ import { Screen } from '@/components/Screen';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { Plant, streakPlant } from '@/components/sprout/Sprout';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
-import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, hasStudied } from '@/lib/api';
+import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
+import { formatHours } from '@/lib/format';
 import { motivation } from '@/lib/motivation';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -40,7 +40,6 @@ export default function Home() {
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
   const active = useApi(() => getActiveSession()); // running session: shows the locked-in card
-  const studied = useApi(() => hasStudied()); // a streak of 0: asleep (studied before) or a new seed
   const { reload: reloadProfile } = profile;
   const { reload: reloadStats } = stats;
   const { reload: reloadSpots } = spots;
@@ -62,8 +61,6 @@ export default function Home() {
     reloadActive();
   }, [reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive]));
   const running = paused ?? active.data; // the session in progress, or null
-  // your sprout is asleep: you've studied before, but the streak ran out (one session wakes it)
-  const dormant = !running && stats.data?.streakDays === 0 && studied.data === true;
 
   // tick once a second while a session runs, for the card and "You're 1h 14m in"
   const [now, setNow] = useState(() => Date.now());
@@ -143,20 +140,14 @@ export default function Home() {
 
       {/* Stats */}
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        {/* the streak's sprout: seed → sprout → leaves → bud → bloom; asleep if the streak ran out */}
-        <StatCard
-          art={<Plant spec={streakPlant(stats.data?.streakDays ?? 1, studied.data ?? true)} height={46} sway label={`${stats.data?.streakDays ?? 0} day streak`} />}
-          value={stats.data ? String(stats.data.streakDays) : '–'}
-          label={dormant ? 'asleep · lock in' : 'day streak'}
-          onPress={() => openSessions('month')}
-        />
-        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" onPress={() => openSessions('week')} />
+        <StatCard icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" onPress={() => openSessions('month')} />
+        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="this week" onPress={() => openSessions('week')} />
       </View>
 
       {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
           Shown once we know nothing is running, so it never flashes before the locked-in card. */}
       {!running && (active.data === null || active.error) && (
-        <LockInCard spots={spots.data} profile={profile.data} onStarted={reloadActive} dormant={dormant} />
+        <LockInCard spots={spots.data} profile={profile.data} onStarted={reloadActive} />
       )}
       <ErrorMessage error={active.error} onRetry={reloadActive} />
 
