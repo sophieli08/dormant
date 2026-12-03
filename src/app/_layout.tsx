@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts load
 
@@ -29,7 +30,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if ((loaded || error) && settingsReady) SplashScreen.hideAsync();
+    if ((loaded || error) && settingsReady) {
+      SplashScreen.hideAsync();
+      hideWebLoadingScreen();
+    }
   }, [loaded, error, settingsReady]);
 
   if ((!loaded && !error) || !settingsReady) return null;
@@ -43,6 +47,15 @@ export default function RootLayout() {
       </AuthProvider>
     </GestureHandlerRootView>
   );
+}
+
+// The website's loading screen (public/index.html): fade it out, then remove it
+function hideWebLoadingScreen() {
+  if (Platform.OS !== 'web') return;
+  const boot = document.getElementById('boot');
+  if (!boot) return;
+  boot.classList.add('done');
+  setTimeout(() => boot.remove(), 300);
 }
 
 function RootStack() {

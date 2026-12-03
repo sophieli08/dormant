@@ -31,7 +31,9 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const { timelapseCamera: facing, timelapseLens } = useSettings();
   const [lensInfo, setLensInfo] = useState<LensInfo[]>([]); // what the camera on now has
   const lenses = lensOptions(lensInfo);
-  const lens = lenses.some((l) => l.id === timelapseLens) ? timelapseLens! : DEFAULT_LENS;
+  // Until the camera says which lenses it has, ask for the saved one (an unknown lens is ignored),
+  // so flipping doesn't switch to 1× and then back to your lens a moment later.
+  const lens = timelapseLens && (lensInfo.length === 0 || lenses.some((l) => l.id === timelapseLens)) ? timelapseLens : DEFAULT_LENS;
   const flip = () => {
     setLensInfo([]); // the other camera reports its own lenses
     updateSettings({ timelapseCamera: facing === 'front' ? 'back' : 'front' });
@@ -95,6 +97,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               <View style={styles.tilePlaceholder} />
             ) : (
               <TimelapseCamera
+                key={facing} // a fresh camera for the other side: switching one in place flickers
                 sessionId={sessionId}
                 paused={paused}
                 everyMs={EVERY_MS}
@@ -104,11 +107,12 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               />
             )}
           </Pressable>
-          <View style={{ gap: 10, alignItems: 'flex-start' }}>
+          {/* pinned to the top, so the button doesn't move when the lens picker comes and goes */}
+          <View style={{ gap: 10, alignItems: 'flex-start', alignSelf: 'flex-start' }}>
             <Squishy onPress={flip} style={styles.flip} accessibilityRole="button" accessibilityLabel="Flip camera">
               <Ionicons name="camera-reverse-outline" size={20} color={colors.forest} />
               <AppText weight="semibold" size={15}>
-                {facing === 'front' ? 'Use back camera' : 'Use front camera'}
+                Flip camera
               </AppText>
             </Squishy>
             <LensPicker options={lenses} value={lens} onChange={pickLens} />

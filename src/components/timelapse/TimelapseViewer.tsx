@@ -108,7 +108,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={close}>
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
       <Reanimated.View style={[styles.frame, { width, height }, frameStyle]} onTouchStart={wake}>
-        <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={everyMs} facing={facing} lens={lens} onLenses={onLensInfo} large />
+        <TimelapseCamera key={facing} sessionId={sessionId} paused={paused} everyMs={everyMs} facing={facing} lens={lens} onLenses={onLensInfo} large />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />

@@ -139,7 +139,7 @@ export default function PlanPage() {
       </View>
       <ErrorMessage error={error} />
 
-      {live && plan.myStatus !== 'declined' && <AtThePlanNow plan={plan} />}
+      {live && plan.myStatus !== 'declined' && <AtThePlanNow plan={plan} onJoined={planApi.reload} />}
       {over && plan.myStatus !== 'invited' && plan.myStatus !== 'declined' && (
         <Button title="See the recap" icon="trophy-outline" onPress={() => router.push({ pathname: '/plan-recap/[id]', params: { id: plan.id } })} />
       )}
@@ -186,8 +186,9 @@ export default function PlanPage() {
   );
 }
 
-// During the plan: who's at the spot now, and start your timer there
-function AtThePlanNow({ plan }: { plan: Plan }) {
+// During the plan: who's at the spot now, and start your timer there.
+// Someone invited after it started joins whenever they get there: their timer starts then.
+function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const presence = useApi(() => getPlanPresence(plan), [plan.id]);
@@ -206,6 +207,11 @@ function AtThePlanNow({ plan }: { plan: Plan }) {
     if (active.data) return router.push('/session');
     setStarting(true);
     try {
+      // showing up counts as Going, so a late joiner who never answered is in the recap
+      if (plan.myStatus === 'invited') {
+        await respondToPlan(plan.id, 'going');
+        onJoined();
+      }
       await startSession(plan.spot.id);
       router.push('/session');
     } catch (e) {
@@ -239,7 +245,7 @@ function AtThePlanNow({ plan }: { plan: Plan }) {
         ))
       )}
       <Button
-        title={active.data ? 'Go to your session' : 'I’m here · start timer'}
+        title={active.data ? 'Go to your session' : plan.myStatus === 'invited' ? 'I’m here · join and start timer' : 'I’m here · start timer'}
         icon={active.data ? 'arrow-forward' : 'play'}
         height={START_BUTTON_H - 8}
         loading={starting}
