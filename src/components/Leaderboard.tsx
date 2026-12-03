@@ -1,11 +1,12 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import type { LeaderboardEntry } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Image, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 const CARD_RADIUS = 20;
 const BOARD_PADDING = 12;
@@ -87,7 +88,7 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
       {entry.isYou && myAvatarUrl !== undefined ? (
         <ProfilePhoto url={myAvatarUrl} size={36} />
       ) : (
-        <Image source={entry.avatar} style={styles.face} />
+        <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
       )}
       <AppText weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }}>
         {entry.name}
@@ -147,7 +148,6 @@ const useStyles = makeStyles((colors) => ({
   // the highlighted "You" row sits inside the card: radius 20 − 12 padding = 8
   you: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, BOARD_PADDING)) },
   rank: { width: 24, fontVariant: ['tabular-nums'] }, // room for 2-digit ranks on the full page
-  face: { width: 36, height: 36, borderRadius: 18 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 4, backgroundColor: colors.sageLight },
   hours: { minWidth: 52, textAlign: 'right', fontVariant: ['tabular-nums'] },

@@ -12,10 +12,11 @@ import { CARD_PADDING, CARD_RADIUS } from './shared';
 const LABELS: Record<HoursRange, string> = { week: 'This week', month: 'This month', all: 'All time' };
 
 // Sessions tab: "By topic": hours per topic for the chosen range, most first, then time with no topic.
-export function TopicHours({ range }: { range: HoursRange }) {
+// userId: a friend's (on their profile); unset: yours
+export function TopicHours({ range, userId }: { range: HoursRange; userId?: string }) {
   const colors = useColors();
   const styles = useStyles();
-  const { data, error, reload } = useApi(() => getTopicHours(range), [range]);
+  const { data, error, reload } = useApi(() => getTopicHours(range, userId), [range, userId]);
   useFocusEffect(useCallback(() => reload(), [reload])); // fresh after ending a session or changing topics
 
   const max = Math.max(...(data ?? []).map((r) => r.hours), 0.1);
@@ -38,7 +39,8 @@ export function TopicHours({ range }: { range: HoursRange }) {
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
       ) : tagged.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong}>
-          {data.length === 0 ? 'No study time yet.' : 'No topics yet.'} Pick topics when you lock in to see where your time goes.
+          {data.length === 0 ? 'No study time yet.' : 'No topics yet.'}
+          {userId ? '' : ' Pick topics when you lock in to see where your time goes.'}
         </AppText>
       ) : (
         <>

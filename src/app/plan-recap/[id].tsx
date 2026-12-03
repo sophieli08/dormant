@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/GlassButton';
@@ -113,7 +113,7 @@ export default function PlanRecapScreen() {
           <View style={[styles.card, { gap: 12 }]}>
             {recap.people.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Avatar source={p.avatar} size={34} />
+                <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={34} isYou={p.isYou} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <AppText weight="semibold" size={15}>

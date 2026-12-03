@@ -1,8 +1,8 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { PlansSection } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
@@ -265,7 +265,7 @@ function FriendRow({ friend }: { friend: Friend }) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Avatar source={friend.avatar} size={44} />
+      <PersonAvatar id={friend.id} source={friend.avatar} name={friend.name} size={44} />
       <View style={{ flex: 1 }}>
         <AppText weight="bold" size={16} numberOfLines={1}>
           {friend.name}
@@ -289,7 +289,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
   const names = item.people.map((p) => p.name.split(' ')[0]).join(' & '); // "Ryan & Carol"
   return (
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
-      <Avatar source={item.people[0].avatar} size={40} />
+      <PersonAvatar id={item.people[0].id} source={item.people[0].avatar} name={item.people[0].name} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText size={14}>
           <AppText weight="bold" size={14}>

@@ -92,6 +92,7 @@ function RootStack() {
         <Stack.Screen name="leaderboard" />
         <Stack.Screen name="my-qr" />
         <Stack.Screen name="add-friend/[id]" />
+        <Stack.Screen name="person/[id]" />
         <Stack.Screen name="timelapse/[id]" />
         <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="plan/[id]" />

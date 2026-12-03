@@ -1,6 +1,7 @@
 import { AppSwitch } from '@/components/AppSwitch';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, GlassButton } from '@/components/GlassButton';
@@ -234,7 +235,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
       ) : (
         there.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Avatar source={p.avatar} size={32} online />
+            <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.name === 'You'} />
             <AppText weight="semibold" size={15} style={{ flex: 1 }}>
               {p.name}
             </AppText>
@@ -263,7 +264,7 @@ function PersonRow({ person }: { person: PlanPerson }) {
   const strong = person.isHost || person.status === 'going';
   return (
     <View style={styles.person}>
-      <Avatar source={person.avatar} size={40} />
+      <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />
       <AppText weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>
         {person.name}
       </AppText>

@@ -304,11 +304,12 @@ function noted(session: StudySession) {
   return session;
 }
 
-export async function getRecentSessions(): Promise<StudySession[]> {
+/** The 10 latest finished sessions: yours, or a friend's (userId). */
+export async function getRecentSessions(userId?: string): Promise<StudySession[]> {
   const { data, error } = await supabase
     .from('study_sessions')
     .select(SESSION_COLUMNS)
-    .eq('user_id', await myId())
+    .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null)
     .order('started_at', { ascending: false })
     .limit(10);
@@ -425,7 +426,7 @@ async function removeAllSharedTimelapses(userId: string) {
 }
 
 /** Your finished sessions that started on `day` ("2026-11-05", Philadelphia time), earliest first. */
-export async function getSessionsOnDay(day: string): Promise<StudySession[]> {
+export async function getSessionsOnDay(day: string, userId?: string): Promise<StudySession[]> {
   // fetch a 3-day window, then keep the ones that fall on `day` in Philadelphia
   const from = new Date(`${day}T00:00:00Z`);
   from.setUTCDate(from.getUTCDate() - 1);
@@ -434,7 +435,7 @@ export async function getSessionsOnDay(day: string): Promise<StudySession[]> {
   const { data, error } = await supabase
     .from('study_sessions')
     .select(SESSION_COLUMNS)
-    .eq('user_id', await myId())
+    .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null)
     .gte('started_at', from.toISOString())
     .lt('started_at', to.toISOString())
@@ -443,12 +444,12 @@ export async function getSessionsOnDay(day: string): Promise<StudySession[]> {
   return (data as unknown as SessionRow[]).map(toSession).filter((s) => nyDay(s.startedAt) === day);
 }
 
-/** All your finished sessions, newest first, 20 at a time. Pass the last page's `next` to get the following one. */
-export async function getSessionHistory(next?: string): Promise<{ sessions: StudySession[]; next: string | null }> {
+/** All finished sessions (yours, or a friend's: userId), newest first, 20 at a time. Pass the last page's `next` to get the following one. */
+export async function getSessionHistory(next?: string, userId?: string): Promise<{ sessions: StudySession[]; next: string | null }> {
   let query = supabase
     .from('study_sessions')
     .select(SESSION_COLUMNS)
-    .eq('user_id', await myId())
+    .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null);
   if (next) query = query.lt('started_at', next);
   const { data, error } = await query.order('started_at', { ascending: false }).limit(20);
@@ -494,9 +495,10 @@ export async function deleteTopic(id: string): Promise<void> {
 }
 
 /** Hours per topic for the Sessions tab ('week' Mon–Sun, 'month', 'all'), most first; no-topic time last. */
-export async function getTopicHours(range: HoursRange): Promise<TopicHours[]> {
-  const { data, error } = await supabase.rpc('get_topic_hours', { range });
-  if (error) throw new Error("Couldn't load your hours by topic. Try again.");
+/** Hours per topic in a range: yours, or a friend's (userId). */
+export async function getTopicHours(range: HoursRange, userId?: string): Promise<TopicHours[]> {
+  const { data, error } = await supabase.rpc('get_topic_hours', { range, who: userId ?? null });
+  if (error) throw statsError(error, "Couldn't load hours by topic. Try again.");
   return (data as { id: string | null; name: string | null; color: string | null; hours: number }[]).map((r) => ({
     topic: r.id ? { id: r.id, name: r.name ?? '', color: r.color ?? TOPIC_COLORS[0] } : null,
     hours: Number(r.hours),
@@ -517,9 +519,15 @@ export async function getHomeStats(): Promise<HomeStats> {
   return { streakDays: data.streak_days, hoursThisWeek: Number(data.hours_this_week) };
 }
 
-export async function getHours(range: HoursRange): Promise<HoursSummary> {
-  const { data, error } = await supabase.rpc('get_hours', { range });
-  if (error) throw new Error("Couldn't load your hours. Try again.");
+// The Sessions tab's numbers, for you or (userId) a friend: their profile shows the same views.
+// The database checks it's you or a friend (20261203000024_friend_profiles.sql).
+function statsError(error: { message: string }, fallback: string) {
+  return new Error(/only see your friends/i.test(error.message) ? 'You can only see your friends’ sessions' : fallback);
+}
+
+export async function getHours(range: HoursRange, userId?: string): Promise<HoursSummary> {
+  const { data, error } = await supabase.rpc('get_hours', { range, who: userId ?? null });
+  if (error) throw statsError(error, "Couldn't load the hours. Try again.");
   return {
     totalHours: Number(data.total_hours),
     changePct: data.change_pct,
@@ -527,9 +535,9 @@ export async function getHours(range: HoursRange): Promise<HoursSummary> {
   };
 }
 
-export async function getMonthSummary(): Promise<MonthSummary> {
-  const { data, error } = await supabase.rpc('get_month_summary');
-  if (error) throw new Error("Couldn't load this month. Try again.");
+export async function getMonthSummary(userId?: string): Promise<MonthSummary> {
+  const { data, error } = await supabase.rpc('get_month_summary', { who: userId ?? null });
+  if (error) throw statsError(error, "Couldn't load this month. Try again.");
   return {
     month: nyDay(new Date()).slice(0, 7), // "2026-11"
     monthLabel: data.month_label,
@@ -543,9 +551,9 @@ export async function getMonthSummary(): Promise<MonthSummary> {
   };
 }
 
-export async function getAllTimeSummary(): Promise<AllTimeSummary> {
-  const { data, error } = await supabase.rpc('get_all_time_summary');
-  if (error) throw new Error("Couldn't load your all-time stats. Try again.");
+export async function getAllTimeSummary(userId?: string): Promise<AllTimeSummary> {
+  const { data, error } = await supabase.rpc('get_all_time_summary', { who: userId ?? null });
+  if (error) throw statsError(error, "Couldn't load the all-time stats. Try again.");
   const fav = data.favorite_spot as { name: string; image_url: string | null; hours: number } | null;
   return {
     sinceLabel: data.since_label,
@@ -679,6 +687,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
       id: s.id,
       timelapse: !!s.timelapse_frames,
       people: [s, partner].filter((x): x is FriendSessionRow => !!x).map((x) => ({
+        id: x.user_id,
         name: x.profile?.full_name || 'A friend',
         avatar: avatarOf(x.profile),
       })),

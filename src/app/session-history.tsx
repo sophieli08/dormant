@@ -5,7 +5,7 @@ import { SessionRow } from '@/components/sessions/SessionRow';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,9 +14,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 type Item = { kind: 'month'; key: string; label: string } | { kind: 'session'; key: string; session: StudySession };
 
 // Every finished session, newest first, grouped by month. Loads 20 more as you reach the bottom.
+// ?user=<id>&name=<first name>: a friend's sessions (from their profile) instead of yours.
 export default function SessionHistory() {
   const colors = useColors();
   const styles = useStyles();
+  const { user: friendId, name: friendName } = useLocalSearchParams<{ user?: string; name?: string }>();
   const [sessions, setSessions] = useState<StudySession[]>();
   const [next, setNext] = useState<string | null>(null); // where the next page starts; null = no more
   const [loadingMore, setLoadingMore] = useState(false);
@@ -29,7 +31,7 @@ export default function SessionHistory() {
     loading.current = true;
     setError(undefined);
     try {
-      const page = await getSessionHistory(fromStart ? undefined : (next ?? undefined));
+      const page = await getSessionHistory(fromStart ? undefined : (next ?? undefined), friendId);
       setSessions((old) => (fromStart || !old ? page.sessions : [...old, ...page.sessions]));
       setNext(page.next);
     } catch (e) {
@@ -81,7 +83,7 @@ export default function SessionHistory() {
           <View style={{ gap: 16, marginBottom: 4 }}>
             <BackButton />
             <AppText weight="bold" size={size.logo}>
-              All sessions
+              {friendId ? `${friendName ?? 'Their'}’s sessions` : 'All sessions'}
             </AppText>
             <ErrorMessage error={error} onRetry={() => load(!sessions)} />
           </View>
@@ -94,7 +96,7 @@ export default function SessionHistory() {
           ) : (
             <>
               {items[index - 1]?.kind === 'session' && <View style={styles.divider} />}
-              <SessionRow session={item.session} />
+              <SessionRow session={item.session} friendName={friendId ? (friendName ?? 'Friend') : undefined} />
             </>
           )
         }
@@ -103,7 +105,7 @@ export default function SessionHistory() {
             error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
           ) : (
             <AppText color={colors.mutedStrong} style={{ marginTop: 20 }}>
-              No sessions yet. Lock in!
+              {friendId ? 'No sessions yet.' : 'No sessions yet. Lock in!'}
             </AppText>
           )
         }

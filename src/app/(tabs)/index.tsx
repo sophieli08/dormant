@@ -1,6 +1,6 @@
 import { AddToHomeScreen } from '@/components/AddToHomeScreen';
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { PennShield } from '@/components/PennShield';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -183,7 +183,7 @@ export default function Home() {
       ) : (
         <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
           {friends.data?.slice(0, MAX_AVATARS).map((f) => (
-            <Avatar key={f.id} source={f.avatar} online />
+            <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={66} online />
           ))}
           {extraFriends > 0 && (
             <View style={styles.more}>

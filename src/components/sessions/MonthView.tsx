@@ -25,7 +25,8 @@ function shade(colors: Palette, hours: number) {
 
 // "Month": a calendar where each day's color shows how long you studied, then where the time went.
 // Tap a day to see its hours and where you studied; tap it again to go back to the month.
-export function MonthView({ data }: { data: MonthSummary }) {
+// friend: on a friend's profile, their id and first name (the day's sessions are theirs)
+export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id: string; name: string } }) {
   const colors = useColors();
   const spotColors = [colors.forest, colors.sage, colors.spot3, colors.spot4]; // "where the time went" colors
   const styles = useStyles();
@@ -116,16 +117,16 @@ export function MonthView({ data }: { data: MonthSummary }) {
       </View>
 
       {/* the tapped day's sessions */}
-      {picked !== null && data.days[picked - 1] > 0 && <DaySessions day={`${data.month}-${String(picked).padStart(2, '0')}`} />}
+      {picked !== null && data.days[picked - 1] > 0 && <DaySessions day={`${data.month}-${String(picked).padStart(2, '0')}`} friend={friend} />}
     </StatsCard>
   );
 }
 
 // "Sessions" list for one day ("2026-11-05"); tap one to open it
-function DaySessions({ day }: { day: string }) {
+function DaySessions({ day, friend }: { day: string; friend?: { id: string; name: string } }) {
   const colors = useColors();
   const styles = useStyles();
-  const { data, error, reload } = useApi(() => getSessionsOnDay(day), [day]);
+  const { data, error, reload } = useApi(() => getSessionsOnDay(day, friend?.id), [day, friend?.id]);
   return (
     <View>
       <View style={styles.divider} />
@@ -141,7 +142,7 @@ function DaySessions({ day }: { day: string }) {
         data.map((s, i) => (
           <Fragment key={s.id}>
             {i > 0 && <View style={styles.divider} />}
-            <SessionRow session={s} compact />
+            <SessionRow session={s} compact friendName={friend?.name} />
           </Fragment>
         ))
       )}

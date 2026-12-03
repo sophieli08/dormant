@@ -93,7 +93,7 @@ export type AllTimeSummary = {
 
 export type FriendActivity = {
   id: string;                   // the session's id
-  people: { name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
+  people: { id: string; name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
   timelapse: boolean;           // they shared a timelapse of it: show "Watch"
   action: string;               // "completed a study session"
   detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"

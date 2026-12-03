@@ -8,19 +8,29 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-// One finished session: photo, spot, "2.1 h · Yesterday". Tap for the details.
+// One finished session: photo, spot, "1 hr 20 min · Yesterday", topics. Tap for the details.
 // compact: smaller, with the time of day instead of the date (for a list of one day's sessions)
-export function SessionRow({ session, compact = false }: { session: StudySession; compact?: boolean }) {
+// friendName: it's a friend's session (on their profile). Their details and notes are theirs, so
+// it only opens if they shared a timelapse of it (▶ on the right).
+export function SessionRow({ session, compact = false, friendName }: { session: StudySession; compact?: boolean; friendName?: string }) {
   const colors = useColors();
   const styles = useStyles();
   const when = compact
     ? `${timeLabel(session.startedAt)}${session.endedAt ? ` – ${timeLabel(session.endedAt)}` : ''}`
     : dayLabel(session.startedAt);
+  const watch = !!friendName && !!session.sharedFrames;
+  const opens = !friendName || watch;
+  function open() {
+    if (watch) router.push({ pathname: '/timelapse/[id]', params: { id: session.id, name: friendName } });
+    else router.push(`/session-detail/${session.id}`);
+  }
   return (
     <Pressable
-      onPress={() => router.push(`/session-detail/${session.id}`)}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+      onPress={opens ? open : undefined}
+      disabled={!opens}
+      accessibilityRole={opens ? 'button' : undefined}
+      accessibilityLabel={watch ? `Watch ${friendName}'s timelapse` : undefined}
+      style={({ pressed }) => [styles.row, pressed && opens && { opacity: 0.7 }]}
     >
       <SquircleImage source={session.spot.image} r={compact ? 8 : undefined} style={compact ? styles.photoSmall : styles.photo} />
       <View style={{ flex: 1, gap: compact ? 2 : 8 }}>
@@ -32,7 +42,11 @@ export function SessionRow({ session, compact = false }: { session: StudySession
         </AppText>
         {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}
       </View>
-      <Ionicons name="chevron-forward" size={compact ? 18 : 22} color={colors.forest} />
+      {watch ? (
+        <Ionicons name="play-circle" size={compact ? 24 : 30} color={colors.sage} />
+      ) : (
+        !friendName && <Ionicons name="chevron-forward" size={compact ? 18 : 22} color={colors.forest} />
+      )}
     </Pressable>
   );
 }
