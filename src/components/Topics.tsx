@@ -18,7 +18,7 @@ export function tint(hex: string, alpha: number) {
 }
 
 // A topic as a small pill: colored dot + name
-export function TopicChip({ topic, size = 14, selected = false }: { topic: Topic; size?: number; selected?: boolean }) {
+function TopicChip({ topic, size = 14, selected = false }: { topic: Topic; size?: number; selected?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   return (

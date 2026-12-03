@@ -1,32 +1,42 @@
-import * as Location from 'expo-location';
 import type { LatLng } from './spots';
 
-// Where the phone is right now, for "Lock in suggests: Nearest spot".
-// ask = true may show the "Allow Dormant to use your location?" pop-up (only if it was never answered).
-// Returns null if location is off, not allowed, or can't be found.
-export async function getMyLocation(ask: boolean): Promise<LatLng | null> {
-  try {
-    let permission = await Location.getForegroundPermissionsAsync();
-    if (!permission.granted && ask && permission.canAskAgain) {
-      permission = await Location.requestForegroundPermissionsAsync();
-    }
-    if (!permission.granted) return null;
+const MAX_AGE = 60_000;
+let pending: Promise<LatLng | null> | undefined;
+let last: { at: number; where: LatLng } | undefined;
 
-    // a recent saved position is instant; otherwise ask the GPS (a few seconds at most)
-    const recent = await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000, requiredAccuracy: 200 });
-    const position = recent ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-    return { latitude: position.coords.latitude, longitude: position.coords.longitude };
+async function locationPermission() {
+  try {
+    return (await navigator.permissions.query({ name: 'geolocation' })).state;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
-// Has the person said no to location for good? (then only Settings can turn it back on)
+// Only callers that pass ask can prompt. All screens share a recent fix and any pending request.
+export async function getMyLocation(ask: boolean): Promise<LatLng | null> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
+  if (pending) return pending;
+  const permission = ask ? undefined : await locationPermission();
+  if (pending) return pending;
+  if (!ask && permission !== 'granted') return null;
+  if (last && Date.now() - last.at < MAX_AGE) return last.where;
+
+  pending = new Promise<LatLng | null>((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      ({ coords, timestamp }) => {
+        const where = { latitude: coords.latitude, longitude: coords.longitude };
+        last = { at: timestamp, where };
+        resolve(where);
+      },
+      () => resolve(null),
+      { maximumAge: MAX_AGE, timeout: 8_000 },
+    );
+  }).catch(() => null).finally(() => {
+    pending = undefined;
+  });
+  return pending;
+}
+
 export async function locationBlocked() {
-  try {
-    const permission = await Location.getForegroundPermissionsAsync();
-    return !permission.granted && !permission.canAskAgain;
-  } catch {
-    return false;
-  }
+  return (await locationPermission()) === 'denied';
 }

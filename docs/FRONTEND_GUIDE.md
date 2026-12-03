@@ -264,7 +264,7 @@ export const spots: Spot[] = [
     id: 'tangen',
     name: 'Tangen Hall',
     shortName: 'Tangen Hall',
-    image: require('@/assets/images/tangen.png'),
+    image: require('@/assets/images/tangen.jpg'),
     distanceMi: 0.5,
     studyingCount: 10,
     about: 'A modern entrepreneurship and innovation hub with collaborative workspaces, open seating areas, and reservable group rooms.',
@@ -277,7 +277,7 @@ export const spots: Spot[] = [
 ];
 
 export const friends: Friend[] = [
-  { id: 'kevin', name: 'Kevin Chen', avatar: require('@/assets/images/kevin.png'), studyingAt: 'Huntsman Hall', studyingForMin: 74 },
+  { id: 'kevin', name: 'Kevin Chen', avatar: require('@/assets/images/profile.png'), studyingAt: 'Huntsman Hall', studyingForMin: 74 },
   // Carol Li, Sophie Li, Ryan Saito ...
 ];
 ```

@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 
 let stream: MediaStream | null = null;
+let pending: Promise<void> | undefined;
 let storageFull = false;
 let version = 0; // goes up on every change, so screens redraw (including the camera stopping by itself)
 const listeners = new Set<() => void>();
@@ -23,25 +24,38 @@ export function cameraLive() {
   return !!stream && stream.getVideoTracks().some((t) => t.readyState === 'live');
 }
 
-/** Turns on the front camera (asks for permission the first time). Throws if it's blocked or missing. */
+/** Turns on the front camera. The browser prompts whenever it needs a new permission grant. */
 export async function startCamera() {
   if (cameraLive()) return;
+  if (pending) return pending;
   stopCamera();
-  const next = await navigator.mediaDevices.getUserMedia({
+  const request = navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
     audio: false,
+  }).then((next) => {
+    if (pending !== request) {
+      next.getTracks().forEach((track) => track.stop());
+      throw new DOMException('Camera start cancelled', 'AbortError');
+    }
+    next.getVideoTracks().forEach((t) => {
+      t.addEventListener('ended', changed); // stopped by the browser or phone
+      t.addEventListener('mute', changed);
+      t.addEventListener('unmute', changed);
+    });
+    stream = next;
+    storageFull = false;
+    changed();
   });
-  next.getVideoTracks().forEach((t) => {
-    t.addEventListener('ended', changed); // stopped by the browser or phone
-    t.addEventListener('mute', changed);
-    t.addEventListener('unmute', changed);
-  });
-  stream = next;
-  storageFull = false;
-  changed();
+  pending = request;
+  try {
+    await request;
+  } finally {
+    if (pending === request) pending = undefined;
+  }
 }
 
 export function stopCamera() {
+  pending = undefined;
   if (!stream) return;
   stream.getTracks().forEach((t) => t.stop());
   stream = null;

@@ -1,7 +1,7 @@
 // Each function returns an error message, or undefined if the value is OK.
 
 // Accepts @upenn.edu and school subdomains like @seas.upenn.edu and @wharton.upenn.edu
-export function isPennEmail(email: string) {
+function isPennEmail(email: string) {
   return /@([a-z0-9-]+\.)*upenn\.edu$/i.test(email.trim());
 }
 

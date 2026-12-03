@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { heroNumber, makeStyles, useColors } from '@/constants/theme';
+import { heroNumber, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
@@ -30,7 +30,6 @@ type Props = {
 // After 5 s without a touch it goes black except for the timer (saves battery); tap to wake.
 export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed }: Props) {
   const colors = useColors();
-  const styles = useStyles();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const grow = useSharedValue(0); // 0 = shrunk into the tile, 1 = full screen
@@ -139,7 +138,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const styles = StyleSheet.create({
   backdrop: { backgroundColor: '#000' },
   frame: { position: 'absolute', left: 0, top: 0, overflow: 'hidden', backgroundColor: '#000', borderCurve: 'continuous' },
   dim: { backgroundColor: '#000' },
@@ -156,4 +155,4 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: 20,
   },
   working: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
-}));
+});

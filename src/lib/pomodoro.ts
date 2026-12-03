@@ -7,7 +7,7 @@
 export const FOCUS_MIN = 25;
 export const BREAK_MIN = 5;
 
-export type PomodoroState = {
+type PomodoroState = {
   phase: 'focus' | 'break';
   block: number;          // 1, 2, 3, ...
   phaseLeftMs: number;    // time left in this focus or break

@@ -19,7 +19,7 @@ const toJulian = (ms: number) => ms / DAY_MS + 2440587.5;
 const fromJulian = (j: number) => new Date((j - 2440587.5) * DAY_MS);
 
 // Sunrise and sunset on `date`'s day (accurate to a minute or two)
-export function sunTimes(date: Date, place = sunPlace(date)): { sunrise: Date; sunset: Date } {
+function sunTimes(date: Date, place = sunPlace(date)): { sunrise: Date; sunset: Date } {
   const noon = new Date(date);
   noon.setHours(12, 0, 0, 0); // that day's noon, so the result is for the right day
   // longitude is negative west of Greenwich (Philadelphia: −75°)

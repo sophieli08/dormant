@@ -479,7 +479,7 @@ export async function getSessionHistory(next?: string, userId?: string): Promise
 
 // ---------- Topics ----------
 // Your own reusable labels for what you work on. Colors are picked for you, in this order.
-export const TOPIC_COLORS = ['#6C874F', '#4F7CA8', '#C0392B', '#8A5FA8', '#B88A2E', '#3C7A5E', '#C05B7A', '#5E8C8A'];
+const TOPIC_COLORS = ['#6C874F', '#4F7CA8', '#C0392B', '#8A5FA8', '#B88A2E', '#3C7A5E', '#C05B7A', '#5E8C8A'];
 
 /** Your topics, most recently used first (never-used ones after, newest first). */
 export async function getMyTopics(): Promise<Topic[]> {

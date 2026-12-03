@@ -50,16 +50,19 @@ export default function Home() {
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   const [nudge, setNudge] = useState(() => motivation()); // the line under the greeting: a new one each time Home opens
   const [feedVersion, setFeedVersion] = useState(0); // bumped to reload the Feed
+  const [loadedFeedVersion, setLoadedFeedVersion] = useState(-1);
+  const feedLoading = loadedFeedVersion !== feedVersion;
+  const reloadFeed = useCallback(() => setFeedVersion((v) => v + 1), []);
   useFocusEffect(useCallback(() => {
     setNudge(motivation());
-    setFeedVersion((v) => v + 1);
+    reloadFeed();
     reloadProfile();
     reloadStats();
     reloadSpots();
     reloadFriends();
     setPaused(undefined);
     reloadActive();
-  }, [reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive]));
+  }, [reloadFeed, reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive]));
   const running = paused ?? active.data; // the session in progress, or null
 
   // tick once a second while a session runs, for the card and "You're 1h 14m in"
@@ -70,7 +73,10 @@ export default function Home() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [ticking]);
-  const refresh = usePullToRefresh([stats, spots, friends, profile, active]);
+  const refresh = usePullToRefresh([
+    stats, spots, friends, profile, active,
+    { reload: reloadFeed, loading: feedLoading },
+  ]);
   const here = useMyLocation(); // spot cards: real distance from you, closest first
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
@@ -89,9 +95,10 @@ export default function Home() {
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={() => {
+    <Screen
+      scroll tab style={{ paddingTop: 12 }}
+      onRefresh={() => {
         setPaused(undefined);
-        setFeedVersion((v) => v + 1);
         refresh.onRefresh();
       }}
       refreshing={refresh.refreshing}
@@ -201,7 +208,7 @@ export default function Home() {
       )}
 
       {/* Feed: friends' timelapses with comments */}
-      <FeedSection version={feedVersion} />
+      <FeedSection version={feedVersion} loading={feedLoading} onLoaded={setLoadedFeedVersion} />
     </Screen>
   );
 }

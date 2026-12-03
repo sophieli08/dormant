@@ -1,8 +1,10 @@
+import { AppText } from '@/components/AppText';
 import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
+import { attachPullToRefresh, REFRESH_DISTANCE } from '@/lib/webPullToRefresh';
 import { useFocusEffect } from 'expo-router';
-import { ReactNode, useCallback } from 'react';
-import { RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -41,24 +43,54 @@ export function useSettleIn() {
 export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false }: Props) {
   const colors = useColors();
   const settle = useSettleIn();
+  const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [pull, setPull] = useState(0);
+  const refresh = useRef({ onRefresh, refreshing });
+  const canPull = scroll && !!onRefresh;
+
+  useEffect(() => {
+    refresh.current = { onRefresh, refreshing };
+  }, [onRefresh, refreshing]);
+
+  useEffect(() => {
+    if (!canPull) return;
+    const node: unknown = scrollView.current?.getScrollableNode();
+    if (!(node instanceof HTMLElement)) return;
+    return attachPullToRefresh(node, () => !refresh.current.refreshing, setPull, () => refresh.current.onRefresh?.());
+  }, [canPull]);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
       <Reanimated.View style={[{ flex: 1 }, settle]}>
         {scroll ? (
           <ScrollView
+            ref={scrollView}
             contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style]}
             onScroll={tab ? onScrollForTabBar : undefined}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            refreshControl={
-              onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.forest} colors={[colors.forest]} /> : undefined
-            }
           >
             {children}
           </ScrollView>
         ) : (
           <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style]}>{children}</View>
+        )}
+        {canPull && (refreshing || pull >= 12) && (
+          <View
+            pointerEvents="none"
+            accessibilityLiveRegion="polite"
+            style={{
+              position: 'absolute', alignSelf: 'center', top: refreshing ? 8 : Math.min(8, pull / 2 - 24),
+              flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 7,
+              borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
+            }}
+          >
+            {refreshing && <ActivityIndicator size="small" color={colors.forest} />}
+            <AppText size={13} weight="semibold">
+              {refreshing ? 'Refreshing…' : pull >= REFRESH_DISTANCE ? 'Release to refresh' : 'Pull to refresh'}
+            </AppText>
+          </View>
         )}
       </Reanimated.View>
     </SafeAreaView>

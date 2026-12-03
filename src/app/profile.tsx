@@ -150,11 +150,12 @@ export default function ProfileScreen() {
   async function setSuggest(next: 'default' | 'nearest') {
     setSettingError(undefined);
     if (next === 'default') return updateSettings({ suggest: 'default' });
+    updateSettings({ locationAsked: true });
     if (await getMyLocation(true)) return updateSettings({ suggest: 'nearest' });
     setSettingError(
       new Error(
         (await locationBlocked())
-          ? 'Location is off for Dormant. Turn it on in your phone’s Settings to use Nearest spot.'
+          ? 'Location is blocked for Dormant. Allow it in your browser or device settings to use Nearest spot.'
           : 'Couldn’t find your location. Try again outside or near a window.',
       ),
     );

@@ -10,7 +10,6 @@ const light = {
   sage: '#6C874F',    // accents: subtitles, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas
   gray: '#D9D9D9',
-  border: '#173B30',
   line: 'rgba(24,60,48,0.1)', // dividers and the few borders we keep
   flame: '#C0392B',   // streak icon, "happening now", invites: the same red as errors and Delete account
   error: '#C0392B',   // error messages
@@ -45,7 +44,6 @@ const dark: typeof light = {
   sage: '#9DBB80',    // accents: subtitles, "online" dots, chart bars (light mode's sage, brightened)
   white: '#F2F5EF',   // text on dark/colored areas
   gray: '#2A3832',
-  border: '#2A3832',
   line: 'rgba(232,237,230,0.1)',
   flame: '#E5675A', // = error
   error: '#E5675A',
@@ -124,7 +122,7 @@ export function heroNumber(size: number, { timer = false } = {}): TextStyle {
 
 // All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
 // Change this one number to make every screen's text bigger or smaller.
-export const TEXT_SCALE = 0.9;
+const TEXT_SCALE = 0.9;
 export function textSize(n: number) {
   return Math.max(11, Math.round(n * TEXT_SCALE));
 }
@@ -133,10 +131,6 @@ export const size = {
   logo: 34,   // "dormant"
   h1: 30,     // "Good afternoon, Spark", "Lock in", "16.5h"
   h2: 25,     // "Your campus", "Friends studying now"
-  title: 20,  // spot name on a card
-  body: 18,
-  small: 14,
-  tab: 12,    // tab bar labels
 };
 
 // Height of the start buttons (Lock in, Start locking in, Start focus block):
@@ -146,7 +140,6 @@ export const START_BUTTON_H = 62;
 export const radius = {
   input: 12, // text fields, buttons, small boxes
   card: 16,  // cards and photos
-  round: 999, // pills and circles
 };
 
 // Apple-style "squircle" corners: the curve eases into the straight edge instead of meeting it with a kink.

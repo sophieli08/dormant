@@ -5,20 +5,22 @@ import { Squishy } from '@/components/Squishy';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getFeed } from '@/lib/api';
 import type { FeedPost } from '@/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { PostCard } from './PostCard';
 
 // Home → Feed: your friends' timelapses, newest first (yours are on your session pages). Each
 // session's timelapse is posted when it ends. Bigger and more visual than Friends → Friend activity, which is a quick
 // text list of who did what. `version` changes when Home is pulled to refresh or opened again.
-export function FeedSection({ version }: { version: number }) {
+export function FeedSection({ version, loading, onLoaded }: { version: number; loading: boolean; onLoaded: (version: number) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [posts, setPosts] = useState<FeedPost[]>();
   const [next, setNext] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingMoreVersion, setLoadingMoreVersion] = useState<number>();
   const [error, setError] = useState<Error>();
+  const loadMore = useRef<AbortController | null>(null);
+  const loadingMore = loadingMoreVersion === version;
 
   // first page (again on every refresh)
   useEffect(() => {
@@ -30,23 +32,34 @@ export function FeedSection({ version }: { version: number }) {
         setNext(page.next);
         setError(undefined);
       })
-      .catch((e) => !cancelled && setError(e as Error));
+      .catch((e) => !cancelled && setError(e as Error))
+      .finally(() => {
+        if (!cancelled) onLoaded(version);
+      });
     return () => {
       cancelled = true;
+      loadMore.current?.abort();
+      loadMore.current = null;
     };
-  }, [version]);
+  }, [version, onLoaded]);
 
   async function more() {
-    if (!next || loadingMore) return;
-    setLoadingMore(true);
+    if (!next || loading || loadMore.current) return;
+    const request = new AbortController();
+    loadMore.current = request;
+    setLoadingMoreVersion(version);
     try {
       const page = await getFeed(next);
+      if (request.signal.aborted) return;
       setPosts((old) => [...(old ?? []), ...page.posts]);
       setNext(page.next);
     } catch (e) {
-      setError(e as Error);
+      if (!request.signal.aborted) setError(e as Error);
     } finally {
-      setLoadingMore(false);
+      if (loadMore.current === request) {
+        loadMore.current = null;
+        setLoadingMoreVersion(undefined);
+      }
     }
   }
 
@@ -74,7 +87,7 @@ export function FeedSection({ version }: { version: number }) {
         </Appear>
       ))}
       {next && (
-        <Squishy onPress={more} disabled={loadingMore} squish={0.95} accessibilityRole="button" style={styles.more}>
+        <Squishy onPress={more} disabled={loading || loadingMore} squish={0.95} accessibilityRole="button" style={styles.more}>
           {loadingMore ? (
             <ActivityIndicator color={colors.forest} />
           ) : (

@@ -9,7 +9,7 @@ import { TimerRing } from '@/components/TimerRing';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { concentric, fonts, heroNumber, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
+import { concentric, heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -558,11 +558,5 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 15,
     borderWidth: 2,
     borderColor: colors.white,
-  },
-  input: {
-    fontFamily: fonts.regular,
-    fontSize: textSize(18),
-    color: colors.forest,
-    paddingVertical: 2,
   },
 }));

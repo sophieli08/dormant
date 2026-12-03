@@ -4,7 +4,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
-import { makeStyles, START_BUTTON_H, useColors } from '@/constants/theme';
+import { START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { getActiveSession, getMyProfile, getSpot, startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
@@ -16,7 +16,7 @@ import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 // Icon + label for each feature a spot can have (Ionicons, like the rest of the app,
 // so the website doesn't download a second icon font just for this page)
@@ -30,7 +30,6 @@ const FEATURES: Record<Feature, { label: string; icon: keyof typeof Ionicons.gly
 
 export default function SpotDetail() {
   const colors = useColors();
-  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
   const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
   useLiveSpotCounts(reload); // "12 studying" stays up to date
@@ -221,7 +220,6 @@ function InfoRow({
   expanded?: boolean; // shows a down arrow when open (for rows that open in place, like Hours)
 }) {
   const colors = useColors();
-  const styles = useStyles();
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={styles.row}>
       <Ionicons name={icon} size={26} color={colors.forest} />
@@ -252,7 +250,7 @@ function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.line }} />;
 }
 
-const useStyles = makeStyles((colors) => ({
+const styles = StyleSheet.create({
   photo: {
     width: '100%',
     height: 185,
@@ -262,4 +260,4 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 14 },
   week: { gap: 6, paddingLeft: 42, paddingBottom: 14 },
   weekRow: { flexDirection: 'row', alignItems: 'center' },
-}));
+});

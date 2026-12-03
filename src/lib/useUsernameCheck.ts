@@ -3,7 +3,7 @@ import { useApi } from './useApi';
 import { useDebounce } from './useDebounce';
 import { cleanUsername, validateUsername } from './validation';
 
-export type UsernameCheck = {
+type UsernameCheck = {
   status: 'empty' | 'invalid' | 'checking' | 'available' | 'taken' | 'yours' | 'unknown';
   message?: string; // what to show under the field
 };

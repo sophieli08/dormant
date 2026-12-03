@@ -3,7 +3,7 @@ import { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-export const CROWN_GOLD = '#F2C230';
+const CROWN_GOLD = '#F2C230';
 
 /** Top of this week's leaderboard (with any study time); everyone tied for first counts. */
 export function isLeader(board: LeaderboardEntry[] | null | undefined, id: string | undefined) {

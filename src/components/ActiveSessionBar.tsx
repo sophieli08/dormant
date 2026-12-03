@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-export const ACTIVE_BAR_H = 44;
+const ACTIVE_BAR_H = 44;
 
 // "● Studying at Van Pelt · 1:23:45" floating above the tab bar while a session runs.
 // Tap it to go back to the timer.

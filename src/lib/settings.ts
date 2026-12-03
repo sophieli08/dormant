@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 // Settings kept on this phone (the ones that belong to the device, not your account).
 // Focus length, default spot and who sees where you study are on your profile instead (api.ts).
 export type AppearanceSetting = 'system' | 'light' | 'dark';
-export type LocalSettings = {
+type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in (on unless turned off)
