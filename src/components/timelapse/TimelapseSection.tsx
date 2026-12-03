@@ -7,15 +7,26 @@ import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { cameraErrorMessage, cameraLive, startCamera, stopCamera, useCamera } from '@/lib/webCamera';
 import { countFrames, keepStorage } from '@/lib/webFrames';
+import { pauseWhileAway } from '@/lib/api';
+import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 
-type Props = { sessionId: string; paused: boolean; elapsedMs: number };
+type Props = {
+  sessionId: string;
+  paused: boolean;
+  elapsedMs: number;
+  onSessionChange?: (session: StudySession) => void; // after the time away was counted as paused
+};
 
-const NOTICE_AFTER_MS = 15_000; // away longer than this: say the timelapse paused
+const NOTICE_AFTER_MS = 15_000; // away longer than this: say the session paused
+const MIN_PAUSE_MS = 5_000; // shorter than this (a glance at a notification) isn't worth pausing for
+const awayKey = (sessionId: string) => `dormant.awaySince.${sessionId}`;
+
+const awayText = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : formatMinutes(ms / 60000));
 
 // The "Record timelapse" switch on the timer. Front camera only; photos go to the browser's storage. A website can only use the camera while its tab is open
 // and on screen, so this also handles leaving it:
@@ -25,7 +36,7 @@ const NOTICE_AFTER_MS = 15_000; // away longer than this: say the timelapse paus
 //     same timelapse (or, if the camera can't turn on by itself, says the photos are safe)
 //   - desktop browsers ask "Leave site?" before closing a recording tab
 //   - the browser's storage is full: stops and says so (what's recorded is kept)
-export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
+export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { live, storageFull } = useCamera();
@@ -37,6 +48,27 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const [zoomFrom, setZoomFrom] = useState<Rect>();
   const [closing, setClosing] = useState(false);
   const recording = on && !storageFull; // out of room: the camera stopped itself (webCamera.ts)
+
+  // While recording, leaving dormant pauses your session (the camera can't record while you're away).
+  // When you're back (or open the timer again after closing the tab), that time counts as paused.
+  const pausedNow = useRef(paused);
+  const changed = useRef(onSessionChange);
+  useEffect(() => {
+    pausedNow.current = paused;
+    changed.current = onSessionChange;
+  });
+  async function settleAway() {
+    const since = Number(localStorage.getItem(awayKey(sessionId)));
+    localStorage.removeItem(awayKey(sessionId));
+    const away = since ? Date.now() - since : 0;
+    if (away < MIN_PAUSE_MS) return;
+    try {
+      changed.current?.(await pauseWhileAway(sessionId, since));
+      if (away > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(away)}). Back to it.`);
+    } catch {
+      // couldn't reach the server: the time just counts as studied
+    }
+  }
 
   async function turnOn() {
     setProblem(undefined);
@@ -66,6 +98,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   useEffect(() => {
     if (!timelapseSupported) return;
     let cancelled = false;
+    queueMicrotask(settleAway); // the tab was closed while you were away
     countFrames(sessionId)
       .catch(() => 0)
       .then(async (saved) => {
@@ -79,21 +112,19 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
       cancelled = true;
       stopCamera(); // leaving the timer screen turns the camera off
     };
-  }, [sessionId]);
+  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- once per session, when the timer opens
 
   // Leaving the tab. Phones stop the camera when the page is hidden; turn it back on when you return.
   useEffect(() => {
     if (!recording) return;
-    let hiddenAt: number | undefined;
-
     async function visibility() {
       if (document.visibilityState === 'hidden') {
-        hiddenAt = Date.now();
+        // remembered in storage, so it still counts if the tab is closed while you're away
+        if (!pausedNow.current) localStorage.setItem(awayKey(sessionId), String(Date.now()));
         tellAway();
         return;
       }
-      const away = hiddenAt ? Date.now() - hiddenAt : 0;
-      hiddenAt = undefined;
+      queueMicrotask(settleAway);
       if (!cameraLive()) {
         try {
           await startCamera();
@@ -104,8 +135,6 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
           return;
         }
       }
-      const awayText = away < 60_000 ? `${Math.round(away / 1000)}s` : formatMinutes(away / 60000);
-      if (away > NOTICE_AFTER_MS) setNotice(`Paused while you were away (${awayText}). Recording again.`);
     }
 
     // desktop browsers ask "Leave site?" (phones usually close without asking; the photos are saved anyway)
@@ -120,7 +149,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('beforeunload', beforeUnload);
     };
-  }, [recording]);
+  }, [recording, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The camera stopped while you're looking (another app took it, the phone interrupted it): try once more
   useEffect(() => {

@@ -7,13 +7,14 @@ export type AppearanceSetting = 'system' | 'light' | 'dark';
 export type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
-  timelapse: boolean;     // start recording a timelapse automatically when you lock in
+  timelapse: boolean;     // start recording a timelapse automatically when you lock in (on unless turned off)
+  version?: number;       // which one-time changes have been applied to saved settings (see loadSettings)
   suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
   locationAsked: boolean; // we've shown the "Allow location?" pop-up once (never ask again; Profile can)
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false, suggest: 'nearest', locationAsked: false };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, suggest: 'nearest', locationAsked: false, version: 2 };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();
@@ -23,6 +24,12 @@ export async function loadSettings() {
   try {
     const saved = await AsyncStorage.getItem(KEY);
     if (saved) current = { ...DEFAULTS, ...JSON.parse(saved) };
+    // Dec 2026: timelapse became on by default. Settings saved before then all say "off" (that was
+    // the old default, saved with everything else), so turn it on once; Profile can turn it off.
+    if (saved && (current.version ?? 1) < 2) {
+      current = { ...current, timelapse: true, version: 2 };
+      AsyncStorage.setItem(KEY, JSON.stringify(current)).catch(() => {});
+    }
   } catch {
     // unreadable: keep the defaults
   }

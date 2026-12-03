@@ -23,8 +23,8 @@ export const APPEARANCE_OPTIONS: Option<AppearanceSetting>[] = [
 ];
 
 export const TIMELAPSE_OPTIONS: Option<boolean>[] = [
-  { value: true, label: 'On', sub: 'Start recording when you lock in. Photos stay on your phone.' },
-  { value: false, label: 'Off', sub: 'Turn it on yourself from the timer' },
+  { value: true, label: 'On', sub: 'Records when you lock in. Leaving dormant pauses your session until you’re back.' },
+  { value: false, label: 'Off', sub: 'No timelapse. Your session keeps going if you leave dormant.' },
 ];
 
 // Which spot Home's Lock in card starts on

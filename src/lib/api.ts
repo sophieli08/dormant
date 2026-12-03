@@ -285,6 +285,13 @@ export async function updateSession(
   return toSession(data as unknown as SessionRow);
 }
 
+/** Timelapse recording: you left at `since` and you're back, so that time counts as paused (it can only take time off). */
+export async function pauseWhileAway(sessionId: string, since: number): Promise<StudySession> {
+  const { error } = await supabase.rpc('pause_while_away', { session_id: sessionId, away_since: new Date(since).toISOString() });
+  if (error) throw sessionError(error);
+  return noted(await getSession(sessionId));
+}
+
 /** Moves your running session to another spot (wrong spot picked, or you moved). The time studied stays the same. */
 export async function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
   const { error } = await supabase.rpc('move_session', { session_id: sessionId, spot_id: spotId });
