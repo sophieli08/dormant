@@ -1,4 +1,4 @@
-import { useColors } from '@/constants/theme';
+import { useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
@@ -16,7 +16,8 @@ import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { Figtree_900Black } from '@expo-google-fonts/figtree/900Black';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 
@@ -68,21 +69,30 @@ function hideLoadingScreen() {
   setTimeout(() => boot.remove(), 200); // after the 180 ms fade in public/index.html
 }
 
-function ScreenLoadError() {
+function ScreenLoadError({ error }: ErrorBoundaryProps) {
+  const desktop = useDesktopLayout();
+  // Shown instead of a screen that crashed: keep the real error in the console so it can be found
+  useEffect(() => {
+    console.error('Screen crashed:', error);
+  }, [error]);
+
   return (
-    <Screen style={{ justifyContent: 'center' }}>
+    <Screen desktopWidth="form" style={{ justifyContent: 'center' }}>
       <AppText weight="bold" size={24} style={{ textAlign: 'center' }}>
         Couldn’t open this screen
       </AppText>
-      <Button title="Reload app" onPress={() => window.location.reload()} />
-      <Button
-        outline
-        title="Go back"
-        onPress={() => {
-          if (router.canGoBack()) router.back();
-          else router.replace('/');
-        }}
-      />
+      {/* desktop buttons size to their text, so side by side and centered; on phones, stacked full width */}
+      <View style={desktop ? { flexDirection: 'row', justifyContent: 'center', gap: 12 } : { gap: 16 }}>
+        <Button title="Reload app" onPress={() => window.location.reload()} />
+        <Button
+          outline
+          title="Go back"
+          onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/');
+          }}
+        />
+      </View>
     </Screen>
   );
 }
