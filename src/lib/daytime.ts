@@ -42,17 +42,17 @@ export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 // Minutes since midnight, in the phone's time zone
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
-//   morning:   sunrise → noon
-//   afternoon: noon → sunset, but no later than 6 PM (summer sunsets are ~8:30)
-//   evening:   → midnight
-//   night:     midnight → sunrise ("Up late?")
+//   morning:   an hour before sunrise (never before 4 AM) → noon, so early risers get "Good morning"
+//   afternoon: noon → sunset
+//   evening:   sunset → midnight
+//   night:     midnight → morning ("Up late?")
 export function dayPart(now = new Date()): DayPart {
   const { sunrise, sunset } = sunTimes(now);
   const t = minutesOf(now);
-  const evening = Math.min(minutesOf(sunset), 18 * 60);
-  if (t < minutesOf(sunrise)) return 'night';
+  const morning = Math.max(4 * 60, minutesOf(sunrise) - 60);
+  if (t < morning) return 'night';
   if (t < 12 * 60) return 'morning';
-  if (t < evening) return 'afternoon';
+  if (t < minutesOf(sunset)) return 'afternoon';
   return 'evening';
 }
 

@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- No zooming, like an app: maximum-scale also stops iPhones zooming in when you tap a text box -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no" />
     <meta name="theme-color" content="#F3EFE5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1A16" media="(prefers-color-scheme: dark)" />
     <title>%WEB_TITLE%</title>
@@ -14,6 +15,11 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="dormant" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // iPhone Safari ignores user-scalable=no, so cancel its pinch gesture directly
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+      document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    </script>
     <script>
       // Android Chrome offers "Install app" once, early, before the app has loaded: keep the offer
       // for the "Add to home screen" button (src/components/AddToHomeScreen.web.tsx).
@@ -32,6 +38,11 @@
       body {
         overflow: hidden;
         background: #f3efe5;
+      }
+      /* scrolling only: no pinch or double-tap zoom (Android and most browsers) */
+      html,
+      body {
+        touch-action: pan-x pan-y;
       }
       #root {
         display: flex;
