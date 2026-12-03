@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Heading } from '@/components/Heading';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
@@ -101,9 +102,7 @@ export default function Friends() {
   return (
     <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={styles.header}>
-        <AppText weight="bold" size={size.logo}>
-          Friends
-        </AppText>
+        <Heading mobileSize={size.logo}>Friends</Heading>
         <Squishy
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
@@ -143,7 +142,7 @@ export default function Friends() {
             </AppText>
           </View>
           <Pressable onPress={() => setChoosing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Change who sees where you study">
-            <AppText weight="bold" size={15} color={colors.sage}>
+            <AppText weight="bold" size={15} color={colors.forest} style={{ textDecorationLine: 'underline' }}>
               Change
             </AppText>
           </Pressable>
@@ -344,10 +343,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     gap: 4,
     marginTop: 4,
-    paddingHorizontal: 10,
     height: 26,
-    ...squircle(8),
-    backgroundColor: colors.sageTint,
   },
   visibility: {
     flexDirection: 'row',

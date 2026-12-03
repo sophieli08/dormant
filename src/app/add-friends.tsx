@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -155,9 +156,9 @@ export default function AddFriends() {
     <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
       <BackButton />
 
-      <AppText weight="bold" size={size.logo}>
+      <Heading mobileSize={size.logo}>
         Add friends
-      </AppText>
+      </Heading>
 
       {/* Find friends: Search · My QR · Invite link */}
       <View style={styles.card}>

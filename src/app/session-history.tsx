@@ -1,8 +1,9 @@
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { SessionRow } from '@/components/sessions/SessionRow';
-import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, size, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -20,6 +21,7 @@ type Item = { kind: 'month'; key: string; label: string } | { kind: 'session'; k
 export default function SessionHistory() {
   const colors = useColors();
   const styles = useStyles();
+  const desktop = useDesktopLayout();
   const { user: friendId, name: friendName } = useLocalSearchParams<{ user?: string; name?: string }>();
   const settle = useSettleIn(); // settles in like every other page (Screen.tsx)
   const [sessions, setSessions] = useState<StudySession[]>();
@@ -81,14 +83,17 @@ export default function SessionHistory() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}
-        contentContainerStyle={{ paddingHorizontal: screenPadding, paddingTop: 8, paddingBottom: 40 }}
+        contentContainerStyle={[
+          { paddingHorizontal: screenPadding, paddingTop: 8, paddingBottom: 40 },
+          desktop && { width: '100%', maxWidth: desktopLayout.detail, alignSelf: 'center', paddingTop: 24 },
+        ]}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 4 }}>
             <BackButton />
-            <AppText weight="bold" size={size.logo}>
+            <Heading mobileSize={size.logo}>
               {friendId ? `${friendName ?? 'Their'}’s sessions` : 'All sessions'}
-            </AppText>
+            </Heading>
             <ErrorMessage error={error} onRetry={() => load(!sessions)} />
           </View>
         }

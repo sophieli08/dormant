@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Crowned, isLeader } from '@/components/Crown';
@@ -90,9 +91,9 @@ export default function PersonPage() {
           <Avatar source={person.avatar} size={84} online={!!now} />
         </Crowned>
         <View style={{ flex: 1, gap: 2 }}>
-          <AppText weight="bold" size={28} numberOfLines={2}>
+          <Heading mobileSize={28} numberOfLines={2}>
             {person.name}
-          </AppText>
+          </Heading>
           {person.username && (
             <AppText weight="semibold" size={15} color={colors.mutedStrong}>
               @{person.username}
@@ -131,9 +132,9 @@ export default function PersonPage() {
 
       {/* their latest sessions: where, how long, and what they locked in on */}
       <View style={styles.titleRow}>
-        <AppText weight="bold" size={24}>
+        <Heading level={2} mobileSize={24}>
           Recent Sessions
-        </AppText>
+        </Heading>
         {!!recent.data?.length && (
           <Pressable
             onPress={() => router.push({ pathname: '/session-history', params: { user: id, name: first } })}

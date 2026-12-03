@@ -77,7 +77,7 @@ export default function ResetPassword() {
 
   if (step === 'done') {
     return (
-      <Screen style={{ justifyContent: 'center' }}>
+      <Screen desktopWidth="form" style={{ justifyContent: 'center' }}>
         <SuccessMessage
           title="Password updated"
           message="Log in with your new password."
@@ -90,7 +90,7 @@ export default function ResetPassword() {
 
   if (step === 'password') {
     return (
-      <Screen scroll style={{ paddingTop: 60 }}>
+      <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
         <AuthHeader title="Choose a new password" subtitle="Code verified. Pick a new password for your account." />
         <TextField
           icon="lock-closed-outline"
@@ -123,7 +123,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 70, gap: 18 }}>
+    <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <AppText weight="bold" size={15} color={colors.sage}>
           PASSWORD RECOVERY

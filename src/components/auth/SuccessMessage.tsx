@@ -1,7 +1,7 @@
 import type React from 'react';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
@@ -18,6 +18,7 @@ type Props = {
 export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'checkmark-sharp', children }: Props) {
   const colors = useColors();
   const styles = useStyles();
+  const desktop = useDesktopLayout();
   return (
     <View style={{ gap: 20 }}>
       <Ionicons name={icon} size={icon === 'checkmark-sharp' ? 76 : 64} color={colors.forest} style={styles.icon} aria-hidden />
@@ -27,7 +28,9 @@ export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'c
       <AppText size={18} color={colors.sage} style={[styles.center, { marginBottom: 20 }]}>
         {message}
       </AppText>
-      <Button title={buttonTitle} onPress={onPress} />
+      <View style={desktop && { alignSelf: 'center' }}>
+        <Button title={buttonTitle} onPress={onPress} />
+      </View>
       {children}
     </View>
   );

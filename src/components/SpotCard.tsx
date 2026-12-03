@@ -30,7 +30,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
         <AppText weight="bold" size={20} numberOfLines={1}>
           {short ? spot.shortName : spot.name}
         </AppText>
-        <AppText weight="medium" size={16} color={colors.sage}>
+        <AppText weight="medium" size={16} color={colors.mutedStrong}>
           {spotMeta(spot)}
         </AppText>
       </View>

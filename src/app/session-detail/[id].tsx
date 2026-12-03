@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Heading } from '@/components/Heading';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -138,9 +139,9 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <SquircleImage source={session.spot.image} style={styles.photo} />
 
       <View style={{ gap: 6 }}>
-        <AppText weight="bold" size={34}>
+        <Heading mobileSize={34}>
           {session.spot.name}
-        </AppText>
+        </Heading>
         <View style={styles.inline}>
           <Ionicons name="calendar-outline" size={22} color={colors.forest} />
           <AppText weight="medium">{fullDayLabel(session.startedAt)}</AppText>
@@ -194,9 +195,9 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
       {frames.length > 0 && (
         <>
-          <AppText weight="bold" size={24}>
+          <Heading level={2} mobileSize={24}>
             Timelapse
-          </AppText>
+          </Heading>
           <TimelapsePlayer frames={frames} />
           <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
           <SaveVideoButton frames={frames} />
@@ -205,9 +206,9 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       )}
 
       {/* Notes */}
-      <AppText weight="bold" size={24}>
+      <Heading level={2} mobileSize={24}>
         Session Notes
-      </AppText>
+      </Heading>
       <View style={styles.notes}>
         {editing ? (
           <TextInput

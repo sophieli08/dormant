@@ -65,7 +65,7 @@ export default function Signup() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 60 }}>
+    <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
       <AuthHeader title="Create Account" subtitle="Get started with Dormant" />
 
       <TextField

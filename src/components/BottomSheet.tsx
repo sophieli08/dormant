@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { makeStyles, squircle } from '@/constants/theme';
+import { desktopLayout, makeStyles, squircle } from '@/constants/theme';
 import { useIsFocused } from 'expo-router';
 import { ReactNode, useLayoutEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -26,7 +26,8 @@ type Props = {
 export function BottomSheet({ visible, title, onClose, children }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const desktop = width >= desktopLayout.breakpoint;
   const focused = useIsFocused();
   const progress = useSharedValue(0); // 0 = hidden, 1 = fully open
   const [mounted, setMounted] = useState(visible); // stays true while the closing animation plays
@@ -51,20 +52,23 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   }, [visible, focused, mounted, progress]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
-  const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - progress.get()) * height }] }));
+  const sheetStyle = useAnimatedStyle(() => ({
+    opacity: desktop ? progress.get() : 1,
+    transform: [{ translateY: (1 - progress.get()) * (desktop ? 16 : height) }],
+  }));
 
   // The modal portal must leave with its route. Back can restore the sheet and its draft.
   if (!focused || !mounted) return null;
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={{ flex: 1, justifyContent: desktop ? 'center' : 'flex-end' }}>
         <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
         </Reanimated.View>
-        <Reanimated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }, sheetStyle]}>
-          <View style={styles.handle} />
-          <AppText weight="bold" size={20} style={{ marginBottom: 8 }}>
+        <Reanimated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }, desktop && styles.dialog, sheetStyle]}>
+          {!desktop && <View style={styles.handle} />}
+          <AppText weight="bold" size={desktop ? 25 : 20} style={{ marginBottom: 8 }}>
             {title}
           </AppText>
           {children}
@@ -84,6 +88,7 @@ const useStyles = makeStyles((colors) => ({
     borderTopRightRadius: 24,
     borderCurve: 'continuous',
   },
+  dialog: { width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 24, paddingTop: 20 },
   handle: {
     alignSelf: 'center',
     width: 40,

@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -107,9 +108,9 @@ export default function PlanPage() {
         <AppText weight="bold" size={12} color={live ? colors.flame : colors.sage} style={{ letterSpacing: 1 }}>
           {eyebrow}
         </AppText>
-        <AppText weight="bold" size={30}>
+        <Heading mobileSize={30}>
           {plan.title}
-        </AppText>
+        </Heading>
       </View>
 
       <View>

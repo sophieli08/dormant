@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -34,11 +35,11 @@ export default function SessionRecap() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 24 }}>
+    <Screen scroll desktopWidth="form" style={{ paddingTop: 24 }}>
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <AppText weight="bold" size={30}>
+        <Heading mobileSize={30}>
           Session complete
-        </AppText>
+        </Heading>
         {session && (
           <AppText weight="medium" size={18} color={colors.sage}>
             {sessionDuration(session)} at {session.spot.name}

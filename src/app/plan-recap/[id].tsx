@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
@@ -80,9 +81,9 @@ export default function PlanRecapScreen() {
         <AppText weight="bold" size={12} color={colors.sage} style={{ letterSpacing: 1 }}>
           PLAN COMPLETE
         </AppText>
-        <AppText weight="bold" size={30}>
+        <Heading mobileSize={30}>
           {plan.title}
-        </AppText>
+        </Heading>
         <AppText size={16} color={colors.mutedStrong}>
           {plan.spot.name}
         </AppText>
@@ -162,8 +163,8 @@ export default function PlanRecapScreen() {
                   >
                     <Image source={{ uri: t.cover }} style={{ width: '100%', height: '100%' }} />
                     <View style={styles.thumbLabel}>
-                      <Ionicons name="play" size={12} color="#FFFFFF" />
-                      <PersonName person={{ id: t.userId, name: t.name, isYou: t.isYou }} weight="semibold" size={12} color="#FFFFFF" />
+                      <Ionicons name="play" size={12} color="#FFFFFF" style={styles.thumbText} aria-hidden />
+                      <PersonName person={{ id: t.userId, name: t.name, isYou: t.isYou }} weight="semibold" size={12} color="#FFFFFF" style={styles.thumbText} />
                     </View>
                   </Squishy>
                 ))}
@@ -206,9 +207,7 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 8,
     height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.5)',
   },
+  thumbText: { textShadowColor: '#000000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
 }));

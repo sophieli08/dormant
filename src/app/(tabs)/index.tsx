@@ -6,13 +6,15 @@ import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
 import { GlassButton } from '@/components/GlassButton';
+import { Heading } from '@/components/Heading';
 import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
 import { Screen } from '@/components/Screen';
+import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
@@ -84,13 +86,15 @@ export default function Home() {
   }
 
   // Card width: screen minus padding, minus a little so the next card peeks in (shows it scrolls)
-  const cardWidth = Math.min(width - screenPadding * 2 - 24, 360);
+  const desktop = width >= desktopLayout.breakpoint;
+  const columnWidth = (Math.min(width, desktopLayout.wide) - screenPadding * 2 - desktopLayout.gap) * 6 / 11;
+  const cardWidth = desktop ? Math.floor((columnWidth - 14) / 2) : Math.min(width - screenPadding * 2 - 24, 360);
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
 
   return (
     <Screen
-      scroll tab style={{ paddingTop: 12 }}
+      scroll tab desktopWidth="wide" style={{ paddingTop: 12 }}
       onRefresh={() => {
         setPaused(undefined);
         refresh.onRefresh();
@@ -113,88 +117,92 @@ export default function Home() {
       </View>
 
       {/* Greeting */}
-      <AppText weight="bold" size={size.h1} style={{ marginTop: 18 }}>
+      <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 18 }}>
         {greeting(firstName)}
-      </AppText>
+      </Heading>
 
       {/* website on a phone: put it on the home screen */}
       <AddToHomeScreen />
 
-      {running && (
-        <LockedInCard
-          session={running}
-          now={now}
-          onChange={setPaused}
-          shortName={spots.data?.find((s) => s.id === running.spot.id)?.shortName}
-        />
-      )}
+      <ScreenColumns
+        main={(
+          <>
+            {running && (
+              <LockedInCard
+                session={running}
+                now={now}
+                onChange={setPaused}
+                shortName={spots.data?.find((s) => s.id === running.spot.id)?.shortName}
+              />
+            )}
 
-      <ErrorMessage error={error} onRetry={retry} />
+            <ErrorMessage error={error} onRetry={retry} />
 
-      {/* Stats */}
-      <View style={{ flexDirection: 'row', gap: 14 }}>
-        <StatCard icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" onPress={() => openSessions('month')} />
-        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="this week" onPress={() => openSessions('week')} />
-      </View>
-
-      {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
-          Shown once we know nothing is running, so it never flashes before the locked-in card. */}
-      {!running && (active.data === null || active.error) && (
-        <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} />
-      )}
-      <ErrorMessage error={active.error} onRetry={reloadActive} />
-
-      {/* Your campus: cards scroll sideways */}
-      <AppText weight="bold" size={size.h2}>
-        Your campus
-      </AppText>
-      {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
-      {spots.data?.length === 0 && <AppText color={colors.sage}>No study spots yet.</AppText>}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={cardWidth + 14} // stop on each card
-        decelerationRate="fast"
-        style={{ marginHorizontal: -screenPadding }} // let cards slide to the screen edges
-        contentContainerStyle={{ paddingHorizontal: screenPadding, gap: 14 }}
-      >
-        {spots.data && withDistances(spots.data, here).map((spot) => (
-          <SpotCard key={spot.id} spot={spot} short width={cardWidth} onPress={() => router.push(`/spot/${spot.id}`)} />
-        ))}
-      </ScrollView>
-
-      {/* Friends studying now */}
-      <AppText weight="bold" size={size.h2}>
-        Friends studying now
-      </AppText>
-      {!friends.data && !friends.error ? (
-        <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start', height: 66 }} />
-      ) : friends.data && friends.data.length === 0 ? (
-        <View style={{ gap: 4 }}>
-          <AppText color={colors.mutedStrong}>No friends are studying right now.</AppText>
-          <Squishy squish={0.88} onPress={() => router.push('/add-friends')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-            <AppText weight="semibold" color={colors.forest}>
-              Find friends ›
-            </AppText>
-          </Squishy>
-        </View>
-      ) : (
-        <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
-          {friends.data?.slice(0, MAX_AVATARS).map((f) => (
-            <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={66} online />
-          ))}
-          {extraFriends > 0 && (
-            <View style={styles.more}>
-              <AppText weight="bold" size={18}>
-                {extraFriends}+
-              </AppText>
+            {/* Stats */}
+            <View style={{ flexDirection: 'row', gap: 14 }}>
+              <StatCard flex={4} icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" onPress={() => openSessions('month')} />
+              <StatCard flex={5} icon="stats-chart" iconColor={colors.sage} value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="this week" onPress={() => openSessions('week')} />
             </View>
-          )}
-        </Pressable>
-      )}
 
-      {/* Feed: friends' timelapses with comments */}
-      <FeedSection {...feed} />
+            {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
+                Shown once we know nothing is running, so it never flashes before the locked-in card. */}
+            {!running && (active.data === null || active.error) && (
+              <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} />
+            )}
+            <ErrorMessage error={active.error} onRetry={reloadActive} />
+
+            {/* Your campus: cards scroll sideways */}
+            <Heading level={2} mobileSize={size.h2}>
+              Your campus
+            </Heading>
+            {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
+            {spots.data?.length === 0 && <AppText color={colors.sage}>No study spots yet.</AppText>}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={desktop}
+              snapToInterval={cardWidth + 14} // stop on each card
+              decelerationRate="fast"
+              style={!desktop && { marginHorizontal: -screenPadding }}
+              contentContainerStyle={{ paddingHorizontal: desktop ? 0 : screenPadding, gap: 14 }}
+            >
+              {spots.data && withDistances(spots.data, here).map((spot) => (
+                <SpotCard key={spot.id} spot={spot} short width={cardWidth} onPress={() => router.push(`/spot/${spot.id}`)} />
+              ))}
+            </ScrollView>
+
+            {/* Friends studying now */}
+            <Heading level={2} mobileSize={size.h2}>
+              Friends studying now
+            </Heading>
+            {!friends.data && !friends.error ? (
+              <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start', height: 66 }} />
+            ) : friends.data && friends.data.length === 0 ? (
+              <View style={{ gap: 4 }}>
+                <AppText color={colors.mutedStrong}>No friends are studying right now.</AppText>
+                <Squishy squish={0.88} onPress={() => router.push('/add-friends')} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+                  <AppText weight="semibold" color={colors.forest}>
+                    Find friends ›
+                  </AppText>
+                </Squishy>
+              </View>
+            ) : (
+              <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
+                {friends.data?.slice(0, MAX_AVATARS).map((f) => (
+                  <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={66} online />
+                ))}
+                {extraFriends > 0 && (
+                  <View style={styles.more}>
+                    <AppText weight="bold" size={18}>
+                      {extraFriends}+
+                    </AppText>
+                  </View>
+                )}
+              </Pressable>
+            )}
+          </>
+        )}
+        aside={<FeedSection {...feed} />}
+      />
     </Screen>
   );
 }

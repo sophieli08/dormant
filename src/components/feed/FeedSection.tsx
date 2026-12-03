@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getFeed, type FeedCursor } from '@/lib/api';
@@ -92,9 +93,9 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
   return (
     <View style={styles.feed}>
       <View>
-        <AppText weight="bold" size={size.h2}>
+        <Heading level={2} mobileSize={size.h2}>
           {own ? 'Your feed' : 'Feed'}
-        </AppText>
+        </Heading>
         {!own && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
       </View>
       <ErrorMessage error={error} onRetry={reload} />

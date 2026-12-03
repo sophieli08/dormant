@@ -42,7 +42,7 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <Screen scroll transparent style={{ paddingTop: 60 }}>
+      <Screen desktopWidth="form" scroll transparent style={{ paddingTop: 60 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
           <PennShield size={72} />

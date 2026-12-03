@@ -1,5 +1,5 @@
 import { useSettings } from '@/lib/settings';
-import { StyleSheet, TextStyle, useColorScheme, ViewStyle } from 'react-native';
+import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle } from 'react-native';
 
 // Two palettes with the same names. The app follows the phone's Light/Dark setting
 // and switches instantly (see useColors and makeStyles at the bottom).
@@ -103,18 +103,17 @@ export function makeStyles<S extends StyleGroup>(build: (colors: Palette) => S &
   };
 }
 
-const figtree = 'Figtree_400Regular';
 export const fonts = {
-  regular: figtree,
-  medium: figtree,
-  semibold: figtree,
-  bold: figtree,
-  black: figtree,
+  regular: 'Figtree_400Regular',
+  medium: 'Figtree_500Medium',
+  semibold: 'Figtree_600SemiBold',
+  bold: 'Figtree_700Bold',
+  black: 'Figtree_900Black', // only for the one big number on a screen (heroNumber below)
 };
 
 /**
- * Tight letter spacing for the main stat on a screen ("14.5h", the timer).
- * Live timers also get tabular digits (all the same width),
+ * The one big stat on a screen ("14.5h", the timer): Figtree Black with tight letter spacing.
+ * Use with <AppText weight="black">. Live timers also get tabular digits (all the same width),
  * so the numbers don't wiggle as they tick.
  */
 export function heroNumber(size: number, { timer = false } = {}): TextStyle {
@@ -174,3 +173,17 @@ export function concentric(outerRadius: number, gap: number) {
   return Math.max(outerRadius - gap / FLAT_ROUNDING, 0);
 }
 export const screenPadding = 27;
+
+export const desktopLayout = {
+  breakpoint: 960,
+  form: 480,
+  detail: 680,
+  wide: 1120,
+  gap: 24,
+  heading: 44,
+  sectionHeading: 28,
+};
+
+export function useDesktopLayout() {
+  return useWindowDimensions().width >= desktopLayout.breakpoint;
+}

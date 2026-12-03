@@ -1,10 +1,11 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FilterChips } from '@/components/FilterChips';
+import { Heading } from '@/components/Heading';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
-import { size, useColors } from '@/constants/theme';
+import { size, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -16,7 +17,7 @@ import { useDebounce } from '@/lib/useDebounce';
 import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 const FILTERS: { value: SpotFilter; label: string }[] = [
   { value: 'open_now', label: 'Open now' },
@@ -27,6 +28,7 @@ const FILTERS: { value: SpotFilter; label: string }[] = [
 
 export default function Explore() {
   const colors = useColors();
+  const desktop = useDesktopLayout();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SpotFilter[]>([]);
   const query = useDebounce(search); // waits until you stop typing
@@ -50,10 +52,8 @@ export default function Explore() {
   }
 
   return (
-    <Screen style={{ paddingTop: 12 }}>
-      <AppText weight="bold" size={size.logo}>
-        Explore
-      </AppText>
+    <Screen desktopWidth="wide" style={{ paddingTop: 12 }}>
+      <Heading mobileSize={size.logo}>Explore</Heading>
 
       <SearchBar value={search} onChangeText={setSearch} placeholder="Search study spots on campus" />
       <FilterChips options={FILTERS} selected={filters} onChange={setFilters} />
@@ -61,11 +61,17 @@ export default function Explore() {
       <ErrorMessage error={error} onRetry={reload} />
 
       <FlatList
+        key={desktop ? 'grid' : 'list'}
         ref={list}
+        numColumns={desktop ? 2 : 1}
         data={spots}
         keyExtractor={(spot) => spot.id}
-        renderItem={({ item }) => <SpotCard spot={item} onPress={() => router.push(`/spot/${item.id}`)} />}
-        contentContainerStyle={{ gap: 28, paddingTop: 8, paddingBottom: TAB_BAR_SPACE }}
+        renderItem={({ item }) => {
+          const card = <SpotCard spot={item} onPress={() => router.push(`/spot/${item.id}`)} />;
+          return desktop ? <View style={{ width: '49%' }}>{card}</View> : card;
+        }}
+        columnWrapperStyle={desktop ? { justifyContent: 'space-between' } : undefined}
+        contentContainerStyle={{ gap: desktop ? 20 : 28, paddingTop: 8, paddingBottom: TAB_BAR_SPACE }}
         onScroll={onScrollForTabBar}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}

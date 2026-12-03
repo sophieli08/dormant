@@ -32,7 +32,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 60 }}>
+    <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
       <AuthHeader title="Forgot password?" subtitle="Enter email associated with your Dormant account" />
       <TextField
         icon="mail-outline"

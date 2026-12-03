@@ -1,8 +1,9 @@
-import { AppText } from '@/components/AppText';
 import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
+import { Heading } from '@/components/Heading';
 import { Screen } from '@/components/Screen';
+import { ScreenColumns } from '@/components/ScreenColumns';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
 import { TopicHours } from '@/components/sessions/TopicHours';
@@ -57,29 +58,32 @@ export default function Sessions() {
   }, [reloadWeek, reloadMonth, reloadAll, reloadFeed]));
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <AppText weight="bold" size={size.logo}>
-        Sessions
-      </AppText>
+    <Screen scroll tab desktopWidth="wide" style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+      <Heading mobileSize={size.logo}>Sessions</Heading>
 
-      <SegmentedControl options={RANGES} value={range} onChange={setRange} />
+      <ScreenColumns
+        main={(
+          <>
+            <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
-      {/* The view for the chosen range */}
-      <ErrorMessage error={current.error} onRetry={current.reload} />
-      {/* the chosen view fades in (a new key each time you switch) */}
-      {current.data && (
-        <Appear key={range}>
-          {range === 'week' && week.data && <WeekView data={week.data} />}
-          {range === 'month' && month.data && <MonthView data={month.data} />}
-          {range === 'all' && all.data && <AllTimeView data={all.data} />}
-        </Appear>
-      )}
-      {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
+            {/* The view for the chosen range */}
+            <ErrorMessage error={current.error} onRetry={current.reload} />
+            {/* the chosen view fades in (a new key each time you switch) */}
+            {current.data && (
+              <Appear key={range}>
+                {range === 'week' && week.data && <WeekView data={week.data} />}
+                {range === 'month' && month.data && <MonthView data={month.data} />}
+                {range === 'all' && all.data && <AllTimeView data={all.data} />}
+              </Appear>
+            )}
+            {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
-      {/* hours per topic for the same range */}
-      <TopicHours range={range} />
-
-      <FeedSection {...feed} own />
+            {/* hours per topic for the same range */}
+            <TopicHours range={range} />
+          </>
+        )}
+        aside={<FeedSection {...feed} own />}
+      />
     </Screen>
   );
 }

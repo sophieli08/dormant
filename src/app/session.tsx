@@ -11,7 +11,7 @@ import { TimerRing } from '@/components/TimerRing';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
+import { desktopLayout, heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -262,7 +262,7 @@ export default function StudySessionScreen() {
         </View>
 
         {/* Pause | End */}
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={[{ flexDirection: 'row', gap: 12 }, width >= desktopLayout.breakpoint && { width: 320, alignSelf: 'center' }]}>
           <Squishy
             onPress={togglePause}
             disabled={busy}

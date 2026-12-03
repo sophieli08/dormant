@@ -1,4 +1,4 @@
-import { screenPadding, useColors } from '@/constants/theme';
+import { desktopLayout, screenPadding, useColors, useDesktopLayout } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
 import { useFocusEffect } from 'expo-router';
@@ -15,6 +15,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   onRefresh?: () => void;  // scroll screens: pull down to reload (see usePullToRefresh)
   refreshing?: boolean;
+  desktopWidth?: 'form' | 'detail' | 'wide';
 };
 
 // Pages settle in during navigation with a quick fade and a small lift, on the same curve as
@@ -42,8 +43,12 @@ export function useSettleIn() {
   }));
 }
 
-export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false }: Props) {
+export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false, desktopWidth = 'detail' }: Props) {
   const colors = useColors();
+  const desktop = useDesktopLayout();
+  const desktopFrame: ViewStyle | undefined = desktop
+    ? { width: '100%', maxWidth: desktopLayout[desktopWidth], alignSelf: 'center', gap: desktopLayout.gap }
+    : undefined;
   const settle = useSettleIn();
   const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
   const pull = useSharedValue(0);
@@ -85,12 +90,12 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
-      <Reanimated.View style={[{ flex: 1 }, canPull && { overflow: 'hidden' }, settle]}>
+      <Reanimated.View style={[{ flex: 1 }, desktop && { paddingTop: 16 }, canPull && { overflow: 'hidden' }, settle]}>
         {scroll ? (
           <Reanimated.ScrollView
             ref={scrollView}
             style={pullStyle}
-            contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style]}
+            contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style, desktopFrame]}
             onScroll={tab ? onScrollForTabBar : undefined}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
@@ -99,7 +104,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             {children}
           </Reanimated.ScrollView>
         ) : (
-          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style]}>{children}</View>
+          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style, desktopFrame]}>{children}</View>
         )}
         {canPull && (
           <Reanimated.View

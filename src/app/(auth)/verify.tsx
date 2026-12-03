@@ -42,7 +42,7 @@ export default function VerifyEmail() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 70, gap: 18 }}>
+    <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <AppText weight="bold" size={15} color={colors.sage}>
           ALMOST THERE

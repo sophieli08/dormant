@@ -1,6 +1,6 @@
 import { Glass } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
-import { glassCorners, makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { glassCorners, makeStyles, radius, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
@@ -21,16 +21,24 @@ type Props = {
 export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
   const colors = useColors();
   const styles = useStyles();
+  const desktop = useDesktopLayout();
   const inactive = disabled || loading;
   const textColor = outline ? colors.forest : colors.onPrimary;
-  const shape = [styles.button, big && styles.big, outline && styles.outline, height !== undefined && { height }];
+  const shape = [
+    styles.button,
+    big && styles.big,
+    outline && styles.outline,
+    height !== undefined && { height },
+    desktop && styles.desktop,
+    desktop && big && { minHeight: 50 },
+  ];
 
   const content = loading ? (
     <ActivityIndicator color={textColor} />
   ) : (
     <>
-      {icon && <Ionicons name={icon} size={iconSize ?? (big ? 48 : 22)} color={textColor} />}
-      <AppText weight="bold" size={big ? 30 : 20} color={textColor}>
+      {icon && <Ionicons name={icon} size={desktop ? 20 : iconSize ?? (big ? 48 : 22)} color={textColor} aria-hidden />}
+      <AppText weight="bold" size={desktop ? (big ? 20 : 18) : (big ? 30 : 20)} color={textColor} style={desktop && styles.desktopLabel}>
         {title}
       </AppText>
     </>
@@ -42,6 +50,7 @@ export function Button({ title, onPress, icon, iconSize, big = false, outline = 
       disabled={inactive}
       squish={big ? 0.95 : 0.94} // wide buttons squash a little less, or they look like they're collapsing
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[shape, inactive && styles.dim]}
     >
@@ -72,5 +81,7 @@ const useStyles = makeStyles((colors) => ({
   },
   big: { height: 78, ...squircle(16) },
   outline: { backgroundColor: 'transparent', ...glassCorners(16) }, // glass: full roundness (theme.ts)
+  desktop: { alignSelf: 'flex-start', height: 'auto', minHeight: 44, minWidth: 120, maxWidth: '100%', paddingHorizontal: 18, paddingVertical: 8, gap: 8 },
+  desktopLabel: { flexShrink: 1 },
   dim: { opacity: 0.7 },
 }));

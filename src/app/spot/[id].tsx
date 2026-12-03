@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
@@ -83,9 +84,9 @@ export default function SpotDetail() {
           <SquircleImage source={spot.image} style={styles.photo} />
 
           <View>
-            <AppText weight="bold" size={34}>
+            <Heading mobileSize={34}>
               {spot.name}
-            </AppText>
+            </Heading>
             <AppText weight="medium" size={18}>
               {spotMeta(withDistances([spot], here)[0])}
             </AppText>

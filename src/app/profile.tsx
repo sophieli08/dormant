@@ -1,3 +1,4 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { AvatarCropSheet } from '@/components/AvatarCropSheet';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -251,9 +252,9 @@ export default function ProfileScreen() {
               <Ionicons name="camera-outline" size={18} color={colors.forest} aria-hidden />
             </Pressable>
             <View style={{ flex: 1, gap: 2 }}>
-              <AppText weight="bold" size={26} numberOfLines={1}>
+              <Heading mobileSize={26} numberOfLines={1}>
                 {profile.name || 'Add your name'}
-              </AppText>
+              </Heading>
               {profile.username ? (
                 <AppText weight="semibold" size={15} numberOfLines={1}>
                   @{profile.username}

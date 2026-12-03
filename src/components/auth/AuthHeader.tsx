@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Heading } from '@/components/Heading';
 import { size, useColors } from '@/constants/theme';
 import { View } from 'react-native';
 
@@ -8,9 +9,9 @@ export function AuthHeader({ title, subtitle }: Props) {
   const colors = useColors();
   return (
     <View style={{ alignItems: 'center', gap: 6, marginBottom: 16 }}>
-      <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
+      <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
         {title}
-      </AppText>
+      </Heading>
       <AppText size={18} color={colors.sage} style={{ textAlign: 'center', maxWidth: 280 }}>
         {subtitle}
       </AppText>
