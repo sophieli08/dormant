@@ -5,7 +5,7 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, CollegeHouse, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
@@ -33,6 +33,9 @@ type SpotRow = {
   closes_at: string | null;
   weekly_hours: Record<string, [string, string] | null> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
+  building: string | null;
+  created_by: string | null; // null = on everyone's list; else someone's own spot
+  is_dorm: boolean;
 };
 type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
 
@@ -98,11 +101,64 @@ function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
     address: row.address ?? '',
     latitude: row.latitude,
     longitude: row.longitude,
+    building: row.building,
+    mine: row.created_by != null,
+    isDorm: row.is_dorm,
   };
 }
 
+/** Adds a spot just for you (20261203000040_personal_spots_and_dorms.sql). In a building, it copies
+ *  the building's address, hours and photo; otherwise it's placed where you are (`here`).
+ *  pitch: also send it to the Dormant team to consider for everyone's list. Gives back its id. */
+export async function addMySpot(spot: {
+  name: string;
+  building?: string | null;
+  here?: { latitude: number; longitude: number } | null;
+  pitch: boolean;
+  note?: string;
+}): Promise<string> {
+  const { data, error } = await supabase.rpc('add_my_spot', {
+    spot_name: spot.name,
+    building_name: spot.building ?? null,
+    lat: spot.building ? null : (spot.here?.latitude ?? null),
+    lng: spot.building ? null : (spot.here?.longitude ?? null),
+    pitch: spot.pitch,
+    note: spot.note ?? null,
+  });
+  // P0001: one of the function's own messages ("Give the spot a name", ...), written for people
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't add that spot. Try again.");
+  return data as string;
+}
+
+/** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
+export async function getCollegeHouses(): Promise<CollegeHouse[]> {
+  const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('first_year', { ascending: false }).order('name');
+  if (error) throw new Error("Couldn't load the college houses. Try again.");
+  return (data as { name: string; short_name: string; first_year: boolean }[]).map((h) => ({ name: h.name, shortName: h.short_name, firstYear: h.first_year }));
+}
+
+/** The house you've set as your dorm, or null. It lives on your "My dorm" spot (only you and friends can read it). */
+export async function getMyDorm(): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('spots')
+    .select('building')
+    .eq('created_by', await myId())
+    .eq('is_dorm', true)
+    .eq('archived', false)
+    .maybeSingle();
+  if (error) throw new Error("Couldn't load your dorm. Try again.");
+  return (data?.building as string | undefined) ?? null;
+}
+
+/** Sets where you live (null = clear it). Your "My dorm" spot moves there, or is put away. */
+export async function setMyDorm(house: string | null): Promise<void> {
+  const { error } = await supabase.rpc('set_my_dorm', { house });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't save your dorm. Try again.");
+}
+
 export async function getSpots(search = ''): Promise<Spot[]> {
-  let query = supabase.from('spots').select('*');
+  // everyone's spots, and your own (friends' own spots can be read, for "Studying at", but aren't listed)
+  let query = supabase.from('spots').select('*').eq('archived', false).or(`created_by.is.null,created_by.eq.${await myId()}`);
   // drop characters that have special meaning in Supabase filters
   const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
   if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);

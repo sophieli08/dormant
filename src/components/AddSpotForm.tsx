@@ -1,0 +1,130 @@
+import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { GlassSwitch } from '@/components/GlassSwitch';
+import { Squishy } from '@/components/Squishy';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { addMySpot } from '@/lib/api';
+import type { LatLng } from '@/lib/spots';
+import { useState } from 'react';
+import { ActivityIndicator, TextInput, View } from 'react-native';
+
+type Props = {
+  building?: string | null; // adding inside a building (copies its address, hours and photo)
+  here?: LatLng | null;     // otherwise the spot goes where you are now
+  placeholder?: string;
+  onAdded: (spotId: string) => void;
+};
+
+// "Have a study spot that isn't here?": add it just for yourself (only you see it), and pitch it to
+// the Dormant team to add for everyone. Used in "Where in Hill?" and the Lock in spot list.
+export function AddSpotForm({ building, here, placeholder = 'Name it, e.g. 3rd floor lounge', onAdded }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
+  const [name, setName] = useState('');
+  const [pitch, setPitch] = useState(true);
+  const [note, setNote] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<Error>();
+  const [pitched, setPitched] = useState(false);
+
+  async function add() {
+    if (adding || !name.trim()) return;
+    setAdding(true);
+    setError(undefined);
+    try {
+      const id = await addMySpot({ name, building, here, pitch, note });
+      setPitched(pitch);
+      setName('');
+      setNote('');
+      onAdded(id);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <AppText weight="semibold" size={15}>
+          Have a study spot that isn’t here?
+        </AppText>
+        <AppText size={13} color={colors.mutedStrong}>
+          Add it just for yourself, and pitch it to us to add to everyone’s list!
+        </AppText>
+      </View>
+
+      <View style={styles.newRow}>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder={placeholder}
+          placeholderTextColor={colors.sage}
+          maxLength={40}
+          returnKeyType="done"
+          onSubmitEditing={add}
+          autoCapitalize="words"
+          accessibilityLabel="Spot name"
+          style={styles.input}
+        />
+        <Squishy
+          onPress={add}
+          disabled={adding || !name.trim()}
+          squish={0.88}
+          accessibilityRole="button"
+          accessibilityLabel="Add spot"
+          style={[styles.addButton, !name.trim() && { opacity: 0.5 }]}
+        >
+          {adding ? (
+            <ActivityIndicator color={colors.onPrimary} />
+          ) : (
+            <AppText weight="bold" size={15} color={colors.onPrimary}>
+              Add
+            </AppText>
+          )}
+        </Squishy>
+      </View>
+
+      <View style={styles.pitchRow}>
+        <AppText size={14} style={{ flex: 1 }}>
+          Pitch it to the dormant team
+        </AppText>
+        <GlassSwitch value={pitch} onValueChange={setPitch} accessibilityLabel="Pitch it to the dormant team" />
+      </View>
+      {pitch && (
+        <TextInput
+          value={note}
+          onChangeText={setNote}
+          placeholder="Why it’s good (optional): quiet, outlets, open late…"
+          placeholderTextColor={colors.sage}
+          maxLength={300}
+          accessibilityLabel="Why it’s a good spot"
+          style={[styles.input, { flex: undefined }]}
+        />
+      )}
+      {pitched && !error && (
+        <AppText size={13} color={colors.sage}>
+          Thanks! We’ll take a look.
+        </AppText>
+      )}
+      <ErrorMessage error={error} />
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  newRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pitchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 36 },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    fontFamily: fonts.regular,
+    fontSize: textSize(16),
+    color: colors.forest,
+    backgroundColor: colors.surface,
+    ...squircle(radius.input),
+  },
+  addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+}));

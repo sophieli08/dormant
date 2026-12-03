@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  deleteMyAccount, getActiveSession, getLeaderboard, getMyProfile, getProfileStats, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername,
+  deleteMyAccount, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
@@ -44,7 +44,7 @@ const PHOTO = 76;
 const CARD_RADIUS = 18;
 const CARD_PADDING = 4;
 
-type Sheet = 'photo' | 'focus' | 'suggest' | 'spot' | 'timelapse' | 'visibility' | 'appearance' | null;
+type Sheet = 'photo' | 'focus' | 'suggest' | 'spot' | 'dorm' | 'timelapse' | 'visibility' | 'appearance' | null;
 
 // Your profile: stats on top, then the settings that matter.
 export default function ProfileScreen() {
@@ -54,6 +54,11 @@ export default function ProfileScreen() {
   const { data: loaded, error, reload } = useApi(() => getMyProfile());
   const stats = useApi(() => getProfileStats());
   const spots = useApi(() => getSpots());
+  // where you live: becomes your "My dorm" spot, suggested by Lock in when you're home
+  const houses = useApi(() => getCollegeHouses());
+  const dormApi = useApi(() => getMyDorm());
+  const [dormChange, setDormChange] = useState<string | null>(); // shown right away while it saves
+  const dorm = dormChange !== undefined ? dormChange : dormApi.data;
   const board = useApi(() => getLeaderboard()); // #1 this week wears a crown
   const settings = useSettings(); // the ones kept on this phone
   const [changes, setChanges] = useState<Partial<Profile>>({}); // saved since the screen opened
@@ -144,6 +149,18 @@ export default function ProfileScreen() {
 
   // ---------- settings saved on your profile ----------
   // Shows the new value right away; puts the old one back if saving fails.
+  async function saveDorm(house: string | null) {
+    setDormChange(house);
+    setSettingError(undefined);
+    try {
+      await setMyDorm(house);
+      spots.reload();
+    } catch (e) {
+      setDormChange(undefined);
+      setSettingError(e as Error);
+    }
+  }
+
   async function saveSetting(next: Partial<ProfileSettings>) {
     const before = changes;
     setChanges((c) => ({ ...c, ...next }));
@@ -349,6 +366,7 @@ export default function ProfileScreen() {
             <Row icon="time-outline" label="Focus & break length" value={`${profile.focusMinutes} / ${profile.breakMinutes}`} onPress={() => setSheet('focus')} />
             <Row icon="navigate-outline" label="Lock in suggests" value={labelOf(SUGGEST_OPTIONS, settings.suggest)} onPress={() => setSheet('suggest')} />
             <Row icon="location-outline" label="Default spot" value={defaultSpot?.shortName ?? 'None'} onPress={() => setSheet('spot')} />
+            <Row icon="bed-outline" label="Dorm" value={houses.data?.find((h) => h.name === dorm)?.shortName ?? 'None'} onPress={() => setSheet('dorm')} />
             <Row icon="camera-outline" label="Timelapse" value={settings.timelapse ? 'On' : 'Off'} onPress={() => setSheet('timelapse')} />
           </Section>
 
@@ -441,6 +459,17 @@ export default function ProfileScreen() {
             ]}
             selected={profile.defaultSpotId}
             onSelect={(defaultSpotId) => saveSetting({ defaultSpotId })}
+            onClose={() => setSheet(null)}
+          />
+          <OptionSheet
+            visible={sheet === 'dorm'}
+            title="Where do you live?"
+            options={[
+              { value: null as string | null, label: 'None', sub: 'Off campus, or rather not say' },
+              ...(houses.data ?? []).map((h) => ({ value: h.name as string | null, label: h.name, sub: h.firstYear ? 'First-year house' : undefined })),
+            ]}
+            selected={dorm ?? null}
+            onSelect={saveDorm}
             onClose={() => setSheet(null)}
           />
           <OptionSheet

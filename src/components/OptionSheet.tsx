@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { makeStyles, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Fragment, useState } from 'react';
+import { Fragment, ReactNode, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 export type Option<T> = { value: T; label: string; sub?: string };
@@ -14,11 +14,12 @@ type Props<T> = {
   selected: T;
   onSelect: (value: T) => void; // the sheet closes itself after a pick
   onClose: () => void;
+  footer?: ReactNode; // under the list, in the same scroll (e.g. Lock in's "add your own spot")
 };
 
 // A bottom sheet with a list of choices; the current one has a check.
 // Used by Profile settings, the Friends tab banner and the Lock in spot picker.
-export function OptionSheet<T>({ visible, title, options, selected, onSelect, onClose }: Props<T>) {
+export function OptionSheet<T>({ visible, title, options, selected, onSelect, onClose, footer }: Props<T>) {
   const colors = useColors();
   const styles = useStyles();
   const [picked, setPicked] = useState<T>(selected); // shows the new check right away, while closing
@@ -31,7 +32,7 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
 
   return (
     <BottomSheet visible={visible} title={title} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 420 }} bounces={false}>
+      <ScrollView style={{ maxHeight: footer ? 560 : 420 }} bounces={false} keyboardShouldPersistTaps="handled">
         {options.map((o, i) => {
           const on = o.value === picked;
           return (
@@ -62,6 +63,7 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
             </Fragment>
           );
         })}
+        {footer && <View style={styles.footer}>{footer}</View>}
       </ScrollView>
     </BottomSheet>
   );
@@ -70,4 +72,5 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   divider: { height: 1, backgroundColor: colors.line },
+  footer: { marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
 }));

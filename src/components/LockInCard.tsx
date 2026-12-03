@@ -1,4 +1,6 @@
+import { AddSpotForm } from '@/components/AddSpotForm';
 import { AppText } from '@/components/AppText';
+import { BuildingSheet } from '@/components/BuildingSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
@@ -21,6 +23,7 @@ type Props = {
   profile: Profile | undefined; // default spot and focus lengths
   here: LatLng | null | undefined;
   onStarted?: () => void; // a session started (Home reloads)
+  onSpotsChanged?: () => void; // a spot was added in a building (Home reloads the list)
 };
 
 // Reserve the form's footprint while Home checks for an existing session.
@@ -48,7 +51,7 @@ export function LockInPlaceholder() {
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
 // Open or Focus, and Lock in. Starts the session right here.
-export function LockInCard({ spots, profile, here, onStarted }: Props) {
+export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const desktop = useDesktopLayout();
@@ -67,7 +70,15 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
   const suggested = nearest?.spot ?? defaultSpot;
   const spot = spots?.find((s) => s.id === pickedId) ?? suggested;
 
-  const why = pickedId
+  // Suggested a spot in a building with several (Hill's lounges, Van Pelt): ask which one first
+  const sameBuilding = spot?.building ? (spots ?? []).filter((s) => s.building === spot.building) : [];
+  const askWhere = !pickedId && sameBuilding.length > 1;
+  const [pickingIn, setPickingIn] = useState<string | null>(null); // the building sheet is open for this
+  const startAfterPick = useRef(false); // opened by Lock in: start as soon as you pick
+
+  const why = askWhere
+    ? `${nearest ? `Nearest to you · ${round(nearest.miles)} mi · ` : ''}tap to pick where`
+    : pickedId
     ? 'Your pick'
     : nearest
       ? `Nearest to you · ${round(nearest.miles)} mi`
@@ -86,7 +97,7 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
     .sort((a, b) => (distanceTo(a) ?? Infinity) - (distanceTo(b) ?? Infinity))
     .map((s) => {
       const d = distanceTo(s);
-      const tags = [d !== null ? `${round(d)} mi away` : null, s.id === profile?.defaultSpotId ? 'Default spot' : null];
+      const tags = [s.isDorm ? 'Your dorm' : s.mine ? 'Just you' : null, d !== null ? `${round(d)} mi away` : null, s.id === profile?.defaultSpotId ? 'Default spot' : null];
       return { value: s.id, label: s.name, sub: tags.filter(Boolean).join(' · ') || undefined };
     });
 
@@ -94,11 +105,19 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
   async function lockIn() {
     if (pending.current) return;
     if (!spot) return setChoosing(true);
+    if (askWhere) {
+      startAfterPick.current = true;
+      return setPickingIn(spot.building);
+    }
+    await start(spot.id);
+  }
+
+  async function start(spotId: string) {
     pending.current = true;
     setStarting(true);
     setStartError(undefined);
     try {
-      await startSession(spot.id, undefined, mode, topics.map((t) => t.id));
+      await startSession(spotId, undefined, mode, topics.map((t) => t.id));
       setPickedId(undefined);
       setTopics([]);
       onStarted?.();
@@ -116,9 +135,9 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
     <View style={styles.card}>
       {/* Where: tap to change */}
       <Squishy
-        onPress={() => setChoosing(true)}
+        onPress={() => (askWhere && spot ? setPickingIn(spot.building) : setChoosing(true))}
         accessibilityRole="button"
-        accessibilityLabel={spot ? `Studying at ${spot.name}. Change spot.` : 'Choose a spot'}
+        accessibilityLabel={askWhere ? `At ${spot?.building}. Pick where.` : spot ? `Studying at ${spot.name}. Change spot.` : 'Choose a spot'}
         squish={0.96}
         style={styles.where}
       >
@@ -127,7 +146,7 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <AppText weight="semibold" size={18} numberOfLines={1}>
-            {spot?.name ?? 'Choose a spot'}
+            {askWhere ? spot?.building : (spot?.name ?? 'Choose a spot')}
           </AppText>
           <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
             {why}
@@ -176,6 +195,20 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
       <ErrorMessage error={startError} />
 
       <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
+      <BuildingSheet
+        building={pickingIn}
+        spots={sameBuilding}
+        selected={pickedId}
+        onPick={(id) => {
+          setPickedId(id);
+          if (startAfterPick.current) start(id);
+        }}
+        onAdded={onSpotsChanged}
+        onClose={() => {
+          setPickingIn(null);
+          startAfterPick.current = false;
+        }}
+      />
       <OptionSheet
         visible={choosing}
         title="Where are you studying?"
@@ -183,6 +216,16 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         selected={spot?.id}
         onSelect={setPickedId}
         onClose={() => setChoosing(false)}
+        footer={
+          <AddSpotForm
+            here={here}
+            onAdded={(id) => {
+              onSpotsChanged?.();
+              setPickedId(id);
+              setChoosing(false);
+            }}
+          />
+        }
       />
     </View>
   );

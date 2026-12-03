@@ -148,7 +148,7 @@ export default function Home() {
                 Shown once we know nothing is running, so it never flashes before the locked-in card. */}
             {active.loading && running === undefined && <LockInPlaceholder />}
             {!running && (active.data === null || active.error) && (
-              <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} />
+              <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} onSpotsChanged={spots.reload} />
             )}
             <ErrorMessage error={active.error} onRetry={reloadActive} />
 

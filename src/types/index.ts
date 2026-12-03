@@ -20,7 +20,12 @@ export type Spot = {
   address: string;
   latitude: number | null;      // for "nearest spot" (null = location not entered yet)
   longitude: number | null;
+  building: string | null;      // spots in the same place share it ("Hill College House"); null = on its own
+  mine: boolean;                // a spot you added just for yourself (or your dorm)
+  isDorm: boolean;              // your "My dorm" spot (Profile → Dorm)
 };
+
+export type CollegeHouse = { name: string; shortName: string; firstYear: boolean };
 
 export type Friend = {
   id: string;
