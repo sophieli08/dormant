@@ -1,3 +1,4 @@
+import { DevBadge } from '@/components/DevBadge';
 import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { AvatarCropSheet } from '@/components/AvatarCropSheet';
@@ -47,7 +48,7 @@ type Sheet = 'photo' | 'focus' | 'suggest' | 'spot' | 'timelapse' | 'visibility'
 export default function ProfileScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const { data: loaded, error, reload } = useApi(() => getMyProfile());
   const stats = useApi(() => getProfileStats());
   const spots = useApi(() => getSpots());
@@ -273,6 +274,7 @@ export default function ProfileScreen() {
               <AppText weight="medium" size={14} color={colors.sage}>
                 Member since {memberSince}
               </AppText>
+              <DevBadge id={user?.id} label />
             </View>
           </View>
           {/* Edit: name and username */}

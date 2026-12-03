@@ -98,7 +98,7 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
           <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
         )}
       </Crowned>
-      <PersonName person={entry} weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }} />
+      <PersonName person={entry} weight="bold" size={16} color={colors.white} onDark numberOfLines={1} style={{ width: 64 }} />
       <View style={styles.barTrack}>
         <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
       </View>

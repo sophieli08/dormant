@@ -20,6 +20,9 @@ type Props = {
   paused: boolean;
   elapsedMs: number;
   onSessionChange?: (session: StudySession) => void; // after the time away was counted as paused
+  onTogglePause?: () => void; // full screen's pause / resume and end buttons
+  onEnd?: () => void;
+  ending?: boolean;
 };
 
 const NOTICE_AFTER_MS = 15_000; // away longer than this: say the session paused
@@ -36,7 +39,7 @@ const awayText = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : fo
 //     same timelapse (or, if the camera can't turn on by itself, says the photos are safe)
 //   - desktop browsers ask "Leave site?" before closing a recording tab
 //   - the browser's storage is full: stops and says so (what's recorded is kept)
-export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange }: Props) {
+export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange, onTogglePause, onEnd, ending }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { live, storageFull } = useCamera();
@@ -233,6 +236,9 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
               closing={closing}
               onRequestClose={() => setClosing(true)}
               onClosed={closeViewer}
+              onTogglePause={onTogglePause}
+              onEnd={onEnd}
+              ending={ending}
             />
           )}
         </View>

@@ -307,7 +307,15 @@ export default function StudySessionScreen() {
           />
         )}
 
-        <TimelapseSection sessionId={s.id} paused={paused} elapsedMs={elapsedMs} onSessionChange={setSession} />
+        <TimelapseSection
+          sessionId={s.id}
+          paused={paused}
+          elapsedMs={elapsedMs}
+          onSessionChange={setSession}
+          onTogglePause={togglePause}
+          onEnd={handleEnd}
+          ending={ending}
+        />
       </Screen>
     </View>
   );

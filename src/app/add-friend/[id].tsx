@@ -1,3 +1,4 @@
+import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Avatar } from '@/components/Avatar';
@@ -56,6 +57,7 @@ export default function AddFriendFromLink() {
           <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
             {person.name}
           </AppText>
+          <DevBadge id={person.id} label />
           {person.username && (
             <AppText weight="semibold" size={16} color={colors.mutedStrong} style={{ marginTop: -6 }}>
               @{person.username}

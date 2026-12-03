@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
+import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { BackButton, IconButton } from '@/components/IconButton';
@@ -147,6 +148,7 @@ function ChatRow({ chat: c }: { chat: Conversation }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText weight={unread ? 'bold' : 'regular'} size={16} numberOfLines={1}>
             {c.friend.name}
+            <DevBadge id={c.friend.id} size={15} />
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <AppText size={14} weight={unread ? 'bold' : 'regular'} color={unread ? colors.forest : colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -202,6 +204,7 @@ function FriendRow({ friend: f, onPress }: { friend: Friend; onPress: () => void
       <View style={{ flex: 1 }}>
         <AppText weight="semibold" size={16} numberOfLines={1}>
           {f.name}
+          <DevBadge id={f.id} size={15} />
         </AppText>
         {f.username && (
           <AppText size={13} color={colors.mutedStrong}>

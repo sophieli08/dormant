@@ -1,3 +1,4 @@
+import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { Glass } from '@/components/Glass';
@@ -98,7 +99,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                   {open ? (
                     <PersonName person={f} onOpen={onOpenProfile} weight="semibold" size={15} color={text} numberOfLines={1} />
                   ) : (
-                    <AppText weight="semibold" size={15} color={text} numberOfLines={1}>{f.name}</AppText>
+                    <AppText weight="semibold" size={15} color={text} numberOfLines={1}>{f.name}<DevBadge id={f.id} size={14} /></AppText>
                   )}
                   <AppText size={13} color={soft} numberOfLines={1}>
                     {f.studyingAt}

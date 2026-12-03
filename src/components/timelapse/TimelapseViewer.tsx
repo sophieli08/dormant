@@ -4,10 +4,11 @@ import { formatClock } from '@/lib/format';
 import { updateSettings, useSettings, type TimelapseDimming } from '@/lib/settings';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { GlassButton } from '@/components/GlassButton';
 import { IconButton } from '@/components/IconButton';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TimelapseCamera } from './TimelapseCamera';
@@ -31,10 +32,18 @@ type Props = {
   closing: boolean;           // true = play the zoom-back animation
   onRequestClose: () => void; // close button / Escape: parent sets `closing`
   onClosed: () => void;       // zoom-back finished: parent removes the viewer
+  onTogglePause?: () => void; // the pause / resume button (no controls without these two)
+  onEnd?: () => void;         // the big stop button: end the session (it asks first)
+  ending?: boolean;
 };
 
-// Full-screen camera that zooms out of the small preview, like a FaceTime tile.
-export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed }: Props) {
+const END_SIZE = 76; // the big stop button, like the camera app's record button
+const SIDE_SIZE = 52; // pause / resume beside it
+
+// Full-screen camera that zooms out of the small preview, like a FaceTime tile. Along the bottom,
+// like the iPhone camera while it records: a big stop button in the middle (ends the session) and
+// pause / resume beside it.
+export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed, onTogglePause, onEnd, ending = false }: Props) {
   const colors = useColors();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -112,7 +121,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
         style={[styles.frame, { width, height }, frameStyle]}
         onPointerDown={dimmed ? undefined : wake}
       >
-        <TimelapseCamera sessionId={sessionId} paused={paused} large />
+        <TimelapseCamera sessionId={sessionId} paused={paused} large badgeTop={insets.top + 24} />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
@@ -140,12 +149,28 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
 
         {/* friends studying right now (hidden with the buttons while dimmed) */}
         <Reanimated.View
-          style={[styles.working, { bottom: insets.bottom + 84 }, chromeStyle]}
+          style={[styles.working, { bottom: insets.bottom + (onEnd ? 150 : 84) }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
           aria-hidden={dimmed}
         >
           <WorkingNow onCamera onOpenProfile={onClosed} />
         </Reanimated.View>
+        {/* pause | END | (balance), hidden with the other buttons while dimmed */}
+        {onEnd && onTogglePause && (
+          <Reanimated.View
+            style={[styles.controls, { bottom: insets.bottom + 40 }, chromeStyle]}
+            pointerEvents={dimmed ? 'none' : 'box-none'}
+            aria-hidden={dimmed}
+          >
+            <GlassButton onPress={onTogglePause} label={paused ? 'Resume session' : 'Pause session'} size={SIDE_SIZE}>
+              <Ionicons name={paused ? 'play' : 'pause'} size={24} color="#FFFFFF" style={paused && { marginLeft: 3 }} aria-hidden />
+            </GlassButton>
+            <GlassButton onPress={ending ? () => {} : onEnd} label="End session" size={END_SIZE}>
+              {ending ? <ActivityIndicator color="#FFFFFF" /> : <View style={[styles.stop, { backgroundColor: colors.error }]} />}
+            </GlassButton>
+            <View style={{ width: SIDE_SIZE }} />
+          </Reanimated.View>
+        )}
         {settingsOpen && (
           <View style={[styles.settings, { top: insets.top + 66, backgroundColor: colors.surface }]}>
             <AppText size={16} weight="bold">Screen dimming</AppText>
@@ -195,4 +220,7 @@ const styles = StyleSheet.create({
   settings: { position: 'absolute', left: 20, width: 248, maxWidth: '90%', padding: 14, gap: 6, ...squircle(14) },
   setting: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   working: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
+  controls: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36 },
+  // the camera app's red rounded square, in the app's red
+  stop: { width: 28, height: 28, borderRadius: 7, borderCurve: 'continuous' },
 });

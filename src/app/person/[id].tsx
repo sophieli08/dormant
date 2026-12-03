@@ -1,3 +1,4 @@
+import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
@@ -100,6 +101,7 @@ export default function PersonPage() {
               @{person.username}
             </AppText>
           )}
+          <DevBadge id={id} label />
           {isLeader(board.data, id) && (
             <AppText weight="semibold" size={14} color={colors.sage}>
               #1 on the leaderboard this week

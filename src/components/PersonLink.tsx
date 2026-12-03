@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { DevBadge } from '@/components/DevBadge';
 import { Link, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -27,13 +28,15 @@ export function PersonLink({ person, onOpen, children, style }: ProfileLinkProps
   );
 }
 
-export function PersonName({ person, onOpen, children, style, ...text }: ProfileLinkProps & ComponentProps<typeof AppText>) {
+// Ends with the Dev badge for the Dormant developers (not on "You": you know who you are).
+export function PersonName({ person, onOpen, children, style, onDark, ...text }: ProfileLinkProps & ComponentProps<typeof AppText> & { onDark?: boolean }) {
   return (
     <Link href={profileHref(person)} push asChild onPress={(event) => handlePress(event, onOpen)}>
       {/* No underline: the avatar's glass ring next to a name already says "tap to open". One style
           object, not an array: Link's asChild Slot crashes on style arrays on the web. */}
       <AppText accessibilityLabel={profileLabel(person)} {...text} style={StyleSheet.flatten(style)}>
         {children ?? person.name}
+        {!person.isYou && <DevBadge id={person.id} size={Math.max(13, Math.round((text.size ?? 16) * 0.95))} onDark={onDark} />}
       </AppText>
     </Link>
   );

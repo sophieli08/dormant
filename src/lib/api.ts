@@ -1504,3 +1504,10 @@ export async function getSeenAt(friendId: string): Promise<string | null> {
   if (error) return null; // "Seen" is a nicety: never fail the chat over it
   return (data as { read_at: string } | null)?.read_at ?? null;
 }
+
+/** The Dormant developers' account ids (for the "Dev" badge, 20261203000036_developers.sql). */
+export async function getDeveloperIds(): Promise<Set<string>> {
+  const { data, error } = await supabase.from('profiles').select('id').eq('is_developer', true);
+  if (error) throw error;
+  return new Set((data as { id: string }[]).map((p) => p.id));
+}

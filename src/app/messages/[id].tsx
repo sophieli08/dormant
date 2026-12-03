@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/IconButton';
 import { GifSheet } from '@/components/messages/GifSheet';
@@ -143,6 +144,7 @@ export default function Chat() {
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText weight="bold" size={16} numberOfLines={1}>
                 {person.data.name}
+                <DevBadge id={id} size={15} />
               </AppText>
               {person.data.username && (
                 <AppText size={12} color={colors.mutedStrong} numberOfLines={1}>
@@ -314,6 +316,7 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
       <Avatar source={avatar} size={96} />
       <AppText weight="bold" size={20} style={{ marginTop: 10, textAlign: 'center' }}>
         {name}
+        <DevBadge id={id} size={18} />
       </AppText>
       {username && (
         <AppText size={14} color={colors.mutedStrong}>
