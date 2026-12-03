@@ -2,13 +2,12 @@ import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { Squishy } from '@/components/Squishy';
+import { IconButton } from '@/components/IconButton';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { addPostComment, deletePostComment, getPostComments } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import type { FeedPost } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
@@ -102,9 +101,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
           onSubmitEditing={send}
           style={styles.input}
         />
-        <Squishy onPress={send} disabled={posting || !text.trim()} squish={0.88} accessibilityRole="button" accessibilityLabel="Post comment" style={[styles.send, !text.trim() && { opacity: 0.5 }]}>
-          {posting ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} />}
-        </Squishy>
+        <IconButton icon="arrow-up" label="Post comment" onPress={send} busy={posting} disabled={!text.trim()} />
       </View>
       <ErrorMessage error={error} />
     </BottomSheet>
@@ -123,5 +120,4 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
   },
-  send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
 }));

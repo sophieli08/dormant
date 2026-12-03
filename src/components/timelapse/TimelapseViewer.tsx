@@ -6,7 +6,7 @@ import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { GlassButton } from '@/components/GlassButton';
+import { IconButton } from '@/components/IconButton';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TimelapseCamera } from './TimelapseCamera';
 
@@ -123,7 +123,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
           style={[styles.top, { paddingTop: insets.top + 12 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
         >
-          <GlassButton icon="contract" label="Back to the small preview" onPress={close} size={48} />
+          <IconButton icon="contract" label="Back to the small preview" onPress={close} size={48} iconSize={24} onMedia />
         </Reanimated.View>
 
         {/* friends studying right now (hidden with the buttons while dimmed) */}

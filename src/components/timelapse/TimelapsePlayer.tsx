@@ -62,7 +62,7 @@ export function TimelapsePlayer({ frames, cover, playback }: {
       ))}
       {!playing && (
         <View style={styles.center}>
-          <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
+          <Ionicons name="play" size={56} color="#FFFFFF" style={styles.play} />
         </View>
       )}
       {/* how far through it is */}
@@ -83,6 +83,7 @@ function Frame({ uri, visible, onLoad, onGone }: { uri: string; visible: boolean
 const useStyles = makeStyles((colors) => ({
   frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.pine },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  play: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   track: { position: 'absolute', left: 12, right: 12, bottom: 12, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.3)' },
   fill: { height: '100%', borderRadius: 2, backgroundColor: '#FFFFFF' },
 }));

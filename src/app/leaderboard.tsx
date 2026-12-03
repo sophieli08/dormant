@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { Screen } from '@/components/Screen';
 import { size, useColors } from '@/constants/theme';

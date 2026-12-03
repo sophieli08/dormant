@@ -15,7 +15,7 @@ const light = {
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
-  sageTint: 'rgba(160,188,154,0.5)', // see-through accent: pills, icon boxes
+  sageTint: 'rgba(160,188,154,0.5)', // see-through accent for tinted surfaces
 
   primary: '#183C30',   // buttons, selected chips, highlighted bar
   onPrimary: '#FFFFFF', // text and icons on primary
@@ -68,7 +68,7 @@ const dark: typeof light = {
   breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
   pauseBg: 'rgba(157,187,128,0.22)',
   glassBorder: 'rgba(255,255,255,0.08)',
-  glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the tab bar and switches
+  glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the segmented control
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };
 

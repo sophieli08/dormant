@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';

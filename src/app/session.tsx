@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -9,7 +9,7 @@ import { TimerRing } from '@/components/TimerRing';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { concentric, heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
 import {
   endSession,
   getActiveSession,
@@ -407,7 +407,7 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
           ))}
         </View>
       ) : (
-        <View style={styles.iconBox}>
+        <View style={styles.friendsIcon}>
           <Ionicons name="people-outline" size={22} color={colors.sage} />
         </View>
       )}
@@ -541,15 +541,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   iconSlot: { width: 32, alignItems: 'center' }, // "What are you working on?": just the icon, no box
-  // boxes in the card's corners: radius 22 − 12 padding = 10
-  iconBox: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)),
-    backgroundColor: colors.sageTint,
-  },
+  friendsIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   faceSmall: {
     position: 'absolute',
     top: 6,

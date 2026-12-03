@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton, IconButton } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
@@ -127,7 +127,9 @@ export default function AddFriends() {
       case 'incoming':
         return (
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <IconPill
+            <IconButton
+              size={34}
+              iconSize={18}
               icon="close"
               label={`Decline ${p.name}`}
               disabled={busy}
@@ -237,7 +239,7 @@ export default function AddFriends() {
   );
 }
 
-// One way to find friends: a tinted square with an icon, and a label under it
+// One way to find friends: an icon and a label.
 function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
@@ -347,33 +349,6 @@ function Pill({
   );
 }
 
-function IconPill({
-  icon,
-  label,
-  disabled,
-  onPress,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <Squishy
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      squish={0.85}
-      style={[styles.pill, { paddingHorizontal: 0, width: 34 }]}
-    >
-      <Ionicons name={icon} size={18} color={colors.forest} />
-    </Squishy>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
@@ -385,14 +360,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(16),
     backgroundColor: colors.sageTint,
   },
-  wayIcon: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...squircle(16),
-    backgroundColor: colors.ink(0.06),
-  },
+  wayIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line },
   pill: {
     height: 34,

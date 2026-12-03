@@ -30,7 +30,7 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search', ref }: 
       />
       {value.length > 0 && (
         <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
-          <Ionicons name="close-circle" size={22} color={colors.sage} />
+          <Ionicons name="close" size={22} color={colors.sage} />
         </Pressable>
       )}
     </View>

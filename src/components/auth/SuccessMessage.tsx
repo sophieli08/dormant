@@ -20,9 +20,7 @@ export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'c
   const styles = useStyles();
   return (
     <View style={{ gap: 20 }}>
-      <View style={styles.circle}>
-        <Ionicons name={icon} size={icon === 'checkmark-sharp' ? 110 : 84} color={colors.forest} />
-      </View>
+      <Ionicons name={icon} size={icon === 'checkmark-sharp' ? 76 : 64} color={colors.forest} style={styles.icon} aria-hidden />
       <AppText weight="bold" size={30} style={styles.center}>
         {title}
       </AppText>
@@ -35,16 +33,7 @@ export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'c
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  circle: {
-    alignSelf: 'center',
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.sageLight,
-    marginBottom: 20,
-  },
+const useStyles = makeStyles(() => ({
+  icon: { alignSelf: 'center', marginBottom: 12 },
   center: { textAlign: 'center' },
 }));

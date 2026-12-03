@@ -1,5 +1,6 @@
 import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
+import { IconButton } from '@/components/IconButton';
 import { Squishy } from '@/components/Squishy';
 import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import { syncPhaseAlerts } from '@/lib/alerts';
@@ -10,7 +11,7 @@ import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 type Props = {
   session: StudySession;
@@ -68,22 +69,15 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         <AppText weight="black" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={[styles.time, heroNumber(50, { timer: true })]}>
           {formatClock(elapsed)}
         </AppText>
-        <Squishy
+        <IconButton
+          icon={paused ? 'play' : 'pause'}
+          label={paused ? 'Resume' : 'Pause'}
           onPress={togglePause}
-          disabled={busy}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={paused ? 'Resume' : 'Pause'}
-          squish={0.85}
-          style={[styles.square, styles.pause]}
-        >
-          {busy ? (
-            <ActivityIndicator color={colors.dark ? colors.cream : colors.forest} />
-          ) : (
-            <Ionicons name={paused ? 'play' : 'pause'} size={22} color={colors.dark ? colors.cream : colors.forest} />
-          )}
-        </Squishy>
-        <View style={[styles.square, styles.open]}>
+          busy={busy}
+          size={50}
+          color={text}
+        />
+        <View style={styles.iconSlot}>
           <Ionicons name="chevron-forward" size={22} color={text} />
         </View>
       </View>
@@ -108,7 +102,5 @@ const useStyles = makeStyles((colors) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   time: { flex: 1 },
-  square: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center', ...squircle(12) },
-  pause: { backgroundColor: colors.sageLight },
-  open: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  iconSlot: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
 }));

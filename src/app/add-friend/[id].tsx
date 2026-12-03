@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';

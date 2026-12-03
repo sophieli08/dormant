@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { GlassSwitch } from '@/components/GlassSwitch';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton, IconButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
@@ -226,18 +226,18 @@ export default function ProfileScreen() {
         <>
           {/* Photo, name, email, member since */}
           <View style={styles.header}>
-            <Pressable onPress={changePhoto} disabled={savingPhoto} accessibilityRole="button" accessibilityLabel="Change profile picture">
-              <Crowned on={isLeader(board.data, profile.id)} size={PHOTO}>
-                <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
-              </Crowned>
-              {savingPhoto && (
-                <View style={styles.overlay}>
-                  <ActivityIndicator color={colors.white} />
-                </View>
-              )}
-              <View style={styles.badge}>
-                <Ionicons name="camera" size={13} color={colors.onPrimary} />
+            <Pressable onPress={changePhoto} disabled={savingPhoto} accessibilityRole="button" accessibilityLabel="Change profile picture" style={styles.photoButton}>
+              <View>
+                <Crowned on={isLeader(board.data, profile.id)} size={PHOTO}>
+                  <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
+                </Crowned>
+                {savingPhoto && (
+                  <View style={styles.overlay}>
+                    <ActivityIndicator color={colors.white} />
+                  </View>
+                )}
               </View>
+              <Ionicons name="camera-outline" size={18} color={colors.forest} aria-hidden />
             </Pressable>
             <View style={{ flex: 1, gap: 2 }}>
               <AppText weight="bold" size={26} numberOfLines={1}>
@@ -316,8 +316,8 @@ export default function ProfileScreen() {
                 </AppText>
               )}
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 6 }}>
-                <IconButton icon="close" label="Cancel" onPress={() => setEditingName(false)} disabled={savingName} />
-                <IconButton icon="checkmark" label="Save" onPress={saveName} busy={savingName} primary />
+                <IconButton icon="close" label="Cancel" onPress={() => setEditingName(false)} disabled={savingName} size={36} />
+                <IconButton icon="checkmark" label="Save" onPress={saveName} busy={savingName} size={36} />
               </View>
             </View>
           )}
@@ -512,41 +512,6 @@ function Row({
   );
 }
 
-function IconButton({
-  icon,
-  label,
-  onPress,
-  disabled,
-  busy,
-  primary,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  busy?: boolean;
-  primary?: boolean;
-}) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled || busy}
-      hitSlop={6}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={[styles.iconButton, primary && { backgroundColor: colors.primary }]}
-    >
-      {busy ? (
-        <ActivityIndicator color={primary ? colors.onPrimary : colors.forest} />
-      ) : (
-        <Ionicons name={icon} size={18} color={primary ? colors.onPrimary : colors.forest} />
-      )}
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
@@ -561,14 +526,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.ink(0.05),
     ...squircle(radius.input),
   },
-  iconButton: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...squircle(10),
-    backgroundColor: colors.ink(0.06),
-  },
+  photoButton: { alignItems: 'center', gap: 5 },
   overlay: {
     position: 'absolute',
     inset: 0,
@@ -576,19 +534,6 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.2)', // light, so the new photo shows through while it uploads
-  },
-  badge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primary,
-    borderWidth: 2,
-    borderColor: colors.cream,
   },
   stat: {
     flex: 1,

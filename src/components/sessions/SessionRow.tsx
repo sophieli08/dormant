@@ -43,7 +43,7 @@ export function SessionRow({ session, compact = false, friendName }: { session: 
         {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}
       </View>
       {watch ? (
-        <Ionicons name="play-circle" size={compact ? 24 : 30} color={colors.sage} />
+        <Ionicons name="play" size={compact ? 20 : 24} color={colors.forest} />
       ) : (
         !friendName && <Ionicons name="chevron-forward" size={compact ? 18 : 22} color={colors.forest} />
       )}

@@ -4,7 +4,7 @@ import { Avatar } from '@/components/Avatar';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton, GlassButton } from '@/components/GlassButton';
+import { BackButton, IconButton } from '@/components/IconButton';
 import { InviteSheet } from '@/components/plans/InviteSheet';
 import { RescheduleSheet } from '@/components/plans/RescheduleSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
@@ -98,7 +98,7 @@ export default function PlanPage() {
     <Screen scroll style={{ paddingTop: 8, gap: 18 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <BackButton />
-        {plan.isHost && !over && <GlassButton icon="trash-outline" label="Cancel plan" onPress={cancel} />}
+        {plan.isHost && !over && <IconButton icon="trash-outline" label="Cancel plan" onPress={cancel} />}
       </View>
 
       <SquircleImage source={plan.spot.image} style={{ width: '100%', height: 190 }} />
@@ -180,7 +180,7 @@ export default function PlanPage() {
             accessibilityRole="button"
             style={({ pressed }) => [styles.person, pressed && { opacity: 0.6 }]}
           >
-            <View style={styles.addCircle}>
+            <View style={styles.inviteIcon}>
               <Ionicons name="person-add-outline" size={18} color={colors.forest} />
             </View>
             <AppText weight="semibold" size={16} style={{ flex: 1 }}>
@@ -367,9 +367,7 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
           onSubmitEditing={post}
           style={styles.input}
         />
-        <Squishy onPress={post} disabled={posting || !text.trim()} squish={0.88} accessibilityRole="button" accessibilityLabel="Post note" style={[styles.send, !text.trim() && { opacity: 0.5 }]}>
-          {posting ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} />}
-        </Squishy>
+        <IconButton icon="arrow-up" label="Post note" onPress={post} busy={posting} disabled={!text.trim()} />
       </View>
       <ErrorMessage error={error} />
     </View>
@@ -481,7 +479,7 @@ function Divider() {
 const useStyles = makeStyles((colors) => ({
   divider: { height: 1, backgroundColor: colors.line },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
-  addCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageTint },
+  inviteIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 10, height: 26, justifyContent: 'center', ...squircle(8) },
   live: { gap: 10, padding: 14, backgroundColor: colors.surface, ...squircle(16) },
   bubble: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, ...squircle(14) },
@@ -495,7 +493,6 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
   },
-  send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
   action: { paddingHorizontal: 10, height: 30, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(9) },
   answer: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
 }));

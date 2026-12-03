@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { SessionRow } from '@/components/sessions/SessionRow';
 import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';

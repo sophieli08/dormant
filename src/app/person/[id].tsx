@@ -3,7 +3,7 @@ import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton } from '@/components/GlassButton';
+import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';

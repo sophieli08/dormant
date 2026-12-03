@@ -142,5 +142,5 @@ const useStyles = makeStyles((colors) => ({
   add: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(10) },
   close: { position: 'absolute', top: 8, right: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stepIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageTint, ...squircle(10) },
+  stepIcon: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },
 }));

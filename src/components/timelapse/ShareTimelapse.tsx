@@ -62,7 +62,7 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Pro
         </View>
       ) : shared ? (
         <View style={[styles.box, styles.posted]}>
-          <Ionicons name="checkmark-circle" size={20} color={colors.forest} />
+          <Ionicons name="checkmark" size={20} color={colors.forest} />
           <AppText weight="semibold" size={15} style={{ flex: 1 }}>
             Posted to your friends’ feed
           </AppText>
