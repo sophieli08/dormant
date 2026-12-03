@@ -43,8 +43,8 @@ export async function saveFrameBlob(sessionId: string, blob: Blob) {
 // Links to the photos (blob: URLs) handed out per session, freed when the list is asked for again
 const handedOut = new Map<string, string[]>();
 
-/** Links to a session's photos, in order. Empty if there's no timelapse (or the browser can't store one). */
-export async function listFrameUrls(sessionId: string): Promise<string[]> {
+/** A session's local photos, in playback order. */
+export async function readFrameBlobs(sessionId: string): Promise<Blob[]> {
   if (typeof indexedDB === 'undefined') return [];
   const store = (await db()).transaction(STORE).objectStore(STORE);
   const frames = await new Promise<Frame[]>((resolve, reject) => {
@@ -52,8 +52,14 @@ export async function listFrameUrls(sessionId: string): Promise<string[]> {
     req.onsuccess = () => resolve(req.result as Frame[]);
     req.onerror = () => reject(req.error);
   });
+  return frames.map((frame) => frame.blob);
+}
+
+/** Links to a session's photos, in order. Empty if there's no timelapse (or the browser can't store one). */
+export async function listFrameUrls(sessionId: string): Promise<string[]> {
+  const frames = await readFrameBlobs(sessionId);
   handedOut.get(sessionId)?.forEach(URL.revokeObjectURL);
-  const urls = frames.map((f) => URL.createObjectURL(f.blob));
+  const urls = frames.map((frame) => URL.createObjectURL(frame));
   handedOut.set(sessionId, urls);
   return urls;
 }

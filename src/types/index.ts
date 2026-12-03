@@ -181,7 +181,7 @@ export type Plan = {
   movedFrom: string | null;     // the start time before the host last rescheduled it ("was Thu 8 PM"); null = never moved
 };
 
-// The Feed on Home: a friend's (or your) finished session with a shared timelapse
+// A finished session in the friends' feed or your Sessions feed.
 export type FeedPost = {
   session: StudySession;
   author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };

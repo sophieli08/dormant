@@ -12,21 +12,26 @@ const AHEAD = 12; // photos loaded ahead of time (half a second), hidden until i
 // No flashing: the next photos are loaded ahead as hidden images, and a photo is only shown once
 // it has loaded. Until then the last one stays up (swapping one image's photo instead would
 // blank it while the new one loads, showing the green background for a moment).
-// cover: a photo to show underneath until the first frame has loaded (the feed's cover), so
-// pressing play goes straight from the cover to the timelapse with no dark flash in between
-export function TimelapsePlayer({ frames, cover }: { frames: string[]; cover?: string | null }) {
+// Keep the cover visible until a playback frame has loaded.
+export function TimelapsePlayer({ frames, cover, playback }: {
+  frames: string[];
+  cover?: string | null;
+  playback?: { playing: boolean; onChange: (playing: boolean) => void };
+}) {
   const styles = useStyles();
   const n = frames.length;
   const [target, setTarget] = useState(0); // where playback is up to
   const [shown, setShown] = useState(0); // the photo on screen: target, once it has loaded
   const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set()); // photos (by number) loaded and on the page
-  const [playing, setPlaying] = useState(true);
+  const [localPlaying, setPlaying] = useState(true);
+  const playing = playback?.playing ?? localPlaying;
+  const ready = loaded.size > 0;
 
   useEffect(() => {
-    if (!playing || n < 2) return;
+    if (!playing || !ready || n < 2) return;
     const timer = setInterval(() => setTarget((t) => (t + 1) % n), 1000 / FPS); // loops back to the start
     return () => clearInterval(timer);
-  }, [playing, n]);
+  }, [playing, ready, n]);
 
   // show the photo playback is up to as soon as it has loaded
   if (loaded.has(target) && shown !== target) setShown(target);
@@ -36,7 +41,7 @@ export function TimelapsePlayer({ frames, cover }: { frames: string[]; cover?: s
   // on the page: the photo shown, and the next ones being loaded (each kept by its number, so an
   // image that has loaded isn't loaded again when its turn comes)
   const onPage = new Set<number>([shown]);
-  for (let k = 0; k <= AHEAD && k < n; k++) onPage.add((target + k) % n);
+  if (playing) for (let k = 0; k <= AHEAD && k < n; k++) onPage.add((target + k) % n);
 
   const mark = (i: number, isLoaded: boolean) =>
     setLoaded((set) => {
@@ -50,7 +55,7 @@ export function TimelapsePlayer({ frames, cover }: { frames: string[]; cover?: s
   const progress = n > 1 ? shown / (n - 1) : 1;
 
   return (
-    <Pressable onPress={() => setPlaying(!playing)} style={styles.frame} accessibilityRole="button" accessibilityLabel={playing ? 'Pause timelapse' : 'Play timelapse'}>
+    <Pressable onPress={() => (playback?.onChange ?? setPlaying)(!playing)} style={styles.frame} accessibilityRole="button" accessibilityLabel={playing ? 'Pause timelapse' : 'Play timelapse'}>
       {cover && !loaded.has(shown) && <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
       {[...onPage].map((i) => (
         <Frame key={i} uri={frames[i]} visible={i === shown} onLoad={() => mark(i, true)} onGone={() => mark(i, false)} />

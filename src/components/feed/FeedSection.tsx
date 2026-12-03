@@ -3,20 +3,46 @@ import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
-import { getFeed } from '@/lib/api';
+import { getFeed, type FeedCursor } from '@/lib/api';
+import { countFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
-import { useEffect, useRef, useState } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { PostCard } from './PostCard';
 
-// Home → Feed: your friends' timelapses, newest first (yours are on your session pages). Each
-// session's timelapse is posted when it ends. Bigger and more visual than Friends → Friend activity, which is a quick
-// text list of who did what. `version` changes when Home is pulled to refresh or opened again.
-export function FeedSection({ version, loading, onLoaded }: { version: number; loading: boolean; onLoaded: (version: number) => void }) {
+type FeedItem = FeedPost & { localTimelapse?: boolean };
+
+export function useFeedRefresh() {
+  const [version, setVersion] = useState(0);
+  const [loaded, setLoaded] = useState(-1);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  return { version, loading: version !== loaded, onLoaded: setLoaded, reload };
+}
+
+async function loadFeed(own: boolean, next?: FeedCursor) {
+  const page = await getFeed(own, next);
+  if (!own) return page;
+  const posts = await Promise.all(page.posts.map(async (post): Promise<FeedItem> => {
+    if (post.session.sharedFrames) return post;
+    const localTimelapse = (await countFrames(post.session.id).catch(() => 0)) > 0;
+    return { ...post, localTimelapse };
+  }));
+  return { ...page, posts };
+}
+
+function subscribeVisibility(listener: () => void) {
+  document.addEventListener('visibilitychange', listener);
+  return () => document.removeEventListener('visibilitychange', listener);
+}
+
+export function FeedSection({ own = false, version, loading, onLoaded, reload }: ReturnType<typeof useFeedRefresh> & { own?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
-  const [posts, setPosts] = useState<FeedPost[]>();
-  const [next, setNext] = useState<string | null>(null);
+  const focused = useIsFocused();
+  const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible', () => false);
+  const [posts, setPosts] = useState<FeedItem[]>();
+  const [next, setNext] = useState<FeedCursor | null>(null);
   const [loadingMoreVersion, setLoadingMoreVersion] = useState<number>();
   const [error, setError] = useState<Error>();
   const loadMore = useRef<AbortController | null>(null);
@@ -25,7 +51,7 @@ export function FeedSection({ version, loading, onLoaded }: { version: number; l
   // first page (again on every refresh)
   useEffect(() => {
     let cancelled = false;
-    getFeed()
+    loadFeed(own)
       .then((page) => {
         if (cancelled) return;
         setPosts(page.posts);
@@ -41,7 +67,7 @@ export function FeedSection({ version, loading, onLoaded }: { version: number; l
       loadMore.current?.abort();
       loadMore.current = null;
     };
-  }, [version, onLoaded]);
+  }, [own, version, onLoaded]);
 
   async function more() {
     if (!next || loading || loadMore.current) return;
@@ -49,7 +75,7 @@ export function FeedSection({ version, loading, onLoaded }: { version: number; l
     loadMore.current = request;
     setLoadingMoreVersion(version);
     try {
-      const page = await getFeed(next);
+      const page = await loadFeed(own, next);
       if (request.signal.aborted) return;
       setPosts((old) => [...(old ?? []), ...page.posts]);
       setNext(page.next);
@@ -64,26 +90,24 @@ export function FeedSection({ version, loading, onLoaded }: { version: number; l
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View style={styles.feed}>
       <View>
         <AppText weight="bold" size={size.h2}>
-          Feed
+          {own ? 'Your feed' : 'Feed'}
         </AppText>
-        <AppText size={14} color={colors.mutedStrong}>
-          Timelapses from your friends’ sessions
-        </AppText>
+        {!own && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
       </View>
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error} onRetry={reload} />
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
       {posts?.length === 0 && (
         <AppText color={colors.mutedStrong}>
-          Nothing yet. When a friend finishes a session with a timelapse, it shows up here.
+          {own ? 'No sessions yet. Lock in!' : 'Nothing yet. When a friend finishes a session with a timelapse, it shows up here.'}
         </AppText>
       )}
       {/* posts arrive one after another (only the first few are staggered) */}
       {posts?.map((p, i) => (
         <Appear key={p.session.id} delay={Math.min(i, 3) * 70}>
-          <PostCard post={p} />
+          <PostCard post={p} localTimelapse={p.localTimelapse} feedActive={focused && visible} />
         </Appear>
       ))}
       {next && (
@@ -102,5 +126,6 @@ export function FeedSection({ version, loading, onLoaded }: { version: number; l
 }
 
 const useStyles = makeStyles((colors) => ({
+  feed: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 14 },
   more: { height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(14) },
 }));

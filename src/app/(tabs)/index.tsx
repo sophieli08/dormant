@@ -4,7 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PennShield } from '@/components/PennShield';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { FeedSection } from '@/components/feed/FeedSection';
+import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
 import { GlassButton } from '@/components/GlassButton';
 import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
@@ -49,10 +49,8 @@ export default function Home() {
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   const [nudge, setNudge] = useState(() => motivation()); // the line under the greeting: a new one each time Home opens
-  const [feedVersion, setFeedVersion] = useState(0); // bumped to reload the Feed
-  const [loadedFeedVersion, setLoadedFeedVersion] = useState(-1);
-  const feedLoading = loadedFeedVersion !== feedVersion;
-  const reloadFeed = useCallback(() => setFeedVersion((v) => v + 1), []);
+  const feed = useFeedRefresh();
+  const { reload: reloadFeed } = feed;
   useFocusEffect(useCallback(() => {
     setNudge(motivation());
     reloadFeed();
@@ -73,10 +71,7 @@ export default function Home() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [ticking]);
-  const refresh = usePullToRefresh([
-    stats, spots, friends, profile, active,
-    { reload: reloadFeed, loading: feedLoading },
-  ]);
+  const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed]);
   const here = useMyLocation(); // spot cards: real distance from you, closest first
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
@@ -208,7 +203,7 @@ export default function Home() {
       )}
 
       {/* Feed: friends' timelapses with comments */}
-      <FeedSection version={feedVersion} loading={feedLoading} onLoaded={setLoadedFeedVersion} />
+      <FeedSection {...feed} />
     </Screen>
   );
 }

@@ -890,33 +890,34 @@ export async function getMutualFriends(userId: string): Promise<Friend[]> {
 }
 
 // ---------- Feed ----------
-// Your friends' timelapses, newest first, with comments (20261203000028_feed.sql). Your own are on
-// your session pages, not in the feed.
-// A post is a finished session whose timelapse was shared; they're shared automatically when you
-// finish a session (session-recap), and the poster can take one down ("Remove from feed").
+// Friends' shared timelapses on Home, and all of your finished sessions on Sessions.
+// Shared timelapses have comment threads (20261203000028_feed.sql).
 
-type FeedRow = FriendSessionRow & { comments: { count: number }[] | null };
+type FeedRow = FriendSessionRow & { ended_at: string; comments: { count: number }[] | null };
+export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
 /** One page of the feed. Pass the last page's `next` to get the following one. */
-export async function getFeed(next?: string): Promise<{ posts: FeedPost[]; next: string | null }> {
+export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts: FeedPost[]; next: FeedCursor | null }> {
   const me = await myId();
   let query = supabase
     .from('study_sessions')
     .select(`${FRIEND_SESSION_COLUMNS}, comments:post_comments(count)`)
-    .neq('user_id', me)
-    .not('timelapse_frames', 'is', null)
     .not('ended_at', 'is', null);
-  if (next) query = query.lt('ended_at', next);
-  const { data, error } = await query.order('ended_at', { ascending: false }).limit(PAGE);
+  query = own ? query.eq('user_id', me) : query.neq('user_id', me).gt('timelapse_frames', 0);
+  if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
+  const { data, error } = await query.order('ended_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE + 1);
   if (error) throw new Error("Couldn't load the feed. Try again.");
-  const rows = data as unknown as FeedRow[];
+  const rows = (data as unknown as FeedRow[]).slice(0, PAGE);
 
-  // a cover photo for each post: the middle one of its timelapse, all in one request
-  const coverPath = (r: FeedRow) => `${r.user_id}/${r.id}/${String(Math.ceil((r.timelapse_frames ?? 1) / 2)).padStart(4, '0')}.jpg`;
-  const signed = rows.length ? await supabase.storage.from('timelapses').createSignedUrls(rows.map(coverPath), 60 * 60) : null;
+  // Sign only actual timelapse covers, keeping them tied to their sessions.
+  const covers = rows.flatMap((r) => r.timelapse_frames
+    ? [{ id: r.id, path: `${r.user_id}/${r.id}/${String(Math.ceil(r.timelapse_frames / 2)).padStart(4, '0')}.jpg` }]
+    : []);
+  const signed = covers.length ? await supabase.storage.from('timelapses').createSignedUrls(covers.map((cover) => cover.path), 60 * 60) : null;
+  const coverById = new Map(covers.map((cover, i) => [cover.id, signed?.data?.[i]?.signedUrl ?? null]));
 
-  const posts = rows.map((r, i) => ({
+  const posts = rows.map((r) => ({
     session: toSession(r),
     author: {
       id: r.user_id,
@@ -924,11 +925,12 @@ export async function getFeed(next?: string): Promise<{ posts: FeedPost[]; next:
       avatar: avatarOf(r.profile),
       isYou: r.user_id === me,
     },
-    cover: signed?.data?.[i]?.signedUrl ?? null,
+    cover: coverById.get(r.id) ?? null,
     comments: r.comments?.[0]?.count ?? 0,
-    ago: timeAgo(r.ended_at!),
+    ago: timeAgo(r.ended_at),
   }));
-  return { posts, next: rows.length === PAGE ? rows[PAGE - 1].ended_at : null };
+  const last = rows[rows.length - 1];
+  return { posts, next: data.length > PAGE && last ? { endedAt: last.ended_at, id: last.id } : null };
 }
 
 type CommentRow = { id: string; user_id: string; body: string; created_at: string; profile: ProfileRow | null };
