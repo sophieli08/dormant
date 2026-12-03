@@ -426,7 +426,7 @@ const useStyles = makeStyles((colors) => ({
   },
   invite: { gap: 12, padding: 12, borderWidth: 2, borderColor: colors.flame, ...squircle(16) },
   answer: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: colors.ink(0.04), ...squircle(14) },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', ...squircle(14) },
   face: { borderRadius: 12, borderWidth: 1.5, borderColor: colors.surface },
   status: { paddingHorizontal: 10, height: 26, justifyContent: 'center', backgroundColor: colors.upBg, ...squircle(8) },
   recent: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },

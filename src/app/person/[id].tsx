@@ -92,7 +92,7 @@ export default function PersonPage() {
       {/* who: photo, name, @username, and where they are right now */}
       <View style={styles.header}>
         <Crowned on={isLeader(board.data, id)} size={84}>
-          <Avatar source={person.avatar} size={84} online={!!now} />
+          <Avatar framed source={person.avatar} size={84} online={!!now} />
         </Crowned>
         <View style={{ flex: 1, gap: 2 }}>
           <Heading mobileSize={28} numberOfLines={2}>

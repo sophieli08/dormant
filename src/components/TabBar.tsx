@@ -81,11 +81,10 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   // Shrink when scrolling down (see src/lib/tabBarScroll.ts)
   const scale = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] });
   const translateY = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
-  const opacity = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] });
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>
-      <Animated.View style={[styles.column, { opacity, transform: [{ translateY }, { scale }] }]}>
+      <Animated.View style={[styles.column, { transform: [{ translateY }, { scale }] }]}>
         {/* not on Home: Home shows the bigger locked-in card instead */}
         {active && state.routes[state.index].name !== 'index' && (
           <ActiveSessionBar session={active} width={count * TAB_W + (count - 1) * GAP + PAD * 2} />
@@ -93,7 +92,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         <GestureDetector gesture={pan}>
           <View collapsable={false} style={styles.shadow}>
             <Glass style={styles.pill}>
-              <Reanimated.View pointerEvents="none" style={[styles.blob, blobStyle]} />
+              <Reanimated.View {...{ dataSet: { lens: true } }} pointerEvents="none" style={[styles.blob, blobStyle]} />
               {state.routes.map((route, index) => {
                 const focused = state.index === index;
                 const [activeIcon, inactiveIcon] = icons[route.name as keyof typeof icons];

@@ -23,8 +23,6 @@ type Props = {
 // Opens their profile (their Week / Month / All and recent sessions, person/[id].tsx).
 export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false, plain = false, onOpen, onPress, label }: Props) {
   const colors = useColors();
-  const ring = Math.max(3, Math.round(size * 0.09)); // glass showing around the photo
-  const photo = size - ring * 2;
   const dot = Math.round(size * 0.24);
   const person = { id, name, isYou };
 
@@ -38,14 +36,12 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
 
   return (
     <View style={{ width: size, height: size }}>
-      <GlassButton size={size} label={onPress ? label ?? profileLabel(person) : profileLabel(person)} onPress={() => {
+      <GlassButton variant="portrait" size={size} label={onPress ? label ?? profileLabel(person) : profileLabel(person)} onPress={() => {
         if (onPress) return onPress();
         onOpen?.();
         router.push(profileHref(person), { inTransition: true });
       }}>
-        {/* its own layer, above the glass: inside a sideways scroller (mutual friends, the Messages
-            strip) Safari otherwise paints the glass's blur over the photo itself */}
-        <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2, zIndex: 1, transform: 'translateZ(0)' }} />
+        <Image source={source} style={{ width: size, height: size, borderRadius: size / 2 }} />
       </GlassButton>
       {/* outside the glass, so the ring doesn't clip it */}
       {online && (

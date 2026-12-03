@@ -272,7 +272,7 @@ const useStyles = makeStyles((colors) => ({
     gap: 10,
     padding: 12,
     ...squircle(radius.input),
-    backgroundColor: colors.sageTint,
+    backgroundColor: colors.surface,
   },
   half: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.line },

@@ -52,6 +52,20 @@
         user-select: none;
         -webkit-user-drag: none;
       }
+      /* like a phone app: text can't be selected (no highlight on long-press or drag, no
+         "Copy / Look Up" menu), except where you type and in chat messages on a computer */
+      body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      input,
+      textarea,
+      [contenteditable='true'] {
+        -webkit-user-select: text;
+        user-select: text;
+        -webkit-touch-callout: default;
+      }
       /* scrolling only: no pinch or double-tap zoom (Android and most browsers) */
       html,
       body {

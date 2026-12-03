@@ -353,7 +353,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: 14,
     paddingVertical: 12,
     ...squircle(CARD_RADIUS),
-    backgroundColor: colors.sageTint,
+    backgroundColor: colors.surface,
   },
   // requests waiting: a small red tag inside the button, after "Add friends" (same red as Delete account)
   badge: {

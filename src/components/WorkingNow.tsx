@@ -61,7 +61,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
 
   return (
     <View style={{ alignSelf: 'center', maxWidth: '100%' }}>
-      <Glass style={{ borderRadius: 24, backgroundColor: onCamera ? 'rgba(0,0,0,0.25)' : undefined }}>
+      <Glass variant={onCamera ? 'media' : 'surface'} style={{ borderRadius: 24 }}>
         {/* the pill: up to 3 faces, the summary, a chevron */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 7, paddingRight: 12 }}>
           <View style={{ flexDirection: 'row' }}>

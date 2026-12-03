@@ -358,7 +358,7 @@ const useStyles = makeStyles((colors) => ({
     gap: 10,
     padding: 12,
     ...squircle(16),
-    backgroundColor: colors.sageTint,
+    backgroundColor: colors.surface,
   },
   wayIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line },

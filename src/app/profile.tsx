@@ -4,6 +4,7 @@ import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { AvatarCropSheet } from '@/components/AvatarCropSheet';
 import { BottomSheet } from '@/components/BottomSheet';
+import { Glass } from '@/components/Glass';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -235,7 +236,8 @@ export default function ProfileScreen() {
         <>
           {/* Photo, name, email, member since */}
           <View style={styles.header}>
-            <Pressable
+            <Squishy
+              squish={0.88}
               onPress={profile.avatarUrl ? () => setSheet('photo') : changePhoto}
               disabled={savingPhoto}
               accessibilityRole="button"
@@ -244,7 +246,9 @@ export default function ProfileScreen() {
             >
               <View>
                 <Crowned on={isLeader(board.data, profile.id)} size={PHOTO}>
-                  <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
+                  <Glass variant="portrait" style={{ borderRadius: PHOTO / 2 }}>
+                    <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
+                  </Glass>
                 </Crowned>
                 {savingPhoto && (
                   <View style={styles.overlay}>
@@ -253,7 +257,7 @@ export default function ProfileScreen() {
                 )}
               </View>
               <Ionicons name="camera-outline" size={18} color={colors.forest} aria-hidden />
-            </Pressable>
+            </Squishy>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Heading mobileSize={26} numberOfLines={1}>
                 {profile.name || 'Add your name'}

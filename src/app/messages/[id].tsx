@@ -488,7 +488,7 @@ function Content({ message: m, friendFirst, selectable, joinsBefore, joinsAfter 
   return (
     <View style={[styles.bubble, shape, m.fromMe ? styles.mine : styles.theirs]}>
       {/* on a phone, holding a message opens its menu, so don't start selecting text too */}
-      <AppText size={16} color={m.fromMe ? colors.onPrimary : colors.forest} style={selectable ? null : { userSelect: 'none' }}>
+      <AppText size={16} color={m.fromMe ? colors.onPrimary : colors.forest} style={{ userSelect: selectable ? 'text' : 'none' }}>
         {m.body}
       </AppText>
     </View>

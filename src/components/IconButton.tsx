@@ -1,8 +1,9 @@
+import { Glass } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 type Props = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -39,6 +40,7 @@ export function IconButton({
         opacity: disabled && !busy ? 0.5 : 1,
       }}
     >
+      {onMedia && <Glass variant="media" style={[StyleSheet.absoluteFill, { borderRadius: size / 2 }]} />}
       {busy ? (
         <ActivityIndicator color={foreground} />
       ) : (
