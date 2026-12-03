@@ -342,7 +342,7 @@ export async function deleteSession(id: string): Promise<void> {
 // spaced, shrunk to 480px wide) to the private "timelapses" bucket at <you>/<session>/0001.jpg.
 // Only you and your accepted friends can open them (rules in 20261201000015_timelapse_sharing.sql).
 
-const MAX_SHARED = 240; // 10 seconds of playback; an hour of photos (every 3 s) is ~1,200
+const MAX_SHARED = 360; // 15 seconds of playback: every other photo of a full timelapse (720, see webRecorder.ts)
 const SHARE_WIDTH = 480;
 
 /** Uploads a session's timelapse so your friends can watch it. onProgress gets 0 → 1. */
@@ -631,8 +631,16 @@ export async function getFriends(): Promise<Friend[]> {
 }
 
 export async function getFriendsStudying(): Promise<Friend[]> {
-  const sessions = await friendsActiveSessions(await friendIds(await myId()));
-  return sessions
+  // One trip: the database only lets you read your own running session and your friends' (the ones
+  // who share where they study), so "running, and not mine" is exactly your friends studying now.
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select(FRIEND_SESSION_COLUMNS)
+    .neq('user_id', await myId())
+    .is('ended_at', null)
+    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
+  if (error) throw new Error("Couldn't load your friends. Try again.");
+  return (data as unknown as FriendSessionRow[])
     .map((s) => ({
       id: s.user_id,
       name: s.profile?.full_name ?? '',

@@ -7,7 +7,6 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { FocusScoreLine } from '@/components/FocusScoreLine';
-import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -193,7 +192,6 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <TimelapsePlayer frames={frames} />
           <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
           <SaveVideoButton frames={frames} />
-          <ExportGifButton frames={frames} />
         </>
       )}
 

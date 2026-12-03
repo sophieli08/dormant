@@ -1,6 +1,7 @@
 // The website's timelapse: the same functions as timelapse.ts, but the photos are kept in the
 // browser's storage (webFrames.ts) instead of files. The camera saves them itself
 // (TimelapseCamera.web.tsx), so saveFrame here is only for completeness.
+import { forgetRecorder } from './webRecorder';
 import { deleteFrames, listFrameUrls, saveFrameBlob } from './webFrames';
 
 export const timelapseSupported =
@@ -12,7 +13,10 @@ export async function saveFrame(sessionId: string, photoUri: string) {
 }
 
 export const listFrames = (sessionId: string) => listFrameUrls(sessionId).catch(() => [] as string[]);
-export const deleteTimelapse = (sessionId: string) => deleteFrames(sessionId).catch(() => {});
+export const deleteTimelapse = (sessionId: string) => {
+  forgetRecorder(sessionId);
+  return deleteFrames(sessionId).catch(() => {});
+};
 
 // When the last photo was taken for each session (see timelapse.ts)
 const lastShot = new Map<string, number>();

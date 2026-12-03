@@ -3,7 +3,6 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FocusScoreLine } from '@/components/FocusScoreLine';
 import { Screen } from '@/components/Screen';
-import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -64,7 +63,6 @@ export default function SessionRecap() {
 
       {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} />}
       {frames.length > 0 && <SaveVideoButton frames={frames} />}
-      {frames.length > 0 && <ExportGifButton frames={frames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
       {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
     </Screen>

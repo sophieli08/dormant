@@ -1,8 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
-import { getLastShot, setLastShot } from '@/lib/timelapse';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
-import { saveFrameBlob } from '@/lib/webFrames';
+import { look, LOOK_MS } from '@/lib/webRecorder';
 import type { LensInfo } from 'expo-camera';
 import { useEffect, useRef } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
@@ -20,13 +19,11 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// Photos are 3:4 portrait (like the phone's), 480 × 640: about 30 KB each, so an hour (~1,200) is ~35 MB
-const PHOTO_W = 480;
-const PHOTO_H = 640;
 
-// Website: the front camera's preview (mirrored, like a mirror) that saves a photo every `everyMs`
-// into the browser's storage. The camera itself is turned on by TimelapseSection.web.tsx.
-export function TimelapseCamera({ sessionId, paused, everyMs, large = false, style }: Props) {
+// Website: the front camera's preview (mirrored, like a mirror) that records the timelapse into the
+// browser's storage (how often: webRecorder.ts; everyMs is the phone app's and isn't used here).
+// The camera itself is turned on by TimelapseSection.web.tsx.
+export function TimelapseCamera({ sessionId, paused, large = false, style }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { stream, live } = useCamera();
@@ -47,50 +44,19 @@ export function TimelapseCamera({ sessionId, paused, everyMs, large = false, sty
     return () => document.removeEventListener('visibilitychange', again);
   }, []);
 
+  // twice a second: hand the camera picture to the recorder (webRecorder.ts), which blends the
+  // looks into photos and decides when to save one
   useEffect(() => {
     if (!live || paused) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = PHOTO_W;
-    canvas.height = PHOTO_H;
-
-    function capture() {
+    const timer = setInterval(() => {
       const v = video.current;
-      // no photo while the tab is hidden or the camera is interrupted (it would be black)
+      // nothing while the tab is hidden or the camera is interrupted (it would be black)
       if (!v || v.readyState < 2 || !v.videoWidth || document.visibilityState !== 'visible') return;
       if ((v.srcObject as MediaStream | null)?.getVideoTracks()[0]?.muted) return;
-      setLastShot(sessionId, Date.now());
-      // fill the 3:4 photo from the middle of the camera picture, mirrored like the preview
-      const scale = Math.max(PHOTO_W / v.videoWidth, PHOTO_H / v.videoHeight);
-      const w = v.videoWidth * scale;
-      const h = v.videoHeight * scale;
-      const ctx = canvas.getContext('2d')!;
-      ctx.setTransform(-1, 0, 0, 1, PHOTO_W, 0);
-      ctx.drawImage(v, (PHOTO_W - w) / 2, (PHOTO_H - h) / 2, w, h);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return;
-          saveFrameBlob(sessionId, blob).catch((e) => {
-            if ((e as Error)?.name === 'QuotaExceededError') reportStorageFull();
-            // anything else: a missed photo isn't worth interrupting the session for
-          });
-        },
-        'image/jpeg',
-        0.6,
-      );
-    }
-
-    // keep the rhythm across the small preview and the full-screen view (see TimelapseCamera.tsx)
-    let repeat: ReturnType<typeof setInterval> | undefined;
-    const wait = Math.max(0, getLastShot(sessionId) + everyMs - Date.now());
-    const first = setTimeout(() => {
-      capture();
-      repeat = setInterval(capture, everyMs);
-    }, wait);
-    return () => {
-      clearTimeout(first);
-      clearInterval(repeat);
-    };
-  }, [live, paused, sessionId, everyMs]);
+      look(sessionId, v, reportStorageFull);
+    }, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [live, paused, sessionId]);
 
   return (
     <View style={[large ? styles.full : styles.tile, style]}>

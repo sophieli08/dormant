@@ -69,6 +69,21 @@ export async function countFrames(sessionId: string): Promise<number> {
   });
 }
 
+/** Deletes every other photo of a session (the 2nd, 4th, 6th...), halving it. Returns how many are left. */
+export async function thinFrames(sessionId: string): Promise<number> {
+  const tx = (await db()).transaction(STORE, 'readwrite');
+  const store = tx.objectStore(STORE);
+  let left = 0;
+  // delete right in the callback: the transaction closes once nothing more is asked of it
+  const req = store.getAllKeys(range(sessionId));
+  req.onsuccess = () => {
+    req.result.forEach((k, i) => i % 2 === 1 && store.delete(k));
+    left = Math.ceil(req.result.length / 2);
+  };
+  await done(tx);
+  return left;
+}
+
 export async function deleteFrames(sessionId: string) {
   if (typeof indexedDB === 'undefined') return;
   const tx = (await db()).transaction(STORE, 'readwrite');

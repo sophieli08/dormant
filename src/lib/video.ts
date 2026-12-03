@@ -2,11 +2,11 @@ import { Platform } from 'react-native';
 
 // Website only: turns the timelapse photos into a real video file (MP4 on iPhones and recent
 // Chrome, WebM elsewhere). The photos are drawn one by one onto a hidden canvas while the browser's
-// own recorder films it, so it takes as long as the video plays (about 15 s at most).
-// The phone app doesn't have this (it would need a video library); it has Export GIF.
+// own recorder films it, so it takes as long as the video plays (30 s at most). Recording already
+// keeps a session to 720 photos, blended so it plays smoothly (webRecorder.ts).
 
 const VIDEO_FPS = 24; // photos per second, like the player
-const MAX_FRAMES = 360; // longest video: 360 / 24 = 15 seconds
+const MAX_FRAMES = 720; // longest video: 720 / 24 = 30 seconds (all of a timelapse's photos)
 const HOLD_LAST_MS = 600; // the last photo stays up a moment, so the video doesn't end abruptly
 
 // The best format this browser can record: MP4 if it can (plays everywhere, saves to Photos)
@@ -40,7 +40,7 @@ const sleepUntil = (t: number) => new Promise((resolve) => setTimeout(resolve, M
 /** Makes the video. Returns a blob: link to it and its file type and extension. onProgress gets 0 → 1. */
 export async function makeTimelapseVideo(frames: string[], onProgress: (done: number) => void) {
   const mimeType = recordableType();
-  if (!mimeType) throw new Error('This browser can’t make videos. Try Export GIF.');
+  if (!mimeType) throw new Error('This browser can’t make videos. Try Safari or Chrome.');
   const picked = sample(frames, MAX_FRAMES);
   if (picked.length === 0) throw new Error('This session has no timelapse');
 

@@ -1,15 +1,22 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 import { supabase } from './supabase';
 
 // Live updates (Supabase Realtime, see 20261201000017_live_updates.sql).
 //   useLiveSessions:   your or a friend's session started, paused, resumed or ended
 //   useLiveSpotCounts: the number of people studying at some spot changed
-// Screens pass a reload function; it's called (at most about once a second) when something changes.
+// Screens pass a reload function; it's called (at most a few times a second) when something changes,
+// and also, so a screen never sits on old data:
+//   - when you come back to the app or the website's tab (phones cut the live connection while
+//     you're away, and changes made meanwhile aren't sent again)
+//   - when the live connection reconnects after dropping
+//   - every minute while you're looking, so "studying · 12m" keeps counting
 
 type Kind = 'sessions' | 'spot-counts';
 
 const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set() };
+const notifyAll = (kind: Kind) => listeners[kind].forEach((l) => l());
 const channels: Partial<Record<Kind, RealtimeChannel>> = {};
 // A channel being removed stays registered in the client until the server confirms, and
 // supabase.channel(topic) hands back that same, already-joined channel; adding postgres_changes
@@ -25,7 +32,7 @@ function open(kind: Kind) {
     pending.then(() => open(kind));
     return;
   }
-  const notify = () => listeners[kind].forEach((l) => l());
+  const notify = () => notifyAll(kind);
   const channel =
     kind === 'sessions'
       ? supabase
@@ -34,7 +41,12 @@ function open(kind: Kind) {
           // RLS decides which rows you hear about: yours and your friends'
           .on('postgres_changes', { event: '*', schema: 'public', table: 'study_sessions' }, notify)
       : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
-  channels[kind] = channel.subscribe();
+  let joined = false;
+  channels[kind] = channel.subscribe((status) => {
+    if (status !== 'SUBSCRIBED') return;
+    if (joined) notify(); // reconnected: catch up on anything missed while it was down
+    joined = true;
+  });
 }
 
 function close(kind: Kind) {
@@ -59,16 +71,28 @@ function useLive(kind: Kind, onChange: () => void) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const listener = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => latest.current(), 800);
+      timer = setTimeout(() => latest.current(), 250);
     };
     listeners[kind].add(listener);
     open(kind);
+    watchComingBack();
     return () => {
       clearTimeout(timer);
       listeners[kind].delete(listener);
       close(kind);
     };
   }, [kind]);
+}
+
+// Back in the app / tab, and once a minute while it's showing: reload every live screen
+const EVERY_MINUTE = 60_000;
+let watching = false;
+function watchComingBack() {
+  if (watching) return;
+  watching = true;
+  const refreshAll = () => (['sessions', 'spot-counts'] as Kind[]).forEach(notifyAll);
+  AppState.addEventListener('change', (state) => state === 'active' && refreshAll());
+  setInterval(() => AppState.currentState === 'active' && notifyAll('sessions'), EVERY_MINUTE);
 }
 
 export const useLiveSessions = (onChange: () => void) => useLive('sessions', onChange);
