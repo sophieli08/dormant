@@ -106,7 +106,7 @@ export default function Home() {
       {/* Greeting */}
       <View style={{ marginTop: 18 }}>
         <AppText weight="bold" size={size.h1}>
-          {greeting()}, {firstName}
+          {greeting(firstName)}
         </AppText>
         {/* while a session runs, the card below already shows the time */}
         {!running && (

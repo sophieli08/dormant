@@ -41,24 +41,23 @@ export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
 
 // Minutes since midnight, in the phone's time zone
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-//   morning:   an hour before sunrise (never before 4 AM) → noon
+//   morning:   sunrise → noon
 //   afternoon: noon → sunset, but no later than 6 PM (summer sunsets are ~8:30)
-//   evening:   → 2 hours after sunset, kept between 9 and 11 PM
-//   night:     → the next morning
+//   evening:   → midnight
+//   night:     midnight → sunrise ("Up late?")
 export function dayPart(now = new Date()): DayPart {
   const { sunrise, sunset } = sunTimes(now);
   const t = minutesOf(now);
-  const morning = Math.max(4 * 60, minutesOf(sunrise) - 60);
   const evening = Math.min(minutesOf(sunset), 18 * 60);
-  const night = clamp(minutesOf(sunset) + 120, 21 * 60, 23 * 60);
-  if (t >= night || t < morning) return 'night';
+  if (t < minutesOf(sunrise)) return 'night';
   if (t < 12 * 60) return 'morning';
   if (t < evening) return 'afternoon';
   return 'evening';
 }
 
-export function greeting(now = new Date()) {
-  return `Good ${dayPart(now)}`;
+// "Good morning, Sophie", or after midnight "Up late, Sophie?"
+export function greeting(name: string, now = new Date()) {
+  const part = dayPart(now);
+  return part === 'night' ? `Up late, ${name}?` : `Good ${part}, ${name}`;
 }
