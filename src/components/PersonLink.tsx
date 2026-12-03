@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { Link, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 type Person = { id: string; name: string; isYou?: boolean };
 type ProfileLinkProps = { person: Person; onOpen?: () => void };
@@ -30,7 +30,8 @@ export function PersonLink({ person, onOpen, children, style }: ProfileLinkProps
 export function PersonName({ person, onOpen, children, style, ...text }: ProfileLinkProps & ComponentProps<typeof AppText>) {
   return (
     <Link href={profileHref(person)} push asChild onPress={(event) => handlePress(event, onOpen)}>
-      <AppText accessibilityLabel={profileLabel(person)} {...text} style={[{ textDecorationLine: 'underline' }, style]}>
+      {/* one style object, not an array: Link's asChild Slot crashes on style arrays on the web */}
+      <AppText accessibilityLabel={profileLabel(person)} {...text} style={StyleSheet.flatten([{ textDecorationLine: 'underline' }, style])}>
         {children ?? person.name}
       </AppText>
     </Link>

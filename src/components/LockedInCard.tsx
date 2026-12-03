@@ -8,7 +8,6 @@ import { pauseSession, resumeSession } from '@/lib/api';
 import { elapsedMs, formatClock } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import type { StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -22,6 +21,8 @@ type Props = {
 
 // Home, while a session runs: "● Locked in · Van Pelt Library / 1:14:32  [❚❚] [›]".
 // Pause or resume right here; the arrow (or the card) opens the full timer.
+// The card itself isn't a button (a button can't hold the pause button), so it's only a bigger
+// tap target for mouse and touch; the arrow is the real "Open timer" button for keyboard and screen readers.
 export function LockedInCard({ session, now, onChange, shortName }: Props) {
   const colors = useColors();
   const styles = useStyles();
@@ -49,14 +50,10 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
     }
   }
 
+  const openTimer = () => router.push('/session', { inTransition: true });
+
   return (
-    <Squishy
-      onPress={() => router.push('/session', { inTransition: true })}
-      accessibilityRole="button"
-      accessibilityLabel={`${status} at ${session.spot.name}, ${formatClock(elapsed)}. Open the timer.`}
-      squish={0.98}
-      style={styles.card}
-    >
+    <Squishy onPress={openTimer} focusable={false} squish={0.98} style={styles.card}>
       <View style={styles.statusRow}>
         <Breathe off={paused}>
           <View style={[styles.dot, { backgroundColor: paused ? colors.ink(0.4) : colors.sageLight }]} />
@@ -77,9 +74,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
           size={50}
           color={text}
         />
-        <View style={styles.iconSlot}>
-          <Ionicons name="chevron-forward" size={22} color={text} />
-        </View>
+        <IconButton icon="chevron-forward" label={`Open the timer (${status} at ${session.spot.name})`} onPress={openTimer} size={50} color={text} />
       </View>
       {failed && (
         <AppText size={13} color={text} style={{ opacity: 0.85 }}>
@@ -102,5 +97,4 @@ const useStyles = makeStyles((colors) => ({
   dot: { width: 8, height: 8, borderRadius: 4 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   time: { flex: 1 },
-  iconSlot: { width: 50, height: 50, alignItems: 'center', justifyContent: 'center' },
 }));
