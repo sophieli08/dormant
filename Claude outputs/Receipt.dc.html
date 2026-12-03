@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Session receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#183C30}a:hover{color:#2C5B45}
+.zig{height:12px;background:radial-gradient(circle at 8px 0, transparent 7px, #FFFFFF 7.5px) 0 0/16px 12px repeat-x}
+.zigtop{height:12px;background:radial-gradient(circle at 8px 12px, transparent 7px, #FFFFFF 7.5px) 0 0/16px 12px repeat-x}
+.row{display:flex;justify-content:space-between;gap:12px}
+.dash{border-top:1.5px dashed rgba(24,60,48,0.35);margin:12px 0}
+.bars{height:46px;background:repeating-linear-gradient(90deg,#183C30 0 2px,transparent 2px 4px,#183C30 4px 7px,transparent 7px 9px,#183C30 9px 10px,transparent 10px 13px)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 58px 22px 34px; background: #2C5B45; color: #183C30; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; flex-direction: column; gap: 4px; color: #F3EFE5">
+    <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #C5D0B9">Session complete</div>
+    <div style="font-size: 26px; font-weight: 800; letter-spacing: -0.01em">Here’s your receipt.</div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; transform: rotate(-1.2deg); filter: drop-shadow(0 10px 20px rgba(0,0,0,0.25))">
+    <div class="zigtop"></div>
+    <div style="background: #FFFFFF; padding: 10px 22px 14px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6">
+      <div style="text-align: center; font-family: Figtree, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.01em">dormant</div>
+      <div style="text-align: center; font-size: 11px; color: rgba(24,60,48,0.72)">STUDY RECEIPT · NO. 047</div>
+      <div class="dash"></div>
+      <div class="row"><span>DATE</span><span>TUE DEC 2 · 9:41PM</span></div>
+      <div class="row"><span>SPOT</span><span>FISHER FINE ARTS</span></div>
+      <div class="row"><span>SEAT</span><span>WINDOW, 2ND FL</span></div>
+      <div class="dash"></div>
+      <div class="row"><span>ORGO P-SET 6</span><span>1:20:14</span></div>
+      <div class="row"><span>CIS 1210 READING</span><span>0:52:03</span></div>
+      <div class="row"><span>BREAKS ×2</span><span>0:10:00</span></div>
+      <div class="row" style="color: rgba(24,60,48,0.72)"><span>PHONE PICKUPS</span><span>0</span></div>
+      <div class="dash"></div>
+      <div class="row" style="font-size: 18px; font-weight: 700"><span>TOTAL</span><span>2:12:17</span></div>
+      <div class="row"><span>STREAK</span><span>DAY 9</span></div>
+      <div class="row"><span>STUDIED WITH</span><span>MAYA, JON</span></div>
+      <div class="dash"></div>
+      <div class="bars"></div>
+      <div style="text-align: center; font-size: 11px; margin-top: 8px">THANK YOU FOR LOCKING IN</div>
+      <div style="text-align: center; font-size: 11px; color: rgba(24,60,48,0.72)">SAMPLE DATA</div>
+    </div>
+    <div class="zig"></div>
+  </div>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="display: flex; gap: 10px">
+    <button style="flex-grow: 1; height: 54px; border: 0; border-radius: 999px; background: #F3EFE5; color: #183C30; font-family: Figtree, sans-serif; font-size: 16px; font-weight: 700; cursor: pointer">Share receipt</button>
+    <button style="height: 54px; padding: 0 22px; border: 1.5px solid rgba(243,239,229,0.45); border-radius: 999px; background: transparent; color: #F3EFE5; font-family: Figtree, sans-serif; font-size: 16px; font-weight: 700; cursor: pointer">Done</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

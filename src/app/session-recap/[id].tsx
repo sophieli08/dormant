@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { FocusScoreLine } from '@/components/FocusScoreLine';
 import { Screen } from '@/components/Screen';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
@@ -44,6 +45,7 @@ export default function SessionRecap() {
             {sessionHours(session)} hours at {session.spot.name}
           </AppText>
         )}
+        {session && <FocusScoreLine session={session} centered />}
       </View>
       <ErrorMessage error={error} onRetry={reload} />
 

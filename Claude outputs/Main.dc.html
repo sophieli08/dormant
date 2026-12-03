@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dormant feature ideas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#183C30}a:hover{color:#2C5B45}
+.col{display:flex;flex-direction:column}
+.colhead{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:14px;border-bottom:2px solid #183C30}
+.colhead h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.01em}
+.colhead span{font-size:13px;font-weight:600;color:#4F6B3A}
+.idea{display:grid;grid-template-columns:34px 1fr;column-gap:10px;padding:18px 0;border-bottom:1px solid rgba(24,60,48,0.14)}
+.num{font-family:'Instrument Serif',serif;font-size:28px;line-height:1;color:#6E5538}
+.idea h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.25}
+.idea p{margin:0;font-size:14.5px;line-height:1.5;color:rgba(24,60,48,0.78)}
+.meta{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.like{font-size:12px;font-weight:600;color:#6E5538;background:rgba(133,104,73,0.12);padding:4px 9px;border-radius:999px}
+.size{font-size:12px;font-weight:700;color:#183C30;background:rgba(160,188,154,0.5);padding:4px 9px;border-radius:999px}
+.star{font-size:12px;font-weight:700;color:#FFFFFF;background:#183C30;padding:4px 9px;border-radius:999px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1720px; box-sizing: border-box; padding: 72px 80px; background: #F3EFE5; color: #183C30; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 48px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+    <div style="display: flex; flex-direction: column; gap: 12px; max-width: 760px">
+      <div style="font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #4F6B3A">Feature brainstorm</div>
+      <h1 style="margin: 0; font-size: 64px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em">Things worth <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em">coming back</span> for.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.5; color: rgba(24,60,48,0.78)">Dormant already has sessions, plans, timelapses and a leaderboard. These build on top: moments people screenshot, spots they argue about, and reasons to open the app on a Sunday.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 600; color: rgba(24,60,48,0.78)">
+      <div style="display: flex; gap: 8px; align-items: center"><span class="size">S</span> a weekend</div>
+      <div style="display: flex; gap: 8px; align-items: center"><span class="size">M</span> a week or two</div>
+      <div style="display: flex; gap: 8px; align-items: center"><span class="size">L</span> a real project</div>
+      <div style="display: flex; gap: 8px; align-items: center"><span class="star">Pick</span> start here</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+
+    <div class="col">
+      <div class="colhead"><h2>Recaps &amp; sharing</h2><span>01–05</span></div>
+      <div class="idea"><div class="num">01</div><div><h3>Sunday Recap</h3><p>A 5-card story every Sunday night: total hours, top spot, top topic, longest session, and your study persona. Each card exports at 9:16 for Instagram.</p><div class="meta"><span class="star">Pick</span><span class="like">Spotify Wrapped</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">02</div><div><h3>Study persona</h3><p>A weekly archetype from your patterns: “The 2am Philosopher”, “Van Pelt Loyalist”, “Sprint Specialist”. It changes week to week, which is the fun part.</p><div class="meta"><span class="like">Spotify listening personality</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">03</div><div><h3>Session receipt</h3><p>Ending a session prints a ticket: spot, topics, breaks, total, streak, barcode. Silly, very shareable, and fits the timelapse share sheet.</p><div class="meta"><span class="star">Pick</span><span class="like">Receiptify</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">04</div><div><h3>Study Blend</h3><p>Pick a friend and see your overlap: hours side by side, shared spots, a match score. “You and Maya both live in Fisher Fine Arts.”</p><div class="meta"><span class="like">Spotify Blend</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">05</div><div><h3>Semester Wrapped</h3><p>The day after finals: total hours, campus map with your spots lit up, top study buddy, busiest week, a single “you survived” stat.</p><div class="meta"><span class="like">Spotify Wrapped</span><span class="size">L</span></div></div></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Spots</h2><span>06–10</span></div>
+      <div class="idea"><div class="num">06</div><div><h3>Rank spots head to head</h3><p>After a session at a new spot: “Better or worse than Van Pelt?” A few taps build your personal ranking and a score out of 10 for every spot.</p><div class="meta"><span class="star">Pick</span><span class="like">Beli</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">07</div><div><h3>Spot passport</h3><p>A stamp for every new spot you study at, each with its own little illustration. Collect all of campus; friends see your count.</p><div class="meta"><span class="like">Beli “been” list</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">08</div><div><h3>Want to try</h3><p>Bookmark spots for later. When a friend is studying at one, you get a nudge to join them.</p><div class="meta"><span class="like">Beli want-to-try</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">09</div><div><h3>Vibe tags</h3><p>Crowd tags after each session: silent, low chatter, good light, snacks ok, outlets everywhere. Filter Explore by vibe, not just distance.</p><div class="meta"><span class="like">Google Maps attributes</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">10</div><div><h3>Busyness forecast</h3><p>“Usually packed 7–10pm.” A small bar chart on each spot, built from your own session data, plus the live count you already have.</p><div class="meta"><span class="like">Popular times</span><span class="size">M</span></div></div></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Social</h2><span>11–15</span></div>
+      <div class="idea"><div class="num">11</div><div><h3>Nudge</h3><p>Tap a friend’s avatar to send “lock in with me?”. One tap on their side starts a session at your spot.</p><div class="meta"><span class="like">Snapchat poke</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">12</div><div><h3>Kudos</h3><p>React to finished sessions with a small custom set (coffee, flame, “go to bed”). No comments, just warmth.</p><div class="meta"><span class="like">Strava kudos</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">13</div><div><h3>Side-by-side timers</h3><p>Studying in the same spot as a friend shows both timers ticking together. Body doubling, without anyone talking.</p><div class="meta"><span class="like">Focusmate</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">14</div><div><h3>Milestones in the feed</h3><p>“Alex just hit 100 hours.” “Priya studied at her 10th spot.” Auto posts that make the feed feel alive.</p><div class="meta"><span class="like">Strava achievements</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">15</div><div><h3>Class crews</h3><p>Join CIS 1600 or CHEM 2410. See who’s studying for the same midterm and a crew leaderboard the week before the exam.</p><div class="meta"><span class="like">Discord servers</span><span class="size">L</span></div></div></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Habit &amp; motivation</h2><span>16–20</span></div>
+      <div class="idea"><div class="num">16</div><div><h3>Exam countdown</h3><p>Add exam dates. Home shows “Orgo midterm in 4 days · 6h studied for it” and tags sessions to that exam automatically.</p><div class="meta"><span class="like">Structured</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">17</div><div><h3>Daily goal ring</h3><p>Set a goal (say 3h) and watch one ring close on Home. Close it 5 days running for a weekly badge.</p><div class="meta"><span class="like">Apple Fitness</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">18</div><div><h3>Streak freeze</h3><p>Earn a freeze every full week. Spend it on a sick day or a Spring Fling without losing a 40-day streak.</p><div class="meta"><span class="like">Duolingo</span><span class="size">S</span></div></div></div>
+      <div class="idea"><div class="num">19</div><div><h3>Grow a plant</h3><p>Your streak is a seed that sprouts, grows, then flowers. It’s literally the app’s name: things that look dormant are growing.</p><div class="meta"><span class="like">Forest</span><span class="size">M</span></div></div></div>
+      <div class="idea"><div class="num">20</div><div><h3>Spot soundscapes</h3><p>Optional ambient audio while locked in, matched to the spot: library hum, rain on the Fisher windows, café clatter.</p><div class="meta"><span class="like">Endel · Noisli</span><span class="size">S</span></div></div></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

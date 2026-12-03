@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dormant personality and design tweaks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Instrument+Serif:ital@0;1&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#183C30}a:hover{color:#2C5B45}
+.col{display:flex;flex-direction:column}
+.colhead{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:14px;border-bottom:2px solid #183C30}
+.colhead h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.01em}
+.colhead span{font-size:13px;font-weight:600;color:#4F6B3A}
+.tw{padding:18px 0;border-bottom:1px solid rgba(24,60,48,0.14)}
+.tw h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.25}
+.tw p{margin:0;font-size:14.5px;line-height:1.5;color:rgba(24,60,48,0.78)}
+.ex{margin-top:12px;background:#FFFFFF;border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45}
+.exlabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4F6B3A;margin-bottom:6px}
+.was{color:rgba(24,60,48,0.62);text-decoration:line-through}
+.tell{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:16px;background:rgba(24,60,48,0.06)}
+.tell b{font-size:15px}
+.tell span{font-size:14px;line-height:1.45;color:rgba(24,60,48,0.78)}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1720px; box-sizing: border-box; padding: 72px 80px; background: #F3EFE5; color: #183C30; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 44px">
+  <div style="display: flex; flex-direction: column; gap: 12px; max-width: 820px">
+    <div style="font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #4F6B3A">Personality pass</div>
+    <h1 style="margin: 0; font-size: 64px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em">Less template, more <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em">Dormant</span>.</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.5; color: rgba(24,60,48,0.78)">The palette is already good: forest, sage and cream don’t look like anyone else. What gives a generated app away is everything around the palette. Here are the tells, then fixes.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px">
+    <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Tells to retire</div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+      <div class="tell"><b>Same white card everywhere</b><span>Swap half of them for plain rows with hairline dividers. Save cards for things you can tap into.</span></div>
+      <div class="tell"><b>Stock icon set</b><span>Ionicons read as “default Expo”. Draw 12 custom glyphs for the things only Dormant has.</span></div>
+      <div class="tell"><b>One font, four weights</b><span>Add a second voice for numbers and big moments so stats feel like headlines.</span></div>
+      <div class="tell"><b>Polite, generic copy</b><span>“No sessions yet.” could be any app. Write like a Penn student texting a friend.</span></div>
+      <div class="tell"><b>Nothing moves on purpose</b><span>Taps work but nothing feels alive. Give 3 or 4 key moments motion and haptics.</span></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px">
+
+    <div class="col">
+      <div class="colhead"><h2>Voice &amp; copy</h2><span>Words</span></div>
+      <div class="tw"><h3>Timer states that level up</h3><p>The label changes as the session runs, so a long session feels like a small achievement.</p>
+        <div class="ex"><div class="exlabel">Locked-in card</div>Locked in → <b>Deep in it</b> (45m) → <b>Marathon mode</b> (2h) → <b>Legend, go drink water</b> (4h)</div></div>
+      <div class="tw"><h3>Empty states with a wink</h3><p>Every empty state gets a line with some personality, plus a clear button.</p>
+        <div class="ex"><div class="exlabel">Friends studying now</div><div class="was">No friends are studying right now.</div><div>Nobody’s locked in. Be the main character.</div></div></div>
+      <div class="tw"><h3>Know the Penn calendar</h3><p>Greetings that know the week you’re having: midterms, reading days, Fling, Thanksgiving break.</p>
+        <div class="ex"><div class="exlabel">Home greeting, finals week</div>Reading days. The library is your home now. Godspeed.</div></div>
+      <div class="tw"><h3>Stats with a comparison</h3><p>Turn numbers into something you can picture. Rotate a small list of comparisons.</p>
+        <div class="ex"><div class="exlabel">Session end</div>2h 14m. That’s three episodes you didn’t watch.</div></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Signature visuals</h2><span>Look</span></div>
+      <div class="tw"><h3>A sprout instead of a flame</h3><p>The flame is Duolingo’s. A seed that grows with your streak is yours, and it’s the app name.</p>
+        <div class="ex" style="display: flex; justify-content: space-between; align-items: flex-end; padding: 18px 20px">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="#183C30" stroke-width="2" stroke-linecap="round" aria-hidden="true"><ellipse cx="20" cy="36" rx="7" ry="5"/><path d="M6 42h28"/></svg><span style="font-size: 12px; font-weight: 600">Day 1</span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="#183C30" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 42V28"/><path d="M20 30c-6 0-9-4-9-8 5 0 9 3 9 8z"/><path d="M6 42h28"/></svg><span style="font-size: 12px; font-weight: 600">Day 3</span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="#183C30" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 42V16"/><path d="M20 26c-7 0-10-5-10-9 6 0 10 4 10 9z"/><path d="M20 20c7 0 10-5 10-9-6 0-10 4-10 9z"/><path d="M6 42h28"/></svg><span style="font-size: 12px; font-weight: 600">Day 7</span></div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="#183C30" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 42V12"/><path d="M20 30c-7 0-10-5-10-9 6 0 10 4 10 9z"/><path d="M20 24c7 0 10-5 10-9-6 0-10 4-10 9z"/><circle cx="20" cy="8" r="4" fill="#E8622C" stroke="#E8622C"/><path d="M6 42h28"/></svg><span style="font-size: 12px; font-weight: 600">Day 30</span></div>
+        </div></div>
+      <div class="tw"><h3>Drawn spots, not stock photos</h3><p>One-line ink drawings of each building (Van Pelt, Fisher, Huntsman) in forest green. They become the passport stamps and the app’s visual signature.</p></div>
+      <div class="tw"><h3>Paper grain on cream</h3><p>A 3% noise texture on the background makes the cream feel like a notebook page instead of a hex code.</p></div>
+      <div class="tw"><h3>Unlockable app icons</h3><p>New icons at 50, 100 and 250 hours: night owl, finals survivor, golden sprout. People show off app icons.</p></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Type &amp; layout</h2><span>Structure</span></div>
+      <div class="tw"><h3>A serif for numbers</h3><p>Pair Figtree with an editorial serif for big stats and the timer. Instantly less “dashboard”.</p>
+        <div class="ex" style="display: flex; align-items: baseline; gap: 10px"><span style="font-family: 'Instrument Serif', serif; font-size: 64px; line-height: 0.9">14.5</span><span style="font-weight: 600; color: rgba(24,60,48,0.78)">hours this week</span></div></div>
+      <div class="tw"><h3>Tabular timer digits</h3><p>Use tabular figures (or a mono) for the live timer so digits stop wiggling every second.</p>
+        <div class="ex" style="font-family: 'JetBrains Mono', monospace; font-size: 30px; letter-spacing: -0.02em">01:42:07</div></div>
+      <div class="tw"><h3>Scale contrast</h3><p>Pair one huge number with small labels. Right now most text sits between 15 and 26px, so nothing leads.</p></div>
+      <div class="tw"><h3>Small caps section labels</h3><p>Tiny tracked uppercase labels (like “TELLS TO RETIRE” above) give screens an editorial rhythm, cheaply.</p></div>
+    </div>
+
+    <div class="col">
+      <div class="colhead"><h2>Motion &amp; feel</h2><span>Moments</span></div>
+      <div class="tw"><h3>Hold to lock in</h3><p>Press and hold the Lock in button for a second while a ring fills, with a rising haptic. A tiny ritual that feels like committing.</p></div>
+      <div class="tw"><h3>The ring breathes</h3><p>While locked in, the timer ring slowly scales 1.00→1.02 on a 6-second loop. Calm, alive, never distracting.</p></div>
+      <div class="tw"><h3>Odometer numbers</h3><p>Hours and streak counts roll up digit by digit when they change, with a soft tick per digit.</p></div>
+      <div class="tw"><h3>Late-night lamp mode</h3><p>After 11pm the accent warms toward amber and the greeting gets sleepy. Feels like a desk lamp at Van Pelt.</p></div>
+      <div class="tw"><h3>A sound of its own</h3><p>One short chime for “session done”, used nowhere else. Like a sound logo.</p></div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

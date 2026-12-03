@@ -1,6 +1,9 @@
 import { useColors } from '@/constants/theme';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
-import { getMyProfile } from '@/lib/api';
+import { getActiveSession, getMyProfile } from '@/lib/api';
+import { noteCurrentSession } from '@/lib/currentSession';
+import { startFocusTracking } from '@/lib/focus';
+import { useTabTitle } from '@/lib/useTabTitle';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { loadSettings } from '@/lib/settings';
@@ -64,6 +67,15 @@ function RootStack() {
   // Everyone needs a username (friends find you by it; you can log in with it).
   // Older accounts don't have one yet: they pick one before anything else.
   const profile = useApi(() => (user ? getMyProfile() : Promise.resolve(null)), [user?.id]);
+
+  // Your running session, for the focus score and (website) the timer in the tab title.
+  // Loaded once here; api.ts keeps it up to date after that.
+  useEffect(() => {
+    startFocusTracking();
+    if (user) getActiveSession().catch(() => {});
+    else noteCurrentSession(null);
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useTabTitle();
   if (user && profile.data && !profile.data.username && !profile.loading) {
     return <ChooseUsername onDone={profile.reload} />;
   }

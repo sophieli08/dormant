@@ -15,6 +15,7 @@ import { Platform } from 'react-native';
 import { sessionHours } from './format';
 import { milesBetween } from './spots';
 import { cleanUsername, validateUsername } from './validation';
+import { noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
 
 // ---------- Spots ----------
@@ -208,7 +209,9 @@ export async function getActiveSession(): Promise<StudySession | null> {
     .is('ended_at', null)
     .maybeSingle();
   if (error) throw new Error("Couldn't load your session. Try again.");
-  return data ? toSession(data as unknown as SessionRow) : null;
+  const session = data ? toSession(data as unknown as SessionRow) : null;
+  noteCurrentSession(session);
+  return session;
 }
 
 export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open', topicIds: string[] = []): Promise<StudySession> {
@@ -224,6 +227,7 @@ export async function startSession(spotId: string, project?: string, mode: Study
     throw new Error("Couldn't start your session. Check your connection and try again.");
   }
   const session = toSession(data as unknown as SessionRow);
+  noteCurrentSession(session);
   if (topicIds.length === 0) return session;
   // the session has started either way; if the topics don't save, you can pick them on the timer
   await setSessionTopics(session.id, topicIds).catch(() => {});
@@ -239,13 +243,13 @@ async function setSessionTopics(sessionId: string, topicIds: string[]) {
 export async function pauseSession(sessionId: string): Promise<StudySession> {
   const { error } = await supabase.rpc('pause_session', { session_id: sessionId });
   if (error) throw sessionError(error);
-  return getSession(sessionId);
+  return noted(await getSession(sessionId));
 }
 
 export async function resumeSession(sessionId: string): Promise<StudySession> {
   const { error } = await supabase.rpc('resume_session', { session_id: sessionId });
   if (error) throw sessionError(error);
-  return getSession(sessionId);
+  return noted(await getSession(sessionId));
 }
 
 // Focus mode: end the current break now so the next focus block starts. The server
@@ -253,7 +257,7 @@ export async function resumeSession(sessionId: string): Promise<StudySession> {
 export async function skipBreak(sessionId: string, secondsLeft: number): Promise<StudySession> {
   const { error } = await supabase.rpc('skip_break', { session_id: sessionId, seconds_left: Math.round(secondsLeft) });
   if (error) throw sessionError(error);
-  return getSession(sessionId);
+  return noted(await getSession(sessionId));
 }
 
 /** Changes a session's topics, notes or (older) project text: the running one or a finished one (your own only). */
@@ -287,12 +291,19 @@ export async function updateSession(
 export async function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
   const { error } = await supabase.rpc('move_session', { session_id: sessionId, spot_id: spotId });
   if (error) throw sessionError(error);
-  return getSession(sessionId);
+  return noted(await getSession(sessionId));
 }
 
 export async function endSession(sessionId: string): Promise<void> {
   const { error } = await supabase.rpc('end_session', { session_id: sessionId });
   if (error) throw sessionError(error);
+  noteCurrentSession(null);
+}
+
+// Your running session just changed: remember it (currentSession.ts), and pass it on
+function noted(session: StudySession) {
+  noteCurrentSession(session);
+  return session;
 }
 
 export async function getRecentSessions(): Promise<StudySession[]> {

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rank this spot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#183C30}a:hover{color:#2C5B45}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 58px 22px 34px; background: #F3EFE5; color: #183C30; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #4F6B3A">Step 2 of 3</div>
+    <a href="#" style="font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 0">Skip</a>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <h1 style="margin: 0; font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em">Which spot was <span style="font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400">better</span> for locking in?</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: rgba(24,60,48,0.78)">You just finished 2h at Fisher Fine Arts. Compare it to a spot you’ve ranked before.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; position: relative">
+    <button style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid #183C30; border-radius: 22px; background: #FFFFFF; text-align: left; font-family: Figtree, sans-serif; color: #183C30; cursor: pointer">
+      <div style="height: 150px; border-radius: 14px; background: #E3E8DC; display: flex; align-items: flex-end; justify-content: center">
+        <svg width="120" height="110" viewBox="0 0 120 110" fill="none" stroke="#183C30" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 108h100"/><path d="M18 108V52h84v56"/><path d="M14 52l46-30 46 30"/><path d="M60 22V8"/><path d="M52 14h16"/><path d="M30 108V70a6 6 0 0 1 12 0v38M54 108V64a6 6 0 0 1 12 0v44M78 108V70a6 6 0 0 1 12 0v38"/><circle cx="60" cy="40" r="6"/></svg>
+      </div>
+      <div>
+        <div style="font-size: 16px; font-weight: 700; line-height: 1.2">Fisher Fine Arts</div>
+        <div style="font-size: 13px; color: rgba(24,60,48,0.72); margin-top: 2px">Just now · 2h 04m</div>
+      </div>
+    </button>
+    <button style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid transparent; border-radius: 22px; background: #FFFFFF; text-align: left; font-family: Figtree, sans-serif; color: #183C30; cursor: pointer">
+      <div style="height: 150px; border-radius: 14px; background: #EDE5D3; display: flex; align-items: flex-end; justify-content: center">
+        <svg width="120" height="110" viewBox="0 0 120 110" fill="none" stroke="#6E5538" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 108h100"/><path d="M16 108V30h88v78"/><path d="M16 30h88"/><path d="M28 44v52M44 44v52M60 44v52M76 44v52M92 44v52"/><path d="M16 96h88"/><path d="M52 108V100h16v8"/></svg>
+      </div>
+      <div>
+        <div style="font-size: 16px; font-weight: 700; line-height: 1.2">Van Pelt, 4th floor</div>
+        <div style="font-size: 13px; color: rgba(24,60,48,0.72); margin-top: 2px">Your #1 · 8.9</div>
+      </div>
+    </button>
+    <div style="position: absolute; left: 50%; top: 88px; width: 44px; height: 44px; margin-left: -22px; border-radius: 999px; background: #183C30; color: #F3EFE5; display: flex; align-items: center; justify-content: center; font-family: 'Instrument Serif', serif; font-style: italic; font-size: 20px">vs</div>
+  </div>
+
+  <a href="#" style="align-self: center; font-size: 15px; font-weight: 600; padding: 12px 8px">Too close to call</a>
+
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; background: rgba(24,60,48,0.06)">
+    <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #4F6B3A">What made it good?</div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #183C30; color: #FFFFFF; font-family: Figtree, sans-serif; font-size: 14px; font-weight: 600">Good light</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: #183C30; color: #FFFFFF; font-family: Figtree, sans-serif; font-size: 14px; font-weight: 600">Silent</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(24,60,48,0.25); background: transparent; color: #183C30; font-family: Figtree, sans-serif; font-size: 14px; font-weight: 600">Outlets</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(24,60,48,0.25); background: transparent; color: #183C30; font-family: Figtree, sans-serif; font-size: 14px; font-weight: 600">Snacks ok</button>
+      <button style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(24,60,48,0.25); background: transparent; color: #183C30; font-family: Figtree, sans-serif; font-size: 14px; font-weight: 600">Big tables</button>
+    </div>
+  </div>
+
+  <div style="flex-grow: 1"></div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+    <div style="display: flex; flex-direction: column">
+      <span style="font-size: 13px; font-weight: 600; color: rgba(24,60,48,0.72)">Fisher’s score so far</span>
+      <span style="font-family: 'Instrument Serif', serif; font-size: 44px; line-height: 1">9.1</span>
+    </div>
+    <button style="height: 54px; padding: 0 28px; border: 0; border-radius: 999px; background: #183C30; color: #FFFFFF; font-family: Figtree, sans-serif; font-size: 16px; font-weight: 700; cursor: pointer">Next</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
