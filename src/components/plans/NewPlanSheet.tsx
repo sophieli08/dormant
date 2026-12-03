@@ -7,18 +7,16 @@ import { Squishy } from '@/components/Squishy';
 import { tint } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { createPlan, createTopic, getFriends, getMyProfile, getMyTopics, getSpots } from '@/lib/api';
-import { clock, listNames, startOfDay } from '@/lib/plans';
+import { listNames, nextPlanStart, nextSevenDays, planStartOnDay, sameDay } from '@/lib/plans';
 import { withDistances } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { PlanTimeWheels } from './PlanTimeWheels';
 
-// Times offered first; "Custom" shows every half hour
-export const QUICK_TIMES = [10 * 60, 14 * 60, 16 * 60, 19 * 60, 20 * 60]; // minutes after midnight
-export const ALL_TIMES = Array.from({ length: 34 }, (_, i) => 7 * 60 + i * 30); // 7:00 AM → 11:30 PM
-export const LENGTHS = [60, 120, 180, 240]; // minutes
+const DEFAULT_LENGTH = 60; // minutes
 
 type Props = {
   visible: boolean;
@@ -41,10 +39,8 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const me = useApi(() => (visible ? getMyProfile() : Promise.resolve(null)), [visible]);
 
   const [spotId, setSpotId] = useState<string>();
-  const [dayOffset, setDayOffset] = useState(0); // 0 = today
-  const [time, setTime] = useState<number>(); // minutes after midnight
-  const [customTime, setCustomTime] = useState(false);
-  const [length, setLength] = useState(120);
+  const [start, setStart] = useState(nextPlanStart);
+  const [length, setLength] = useState(DEFAULT_LENGTH);
   const [topicId, setTopicId] = useState<string | null>(null);
   const [newTopic, setNewTopic] = useState<string>(); // undefined = not typing one
   const [guestIds, setGuestIds] = useState<string[]>([]);
@@ -59,10 +55,8 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
     setWasVisible(visible);
     if (visible) {
       setSpotId(undefined);
-      setDayOffset(0);
-      setTime(undefined);
-      setCustomTime(false);
-      setLength(120);
+      setStart(nextPlanStart());
+      setLength(DEFAULT_LENGTH);
       setTopicId(null);
       setNewTopic(undefined);
       setGuestIds(friendId ? [friendId] : []);
@@ -84,11 +78,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const chosenSpot = spotList?.find((s) => s.id === (spotId ?? spotList[0]?.id));
 
   const now = new Date();
-  const day = startOfDay(now);
-  day.setDate(day.getDate() + dayOffset);
-  const startAt = (minutes: number) => new Date(day.getTime() + minutes * 60000);
-  const passed = (minutes: number) => startAt(minutes).getTime() + length * 60000 <= now.getTime(); // over before it starts
-  const times = customTime ? ALL_TIMES : QUICK_TIMES;
+  const startsAt = new Date(start);
 
   const topicList = topics.data ?? [];
   const chosenTopic = topicList.find((t) => t.id === topicId) ?? null;
@@ -117,15 +107,14 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
     if (sending) return;
     setError(undefined);
     if (!chosenSpot) return setError(new Error('Pick a spot'));
-    if (time === undefined) return setError(new Error('Pick a time'));
-    const startsAt = startAt(time);
+    const endsAt = new Date(start + length * 60_000);
     setSending(true);
     try {
       const id = await createPlan({
         spotId: chosenSpot.id,
         title: title.trim() || suggestedTitle,
         startsAt,
-        endsAt: new Date(startsAt.getTime() + length * 60000),
+        endsAt,
         topicId,
         guestIds,
         repeatsWeekly: weekly,
@@ -188,29 +177,12 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
             {/* WHEN */}
             <Section label="When">
               <Row>
-                {Array.from({ length: 7 }, (_, i) => {
-                  const d = startOfDay(now);
-                  d.setDate(d.getDate() + i);
+                {nextSevenDays(now).map((d, i) => {
                   const label = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
-                  return <Chip key={i} label={label} picked={dayOffset === i} onPress={() => setDayOffset(i)} />;
+                  return <Chip key={i} label={label} picked={sameDay(d, startsAt)} onPress={() => setStart(planStartOnDay(d, start, now, length))} />;
                 })}
               </Row>
-              <Row>
-                {times.map((m) => (
-                  <Chip key={m} label={clock(startAt(m))} picked={time === m} disabled={passed(m)} onPress={() => setTime(m)} />
-                ))}
-                {!customTime && <Chip label="Custom" icon="time-outline" picked={false} onPress={() => setCustomTime(true)} />}
-              </Row>
-              <Row>
-                {LENGTHS.map((m) => (
-                  <Chip key={m} label={`${m / 60}h`} picked={length === m} onPress={() => setLength(m)} />
-                ))}
-                {time !== undefined && (
-                  <AppText size={13} color={colors.mutedStrong} style={{ alignSelf: 'center', marginLeft: 4 }}>
-                    until {clock(new Date(startAt(time).getTime() + length * 60000))}
-                  </AppText>
-                )}
-              </Row>
+              <PlanTimeWheels start={start} length={length} now={now} onStartChange={setStart} onLengthChange={setLength} />
             </Section>
 
             {/* FOR */}

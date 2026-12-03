@@ -3,6 +3,8 @@ import type { Plan, PlanStatus } from '@/types';
 import { useEffect, useState } from 'react';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60_000;
+const PLAN_TIME_STEP = 15;
 
 export function startOfDay(d: Date) {
   const x = new Date(d);
@@ -12,6 +14,36 @@ export function startOfDay(d: Date) {
 
 export function sameDay(a: Date, b: Date) {
   return a.toDateString() === b.toDateString();
+}
+
+export function nextPlanStart(now = new Date()) {
+  const minutesToNext = PLAN_TIME_STEP - now.getMinutes() % PLAN_TIME_STEP;
+  return now.getTime() + minutesToNext * MINUTE_MS - now.getSeconds() * 1000 - now.getMilliseconds();
+}
+
+export function planStartTimes(day: Date, now: Date, length: number, ...include: (number | undefined)[]) {
+  const midnight = startOfDay(day);
+  const nextMidnight = new Date(midnight);
+  nextMidnight.setDate(midnight.getDate() + 1);
+  const times = [];
+  for (let time = midnight.getTime(); time < nextMidnight.getTime(); time += PLAN_TIME_STEP * MINUTE_MS) {
+    if (time + length * MINUTE_MS > now.getTime()) times.push(time);
+  }
+  for (const time of include) {
+    if (time !== undefined && sameDay(new Date(time), day) && !times.includes(time)) times.push(time);
+  }
+  return times.sort((a, b) => a - b);
+}
+
+export function planStartOnDay(day: Date, start: number, now: Date, length: number, originalStart?: number) {
+  const previous = new Date(start);
+  const matchingTime = new Date(day);
+  matchingTime.setHours(previous.getHours(), previous.getMinutes(), 0, 0);
+  const target = sameDay(previous, day) ? start : matchingTime.getTime();
+  const times = planStartTimes(day, now, length, originalStart);
+  return times.reduce((closest, time) => (
+    Math.abs(time - target) < Math.abs(closest - target) ? time : closest
+  ), times[0] ?? target);
 }
 
 // Today and the 6 days after it (the week strip on Plans: plans are made for the days ahead)

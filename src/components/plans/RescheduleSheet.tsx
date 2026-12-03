@@ -4,12 +4,13 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import { reschedulePlan } from '@/lib/api';
-import { clock, planDay, startOfDay, timeRange } from '@/lib/plans';
+import { clock, planDay, planStartOnDay, sameDay, startOfDay, timeRange } from '@/lib/plans';
 import type { Plan } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { ALL_TIMES, Chip, LENGTHS, QUICK_TIMES, Row, Section } from './NewPlanSheet';
+import { Chip, Row, Section } from './NewPlanSheet';
+import { PlanTimeWheels } from './PlanTimeWheels';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,12 +27,10 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
   // the plan as it is now, as picks
   const current = new Date(plan.startsAt);
   const currentDay = Math.max(0, Math.round((startOfDay(current).getTime() - today.getTime()) / DAY_MS));
-  const currentTime = current.getHours() * 60 + current.getMinutes();
+  const currentStart = current.getTime();
   const currentLength = Math.round((new Date(plan.endsAt).getTime() - current.getTime()) / 60000);
 
-  const [dayOffset, setDayOffset] = useState(currentDay);
-  const [time, setTime] = useState(currentTime);
-  const [customTime, setCustomTime] = useState(!QUICK_TIMES.includes(currentTime));
+  const [start, setStart] = useState(currentStart);
   const [length, setLength] = useState(currentLength);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
@@ -41,24 +40,16 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
   if (visible !== wasVisible) {
     setWasVisible(visible);
     if (visible) {
-      setDayOffset(currentDay);
-      setTime(currentTime);
-      setCustomTime(!QUICK_TIMES.includes(currentTime));
+      setStart(currentStart);
       setLength(currentLength);
       setError(undefined);
     }
   }
 
   const days = Math.max(7, currentDay + 1); // a week ahead (further if the plan already is)
-  const day = new Date(today.getTime());
-  day.setDate(day.getDate() + dayOffset);
-  const startAt = (minutes: number) => new Date(day.getTime() + minutes * 60000);
-  const passed = (minutes: number) => startAt(minutes).getTime() + length * 60000 <= now.getTime();
-  const times = customTime ? [...new Set([...ALL_TIMES, currentTime])].sort((a, b) => a - b) : QUICK_TIMES;
-  const lengths = LENGTHS.includes(currentLength) ? LENGTHS : [...LENGTHS, currentLength].sort((a, b) => a - b);
-  const startsAt = startAt(time);
-  const endsAt = new Date(startsAt.getTime() + length * 60000);
-  const unchanged = startsAt.getTime() === current.getTime() && length === currentLength;
+  const startsAt = new Date(start);
+  const endsAt = new Date(start + length * 60_000);
+  const unchanged = start === currentStart && length === currentLength;
   const others = plan.people.filter((p) => !p.isHost).length;
 
   async function save() {
@@ -76,8 +67,6 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
     }
   }
 
-  const lengthLabel = (m: number) => (m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h ${m % 60}m`);
-
   return (
     <BottomSheet visible={visible} title="Change time" onClose={onClose}>
       <View style={{ gap: 18, paddingBottom: 8 }}>
@@ -90,23 +79,18 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
               const d = new Date(today.getTime());
               d.setDate(d.getDate() + i);
               const label = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' });
-              return <Chip key={i} label={label} picked={dayOffset === i} onPress={() => setDayOffset(i)} />;
+              return <Chip key={i} label={label} picked={sameDay(d, startsAt)} onPress={() => setStart(planStartOnDay(d, start, now, length, currentStart))} />;
             })}
           </Row>
-          <Row>
-            {times.map((m) => (
-              <Chip key={m} label={clock(startAt(m))} picked={time === m} disabled={passed(m)} onPress={() => setTime(m)} />
-            ))}
-            {!customTime && <Chip label="Custom" icon="time-outline" picked={false} onPress={() => setCustomTime(true)} />}
-          </Row>
-          <Row>
-            {lengths.map((m) => (
-              <Chip key={m} label={lengthLabel(m)} picked={length === m} onPress={() => setLength(m)} />
-            ))}
-            <AppText size={13} color={colors.mutedStrong} style={{ alignSelf: 'center', marginLeft: 4 }}>
-              until {clock(endsAt)}
-            </AppText>
-          </Row>
+          <PlanTimeWheels
+            start={start}
+            length={length}
+            now={now}
+            originalStart={currentStart}
+            originalLength={currentLength}
+            onStartChange={setStart}
+            onLengthChange={setLength}
+          />
         </Section>
 
         {others > 0 && (

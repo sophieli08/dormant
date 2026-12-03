@@ -59,8 +59,12 @@ export default function RootLayout() {
 function hideLoadingScreen() {
   const boot = document.getElementById('boot');
   if (!boot) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    boot.remove();
+    return;
+  }
   boot.classList.add('done');
-  setTimeout(() => boot.remove(), 900); // after the "waking up" animation (public/index.html)
+  setTimeout(() => boot.remove(), 200); // after the 180 ms fade in public/index.html
 }
 
 function RootStack() {

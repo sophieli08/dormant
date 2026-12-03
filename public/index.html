@@ -69,17 +69,14 @@
         }
       }
     </style>
-    <!-- Loading screen, "waking up": shows instantly while the app downloads. The wordmark sleeps
-         (breathing slowly, little z's drifting up off it); when the app is ready,
-         src/app/_layout.tsx adds .done and it wakes: the z's go, the word sharpens and lifts away,
-         and the app settles in underneath. The font is Figtree cut down to just these letters (2 KB). -->
+    <!-- Show the wordmark while the app loads. The root layout dismisses the overlay. -->
     <link rel="preload" href="/fonts/dormant-wordmark.woff" as="font" type="font/woff" crossorigin />
     <style>
       @font-face {
         font-family: 'Dormant Wordmark';
         src: url('/fonts/dormant-wordmark.woff') format('woff');
         font-weight: 800;
-        font-display: block;
+        font-display: swap;
       }
       #boot {
         position: fixed;
@@ -90,69 +87,23 @@
         justify-content: center;
         background: #f3efe5;
         color: #183c30;
-        --sage: #6c874f;
-        /* the cream goes once the word has started lifting away */
-        transition: opacity 0.45s ease 0.28s;
-      }
-      /* two layers: the outer one wakes (lifts, blurs, fades), the inner one breathes. (A browser
-         won't fade out a property that an animation is driving, so they can't be the same layer.) */
-      #boot .mark {
-        position: relative;
         font: 800 58px/1 'Dormant Wordmark', -apple-system, BlinkMacSystemFont, sans-serif;
         letter-spacing: -2px;
-        /* only lift, fade and blur: the browser can run those smoothly even while the app is
-           busy drawing its first page underneath */
-        transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1), filter 0.6s ease, opacity 0.5s ease 0.08s;
-        will-change: transform, opacity, filter;
+        transition: opacity 180ms ease-out;
       }
-      #boot .breath {
-        display: inline-block;
-        animation: boot-breathe 3s ease-in-out infinite;
-      }
-      /* three z's that drift up and away from the word's top-right corner, one after another */
-      #boot .z {
-        position: absolute;
-        left: 100%;
-        bottom: 70%;
-        font-size: 22px;
-        color: var(--sage);
-        opacity: 0;
-        animation: boot-z 2.7s ease-out infinite;
-      }
-      #boot .z:nth-child(2) { animation-delay: 0.9s; font-size: 18px; }
-      #boot .z:nth-child(3) { animation-delay: 1.8s; font-size: 14px; }
-      @keyframes boot-breathe {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.78; transform: scale(0.985); }
-      }
-      @keyframes boot-z {
-        0% { opacity: 0; transform: translate(2px, 6px) rotate(-8deg); }
-        20% { opacity: 0.9; }
-        100% { opacity: 0; transform: translate(26px, -34px) rotate(12deg); }
-      }
-      /* waking up: the z's vanish, the word sharpens, lifts and fades; then the cream fades away */
       #boot.done { opacity: 0; pointer-events: none; }
-      #boot.done .z { animation: none; opacity: 0; transition: opacity 0.15s; }
-      #boot.done .mark {
-        opacity: 0;
-        transform: translateY(-14px) scale(1.05);
-        filter: blur(6px);
-      }
       @media (prefers-color-scheme: dark) {
-        #boot { background: #0f1a16; color: #e8ede6; --sage: #9dbb80; }
+        #boot { background: #0f1a16; color: #e8ede6; }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot .breath { animation: none; }
-        #boot .mark { transition: opacity 0.3s; }
-        #boot .z { display: none; }
-        #boot.done .mark { transform: none; filter: none; }
+        #boot { transition: none; }
       }
     </style>
   </head>
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="boot" role="status" aria-label="Loading"><div class="mark"><span class="breath">dormant</span><span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span></div></div>
+    <div id="boot" role="status" aria-label="Loading"><span aria-hidden="true">dormant</span></div>
     <div id="root"></div>
   </body>
 </html>

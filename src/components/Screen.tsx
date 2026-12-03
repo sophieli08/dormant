@@ -16,8 +16,8 @@ type Props = {
   refreshing?: boolean;
 };
 
-// Every page settles in when you open it (or switch to its tab): a quick fade and a small lift, on
-// the same curve as the sheets. The website switches pages with a hard cut otherwise.
+// Pages settle in during navigation with a quick fade and a small lift, on the same curve as
+// the sheets. The splash overlay handles the first reveal on startup.
 // It starts most of the way visible, so nothing waits on it and it never looks blank.
 const SETTLE = { duration: 340, easing: Easing.bezier(0.32, 0.72, 0, 1) };
 const LIFT = 10; // points it rises
@@ -28,7 +28,7 @@ export function useSettleIn() {
   const p = useSharedValue(0);
   useFocusEffect(
     useCallback(() => {
-      p.set(withTiming(1, SETTLE));
+      p.set(document.getElementById('boot') ? 1 : withTiming(1, SETTLE));
       return () => p.set(0);
     }, [p]),
   );
