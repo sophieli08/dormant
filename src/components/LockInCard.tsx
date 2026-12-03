@@ -7,29 +7,28 @@ import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
 import { startSession } from '@/lib/api';
-import { getMyLocation } from '@/lib/location';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
-import { getSettings, updateSettings, useSettings } from '@/lib/settings';
+import { useSettings } from '@/lib/settings';
 import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
 import type { Profile, Spot, StudyMode, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 type Props = {
   spots: Spot[] | undefined;
   profile: Profile | undefined; // default spot and focus lengths
+  here: LatLng | null | undefined;
   onStarted?: () => void; // a session started (Home reloads)
 };
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
 // Open or Focus, and Lock in. Starts the session right here.
-export function LockInCard({ spots, profile, onStarted }: Props) {
+export function LockInCard({ spots, profile, here, onStarted }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { suggest } = useSettings(); // Profile → "Lock in suggests"
-  const [here, setHere] = useState<LatLng | null>(); // undefined = still looking, null = no location
   const [pickedId, setPickedId] = useState<string>(); // set when you choose a spot yourself
   const [choosing, setChoosing] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
@@ -37,23 +36,6 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
   const [pickingTopic, setPickingTopic] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<Error>();
-
-  // Each time Home is opened: find where you are (if "Nearest spot" is on, which it is to start with).
-  // The very first time, this shows the "Allow Dormant to use your location?" pop-up; never again after.
-  useFocusEffect(
-    useCallback(() => {
-      if (suggest !== 'nearest') return;
-      let cancelled = false;
-      const ask = !getSettings().locationAsked;
-      if (ask) updateSettings({ locationAsked: true });
-      getMyLocation(ask).then((where) => {
-        if (!cancelled) setHere(where);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [suggest]),
-  );
 
   // The suggestion: nearest spot, or your default spot (also the backup when location is off)
   const nearest = suggest === 'nearest' && here && spots ? nearestSpot(spots, here) : null;

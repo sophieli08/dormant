@@ -199,7 +199,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<Error>();
 
-  const there = (presence.data ?? []).filter((p) => p.name !== 'You');
+  const there = (presence.data ?? []).filter((p) => !p.isYou);
 
   async function join() {
     setError(undefined);

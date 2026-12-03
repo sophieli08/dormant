@@ -10,7 +10,7 @@ import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
 import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ComponentRef, useEffect, useRef, useState } from 'react';
+import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
@@ -31,7 +31,7 @@ const awayText = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : fo
 // The "Record timelapse" switch on the timer. Front camera only; photos go to the browser's storage. A website can only use the camera while its tab is open
 // and on screen, so this also handles leaving it:
 //   - keeps the screen from turning off while recording (a locked phone stops the camera)
-//   - leave the tab and come back: the camera turns back on by itself, with "Paused while you were away (4m)"
+//   - leave the tab and come back: resume the camera if permission is still granted
 //   - close or reload the tab: the photos are already saved; opening the timer again picks up the
 //     same timelapse (or, if the camera can't turn on by itself, says the photos are safe)
 //   - desktop browsers ask "Leave site?" before closing a recording tab
@@ -47,6 +47,10 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   const tile = useRef<ComponentRef<typeof Pressable>>(null);
   const [zoomFrom, setZoomFrom] = useState<Rect>();
   const [closing, setClosing] = useState(false);
+  const closeViewer = useCallback(() => {
+    setZoomFrom(undefined);
+    setClosing(false);
+  }, []);
   const recording = on && !storageFull; // out of room: the camera stopped itself (webCamera.ts)
 
   // While recording, leaving dormant pauses your session (the camera can't record while you're away).
@@ -70,19 +74,20 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     }
   }
 
-  async function turnOn() {
+  async function turnOn(access: 'first-use' | 'resume' | 'manual', cancelled = () => false) {
     setProblem(undefined);
     setStarting(true);
     try {
-      await startCamera();
+      const started = await startCamera(access);
+      if (!started || cancelled()) return false;
       keepStorage();
       setOn(true);
       return true;
     } catch (e) {
-      setProblem(cameraErrorMessage(e));
+      if (!cancelled()) setProblem(cameraErrorMessage(e));
       return false;
     } finally {
-      setStarting(false);
+      if (!cancelled()) setStarting(false);
     }
   }
 
@@ -103,10 +108,12 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       .catch(() => 0)
       .then(async (saved) => {
         if (cancelled || (saved === 0 && !(startedFresh.current && getSettings().timelapse))) return;
-        const ok = await turnOn();
-        if (cancelled || saved === 0) return;
-        if (ok) setNotice('Picked up your timelapse where it left off');
-        else setProblem(`Your timelapse so far is saved. Turn it back on to keep recording.`);
+        const ok = await turnOn(saved > 0 ? 'resume' : 'first-use', () => cancelled);
+        if (cancelled) return;
+        if (ok && saved > 0) setNotice('Picked up your timelapse where it left off');
+        if (!ok) setProblem((current) => current ?? (saved > 0
+          ? 'Your timelapse so far is saved. Turn it back on to keep recording.'
+          : 'Turn on Record timelapse to use the camera.'));
       });
     return () => {
       cancelled = true;
@@ -127,13 +134,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       queueMicrotask(settleAway);
       if (!cameraLive()) {
         try {
-          await startCamera();
-        } catch {
-          setOn(false);
-          setNotice(undefined);
-          setProblem('The camera turned off while you were away. Your photos so far are saved: turn it back on to keep recording.');
-          return;
-        }
+          if (await startCamera('resume')) return;
+        } catch { /* stop recording when the camera cannot resume */ }
+        setOn(false);
+        setNotice(undefined);
+        setProblem('The camera turned off while you were away. Your photos so far are saved. Turn it back on to keep recording.');
       }
     }
 
@@ -154,12 +159,13 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   // The camera stopped while you're looking (another app took it, the phone interrupted it): try once more
   useEffect(() => {
     if (!recording || live || starting || document.visibilityState !== 'visible') return;
-    const retry = setTimeout(() => {
+    const retry = setTimeout(async () => {
       if (cameraLive()) return;
-      startCamera().catch(() => {
-        setOn(false);
-        setProblem('The camera stopped. Your photos so far are saved: turn it back on to keep recording.');
-      });
+      try {
+        if (await startCamera('resume')) return;
+      } catch { /* stop recording when the camera cannot resume */ }
+      setOn(false);
+      setProblem('The camera stopped. Your photos so far are saved. Turn it back on to keep recording.');
     }, 1000);
     return () => clearTimeout(retry);
   }, [recording, live, starting]);
@@ -185,7 +191,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           <GlassSwitch
             value={recording}
             onValueChange={(v) => {
-              if (v) turnOn();
+              if (v) turnOn('manual');
               else turnOff();
             }}
             disabled={starting}
@@ -226,10 +232,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
               elapsedMs={elapsedMs}
               closing={closing}
               onRequestClose={() => setClosing(true)}
-              onClosed={() => {
-                setZoomFrom(undefined);
-                setClosing(false);
-              }}
+              onClosed={closeViewer}
             />
           )}
         </View>

@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+export type TimelapseDimming = 'off' | 'timer' | 'all';
+
 // Settings kept on this phone (the ones that belong to the device, not your account).
 // Focus length, default spot and who sees where you study are on your profile instead (api.ts).
 export type AppearanceSetting = 'system' | 'light' | 'dark';
@@ -8,13 +10,15 @@ type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in (on unless turned off)
+  timelapseDimming: TimelapseDimming;
   version?: number;       // which one-time changes have been applied to saved settings (see loadSettings)
   suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
-  locationAsked: boolean; // we've shown the "Allow location?" pop-up once (never ask again; Profile can)
+  locationAsked: boolean; // the browser has already received an access request
+  cameraAsked: boolean;
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, suggest: 'nearest', locationAsked: false, version: 2 };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, cameraAsked: false, version: 2 };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();

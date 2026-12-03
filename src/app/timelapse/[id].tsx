@@ -1,10 +1,12 @@
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getSession, getSharedTimelapse } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { fullDayLabel, sessionDuration } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { useLocalSearchParams } from 'expo-router';
@@ -15,6 +17,7 @@ import { Image, View } from 'react-native';
 export default function WatchTimelapse() {
   const colors = useColors();
   const styles = useStyles();
+  const { user } = useAuth();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
   const session = useApi(() => getSession(id), [id]);
   const links = useApi(() => getSharedTimelapse(id), [id]);
@@ -49,8 +52,23 @@ export default function WatchTimelapse() {
 
       <View style={{ gap: 4 }}>
         <AppText weight="bold" size={28}>
-          {name ? `${name.split(' ')[0]}’s timelapse` : 'Timelapse'}
+          {s?.userId && name ? (
+            <>
+              <PersonName person={{ id: s.userId, name, isYou: s.userId === user?.id }} weight="bold" size={28}>
+                {s.userId === user?.id ? 'Your' : `${name.split(' ')[0]}’s`}
+              </PersonName>{' timelapse'}
+            </>
+          ) : name ? `${name.split(' ')[0]}’s timelapse` : 'Timelapse'}
         </AppText>
+        {s?.userId && !name && (
+          <PersonName
+            person={{ id: s.userId, name: s.userId === user?.id ? 'You' : 'the session owner', isYou: s.userId === user?.id }}
+            size={14}
+            weight="semibold"
+          >
+            View profile
+          </PersonName>
+        )}
         {s && (
           <AppText weight="medium" size={16} color={colors.mutedStrong}>
             {sessionDuration(s)} at {s.spot.name} · {fullDayLabel(s.startedAt)}

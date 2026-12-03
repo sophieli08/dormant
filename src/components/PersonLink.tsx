@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { Link, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 
 type Person = { id: string; name: string; isYou?: boolean };
 type ProfileLinkProps = { person: Person; onOpen?: () => void };
@@ -19,7 +19,7 @@ export function PersonLink({ person, onOpen, children, style }: ProfileLinkProps
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <Link href={profileHref(person)} asChild onPress={(event) => handlePress(event, onOpen)}>
+    <Link href={profileHref(person)} push asChild onPress={(event) => handlePress(event, onOpen)}>
       <Pressable accessibilityLabel={profileLabel(person)} hitSlop={4} style={({ pressed }) => [style, pressed && { opacity: 0.7 }]}>
         {children}
       </Pressable>
@@ -27,15 +27,17 @@ export function PersonLink({ person, onOpen, children, style }: ProfileLinkProps
   );
 }
 
-export function PersonName({ person, onOpen, children, ...text }: ProfileLinkProps & ComponentProps<typeof AppText>) {
+export function PersonName({ person, onOpen, children, style, ...text }: ProfileLinkProps & ComponentProps<typeof AppText>) {
   return (
-    <Link href={profileHref(person)} asChild onPress={(event) => handlePress(event, onOpen)}>
-      <AppText accessibilityLabel={profileLabel(person)} {...text}>{children ?? person.name}</AppText>
+    <Link href={profileHref(person)} push asChild onPress={(event) => handlePress(event, onOpen)}>
+      <AppText accessibilityLabel={profileLabel(person)} {...text} style={[{ textDecorationLine: 'underline' }, style]}>
+        {children ?? person.name}
+      </AppText>
     </Link>
   );
 }
 
-function handlePress(event: GestureResponderEvent, onOpen?: () => void) {
+function handlePress(event: { stopPropagation: () => void }, onOpen?: () => void) {
   event.stopPropagation();
   onOpen?.();
 }

@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/IconButton';
@@ -116,9 +117,7 @@ export default function PlanRecapScreen() {
                 <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={34} isYou={p.isYou} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <AppText weight="semibold" size={15}>
-                      {p.name}
-                    </AppText>
+                    <PersonName person={p} weight="semibold" size={15} />
                     <AppText weight="bold" size={15} style={{ fontVariant: ['tabular-nums'] }}>
                       {formatMinutes(p.minutes)}
                     </AppText>
@@ -137,9 +136,7 @@ export default function PlanRecapScreen() {
               <Ionicons name="trophy" size={22} color={colors.flame} />
               <AppText size={16} style={{ flex: 1 }}>
                 Most focused:{' '}
-                <AppText weight="bold" size={16}>
-                  {top.name}
-                </AppText>
+                <PersonName person={top} weight="bold" size={16} />
               </AppText>
               <AppText size={14} color={colors.mutedStrong}>
                 {formatMinutes(top.minutes)}
@@ -166,9 +163,7 @@ export default function PlanRecapScreen() {
                     <Image source={{ uri: t.cover }} style={{ width: '100%', height: '100%' }} />
                     <View style={styles.thumbLabel}>
                       <Ionicons name="play" size={12} color="#FFFFFF" />
-                      <AppText weight="semibold" size={12} color="#FFFFFF">
-                        {t.name}
-                      </AppText>
+                      <PersonName person={{ id: t.userId, name: t.name, isYou: t.isYou }} weight="semibold" size={12} color="#FFFFFF" />
                     </View>
                   </Squishy>
                 ))}

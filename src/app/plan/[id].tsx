@@ -247,7 +247,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
       ) : (
         there.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.name === 'You'} />
+            <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.isYou} />
             <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
             <AppText size={14} color={colors.sage}>
               studying · {formatMinutes(p.minutes)}

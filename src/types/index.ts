@@ -36,6 +36,7 @@ export type StudyMode = 'open' | 'focus';
 
 export type StudySession = {
   id: string;
+  userId: string;
   spot: Pick<Spot, 'id' | 'name' | 'image'>;  // just these 3 fields of a Spot
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
   project?: string;             // older sessions: typed text from before topics ("Dormant")
@@ -208,11 +209,11 @@ export type PlanNote = {
 };
 
 // A friend studying at the plan's spot right now
-export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number };
+export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean };
 
 export type PlanRecap = {
   totalMinutes: number;         // everyone's time added up
   focusBlocks: number;
   people: { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean }[]; // most first; only people who studied
-  timelapses: { sessionId: string; name: string; cover: string }[]; // shared timelapses from those sessions (cover = a photo link)
+  timelapses: { sessionId: string; userId: string; name: string; isYou: boolean; cover: string }[]; // shared timelapses from those sessions (cover = a photo link)
 };

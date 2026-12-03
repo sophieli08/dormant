@@ -1,8 +1,10 @@
 import { AppText } from '@/components/AppText';
-import { heroNumber, useColors } from '@/constants/theme';
+import { heroNumber, squircle, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
+import { updateSettings, useSettings, type TimelapseDimming } from '@/lib/settings';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -15,7 +17,12 @@ export type Rect = { x: number; y: number; width: number; height: number };
 // Fast start, gentle stop, no overshoot (close to iOS's own zoom curve)
 const ZOOM_EASING = Easing.bezier(0.2, 0.9, 0.2, 1);
 
-const DIM_AFTER_MS = 5000;   // no touches for 5 s → dim the screen
+const DIM_AFTER_MS = 5000;
+const DIMMING_OPTIONS: { value: TimelapseDimming; label: string }[] = [
+  { value: 'off', label: 'No dimming' },
+  { value: 'timer', label: 'Dim, keep timer visible' },
+  { value: 'all', label: 'Dim everything' },
+];
 type Props = {
   from: Rect;                 // where the small preview is: the view zooms out of it and back into it
   sessionId: string;
@@ -27,14 +34,17 @@ type Props = {
 };
 
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile.
-// After 5 s without a touch it goes black except for the timer (saves battery); tap to wake.
 export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed }: Props) {
   const colors = useColors();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const grow = useSharedValue(0); // 0 = shrunk into the tile, 1 = full screen
   const dim = useSharedValue(0);  // 0 = normal, 1 = dimmed
-  const [dimmed, setDimmed] = useState(false);
+  const { timelapseDimming } = useSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const canDim = timelapseDimming !== 'off' && !settingsOpen && !closing;
+  const dimmed = canDim && idle;
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Zoom. The camera stays full size the whole time; only a transform (scale + move) animates,
@@ -47,28 +57,27 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
     }
   }, [closing, grow, onClosed]);
 
-  // Dim / wake: fade a black layer over the camera. On iPhones with OLED screens, black pixels are
-  // switched off, so this saves battery while the timer on top stays fully bright.
+  // The camera keeps recording under the dimming overlay.
   useEffect(() => {
     dim.set(withTiming(dimmed ? 1 : 0, { duration: dimmed ? 600 : 200 }));
   }, [dimmed, dim]);
 
-  // Start the 5 s countdown when opened
   useEffect(() => {
-    idleTimer.current = setTimeout(() => setDimmed(true), DIM_AFTER_MS);
+    if (!canDim) return;
+    idleTimer.current = setTimeout(() => setIdle(true), DIM_AFTER_MS);
     return () => clearTimeout(idleTimer.current);
-  }, []);
+  }, [canDim]);
 
   // Any touch wakes the screen and restarts the 5 s countdown
   function wake() {
     clearTimeout(idleTimer.current);
-    setDimmed(false);
-    if (!closing) idleTimer.current = setTimeout(() => setDimmed(true), DIM_AFTER_MS);
+    setIdle(false);
+    if (canDim) idleTimer.current = setTimeout(() => setIdle(true), DIM_AFTER_MS);
   }
 
   function close() {
     clearTimeout(idleTimer.current);
-    setDimmed(false);
+    setIdle(false);
     onRequestClose();
   }
 
@@ -91,23 +100,24 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
   const chromeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(grow.get(), [0.7, 1], [0, 1], 'clamp') * (1 - dim.get()),
   }));
-  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.get() })); // fully black: only the timer shows
-  const clockStyle = useAnimatedStyle(() => ({ opacity: interpolate(grow.get(), [0.7, 1], [0, 1], 'clamp') }));
+  const dimStyle = useAnimatedStyle(() => ({ opacity: dim.get() }));
+  const clockStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(grow.get(), [0.7, 1], [0, 1], 'clamp') * (timelapseDimming === 'all' ? 1 - dim.get() : 1),
+  }));
 
   return (
-    <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={close}>
+    <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={settingsOpen ? () => setSettingsOpen(false) : close}>
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
       <Reanimated.View
         style={[styles.frame, { width, height }, frameStyle]}
-        onPointerDown={wake} // a tap or a click wakes it
+        onPointerDown={dimmed ? undefined : wake}
       >
         <TimelapseCamera sessionId={sessionId} paused={paused} large />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
 
-        {/* the timer: always visible, even when dimmed */}
-        <Reanimated.View pointerEvents="none" style={[styles.clockWrap, { top: insets.top + 64 }, clockStyle]}>
+        <Reanimated.View pointerEvents="none" aria-hidden={dimmed && timelapseDimming === 'all'} style={[styles.clockWrap, { top: insets.top + 64 }, clockStyle]}>
           <AppText weight="black" size={56} color={colors.white} style={[styles.clock, heroNumber(56, { timer: true })]}>
             {formatClock(elapsedMs)}
           </AppText>
@@ -122,17 +132,45 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
         <Reanimated.View
           style={[styles.top, { paddingTop: insets.top + 12 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
+          aria-hidden={dimmed}
         >
-          <IconButton icon="contract" label="Back to the small preview" onPress={close} size={48} iconSize={24} onMedia />
+          <IconButton icon="settings-outline" label="Dimming settings" onPress={() => { setIdle(false); setSettingsOpen(!settingsOpen); }} size={48} disabled={dimmed} onMedia />
+          <IconButton icon="contract" label="Back to the small preview" onPress={close} size={48} iconSize={24} disabled={dimmed} onMedia />
         </Reanimated.View>
 
         {/* friends studying right now (hidden with the buttons while dimmed) */}
         <Reanimated.View
           style={[styles.working, { bottom: insets.bottom + 84 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
+          aria-hidden={dimmed}
         >
           <WorkingNow onCamera onOpenProfile={onClosed} />
         </Reanimated.View>
+        {settingsOpen && (
+          <View style={[styles.settings, { top: insets.top + 66, backgroundColor: colors.surface }]}>
+            <AppText size={16} weight="bold">Screen dimming</AppText>
+            <AppText size={13} color={colors.mutedStrong}>After 5 seconds of inactivity</AppText>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Screen dimming">
+              {DIMMING_OPTIONS.map(({ value, label }) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: timelapseDimming === value }}
+                  onPress={() => {
+                    updateSettings({ timelapseDimming: value });
+                    setIdle(false);
+                    setSettingsOpen(false);
+                  }}
+                  style={({ pressed }) => [styles.setting, pressed && { opacity: 0.6 }]}
+                >
+                  <AppText size={15} weight={timelapseDimming === value ? 'bold' : 'regular'}>{label}</AppText>
+                  {timelapseDimming === value && <Ionicons name="checkmark" size={18} color={colors.forest} aria-hidden />}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+        {dimmed && <Pressable onPress={wake} accessibilityRole="button" accessibilityLabel="Wake screen" style={StyleSheet.absoluteFill} />}
       </Reanimated.View>
     </Modal>
   );
@@ -151,8 +189,10 @@ const styles = StyleSheet.create({
     top: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end', // close button on the right
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
   },
+  settings: { position: 'absolute', left: 20, width: 248, maxWidth: '90%', padding: 14, gap: 6, ...squircle(14) },
+  setting: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   working: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
 });

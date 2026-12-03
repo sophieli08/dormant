@@ -17,8 +17,8 @@ import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSp
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
 import { formatHours } from '@/lib/format';
-import { motivation } from '@/lib/motivation';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
+import { useSettings } from '@/lib/settings';
 import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
@@ -48,11 +48,9 @@ export default function Home() {
   // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture,
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
-  const [nudge, setNudge] = useState(() => motivation()); // the line under the greeting: a new one each time Home opens
   const feed = useFeedRefresh();
   const { reload: reloadFeed } = feed;
   useFocusEffect(useCallback(() => {
-    setNudge(motivation());
     reloadFeed();
     reloadProfile();
     reloadStats();
@@ -72,7 +70,8 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed]);
-  const here = useMyLocation(); // spot cards: real distance from you, closest first
+  const { suggest } = useSettings();
+  const here = useMyLocation(suggest === 'nearest' && (active.data === null || !!active.error));
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
   useLiveSessions(reloadFriends);
@@ -114,17 +113,9 @@ export default function Home() {
       </View>
 
       {/* Greeting */}
-      <View style={{ marginTop: 18 }}>
-        <AppText weight="bold" size={size.h1}>
-          {greeting(firstName)}
-        </AppText>
-        {/* while a session runs, the card below already shows the time */}
-        {!running && (
-          <AppText size={20} color={colors.sage}>
-            {nudge}
-          </AppText>
-        )}
-      </View>
+      <AppText weight="bold" size={size.h1} style={{ marginTop: 18 }}>
+        {greeting(firstName)}
+      </AppText>
 
       {/* website on a phone: put it on the home screen */}
       <AddToHomeScreen />
@@ -149,7 +140,7 @@ export default function Home() {
       {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
           Shown once we know nothing is running, so it never flashes before the locked-in card. */}
       {!running && (active.data === null || active.error) && (
-        <LockInCard spots={spots.data} profile={profile.data} onStarted={reloadActive} />
+        <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} />
       )}
       <ErrorMessage error={active.error} onRetry={reloadActive} />
 

@@ -157,6 +157,7 @@ const SESSION_COLUMNS =
 function toSession(row: SessionRow): StudySession {
   return {
     id: row.id,
+    userId: row.user_id,
     spot: {
       id: row.spot?.id ?? '',
       name: row.spot?.name ?? 'Unknown spot',
@@ -1205,6 +1206,7 @@ export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
       name: s.user_id === me ? 'You' : (s.profile?.full_name || 'A friend').split(' ')[0],
       avatar: avatarOf(s.profile),
       minutes: minutesStudied(s),
+      isYou: s.user_id === me,
     }))
     .sort((a, b) => b.minutes - a.minutes);
 }
@@ -1231,7 +1233,9 @@ export async function getPlanRecap(planId: string): Promise<PlanRecap> {
     shared.map(async (t) => {
       const path = `${t.userId}/${t.session_id}/${String(Math.ceil(t.frames / 2)).padStart(4, '0')}.jpg`;
       const signed = await supabase.storage.from('timelapses').createSignedUrl(path, 60 * 60);
-      return signed.data?.signedUrl ? { sessionId: t.session_id, name: t.name, cover: signed.data.signedUrl } : null;
+      return signed.data?.signedUrl
+        ? { sessionId: t.session_id, userId: t.userId, name: t.name, isYou: t.userId === me, cover: signed.data.signedUrl }
+        : null;
     }),
   );
 
@@ -1343,15 +1347,10 @@ export async function updateMyName(name: string): Promise<string> {
   return clean;
 }
 
-// Shrinks the photo, uploads it to the "avatars" bucket, saves its link on your profile,
-// and deletes your older pictures. Returns the new picture's link.
-export async function updateAvatar(localUri: string): Promise<string> {
+// Uploads the cropped 400px JPEG, saves it on your profile, and deletes older pictures.
+export async function updateAvatar(photo: Blob): Promise<string> {
   const userId = await myId();
-
-  // 1. a 400px JPEG (~30 KB) instead of a 5 MB phone photo: quick to upload, sharp at the sizes we show
-  const image = await ImageManipulator.manipulate(localUri).resize({ width: 400 }).renderAsync();
-  const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
-  const bytes = await (await fetch(small.uri)).arrayBuffer();
+  const bytes = await photo.arrayBuffer();
 
   // 2. upload under a new name each time, so phones don't keep showing the old cached picture
   const path = `${userId}/${Date.now()}.jpg`;

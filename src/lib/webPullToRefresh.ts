@@ -1,4 +1,4 @@
-export const REFRESH_DISTANCE = 64;
+const REFRESH_DISTANCE = 64;
 
 // Track touch gestures on the scroll element so normal scrolling and sideways swipes still work.
 export function attachPullToRefresh(
@@ -12,7 +12,7 @@ export function attachPullToRefresh(
   let vertical = false;
   let distance = 0;
   const previousOverscroll = node.style.overscrollBehaviorY;
-  node.style.overscrollBehaviorY = 'contain';
+  node.style.overscrollBehaviorY = 'none';
 
   function reset() {
     start = undefined;

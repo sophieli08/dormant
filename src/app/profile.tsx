@@ -1,4 +1,6 @@
 import { AppText } from '@/components/AppText';
+import { AvatarCropSheet } from '@/components/AvatarCropSheet';
+import { BottomSheet } from '@/components/BottomSheet';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -38,7 +40,7 @@ const PHOTO = 76;
 const CARD_RADIUS = 18;
 const CARD_PADDING = 4;
 
-type Sheet = 'focus' | 'suggest' | 'spot' | 'timelapse' | 'visibility' | 'appearance' | null;
+type Sheet = 'photo' | 'focus' | 'suggest' | 'spot' | 'timelapse' | 'visibility' | 'appearance' | null;
 
 // Your profile: stats on top, then the settings that matter.
 export default function ProfileScreen() {
@@ -58,6 +60,7 @@ export default function ProfileScreen() {
   // ---------- photo ----------
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<Error>();
+  const [photoDraft, setPhotoDraft] = useState<string>();
 
   // `preview`: show this right away (the photo you just picked) while it uploads
   async function savePhoto(action: () => Promise<string | void>, preview?: string | null) {
@@ -76,17 +79,20 @@ export default function ProfileScreen() {
     }
   }
 
-  // Choose a photo from the phone or computer (cropped to a square)
   async function changePhoto() {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true, // lets you crop
-      aspect: [1, 1], // to a square
-      quality: 1, // no extra compression of the full-size photo here (slow); updateAvatar shrinks it
-    });
-    if (result.canceled) return;
-    const picked = result.assets[0].uri;
-    savePhoto(() => updateAvatar(picked), picked); // shows the new photo immediately
+    setPhotoError(undefined);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
+      if (!result.canceled) setPhotoDraft(result.assets[0].uri);
+    } catch (error) {
+      setPhotoError(error as Error);
+    }
+  }
+
+  function saveCrop(photo: Blob) {
+    const preview = URL.createObjectURL(photo);
+    setPhotoDraft(undefined);
+    savePhoto(() => updateAvatar(photo), preview).finally(() => URL.revokeObjectURL(preview));
   }
 
   async function removePhoto() {
@@ -150,8 +156,7 @@ export default function ProfileScreen() {
   async function setSuggest(next: 'default' | 'nearest') {
     setSettingError(undefined);
     if (next === 'default') return updateSettings({ suggest: 'default' });
-    updateSettings({ locationAsked: true });
-    if (await getMyLocation(true)) return updateSettings({ suggest: 'nearest' });
+    if (await getMyLocation('manual')) return updateSettings({ suggest: 'nearest' });
     setSettingError(
       new Error(
         (await locationBlocked())
@@ -226,7 +231,13 @@ export default function ProfileScreen() {
         <>
           {/* Photo, name, email, member since */}
           <View style={styles.header}>
-            <Pressable onPress={changePhoto} disabled={savingPhoto} accessibilityRole="button" accessibilityLabel="Change profile picture" style={styles.photoButton}>
+            <Pressable
+              onPress={profile.avatarUrl ? () => setSheet('photo') : changePhoto}
+              disabled={savingPhoto}
+              accessibilityRole="button"
+              accessibilityLabel={profile.avatarUrl ? 'Edit profile picture' : 'Add profile picture'}
+              style={styles.photoButton}
+            >
               <View>
                 <Crowned on={isLeader(board.data, profile.id)} size={PHOTO}>
                   <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
@@ -261,13 +272,6 @@ export default function ProfileScreen() {
               <AppText weight="medium" size={14} color={colors.sage}>
                 Member since {memberSince}
               </AppText>
-              {profile.avatarUrl && (
-                <Pressable onPress={removePhoto} disabled={savingPhoto} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-                  <AppText weight="semibold" size={13} color={colors.mutedStrong}>
-                    Remove photo
-                  </AppText>
-                </Pressable>
-              )}
             </View>
           </View>
           {/* Edit: name and username */}
@@ -323,6 +327,7 @@ export default function ProfileScreen() {
           )}
           <ErrorMessage error={nameError} />
           <ErrorMessage error={photoError} />
+          {photoDraft && <AvatarCropSheet uri={photoDraft} onClose={() => setPhotoDraft(undefined)} onSave={saveCrop} />}
 
           {/* 140h studied · 8 day streak · 12 friends */}
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -376,6 +381,33 @@ export default function ProfileScreen() {
           <ErrorMessage error={deleteError} />
 
           {/* The choosers */}
+          {profile.avatarUrl && !photoDraft && (
+            <BottomSheet visible={sheet === 'photo'} title="Profile picture" onClose={() => setSheet(null)}>
+              <Pressable
+                onPress={() => {
+                  setSheet(null);
+                  void changePhoto();
+                }}
+                disabled={sheet !== 'photo'}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.photoAction, pressed && { opacity: 0.6 }]}
+              >
+                <AppText weight="semibold" size={17}>Change photo</AppText>
+              </Pressable>
+              <View style={styles.divider} />
+              <Pressable
+                onPress={() => {
+                  setSheet(null);
+                  void removePhoto();
+                }}
+                disabled={sheet !== 'photo'}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.photoAction, pressed && { opacity: 0.6 }]}
+              >
+                <AppText weight="semibold" size={17} color={colors.error}>Remove photo</AppText>
+              </Pressable>
+            </BottomSheet>
+          )}
           <OptionSheet
             visible={sheet === 'focus'}
             title="Focus & break length"
@@ -527,6 +559,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   photoButton: { alignItems: 'center', gap: 5 },
+  photoAction: { minHeight: 48, justifyContent: 'center' },
   overlay: {
     position: 'absolute',
     inset: 0,

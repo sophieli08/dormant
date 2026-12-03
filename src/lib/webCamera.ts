@@ -2,9 +2,12 @@
 // preview and the full-screen view (so the browser asks for the camera once, not on every switch).
 // TimelapseSection.tsx turns it on and off; TimelapseCamera.tsx shows it and takes photos.
 import { useSyncExternalStore } from 'react';
+import { browserPermission } from './browserPermissions';
+import { getSettings, updateSettings } from './settings';
 
 let stream: MediaStream | null = null;
-let pending: Promise<void> | undefined;
+let pending: Promise<boolean> | undefined;
+let cameraGeneration = 0;
 let storageFull = false;
 let version = 0; // goes up on every change, so screens redraw (including the camera stopping by itself)
 const listeners = new Set<() => void>();
@@ -24,11 +27,21 @@ export function cameraLive() {
   return !!stream && stream.getVideoTracks().some((t) => t.readyState === 'live');
 }
 
-/** Turns on the front camera. The browser prompts whenever it needs a new permission grant. */
-export async function startCamera() {
-  if (cameraLive()) return;
+/** The first automatic start can ask once. Automatic restarts require an existing grant. */
+export async function startCamera(access: 'first-use' | 'resume' | 'manual') {
+  if (cameraLive()) return true;
   if (pending) return pending;
-  stopCamera();
+  if (access !== 'manual') {
+    const generation = cameraGeneration;
+    const permission = await browserPermission('camera');
+    if (generation !== cameraGeneration || document.visibilityState !== 'visible') return false;
+    if (cameraLive()) return true;
+    if (pending) return pending;
+    if (permission === 'denied') return false;
+    if (permission !== 'granted' && (access === 'resume' || getSettings().cameraAsked)) return false;
+  }
+  releaseStream();
+  if (!getSettings().cameraAsked) updateSettings({ cameraAsked: true });
   const request = navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
     audio: false,
@@ -45,17 +58,23 @@ export async function startCamera() {
     stream = next;
     storageFull = false;
     changed();
+    return true;
   });
   pending = request;
   try {
-    await request;
+    return await request;
   } finally {
     if (pending === request) pending = undefined;
   }
 }
 
 export function stopCamera() {
+  cameraGeneration++;
   pending = undefined;
+  releaseStream();
+}
+
+function releaseStream() {
   if (!stream) return;
   stream.getTracks().forEach((t) => t.stop());
   stream = null;

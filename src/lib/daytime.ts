@@ -1,6 +1,5 @@
-// "Good morning / afternoon / evening / night", following the real sun where the phone is.
-// Sunrise and sunset are worked out from the date (the standard "sunrise equation"),
-// so it needs no internet or location permission.
+// Estimate sunrise and sunset from the date and time zone using the sunrise equation.
+// This needs no internet or location permission.
 
 // Where to calculate the sun for: Penn's latitude, and a longitude from the phone's time zone
 // (each hour of time zone ≈ 15°). In Philadelphia that's −75°, right on campus; for a student home
@@ -37,27 +36,9 @@ function sunTimes(date: Date, place = sunPlace(date)): { sunrise: Date; sunset: 
   return { sunrise: fromJulian(transit - halfDay), sunset: fromJulian(transit + halfDay) };
 }
 
-export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';
-
-// Minutes since midnight, in the phone's time zone
-const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
-
-//   morning:   an hour before sunrise (never before 4 AM) → noon, so early risers get "Good morning"
-//   afternoon: noon → sunset
-//   evening:   sunset → midnight
-//   night:     midnight → morning ("Up late?")
-export function dayPart(now = new Date()): DayPart {
-  const { sunrise, sunset } = sunTimes(now);
-  const t = minutesOf(now);
-  const morning = Math.max(4 * 60, minutesOf(sunrise) - 60);
-  if (t < morning) return 'night';
-  if (t < 12 * 60) return 'morning';
-  if (t < minutesOf(sunset)) return 'afternoon';
-  return 'evening';
-}
-
-// "Good morning, Sophie", or after midnight "Up late, Sophie?"
 export function greeting(name: string, now = new Date()) {
-  const part = dayPart(now);
-  return part === 'night' ? `Up late, ${name}?` : `Good ${part}, ${name}`;
+  const { sunrise, sunset } = sunTimes(now);
+  if (now < sunrise || now >= sunset) return `Good evening, ${name}`;
+  if (now.getHours() < 12) return `Good morning, ${name}`;
+  return `Good afternoon, ${name}`;
 }

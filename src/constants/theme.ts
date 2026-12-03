@@ -103,17 +103,18 @@ export function makeStyles<S extends StyleGroup>(build: (colors: Palette) => S &
   };
 }
 
+const figtree = 'Figtree_400Regular';
 export const fonts = {
-  regular: 'Figtree_400Regular',
-  medium: 'Figtree_500Medium',
-  semibold: 'Figtree_600SemiBold',
-  bold: 'Figtree_700Bold',
-  black: 'Figtree_900Black', // only for the one big number on a screen (heroNumber below)
+  regular: figtree,
+  medium: figtree,
+  semibold: figtree,
+  bold: figtree,
+  black: figtree,
 };
 
 /**
- * The one big stat on a screen ("14.5h", the timer): Figtree Black with tight letter spacing.
- * Use with <AppText weight="black">. Live timers also get tabular digits (all the same width),
+ * Tight letter spacing for the main stat on a screen ("14.5h", the timer).
+ * Live timers also get tabular digits (all the same width),
  * so the numbers don't wiggle as they tick.
  */
 export function heroNumber(size: number, { timer = false } = {}): TextStyle {
