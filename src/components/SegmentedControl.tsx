@@ -3,7 +3,7 @@ import { makeStyles, useColors } from '@/constants/theme';
 import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Reanimated, { useAnimatedStyle, useSharedValue, Easing, withTiming } from 'react-native-reanimated';
+import Reanimated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { AppText } from './AppText';
 
@@ -17,7 +17,7 @@ type Props<T extends string> = {
 const OPTION_H = 40;
 const PAD = 5;
 const GAP = 4;
-const SLIDE = { duration: 180, easing: Easing.out(Easing.cubic) };
+const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
 
 // The "Week | Month | All" switch: a liquid-glass pill with a highlight you can tap or drag.
 export function SegmentedControl<T extends string>({ options, value, onChange }: Props<T>) {
@@ -30,7 +30,8 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   const step = optionW + GAP;
 
   const x = useSharedValue(0);
-  const ignoreClick = useSharedValue(false);
+  const stretch = useSharedValue(1);
+  const ignoreClick = useSharedValue(false); // a drag ends with a stray click on the option it started on
   const dragging = useSharedValue(0);
 
   function onLayout(e: LayoutChangeEvent) {
@@ -40,7 +41,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     x.set(index * (w + GAP)); // jump into place (no animation) the first time
   }
 
-  // Slide to the selected option.
+  // selected option changed → slide the highlight there with a small wobble
   // (on first load or a resize, just put it in place: no animation)
   const lastIndex = useRef(index);
   useEffect(() => {
@@ -50,8 +51,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
       return;
     }
     lastIndex.current = index;
-    x.set(withTiming(index * step, SLIDE));
-  }, [index, step, optionW, x, dragging]);
+    x.set(withSpring(index * step, SPRING));
+    stretch.set(withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, SPRING)));
+  }, [index, step, optionW, x, stretch, dragging]);
 
   function select(i: number) {
     if (options[i] && i !== index) onChange(options[i].value);
@@ -67,20 +69,23 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
     },
     onUpdate: (e) => {
       const target = Math.min(Math.max(e.x - PAD - 1 - optionW / 2, 0), (count - 1) * step); // e.x is from the pill's outer edge
-      x.set(target);
+      x.set(withSpring(target, { damping: 20, stiffness: 400 }));
+      stretch.set(withSpring(1 + Math.min(Math.abs(e.velocityX) / 4000, 0.15)));
     },
-    onDeactivate: (event) => {
-      const i = event.canceled ? index : Math.min(Math.max(Math.round(x.get() / step), 0), count - 1);
-      x.set(withTiming(i * step, SLIDE));
+    onDeactivate: () => {
+      const i = Math.min(Math.max(Math.round(x.get() / step), 0), count - 1);
+      x.set(withSpring(i * step, SPRING));
+      stretch.set(withSpring(1, SPRING));
       dragging.set(0);
-      if (event.canceled) ignoreClick.set(false);
-      if (!event.canceled) scheduleOnRN(select, i);
+      scheduleOnRN(select, i);
     },
   });
 
   const blobStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: x.get() },
+      { scaleX: stretch.get() * (dragging.get() ? 1.04 : 1) },
+      { scaleY: (2 - stretch.get()) * (dragging.get() ? 1.04 : 1) },
     ],
   }));
 
@@ -99,10 +104,10 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
                     ignoreClick.set(false);
                   }}
                   accessibilityRole="tab"
-                  aria-selected={i === index}
+                  accessibilityState={{ selected: i === index }}
                   style={[styles.option, { height: optionH }]}
                 >
-                  <AppText weight="semibold" color={i === index ? colors.forest : colors.mutedStrong} size={16}>
+                  <AppText weight={i === index ? 'bold' : 'semibold'} size={17}>
                     {o.label}
                   </AppText>
                   {o.sub && (
