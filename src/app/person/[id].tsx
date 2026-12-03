@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/GlassButton';
 import { Screen } from '@/components/Screen';
@@ -10,7 +11,7 @@ import { SessionRow } from '@/components/sessions/SessionRow';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { WeekView } from '@/components/sessions/WeekView';
 import { makeStyles, useColors } from '@/constants/theme';
-import { getAllTimeSummary, getFriendsStudying, getHours, getMonthSummary, getPerson, getRecentSessions } from '@/lib/api';
+import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getPerson, getRecentSessions } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -53,6 +54,7 @@ export default function PersonPage() {
   const all = useApi(only(() => getAllTimeSummary(id)), [id, friends]);
   const recent = useApi(only(() => getRecentSessions(id)), [id, friends]);
   const studying = useApi(only(() => getFriendsStudying()), [id, friends]);
+  const board = useApi(only(() => getLeaderboard()), [id, friends]); // #1 this week wears a crown
   const current = range === 'week' ? week : range === 'month' ? month : all;
   const refresh = usePullToRefresh([personApi, week, month, all, recent, studying]);
   // they start or end a session: "Studying now" and their numbers update (quietly, no spinner)
@@ -81,7 +83,9 @@ export default function PersonPage() {
 
       {/* who: photo, name, @username, and where they are right now */}
       <View style={styles.header}>
-        <Avatar source={person.avatar} size={84} online={!!now} />
+        <Crowned on={isLeader(board.data, id)} size={84}>
+          <Avatar source={person.avatar} size={84} online={!!now} />
+        </Crowned>
         <View style={{ flex: 1, gap: 2 }}>
           <AppText weight="bold" size={28} numberOfLines={2}>
             {person.name}
@@ -89,6 +93,11 @@ export default function PersonPage() {
           {person.username && (
             <AppText weight="semibold" size={15} color={colors.mutedStrong}>
               @{person.username}
+            </AppText>
+          )}
+          {isLeader(board.data, id) && (
+            <AppText weight="semibold" size={14} color={colors.sage}>
+              #1 on the leaderboard this week
             </AppText>
           )}
           {now && (

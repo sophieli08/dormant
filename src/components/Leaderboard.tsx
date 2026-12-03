@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Crowned } from '@/components/Crown';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Squishy } from '@/components/Squishy';
@@ -85,11 +86,14 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
       <AppText weight="bold" size={16} color="rgba(255,255,255,0.8)" style={styles.rank} numberOfLines={1}>
         {rank}
       </AppText>
-      {entry.isYou && myAvatarUrl !== undefined ? (
-        <ProfilePhoto url={myAvatarUrl} size={36} />
-      ) : (
-        <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
-      )}
+      {/* #1 (with any hours) wears the crown */}
+      <Crowned on={max > 0 && entry.hours === max} size={36}>
+        {entry.isYou && myAvatarUrl !== undefined ? (
+          <ProfilePhoto url={myAvatarUrl} size={36} />
+        ) : (
+          <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
+        )}
+      </Crowned>
       <AppText weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }}>
         {entry.name}
       </AppText>

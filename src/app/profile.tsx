@@ -7,20 +7,12 @@ import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  deleteMyAccount,
-  getActiveSession,
-  getMyProfile,
-  getProfileStats,
-  getSpots,
-  removeAvatar,
-  updateAvatar,
-  updateMyName,
-  updateMySettings,
-  updateMyUsername,
+  deleteMyAccount, getActiveSession, getLeaderboard, getMyProfile, getProfileStats, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername,
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
+import { Crowned, isLeader } from '@/components/Crown';
 import { getMyLocation, locationBlocked } from '@/lib/location';
 import {
   APPEARANCE_OPTIONS,
@@ -55,6 +47,7 @@ export default function ProfileScreen() {
   const { data: loaded, error, reload } = useApi(() => getMyProfile());
   const stats = useApi(() => getProfileStats());
   const spots = useApi(() => getSpots());
+  const board = useApi(() => getLeaderboard()); // #1 this week wears a crown
   const settings = useSettings(); // the ones kept on this phone
   const [changes, setChanges] = useState<Partial<Profile>>({}); // saved since the screen opened
   const profile = loaded ? { ...loaded, ...changes } : undefined;
@@ -232,7 +225,9 @@ export default function ProfileScreen() {
           {/* Photo, name, email, member since */}
           <View style={styles.header}>
             <Pressable onPress={changePhoto} disabled={savingPhoto} accessibilityRole="button" accessibilityLabel="Change profile picture">
-              <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
+              <Crowned on={isLeader(board.data, profile.id)} size={PHOTO}>
+                <ProfilePhoto url={profile.avatarUrl} size={PHOTO} />
+              </Crowned>
               {savingPhoto && (
                 <View style={styles.overlay}>
                   <ActivityIndicator color={colors.white} />
