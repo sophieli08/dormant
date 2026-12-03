@@ -3,7 +3,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { createTopic, deleteTopic, getMyTopics } from '@/lib/api';
+import { createTopic, deleteTopic, getMyTopics, setTopicColor, TOPIC_COLORS } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import type { Topic } from '@/types';
@@ -57,7 +57,7 @@ type SheetProps = {
 };
 
 // "What are you working on?": tap your topics to pick several (most recently used first), or type
-// a new one, then Done. Tapping outside cancels. Hold a topic to delete it.
+// a new one, then Done. Tapping outside cancels. Hold a topic to change its color or delete it.
 export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
   const colors = useColors();
   const styles = useStyles();
@@ -67,6 +67,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
   const [error, setError] = useState<Error>();
 
   const [picked, setPicked] = useState<Topic[]>(selected); // the choice being made
+  const [editing, setEditing] = useState<Topic | null>(null); // held: its color and Delete show below
 
   // each time it opens: start from the session's topics, clear what was typed
   const [wasVisible, setWasVisible] = useState(visible);
@@ -76,6 +77,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
       setPicked(selected);
       setName('');
       setError(undefined);
+      setEditing(null);
     }
   }
 
@@ -109,12 +111,27 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
     }
   }
 
+  async function recolor(topic: Topic, color: string) {
+    if (color === topic.color) return;
+    setError(undefined);
+    const changed = { ...topic, color };
+    setEditing(changed);
+    setPicked((p) => p.map((x) => (x.id === topic.id ? changed : x)));
+    try {
+      await setTopicColor(topic.id, color);
+      topics.reload();
+    } catch (e) {
+      setError(e as Error);
+    }
+  }
+
   async function remove(topic: Topic) {
     const ok = await confirm(`Delete “${topic.name}”?`, 'Sessions with this topic stay, they just won’t have a topic.', 'Delete');
     if (!ok) return;
     try {
       await deleteTopic(topic.id);
       setPicked((p) => p.filter((x) => x.id !== topic.id));
+      setEditing(null);
       topics.reload();
     } catch (e) {
       setError(e as Error);
@@ -162,23 +179,64 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
       ) : (
         <>
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled">
-            {list.map((t) => (
-              <Squishy
-                key={t.id}
-                onPress={() => toggle(t)}
-                onLongPress={() => remove(t)}
-                squish={0.9}
-                accessibilityRole="checkbox"
-                aria-checked={isPicked(t)}
-                accessibilityLabel={`${t.name}. Hold to delete.`}
-              >
-                <TopicChip topic={t} size={15} selected={isPicked(t)} />
-              </Squishy>
-            ))}
+            {list.map((t) => {
+              const shown = editing?.id === t.id ? editing : t; // its new color right away
+              return (
+                <Squishy
+                  key={t.id}
+                  onPress={() => toggle(shown)}
+                  onLongPress={() => setEditing(editing?.id === t.id ? null : shown)}
+                  squish={0.9}
+                  accessibilityRole="checkbox"
+                  aria-checked={isPicked(t)}
+                  accessibilityLabel={`${t.name}. Hold to change its color or delete it.`}
+                >
+                  <TopicChip topic={shown} size={15} selected={isPicked(t)} />
+                </Squishy>
+              );
+            })}
           </ScrollView>
-          <AppText size={12} color={colors.mutedStrong} style={{ marginTop: 8 }}>
-            Hold a topic to delete it.
-          </AppText>
+
+          {editing ? (
+            // the held topic: pick a color, or delete it
+            <View style={styles.editor}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <AppText weight="semibold" size={14} numberOfLines={1} style={{ flex: 1 }}>
+                  Color for “{editing.name}”
+                </AppText>
+                <Squishy onPress={() => setEditing(null)} squish={0.9} hitSlop={8} accessibilityRole="button" accessibilityLabel="Done editing">
+                  <Ionicons name="close" size={18} color={colors.mutedStrong} />
+                </Squishy>
+              </View>
+              <View style={styles.swatches}>
+                {TOPIC_COLORS.map((c) => {
+                  const on = c.toLowerCase() === editing.color.toLowerCase();
+                  return (
+                    <Squishy
+                      key={c}
+                      onPress={() => recolor(editing, c)}
+                      squish={0.85}
+                      accessibilityRole="radio"
+                      aria-checked={on}
+                      accessibilityLabel={`Color ${c}`}
+                      style={[styles.swatch, { backgroundColor: c }, on && { borderColor: colors.forest }]}
+                    >
+                      {on && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+                    </Squishy>
+                  );
+                })}
+              </View>
+              <Squishy onPress={() => remove(editing)} squish={0.94} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
+                <AppText weight="semibold" size={14} color={colors.error}>
+                  Delete topic
+                </AppText>
+              </Squishy>
+            </View>
+          ) : (
+            <AppText size={12} color={colors.mutedStrong} style={{ marginTop: 8 }}>
+              Hold a topic to change its color or delete it.
+            </AppText>
+          )}
         </>
       )}
 
@@ -229,6 +287,9 @@ const useStyles = makeStyles((colors) => ({
   },
   addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  editor: { gap: 10, marginTop: 12, padding: 12, backgroundColor: colors.surface, ...squircle(14) },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
   clear: { paddingVertical: 10, paddingHorizontal: 4 },
   done: { height: 46, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },

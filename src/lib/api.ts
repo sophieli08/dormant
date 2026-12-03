@@ -514,8 +514,13 @@ export async function getSessionHistory(next?: string, userId?: string): Promise
 }
 
 // ---------- Topics ----------
-// Your own reusable labels for what you work on. Colors are picked for you, in this order.
-const TOPIC_COLORS = ['#6C874F', '#4F7CA8', '#C0392B', '#8A5FA8', '#B88A2E', '#3C7A5E', '#C05B7A', '#5E8C8A'];
+// Your own reusable labels for what you work on. New topics get the first 8 colors in turn;
+// you can change a topic to any of these (TopicSheet: hold a topic).
+export const TOPIC_COLORS = [
+  '#6C874F', '#4F7CA8', '#C0392B', '#8A5FA8', '#B88A2E', '#3C7A5E', '#C05B7A', '#5E8C8A',
+  '#D2691E', '#1F4E8C', '#9C6B4E', '#6B6F76',
+];
+const STARTING_COLORS = 8;
 
 /** Your topics, most recently used first (never-used ones after, newest first). */
 export async function getMyTopics(): Promise<Topic[]> {
@@ -537,10 +542,16 @@ export async function createTopic(name: string): Promise<Topic> {
   const mine = await getMyTopics();
   const existing = mine.find((t) => t.name.toLowerCase() === clean.toLowerCase());
   if (existing) return existing;
-  const color = TOPIC_COLORS[mine.length % TOPIC_COLORS.length];
+  const color = TOPIC_COLORS[mine.length % STARTING_COLORS];
   const { data, error } = await supabase.from('topics').insert({ name: clean, color }).select('id, name, color').single();
   if (error) throw new Error("Couldn't add that topic. Try again.");
   return data as Topic;
+}
+
+/** Changes a topic's color (everywhere it shows: sessions, charts, plans). */
+export async function setTopicColor(id: string, color: string): Promise<void> {
+  const { error } = await supabase.from('topics').update({ color }).eq('id', id).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't change that color. Try again.");
 }
 
 /** Deletes a topic. Its sessions stay; they just won't have a topic any more. */
