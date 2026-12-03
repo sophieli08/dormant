@@ -4,6 +4,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, GlassButton } from '@/components/GlassButton';
+import { InviteSheet } from '@/components/plans/InviteSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
@@ -38,6 +39,7 @@ export default function PlanPage() {
   const refresh = usePullToRefresh([planApi, notesApi]);
   const [error, setError] = useState<Error>();
   const [repeats, setRepeats] = useState<boolean>(); // after a change here, until the next reload
+  const [inviting, setInviting] = useState(false);
   const now = useNow();
 
   async function changeRepeats(next: boolean) {
@@ -83,6 +85,8 @@ export default function PlanPage() {
   const maybe = plan.people.filter((p) => p.status === 'maybe').map((p) => p.name.split(' ')[0]);
   const hours = hoursThatDay(plan.spot.week, plan.startsAt);
   const weekly = repeats ?? plan.repeatsWeekly;
+  // the host and anyone coming can bring more friends, until the plan is over
+  const canInvite = !over && (plan.isHost || plan.myStatus === 'going' || plan.myStatus === 'maybe');
   const eyebrow = [over ? 'DONE' : live ? 'HAPPENING NOW' : planDay(plan.startsAt).toUpperCase(), plan.topic?.name.toUpperCase()]
     .filter(Boolean)
     .join(' · ');
@@ -158,7 +162,22 @@ export default function PlanPage() {
             <PersonRow person={p} />
           </Fragment>
         ))}
+        {canInvite && (
+          <Pressable
+            onPress={() => setInviting(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.person, pressed && { opacity: 0.6 }]}
+          >
+            <View style={styles.addCircle}>
+              <Ionicons name="person-add-outline" size={18} color={colors.forest} />
+            </View>
+            <AppText weight="semibold" size={16} style={{ flex: 1 }}>
+              {live ? 'Invite more · it’s happening now' : 'Invite more friends'}
+            </AppText>
+          </Pressable>
+        )}
       </View>
+      {canInvite && <InviteSheet plan={plan} visible={inviting} onClose={() => setInviting(false)} onInvited={planApi.reload} />}
 
       <Notes planId={plan.id} notes={notesApi} />
 
@@ -417,6 +436,7 @@ function Divider() {
 const useStyles = makeStyles((colors) => ({
   divider: { height: 1, backgroundColor: colors.line },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  addCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageTint },
   tag: { paddingHorizontal: 10, height: 26, justifyContent: 'center', ...squircle(8) },
   live: { gap: 10, padding: 14, backgroundColor: colors.surface, ...squircle(16) },
   bubble: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, ...squircle(14) },

@@ -283,6 +283,13 @@ export async function updateSession(
   return toSession(data as unknown as SessionRow);
 }
 
+/** Moves your running session to another spot (wrong spot picked, or you moved). The time studied stays the same. */
+export async function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
+  const { error } = await supabase.rpc('move_session', { session_id: sessionId, spot_id: spotId });
+  if (error) throw sessionError(error);
+  return getSession(sessionId);
+}
+
 export async function endSession(sessionId: string): Promise<void> {
   const { error } = await supabase.rpc('end_session', { session_id: sessionId });
   if (error) throw sessionError(error);
@@ -890,7 +897,7 @@ function toPlan(row: PlanRow, me: string): Plan {
 
 function planError(error: { message: string }, fallback: string) {
   // the database's own messages are written for people ("You can only invite friends"); others aren't
-  const known = /pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found/i;
+  const known = /pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|say going or maybe/i;
   return new Error(known.test(error.message) ? error.message : fallback);
 }
 
@@ -945,6 +952,14 @@ export async function createPlan(plan: {
 export async function respondToPlan(planId: string, status: Exclude<PlanStatus, 'invited'>): Promise<void> {
   const { error } = await supabase.rpc('respond_to_plan', { plan_id: planId, status });
   if (error) throw planError(error, "Couldn't send your answer. Try again.");
+}
+
+/** Invites more friends to a plan, even once it's started (the host, or anyone going or maybe). Returns how many were added. */
+export async function inviteToPlan(planId: string, guestIds: string[]): Promise<number> {
+  if (guestIds.length === 0) return 0;
+  const { data, error } = await supabase.rpc('invite_to_plan', { plan_id: planId, guest_ids: guestIds });
+  if (error) throw planError(error, "Couldn't send your invites. Try again.");
+  return Number(data ?? 0);
 }
 
 /** Hosts only: calls the plan off for everyone (its notes go with it). */

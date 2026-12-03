@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/GlassButton';
 import { Button } from '@/components/Button';
+import { OptionSheet } from '@/components/OptionSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
@@ -13,6 +14,8 @@ import {
   getActiveSession,
   getFriendsStudying,
   getSpot,
+  getSpots,
+  moveSession,
   pauseSession,
   resumeSession,
   skipBreak,
@@ -24,7 +27,8 @@ import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import { getSettings, useSettings } from '@/lib/settings';
-import { plural } from '@/lib/spots';
+import { milesBetween, plural } from '@/lib/spots';
+import { useMyLocation } from '@/lib/useMyLocation';
 import { listFrames } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -201,12 +205,7 @@ export default function StudySessionScreen() {
         {/* Back arrow + spot pill on one line */}
         <View style={styles.topRow}>
           <BackButton onPress={goBack} />
-          <View style={[styles.pill, onBreak && { backgroundColor: colors.breakPill }]}>
-            <Ionicons name="location-outline" size={18} color={colors.forest} />
-            <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
-              {placeName}
-            </AppText>
-          </View>
+          <SpotPill session={s} placeName={placeName} onBreak={onBreak} onMoved={setSession} />
           <View style={{ width: 28 }} />
         </View>
 
@@ -286,6 +285,87 @@ export default function StudySessionScreen() {
 
         <TimelapseSection sessionId={s.id} paused={paused} elapsedMs={elapsedMs} />
       </Screen>
+    </View>
+  );
+}
+
+// The spot at the top: tap to move the session somewhere else (picked the wrong spot, or you moved).
+// The timer keeps going; only where the time counts changes.
+function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySession; placeName: string; onBreak: boolean; onMoved: (s: StudySession) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const here = useMyLocation();
+  const [choosing, setChoosing] = useState(false);
+  const [spots, setSpots] = useState<Spot[]>();
+  const [moving, setMoving] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  function open() {
+    setError(undefined);
+    setChoosing(true);
+    getSpots()
+      .then(setSpots)
+      .catch((e) => {
+        setChoosing(false);
+        setError(e as Error);
+      });
+  }
+
+  async function move(spotId: string) {
+    if (spotId === session.spot.id) return;
+    const name = spots?.find((sp) => sp.id === spotId)?.name ?? 'the new spot';
+    const ok = await confirm(
+      `Move to ${name}?`,
+      `Your whole session, including the time so far, will count at ${name}. If you moved and want the time split between the two spots, end this session and start a new one at ${name}.`,
+      'Move',
+    );
+    if (!ok) return;
+    setMoving(true);
+    setError(undefined);
+    try {
+      onMoved(await moveSession(session.id, spotId));
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setMoving(false);
+    }
+  }
+
+  // closest first when we know where you are
+  const distanceTo = (sp: Spot) =>
+    here && sp.latitude != null && sp.longitude != null ? milesBetween(here, { latitude: sp.latitude, longitude: sp.longitude }) : null;
+  const options = [...(spots ?? [])]
+    .sort((a, b) => (distanceTo(a) ?? Infinity) - (distanceTo(b) ?? Infinity))
+    .map((sp) => {
+      const d = distanceTo(sp);
+      return { value: sp.id, label: sp.name, sub: d !== null ? `${Math.max(0.1, Math.round(d * 10) / 10)} mi away` : undefined };
+    });
+
+  return (
+    <View style={{ flexShrink: 1, alignItems: 'center', gap: 4 }}>
+      <Squishy
+        onPress={open}
+        disabled={moving}
+        squish={0.94}
+        accessibilityRole="button"
+        accessibilityLabel={`Studying at ${session.spot.name}. Change spot.`}
+        style={[styles.pill, onBreak && { backgroundColor: colors.breakPill }]}
+      >
+        <Ionicons name="location-outline" size={18} color={colors.forest} />
+        <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {placeName}
+        </AppText>
+        {moving ? <ActivityIndicator size="small" color={colors.forest} /> : <Ionicons name="chevron-down" size={16} color={colors.forest} />}
+      </Squishy>
+      <ErrorMessage error={error} />
+      <OptionSheet
+        visible={choosing && !!spots}
+        title="Where are you studying now?"
+        options={options}
+        selected={session.spot.id}
+        onSelect={move}
+        onClose={() => setChoosing(false)}
+      />
     </View>
   );
 }
