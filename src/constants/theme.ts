@@ -5,7 +5,7 @@ import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle }
 // and switches instantly (see useColors and makeStyles at the bottom).
 // Dark = the same greens as light mode on a near-black green background (no amber).
 const light = {
-  cream: '#F2F2F7',   // app background: iOS's light gray (the name is from when it was cream)
+  cream: '#F3EFE5',   // app background
   forest: '#183C30',  // main text, headings, icons
   sage: '#536F40',    // accents: subtitles, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas

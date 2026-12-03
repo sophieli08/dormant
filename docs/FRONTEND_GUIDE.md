@@ -43,7 +43,7 @@ Create `src/constants/theme.ts`. These values come straight from the Figma file:
 
 ```ts
 export const colors = {
-  cream: '#F2F2F7',   // app background (iOS light gray)
+  cream: '#F3EFE5',   // app background
   forest: '#183C30',  // buttons, active tab, big headings
   sage: '#6C874F',    // subtitles, "online" dots, chart bars
   brown: '#856849',   // spot names on cards
