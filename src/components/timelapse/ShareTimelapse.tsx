@@ -2,75 +2,46 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { shareTimelapse, unshareTimelapse } from '@/lib/api';
-import { confirm } from '@/lib/confirm';
+import { shareTimelapse } from '@/lib/api';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 type Props = {
   sessionId: string;
   frames: string[];            // the photos in this browser
-  shared: number | null | undefined; // photos already posted (null = not posted)
-  auto?: boolean;              // post it right away (after "End session"), unless you said no before
+  shared: number | null | undefined; // photos already posted (null = not posted yet)
 };
 
-// Remembers "Don't post" / "Remove", so opening the recap again doesn't post it again
-const notPostedKey = (sessionId: string) => `dormant.notPosted.${sessionId}`;
-
-// Posting a timelapse to your friends' feed (Home → Feed). After a session it posts by itself
-// ("Posting… 40%", with Don't post); once posted: "Posted to your friends' feed · Remove".
-export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart, auto = false }: Props) {
+// Every timelapse is posted to your friends' feed (Home → Feed): this posts it as soon as it's shown
+// ("Posting… 40%") and then says so. There's no "don't post": the only way to take a timelapse off
+// the feed is to delete the timelapse (Delete timelapse on the recap and the session's page).
+export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [shared, setShared] = useState(sharedAtStart ?? null);
   const [progress, setProgress] = useState<number | null>(null); // 0 → 1 while uploading
-  const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<Error>();
-  const cancelled = useRef(false);
 
   async function post() {
-    cancelled.current = false;
-    localStorage.removeItem(notPostedKey(sessionId));
     setError(undefined);
     setProgress(0);
     try {
-      setShared(await shareTimelapse(sessionId, frames, setProgress, () => cancelled.current));
+      setShared(await shareTimelapse(sessionId, frames, setProgress));
     } catch (e) {
-      if ((e as Error).name !== 'CancelledError') setError(e as Error);
+      setError(e as Error);
     } finally {
       setProgress(null);
     }
   }
 
-  // after a session: post it right away (once; not again if you took it down)
-  const autoStarted = useRef(false);
+  // not posted yet (just finished, or an earlier upload didn't finish): post it now, once
+  const started = useRef(false);
   useEffect(() => {
-    if (!auto || autoStarted.current || sharedAtStart || frames.length === 0) return;
-    if (localStorage.getItem(notPostedKey(sessionId))) return;
-    autoStarted.current = true;
+    if (started.current || sharedAtStart || frames.length === 0) return;
+    started.current = true;
     queueMicrotask(post);
-  }, [auto, sharedAtStart, frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function dontPost() {
-    cancelled.current = true; // the upload stops at its next step and removes what it sent
-    localStorage.setItem(notPostedKey(sessionId), '1');
-  }
-
-  async function remove() {
-    if (!(await confirm('Remove from the feed?', 'Friends won’t see this timelapse or its comments anymore. It stays in this browser.', 'Remove'))) return;
-    setRemoving(true);
-    setError(undefined);
-    try {
-      await unshareTimelapse(sessionId);
-      localStorage.setItem(notPostedKey(sessionId), '1');
-      setShared(null);
-    } catch (e) {
-      setError(e as Error);
-    } finally {
-      setRemoving(false);
-    }
-  }
+  }, [sharedAtStart, frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (frames.length === 0) return null;
 
@@ -79,16 +50,9 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart, auto 
       {progress !== null ? (
         // uploading: a bar that fills up
         <View style={styles.box}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <AppText weight="semibold" size={15} style={{ flex: 1 }}>
-              Posting to your friends’ feed… {Math.round(progress * 100)}%
-            </AppText>
-            <Pressable onPress={dontPost} hitSlop={10} accessibilityRole="button">
-              <AppText weight="bold" size={14} color={colors.mutedStrong}>
-                Don’t post
-              </AppText>
-            </Pressable>
-          </View>
+          <AppText weight="semibold" size={15}>
+            Posting to your friends’ feed… {Math.round(progress * 100)}%
+          </AppText>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
           </View>
@@ -102,14 +66,10 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart, auto 
           <AppText weight="semibold" size={15} style={{ flex: 1 }}>
             Posted to your friends’ feed
           </AppText>
-          <Pressable onPress={remove} disabled={removing} hitSlop={10} accessibilityRole="button">
-            <AppText weight="bold" size={14} color={colors.error}>
-              {removing ? 'Removing…' : 'Remove'}
-            </AppText>
-          </Pressable>
         </View>
       ) : (
-        <Button title="Post to feed" icon="people-outline" onPress={post} />
+        // the upload failed (no connection?): try again
+        error && <Button title="Try posting again" icon="refresh" onPress={post} />
       )}
       <ErrorMessage error={error} />
     </View>

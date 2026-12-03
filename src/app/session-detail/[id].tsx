@@ -11,7 +11,7 @@ import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { deleteSession, getSession, updateSession } from '@/lib/api';
+import { deleteSession, getSession, unshareTimelapse, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import { deleteTimelapse, listFrames } from '@/lib/timelapse';
@@ -112,6 +112,14 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
     }
   }
 
+  // the only way to take a timelapse off your friends' feed: delete it
+  async function removeTimelapse() {
+    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
+    deleteTimelapse(session.id);
+    unshareTimelapse(session.id).catch(() => {});
+    setFrames([]);
+  }
+
   async function save() {
     setSaving(true);
     setSaveError(undefined);
@@ -192,6 +200,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <TimelapsePlayer frames={frames} />
           <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
           <SaveVideoButton frames={frames} />
+          <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
         </>
       )}
 

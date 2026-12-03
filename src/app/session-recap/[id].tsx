@@ -61,7 +61,7 @@ export default function SessionRecap() {
         </AppText>
       )}
 
-      {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} auto />}
+      {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} />}
       {frames.length > 0 && <SaveVideoButton frames={frames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
       {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}

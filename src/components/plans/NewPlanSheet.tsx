@@ -155,7 +155,8 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
             }}
           />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+          // as tall as the loaded sheet (the picks + the Send button), so it doesn't jump when they arrive
+          <ActivityIndicator color={colors.forest} style={{ height: height * 0.62 + 64 }} />
         )
       ) : (
         <>

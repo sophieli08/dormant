@@ -8,8 +8,8 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { PostCard } from './PostCard';
 
-// Home → Feed: your friends' timelapses (and yours), newest first. Each session's timelapse is
-// posted when it ends. Bigger and more visual than Friends → Friend activity, which is a quick
+// Home → Feed: your friends' timelapses, newest first (yours are on your session pages). Each
+// session's timelapse is posted when it ends. Bigger and more visual than Friends → Friend activity, which is a quick
 // text list of who did what. `version` changes when Home is pulled to refresh or opened again.
 export function FeedSection({ version }: { version: number }) {
   const colors = useColors();
@@ -63,7 +63,7 @@ export function FeedSection({ version }: { version: number }) {
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
       {posts?.length === 0 && (
         <AppText color={colors.mutedStrong}>
-          Nothing yet. When you or a friend finish a session with a timelapse, it shows up here.
+          Nothing yet. When a friend finishes a session with a timelapse, it shows up here.
         </AppText>
       )}
       {posts?.map((p) => <PostCard key={p.session.id} post={p} />)}

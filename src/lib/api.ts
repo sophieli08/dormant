@@ -883,7 +883,8 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
 }
 
 // ---------- Feed ----------
-// Your friends' timelapses (and yours), newest first, with comments (20261203000028_feed.sql).
+// Your friends' timelapses, newest first, with comments (20261203000028_feed.sql). Your own are on
+// your session pages, not in the feed.
 // A post is a finished session whose timelapse was shared; they're shared automatically when you
 // finish a session (session-recap), and the poster can take one down ("Remove from feed").
 
@@ -896,6 +897,7 @@ export async function getFeed(next?: string): Promise<{ posts: FeedPost[]; next:
   let query = supabase
     .from('study_sessions')
     .select(`${FRIEND_SESSION_COLUMNS}, comments:post_comments(count)`)
+    .neq('user_id', me)
     .not('timelapse_frames', 'is', null)
     .not('ended_at', 'is', null);
   if (next) query = query.lt('ended_at', next);

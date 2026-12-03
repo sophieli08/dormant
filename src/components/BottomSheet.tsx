@@ -1,14 +1,16 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useLayoutEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-// Opening: a quick glide that eases to a stop. Closing: a little faster.
-const OPEN = { duration: 320, easing: Easing.out(Easing.cubic) };
-const CLOSE = { duration: 220, easing: Easing.in(Easing.cubic) };
+// The curve iOS uses for its own sheets: quick to start, then a long, soft settle (no hard stop).
+// Closing uses the same feel, a bit faster.
+const IOS_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
+const OPEN = { duration: 420, easing: IOS_SHEET };
+const CLOSE = { duration: 280, easing: IOS_SHEET };
 
 type Props = {
   visible: boolean;
@@ -30,7 +32,9 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   // opening: put the sheet on screen first (the animation below then plays)
   if (visible && !mounted) setMounted(true);
 
-  useEffect(() => {
+  // a layout effect starts the animation before the first frame is drawn (an effect would leave
+  // one frame of nothing, which feels like lag after the tap)
+  useLayoutEffect(() => {
     if (!mounted) return;
     if (visible) {
       progress.set(withTiming(1, OPEN));

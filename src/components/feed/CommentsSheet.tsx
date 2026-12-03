@@ -57,37 +57,40 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
 
   return (
     <BottomSheet visible={visible} title="Comments" onClose={onClose}>
-      <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
-        {comments.error ? (
-          <ErrorMessage error={comments.error} onRetry={comments.reload} />
-        ) : !comments.data ? (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} />
-        ) : list.length === 0 ? (
-          <AppText size={14} color={colors.mutedStrong}>
-            No comments yet. Say something nice about {first} session.
-          </AppText>
-        ) : (
-          list.map((c) => (
-            <Pressable
-              key={c.id}
-              onLongPress={c.canDelete ? () => remove(c.id) : undefined}
-              accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}
-              style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
-            >
-              <Avatar source={c.author.avatar} size={32} />
-              <View style={styles.bubble}>
-                <AppText size={12} color={colors.mutedStrong}>
-                  <AppText weight="bold" size={12}>
-                    {c.author.name}
-                  </AppText>{' '}
-                  · {c.ago}
-                </AppText>
-                <AppText size={15}>{c.body}</AppText>
-              </View>
-            </Pressable>
-          ))
-        )}
-      </ScrollView>
+      {/* a fixed height, so the sheet doesn't jump when the comments arrive or one is added */}
+      <View style={{ height: Math.round(height * 0.5) }}>
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          {comments.error ? (
+            <ErrorMessage error={comments.error} onRetry={comments.reload} />
+          ) : !comments.data ? (
+            <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} />
+          ) : list.length === 0 ? (
+            <AppText size={14} color={colors.mutedStrong}>
+              No comments yet. Say something nice about {first} session.
+            </AppText>
+          ) : (
+            list.map((c) => (
+              <Pressable
+                key={c.id}
+                onLongPress={c.canDelete ? () => remove(c.id) : undefined}
+                accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}
+                style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
+              >
+                <Avatar source={c.author.avatar} size={32} />
+                <View style={styles.bubble}>
+                  <AppText size={12} color={colors.mutedStrong}>
+                    <AppText weight="bold" size={12}>
+                      {c.author.name}
+                    </AppText>{' '}
+                    · {c.ago}
+                  </AppText>
+                  <AppText size={15}>{c.body}</AppText>
+                </View>
+              </Pressable>
+            ))
+          )}
+        </ScrollView>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
         <TextInput
           value={text}
