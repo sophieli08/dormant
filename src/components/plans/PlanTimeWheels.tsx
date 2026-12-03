@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { Palette, radius, useColors } from '@/constants/theme';
 import { formatDuration } from '@/lib/format';
-import { clock, planStartOnDay, planStartTimes, sameDay } from '@/lib/plans';
+import { planStartOnDay, planStartTimes, sameDay } from '@/lib/plans';
 import { KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { View } from 'react-native';
 
@@ -20,6 +20,8 @@ type Props = {
   onLengthChange: (length: number) => void;
 };
 
+// Start time and end time. The plan keeps its length when you move the start (like a calendar),
+// so the end wheel follows; the line under them says how long that is.
 export function PlanTimeWheels({ start, length, now, originalStart, originalLength = length, onStartChange, onLengthChange }: Props) {
   const colors = useColors();
   const day = new Date(start);
@@ -27,6 +29,7 @@ export function PlanTimeWheels({ start, length, now, originalStart, originalLeng
   const times = planStartTimes(day, now, length, start, originalStart);
   const labels = times.map((time) => START_LABEL.format(time));
   const lengths = [...new Set([...LENGTHS, originalLength, length])].sort((a, b) => a - b);
+  const ends = lengths.map((minutes) => start + minutes * 60_000); // 15 min to 4 h after the start
 
   return (
     <>
@@ -40,11 +43,12 @@ export function PlanTimeWheels({ start, length, now, originalStart, originalLeng
           colors={colors}
         />
         <Wheel
-          label="Length"
-          values={lengths}
-          labels={lengths.map(formatDuration)}
-          value={length}
-          onChange={(nextLength) => {
+          label="End time"
+          values={ends}
+          labels={ends.map((time) => START_LABEL.format(time))}
+          value={end.getTime()}
+          onChange={(nextEnd) => {
+            const nextLength = Math.round((nextEnd - start) / 60_000);
             onLengthChange(nextLength);
             onStartChange(planStartOnDay(day, start, now, nextLength, originalStart));
           }}
@@ -52,7 +56,7 @@ export function PlanTimeWheels({ start, length, now, originalStart, originalLeng
         />
       </View>
       <AppText size="caption" color={colors.mutedStrong}>
-        Ends at {clock(end)}{sameDay(day, end) ? '' : ' the next day'}
+        {formatDuration(length)}{sameDay(day, end) ? '' : ' · ends the next day'}
       </AppText>
     </>
   );

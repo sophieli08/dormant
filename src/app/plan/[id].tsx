@@ -1,5 +1,4 @@
 import { Heading } from '@/components/Heading';
-import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
@@ -15,7 +14,7 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { fonts, makeStyles, radius, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
 import {
   addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getUsualCount,
-  respondToPlan, setPlanRepeats, startSession,
+  respondToPlan, startSession,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
@@ -41,22 +40,10 @@ export default function PlanPage() {
   const usual = useApi(() => (plan ? getUsualCount(plan.spot.id, plan.startsAt) : Promise.resolve(null)), [plan?.spot.id, plan?.startsAt]);
   const refresh = usePullToRefresh([planApi, notesApi]);
   const [error, setError] = useState<Error>();
-  const [repeats, setRepeats] = useState<boolean>(); // after a change here, until the next reload
   const [inviting, setInviting] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
   const now = useNow();
 
-  async function changeRepeats(next: boolean) {
-    if (!plan) return;
-    setRepeats(next);
-    setError(undefined);
-    try {
-      await setPlanRepeats(plan.id, next);
-    } catch (e) {
-      setRepeats(!next);
-      setError(e as Error);
-    }
-  }
 
   async function cancel() {
     if (!plan) return;
@@ -88,7 +75,6 @@ export default function PlanPage() {
   const going = plan.people.filter((p) => p.status === 'going');
   const maybe = plan.people.filter((p) => p.status === 'maybe').map((p) => p.name.split(' ')[0]);
   const hours = hoursThatDay(plan.spot.week, plan.startsAt);
-  const weekly = repeats ?? plan.repeatsWeekly;
   // the host and anyone coming can bring more friends, until the plan is over
   const canInvite = !over && (plan.isHost || plan.myStatus === 'going' || plan.myStatus === 'maybe');
   const eyebrow = [over ? 'DONE' : live ? 'HAPPENING NOW' : planDay(plan.startsAt).toUpperCase(), plan.topic?.name.toUpperCase()]
@@ -124,20 +110,6 @@ export default function PlanPage() {
             <AppText size="caption" color={colors.mutedStrong}>
               Moved from {planDay(plan.movedFrom)}, {clock(new Date(plan.movedFrom))}
             </AppText>
-          )}
-          {plan.isHost && !over ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <AppText size="caption" color={colors.mutedStrong} style={{ flex: 1 }}>
-                {weekly ? 'Repeats every week' : 'Repeat it every week?'}
-              </AppText>
-              <GlassSwitch value={weekly} onValueChange={changeRepeats} accessibilityLabel="Repeat every week" />
-            </View>
-          ) : (
-            weekly && (
-              <AppText size="caption" color={colors.mutedStrong}>
-                Repeats every week
-              </AppText>
-            )
           )}
         </InfoRow>
         <Divider />

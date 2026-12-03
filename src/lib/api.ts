@@ -995,7 +995,6 @@ type PlanRow = {
   host_id: string;
   starts_at: string;
   ends_at: string;
-  repeats_weekly: boolean;
   moved_from: string | null;
   spot: SpotRow | null;
   topic: Topic | null;
@@ -1003,7 +1002,7 @@ type PlanRow = {
 };
 
 const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, repeats_weekly, moved_from, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
+  'id, title, host_id, starts_at, ends_at, moved_from, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
 
 // host first, then Going, Maybe, not answered yet, Can't
 const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
@@ -1034,7 +1033,6 @@ function toPlan(row: PlanRow, me: string): Plan {
     topic: row.topic,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
-    repeatsWeekly: row.repeats_weekly,
     host: people.find((p) => p.isHost) ?? { id: row.host_id, name: 'A friend', avatar: DEFAULT_AVATAR, status: 'going', isHost: true, isYou: false },
     people,
     myStatus: mine?.status ?? 'invited',
@@ -1052,7 +1050,6 @@ function planError(error: { message: string }, fallback: string) {
 
 /** Your plans from the past week (for recaps) and every one ahead, earliest first. Includes ones you said Can't to. */
 export async function getMyPlans(): Promise<Plan[]> {
-  await supabase.rpc('roll_my_weekly_plans'); // a weekly plan that's over → next week's
   const me = await myId();
   const { data, error } = await supabase
     .from('plans')
@@ -1079,7 +1076,6 @@ export async function createPlan(plan: {
   endsAt: Date;
   topicId?: string | null;
   guestIds: string[];
-  repeatsWeekly?: boolean;
 }): Promise<string> {
   const title = plan.title.trim().replace(/\s+/g, ' ');
   if (!title) throw new Error('Give your plan a name');
@@ -1091,7 +1087,6 @@ export async function createPlan(plan: {
     ends_at: plan.endsAt.toISOString(),
     topic_id: plan.topicId ?? null,
     guest_ids: plan.guestIds,
-    repeats_weekly: plan.repeatsWeekly ?? false,
   });
   if (error) throw planError(error, "Couldn't make your plan. Check your connection and try again.");
   return data as string;
@@ -1122,18 +1117,6 @@ export async function cancelPlan(planId: string): Promise<void> {
   const { data, error } = await supabase.from('plans').delete().eq('id', planId).eq('host_id', await myId()).select('id');
   if (error) throw new Error("Couldn't cancel this plan. Try again.");
   if (data.length === 0) throw new Error('Only the host can cancel this plan');
-}
-
-/** Hosts only: repeat every week (next week's plan is made once this one is over). */
-export async function setPlanRepeats(planId: string, repeatsWeekly: boolean): Promise<void> {
-  const { data, error } = await supabase
-    .from('plans')
-    .update({ repeats_weekly: repeatsWeekly })
-    .eq('id', planId)
-    .eq('host_id', await myId())
-    .select('id');
-  if (error) throw new Error("Couldn't save that. Try again.");
-  if (data.length === 0) throw new Error('Only the host can change this plan');
 }
 
 /** Hosts only: the same plan next week, same people invited. Returns its id (the one already made, if any). */

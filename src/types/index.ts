@@ -173,7 +173,6 @@ export type Plan = {
   topic: Topic | null;          // the host's topic: "CIS 1200 midterm"
   startsAt: string;             // ISO
   endsAt: string;
-  repeatsWeekly: boolean;
   host: PlanPerson;
   people: PlanPerson[];         // everyone invited, host first, then Going, Maybe, not answered, Can't
   myStatus: PlanStatus;

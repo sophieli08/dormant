@@ -30,8 +30,9 @@ export function PersonLink({ person, onOpen, children, style }: ProfileLinkProps
 export function PersonName({ person, onOpen, children, style, ...text }: ProfileLinkProps & ComponentProps<typeof AppText>) {
   return (
     <Link href={profileHref(person)} push asChild onPress={(event) => handlePress(event, onOpen)}>
-      {/* one style object, not an array: Link's asChild Slot crashes on style arrays on the web */}
-      <AppText accessibilityLabel={profileLabel(person)} {...text} style={StyleSheet.flatten([{ textDecorationLine: 'underline' }, style])}>
+      {/* No underline: the avatar's glass ring next to a name already says "tap to open". One style
+          object, not an array: Link's asChild Slot crashes on style arrays on the web. */}
+      <AppText accessibilityLabel={profileLabel(person)} {...text} style={StyleSheet.flatten(style)}>
         {children ?? person.name}
       </AppText>
     </Link>

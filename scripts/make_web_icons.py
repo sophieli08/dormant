@@ -1,5 +1,5 @@
 """Draws the home screen icons for the website (public/icons/): the simple Penn shield from
-src/components/PennShield.tsx with "dormant" underneath and two sleepy z's.
+src/components/PennShield.tsx with "dormant" underneath.
 
 Run from the project folder:  python3 scripts/make_web_icons.py
 """
@@ -13,7 +13,6 @@ FONT = ROOT / "node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800E
 
 CREAM = "#F3EFE5"
 FOREST = "#183C30"
-SAGE = "#6C874F"
 PENN_RED = "#990000"
 PENN_BLUE = "#011F5B"
 
@@ -73,11 +72,6 @@ def icon(scale=1.0):
     sx = (BIG - sh.width) // 2
     img.paste(sh, (sx, round(top)), sh)
     d.text(((BIG - text_w) / 2 - box[0], top + sh.height + gap - box[1]), word, font=font, fill=FOREST)
-
-    # two little z's drifting up from the shield's corner: it's asleep (dormant)
-    for size, dx, dy in [(0.075, 0.035, 0.02), (0.105, 0.115, -0.075)]:
-        zf = ImageFont.truetype(str(FONT), round(BIG * size * scale))
-        d.text((sx + sh.width + BIG * dx * scale - BIG * 0.04 * scale, top + BIG * dy * scale), "z", font=zf, fill=SAGE)
     return img.convert("RGB")
 
 

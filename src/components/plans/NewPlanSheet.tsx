@@ -1,4 +1,3 @@
-import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
 import { GuestChip } from './GuestChip';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -45,7 +44,6 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const [newTopic, setNewTopic] = useState<string>(); // undefined = not typing one
   const [guestIds, setGuestIds] = useState<string[]>([]);
   const [title, setTitle] = useState('');
-  const [weekly, setWeekly] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error>();
 
@@ -61,7 +59,6 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
       setNewTopic(undefined);
       setGuestIds(friendId ? [friendId] : []);
       setTitle('');
-      setWeekly(false);
       setError(undefined);
     }
   }
@@ -117,7 +114,6 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
         endsAt,
         topicId,
         guestIds,
-        repeatsWeekly: weekly,
       });
       onClose();
       onCreated(id);
@@ -243,7 +239,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
               )}
             </Section>
 
-            {/* name + every week */}
+            {/* name */}
             <Section label="Name (optional)">
               <TextInput
                 value={title}
@@ -254,17 +250,6 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                 returnKeyType="done"
                 style={styles.input}
               />
-              <View style={styles.switchRow}>
-                <View style={{ flex: 1 }}>
-                  <AppText weight="semibold" size="body">
-                    Every week
-                  </AppText>
-                  <AppText size="caption" color={colors.mutedStrong}>
-                    Same time next week, same people invited
-                  </AppText>
-                </View>
-                <GlassSwitch value={weekly} onValueChange={setWeekly} accessibilityLabel="Repeat every week" />
-              </View>
             </Section>
           </ScrollView>
 
@@ -382,7 +367,6 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   smallButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 },
   send: {
     height: 56,
     marginTop: 8,

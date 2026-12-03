@@ -175,7 +175,7 @@ export default function PlanRecapScreen() {
       )}
 
       {plan.isHost && (
-        <Button title={plan.repeatsWeekly ? `See next ${weekday}` : `Same time next ${weekday}`} icon="repeat" loading={repeating} onPress={again} />
+        <Button title={`Same time next ${weekday}`} icon="repeat" loading={repeating} onPress={again} />
       )}
       <ErrorMessage error={error} />
     </Screen>
