@@ -13,14 +13,25 @@ type Props = {
   label?: boolean;        // profile pages: a pill that spells out their role
 };
 
-const ROLES: Record<TeamRole, { text: string; icon: ComponentProps<typeof Ionicons>['name'] }> = {
+type IconName = ComponentProps<typeof Ionicons>['name'];
+const ROLES: Record<TeamRole, { text: string; icon: IconName | { glyph: string } }> = {
   developer: { text: 'Dormant developer', icon: 'code-slash' },
   designer: { text: 'Dormant designer', icon: 'color-palette' },
-  'developer & designer': { text: 'Dormant developer & designer', icon: 'sparkles' },
+  'developer & designer': { text: 'Dormant developer & designer', icon: { glyph: '\u1770' } }, // ᝰ
 };
 
+// An Ionicon, or a text character drawn at the same size
+function Mark({ icon, size, color }: { icon: IconName | { glyph: string }; size: number; color: string }) {
+  if (typeof icon === 'string') return <Ionicons name={icon} size={size} color={color} aria-hidden />;
+  return (
+    <AppText weight="bold" size={size} color={color} aria-hidden style={{ lineHeight: size * 1.15 }}>
+      {icon.glyph}
+    </AppText>
+  );
+}
+
 // Marks the people who make Dormant (Sophie, Kevin, Ryan), like a verified check: a small round
-// mark after their name (</> developer, palette designer, sparkles both), or on their profile a
+// mark after their name (</> developer, palette designer, ᝰ both), or on their profile a
 // pill that spells it out.
 // It sits inline, so it works inside a line of text (a name) as well as in a row.
 export function DevBadge({ id, size = 16, onDark = false, label = false }: Props) {
@@ -38,7 +49,7 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
         accessibilityLabel={text}
         style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, height: 28, marginTop: 4, paddingHorizontal: 12, borderRadius: 14, backgroundColor: background }}
       >
-        <Ionicons name={icon} size={14} color={foreground} aria-hidden />
+        <Mark icon={icon} size={14} color={foreground} />
         <AppText weight="bold" size={12} color={foreground}>
           {text}
         </AppText>
@@ -62,7 +73,7 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
         backgroundColor: background,
       }}
     >
-      <Ionicons name={icon} size={Math.round(size * 0.6)} color={foreground} aria-hidden />
+      <Mark icon={icon} size={Math.round(size * 0.6)} color={foreground} />
     </View>
   );
 }

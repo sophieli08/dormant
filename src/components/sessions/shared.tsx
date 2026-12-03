@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { concentric, heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
@@ -19,7 +19,7 @@ export function StatsCard({ label, total, right, children }: { label: string; to
           <AppText size={13} color={colors.muted}>
             {label}
           </AppText>
-          <AppText weight="black" size={34} style={heroNumber(34)}>
+          <AppText size={34}>
             {total}
           </AppText>
         </View>
@@ -44,7 +44,7 @@ export function ChangeBadge({ pct, compareLabel }: { pct: number | null; compare
     <View style={{ alignItems: 'flex-end', gap: 4 }}>
       <View style={[styles.badge, { backgroundColor: bg }]}>
         {!same && <Ionicons name={down ? 'arrow-down' : 'arrow-up'} size={12} color={fg} />}
-        <AppText weight="bold" size={13} color={fg}>
+        <AppText size={13} color={fg}>
           {same ? 'No change' : `${Math.abs(pct)}%`}
         </AppText>
       </View>

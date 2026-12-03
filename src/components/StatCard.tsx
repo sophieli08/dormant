@@ -1,4 +1,4 @@
-import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useWindowDimensions, View } from 'react-native';
 import { AppText } from './AppText';
@@ -33,7 +33,7 @@ export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props
     >
       <Ionicons name={icon} size={narrow ? 23 : compact ? 28 : 40} color={iconColor ?? colors.forest} aria-hidden />
       <View style={styles.text}>
-        <AppText weight="black" size={valueSize} numberOfLines={1} style={[styles.value, heroNumber(valueSize)]}>
+        <AppText size={valueSize} numberOfLines={1} style={styles.value}>
           {value}
         </AppText>
         <AppText size={narrow ? 13 : compact ? 16 : 18} color={colors.sage} numberOfLines={1}>

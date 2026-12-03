@@ -15,6 +15,7 @@ import { SessionRow } from '@/components/sessions/SessionRow';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { WeekView } from '@/components/sessions/WeekView';
 import { MutualFriends } from '@/components/MutualFriends';
+import { ChatBubble } from '@/components/messages/MessagesButton';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson, getRecentSessions } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
@@ -118,7 +119,7 @@ export default function PersonPage() {
       {/* straight into your chat with them */}
       <Button
         title={`Message ${first}`}
-        icon="chatbubble-outline"
+        renderIcon={(size, color) => <ChatBubble size={size} color={color} />}
         onPress={() => router.push({ pathname: '/messages/[id]', params: { id } })}
       />
 

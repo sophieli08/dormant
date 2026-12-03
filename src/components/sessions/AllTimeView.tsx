@@ -22,7 +22,7 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
       <View style={styles.grid}>
         {tiles.map((t) => (
           <View key={t.label} style={styles.tile}>
-            <AppText weight="bold" size={20}>
+            <AppText size={20}>
               {t.value}
             </AppText>
             <AppText size={12} color={colors.muted}>
@@ -43,7 +43,7 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
               {data.favoriteSpot.name}
             </AppText>
           </View>
-          <AppText weight="bold" size={15}>
+          <AppText size={15}>
             {formatHours(data.favoriteSpot.hours)}
           </AppText>
         </View>

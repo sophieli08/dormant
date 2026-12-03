@@ -2,6 +2,7 @@ import { Glass } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
 import { glassCorners, makeStyles, radius, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';
 
@@ -9,6 +10,7 @@ type Props = {
   title: string;
   onPress: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
+  renderIcon?: (size: number, color: string) => ReactNode; // a custom icon instead (e.g. Messages' chat bubble)
   iconSize?: number;    // default: 48 on big buttons, 22 on normal ones
   big?: boolean;        // the tall "Lock in" / "Start locking in" style
   outline?: boolean;    // liquid glass instead of a solid color ("Edit Session", "Done")
@@ -18,7 +20,7 @@ type Props = {
 };
 
 // The app's main button. Squishes when pressed (see Squishy). Solid dark green, or glass with `outline`.
-export function Button({ title, onPress, icon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
+export function Button({ title, onPress, icon, renderIcon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const desktop = useDesktopLayout();
@@ -37,7 +39,8 @@ export function Button({ title, onPress, icon, iconSize, big = false, outline = 
     <ActivityIndicator color={textColor} />
   ) : (
     <>
-      {icon && <Ionicons name={icon} size={desktop ? 20 : iconSize ?? (big ? 48 : 22)} color={textColor} aria-hidden />}
+      {renderIcon ? renderIcon(desktop ? 20 : iconSize ?? (big ? 48 : 22), textColor)
+        : icon && <Ionicons name={icon} size={desktop ? 20 : iconSize ?? (big ? 48 : 22)} color={textColor} aria-hidden />}
       <AppText weight="bold" size={desktop ? (big ? 20 : 18) : (big ? 30 : 20)} color={textColor} style={desktop && styles.desktopLabel}>
         {title}
       </AppText>
