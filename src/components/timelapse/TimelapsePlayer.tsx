@@ -4,34 +4,77 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 const FPS = 24; // photos per second when playing (24 = smooth, like film)
+const AHEAD = 12; // photos loaded ahead of time (half a second), hidden until it's their turn
 
-// Plays the photos one after another, like a flipbook. Tap to pause/play.
+// Plays the photos one after another, like a flipbook, looping. Tap to pause/play.
+// A bar along the bottom fills up as it plays and starts over when it loops.
+//
+// No flashing: the next photos are loaded ahead as hidden images, and a photo is only shown once
+// it has loaded. Until then the last one stays up (swapping one image's photo instead would
+// blank it while the new one loads, showing the green background for a moment).
 export function TimelapsePlayer({ frames }: { frames: string[] }) {
   const styles = useStyles();
-  const [index, setIndex] = useState(0);
+  const n = frames.length;
+  const [target, setTarget] = useState(0); // where playback is up to
+  const [shown, setShown] = useState(0); // the photo on screen: target, once it has loaded
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set()); // photos (by number) loaded and on the page
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
-    if (!playing || frames.length < 2) return;
-    const timer = setInterval(() => setIndex((i) => (i + 1) % frames.length), 1000 / FPS); // loops back to the start
+    if (!playing || n < 2) return;
+    const timer = setInterval(() => setTarget((t) => (t + 1) % n), 1000 / FPS); // loops back to the start
     return () => clearInterval(timer);
-  }, [playing, frames.length]);
+  }, [playing, n]);
 
-  if (frames.length === 0) return null;
+  // show the photo playback is up to as soon as it has loaded
+  if (loaded.has(target) && shown !== target) setShown(target);
+
+  if (n === 0) return null;
+
+  // on the page: the photo shown, and the next ones being loaded (each kept by its number, so an
+  // image that has loaded isn't loaded again when its turn comes)
+  const onPage = new Set<number>([shown]);
+  for (let k = 0; k <= AHEAD && k < n; k++) onPage.add((target + k) % n);
+
+  const mark = (i: number, isLoaded: boolean) =>
+    setLoaded((set) => {
+      if (set.has(i) === isLoaded) return set;
+      const next = new Set(set);
+      if (isLoaded) next.add(i);
+      else next.delete(i);
+      return next;
+    });
+
+  const progress = n > 1 ? shown / (n - 1) : 1;
 
   return (
-    <Pressable onPress={() => setPlaying(!playing)} style={styles.frame}>
-      <Image source={{ uri: frames[index % frames.length] }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />
+    <Pressable onPress={() => setPlaying(!playing)} style={styles.frame} accessibilityRole="button" accessibilityLabel={playing ? 'Pause timelapse' : 'Play timelapse'}>
+      {[...onPage].map((i) => (
+        <Frame key={i} uri={frames[i]} visible={i === shown} onLoad={() => mark(i, true)} onGone={() => mark(i, false)} />
+      ))}
       {!playing && (
         <View style={styles.center}>
           <Ionicons name="play-circle" size={72} color="rgba(255,255,255,0.9)" />
         </View>
       )}
+      {/* how far through it is */}
+      <View style={styles.track} pointerEvents="none">
+        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+      </View>
     </Pressable>
   );
+}
+
+// One photo, hidden until it's shown. Says when it has loaded, and when it leaves the page
+// (it would have to load again next time round).
+function Frame({ uri, visible, onLoad, onGone }: { uri: string; visible: boolean; onLoad: () => void; onGone: () => void }) {
+  useEffect(() => onGone, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Image source={{ uri }} style={[StyleSheet.absoluteFill, { opacity: visible ? 1 : 0 }]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />;
 }
 
 const useStyles = makeStyles((colors) => ({
   frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.pine },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  track: { position: 'absolute', left: 12, right: 12, bottom: 12, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.3)' },
+  fill: { height: '100%', borderRadius: 2, backgroundColor: '#FFFFFF' },
 }));
