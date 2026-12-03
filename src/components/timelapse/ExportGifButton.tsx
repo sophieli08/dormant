@@ -1,9 +1,10 @@
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeTimelapseGif } from '@/lib/gif';
+import { shareFileOnWeb } from '@/lib/webShare';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 // "Export GIF" → builds the GIF (with a percentage) → opens the share sheet (Save Image, Messages, Instagram, ...)
 export function ExportGifButton({ frames }: { frames: string[] }) {
@@ -15,7 +16,8 @@ export function ExportGifButton({ frames }: { frames: string[] }) {
     setProgress(0);
     try {
       const uri = await makeTimelapseGif(frames, setProgress);
-      await Sharing.shareAsync(uri, { mimeType: 'image/gif', UTI: 'com.compuserve.gif', dialogTitle: 'Share your timelapse' });
+      if (Platform.OS === 'web') await shareFileOnWeb(uri, 'dormant-timelapse.gif', 'image/gif');
+      else await Sharing.shareAsync(uri, { mimeType: 'image/gif', UTI: 'com.compuserve.gif', dialogTitle: 'Share your timelapse' });
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -36,3 +38,4 @@ export function ExportGifButton({ frames }: { frames: string[] }) {
     </View>
   );
 }
+

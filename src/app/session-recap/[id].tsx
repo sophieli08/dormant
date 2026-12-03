@@ -3,6 +3,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { useColors } from '@/constants/theme';
@@ -12,7 +13,7 @@ import { sessionHours } from '@/lib/format';
 import { deleteTimelapse, listFrames } from '@/lib/timelapse';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 // Shown after "End Session" when the session has a timelapse.
@@ -20,7 +21,10 @@ export default function SessionRecap() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: session, error, reload } = useApi(() => getSession(id), [id]);
-  const [frames, setFrames] = useState(() => listFrames(id));
+  const [frames, setFrames] = useState<string[]>([]);
+  useEffect(() => {
+    listFrames(id).then(setFrames);
+  }, [id]);
 
   async function handleDelete() {
     if (!(await confirm('Delete this timelapse?', 'The photos will be removed from your phone, and friends won’t be able to watch it.', 'Delete'))) return;
@@ -57,6 +61,7 @@ export default function SessionRecap() {
       )}
 
       {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} />}
+      {frames.length > 0 && <SaveVideoButton frames={frames} />}
       {frames.length > 0 && <ExportGifButton frames={frames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
       {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}

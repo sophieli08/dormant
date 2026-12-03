@@ -151,7 +151,7 @@ export default function StudySessionScreen() {
     try {
       await endSession(s.id);
       syncPhaseAlerts(null); // no more block/break notifications
-      if (listFrames(s.id).length > 0) {
+      if ((await listFrames(s.id)).length > 0) {
         router.replace(`/session-recap/${s.id}`); // show the timelapse first
       } else {
         router.dismissTo('/sessions'); // close the timer and open the Sessions tab

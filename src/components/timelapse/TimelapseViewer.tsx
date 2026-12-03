@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { makeStyles, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
+import { Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -24,7 +24,7 @@ type Props = {
   paused: boolean;
   everyMs: number;
   facing: 'front' | 'back';
-  onFlip: () => void;         // switch between the front and back camera
+  onFlip?: () => void;        // switch between the front and back camera (unset: no flip button, as on the website)
   lenses: Lens[];             // iPhone: 0.5×, 1×... (empty = nothing to choose)
   lens: string;
   onLensInfo: (lenses: LensInfo[]) => void;
@@ -107,7 +107,11 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={close}>
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
-      <Reanimated.View style={[styles.frame, { width, height }, frameStyle]} onTouchStart={wake}>
+      <Reanimated.View
+        style={[styles.frame, { width, height }, frameStyle]}
+        // a touch wakes it; on the website a mouse click too (pointer events cover both)
+        {...(Platform.OS === 'web' ? { onPointerDown: wake } : { onTouchStart: wake })}
+      >
         <TimelapseCamera key={facing} sessionId={sessionId} paused={paused} everyMs={everyMs} facing={facing} lens={lens} onLenses={onLensInfo} large />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
@@ -130,7 +134,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
           style={[styles.top, { paddingTop: insets.top + 12 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
         >
-          <GlassButton icon="camera-reverse-outline" label="Flip camera" onPress={onFlip} size={48} />
+          {onFlip ? <GlassButton icon="camera-reverse-outline" label="Flip camera" onPress={onFlip} size={48} /> : <View />}
           <GlassButton icon="contract" label="Back to the small preview" onPress={close} size={48} />
         </Reanimated.View>
 

@@ -349,7 +349,7 @@ export async function shareTimelapse(sessionId: string, frameUris: string[], onP
   async function upload(uri: string, i: number) {
     const image = await ImageManipulator.manipulate(uri).resize({ width: SHARE_WIDTH }).renderAsync();
     const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.6 });
-    const bytes = await new File(small.uri).bytes();
+    const bytes = Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
     const path = `${me}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`;
     const { error } = await supabase.storage.from('timelapses').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw new Error("Couldn't upload your timelapse. Check your connection and try again.");

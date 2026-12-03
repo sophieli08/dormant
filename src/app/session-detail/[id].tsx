@@ -7,6 +7,7 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { ExportGifButton } from '@/components/timelapse/ExportGifButton';
+import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
@@ -18,7 +19,7 @@ import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
@@ -50,7 +51,10 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
-  const [frames] = useState(() => listFrames(session.id)); // timelapse photos, if any
+  const [frames, setFrames] = useState<string[]>([]); // timelapse photos, if any
+  useEffect(() => {
+    listFrames(session.id).then(setFrames);
+  }, [session.id]);
   const [notes, setNotes] = useState(session.notes ?? '');
   const changed = editing && notes.trim() !== (session.notes ?? '');
   // the topic saves as soon as you pick it (like on the timer)
@@ -186,6 +190,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </AppText>
           <TimelapsePlayer frames={frames} />
           <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
+          <SaveVideoButton frames={frames} />
           <ExportGifButton frames={frames} />
         </>
       )}

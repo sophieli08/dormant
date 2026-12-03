@@ -22,11 +22,12 @@ export function saveFrame(sessionId: string, photoUri: string) {
   return photo.uri;
 }
 
-// Timelapse only works in the phone app (the browser can't save files like this)
+// The website has its own version (timelapse.web.ts), which keeps the photos in the browser
 export const timelapseSupported = Platform.OS !== 'web';
 
 // All photos for a session, in order. Empty if there's no timelapse.
-export function listFrames(sessionId: string): string[] {
+// (async because the website reads them from the browser's storage)
+export async function listFrames(sessionId: string): Promise<string[]> {
   if (!timelapseSupported) return [];
   const dir = folder(sessionId);
   if (!dir.exists) return [];
@@ -37,7 +38,7 @@ export function listFrames(sessionId: string): string[] {
     .sort();
 }
 
-export function deleteTimelapse(sessionId: string) {
+export async function deleteTimelapse(sessionId: string): Promise<void> {
   if (!timelapseSupported) return;
   const dir = folder(sessionId);
   if (dir.exists) dir.delete();
