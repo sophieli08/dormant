@@ -188,7 +188,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               </AppText>
             </Squishy>
             <AppText size={12} color={colors.mutedStrong}>
-              Dims after 5 seconds to save battery. Tap to wake.
+              Dims after 5 seconds
             </AppText>
           </View>
           {zoomFrom && (
