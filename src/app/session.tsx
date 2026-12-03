@@ -24,6 +24,7 @@ import {
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { confirm } from '@/lib/confirm';
+import { getCurrentSession } from '@/lib/currentSession';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
@@ -36,12 +37,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, useWindowDimensions, Vibration, View } from 'react-native';
-
+const SESSION_LOAD_TIMEOUT = 10_000;
 
 export default function StudySessionScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const [session, setSession] = useState<StudySession | null>(); // undefined = loading, null = none running
+  const [session, setSession] = useState<StudySession | null | undefined>(() => getCurrentSession() ?? undefined);
   const [spot, setSpot] = useState<Spot>(); // for the short name and "others here"
   const [friendsHere, setFriendsHere] = useState<Friend[]>([]);
   const { width } = useWindowDimensions();
@@ -52,15 +53,29 @@ export default function StudySessionScreen() {
   const [loadError, setLoadError] = useState<Error>();
   const [attempt, setAttempt] = useState(0); // bumped by "Tap to try again"
 
-  // Load the running session, then its spot (for "10+ others studying here")
+  // Lock in already has a confirmed session. Show it immediately and verify in the background.
   useEffect(() => {
-    getActiveSession()
-      .then((s) => {
-        setLoadError(undefined);
-        setSession(s);
-        if (!s) return;
+    const request = new AbortController();
+    const timer = setTimeout(() => {
+      request.abort();
+      setLoadError(new Error('Loading your session is taking too long. Check your connection and try again.'));
+    }, SESSION_LOAD_TIMEOUT);
+    getActiveSession(request.signal)
+      .then((active) => {
+        if (!request.signal.aborted) {
+          setLoadError(undefined);
+          setSession(active);
+          setNow(Date.now());
+        }
       })
-      .catch((e) => setLoadError(e as Error));
+      .catch((error: Error) => {
+        if (!request.signal.aborted) setLoadError(error);
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
   }, [attempt]);
 
   // "Who's here": the spot's count and friends at it. Loaded when the session loads, and again
@@ -103,25 +118,28 @@ export default function StudySessionScreen() {
     if (session) syncPhaseAlerts(session);
   }, [session?.id, session?.mode, session?.startedAt, session?.pausedAt, session?.pausedSeconds, alerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (session === undefined) {
+  if (!session) {
     return (
       <Screen style={{ justifyContent: 'center' }}>
-        {loadError ? (
-          <ErrorMessage error={loadError} onRetry={() => setAttempt((a) => a + 1)} />
-        ) : (
-          <ActivityIndicator color={colors.forest} />
-        )}
-      </Screen>
-    );
-  }
-
-  if (session === null) {
-    return (
-      <Screen style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <AppText weight="bold" size={25}>
-          No session running
-        </AppText>
-        <Button title="Find a spot" onPress={() => router.replace('/explore')} />
+        <BackButton onPress={goBack} />
+        <View style={{ alignItems: 'center', gap: 12 }}>
+          {loadError ? (
+            <ErrorMessage error={loadError} onRetry={() => {
+              setLoadError(undefined);
+              setAttempt((a) => a + 1);
+            }} />
+          ) : session === null ? (
+            <>
+              <AppText weight="bold" size={25}>No session running</AppText>
+              <Button title="Find a spot" onPress={() => router.replace('/explore')} />
+            </>
+          ) : (
+            <>
+              <ActivityIndicator color={colors.forest} />
+              <AppText color={colors.mutedStrong}>Opening your timer…</AppText>
+            </>
+          )}
+        </View>
       </Screen>
     );
   }

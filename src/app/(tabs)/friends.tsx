@@ -3,6 +3,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { PlansSection } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
@@ -267,9 +268,7 @@ function FriendRow({ friend }: { friend: Friend }) {
     <View style={styles.row}>
       <PersonAvatar id={friend.id} source={friend.avatar} name={friend.name} size={44} />
       <View style={{ flex: 1 }}>
-        <AppText weight="bold" size={16} numberOfLines={1}>
-          {friend.name}
-        </AppText>
+        <PersonName person={friend} weight="bold" size={16} numberOfLines={1} />
         <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
           {friend.studyingAt}
         </AppText>
@@ -292,9 +291,12 @@ function ActivityRow({ item }: { item: FriendActivity }) {
       <PersonAvatar id={item.people[0].id} source={item.people[0].avatar} name={item.people[0].name} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText size={14}>
-          <AppText weight="bold" size={14}>
-            {names}
-          </AppText>{' '}
+          {item.people.map((person, i) => (
+            <Fragment key={person.id}>
+              {i > 0 && ' & '}
+              <PersonName person={person} weight="bold" size={14}>{person.name.split(' ')[0]}</PersonName>
+            </Fragment>
+          ))}{' '}
           {item.action}
         </AppText>
         <AppText size={12} color={colors.mutedStrong}>

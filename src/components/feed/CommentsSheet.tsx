@@ -1,8 +1,9 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { IconButton } from '@/components/IconButton';
+import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { addPostComment, deletePostComment, getPostComments } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -69,23 +70,18 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
             </AppText>
           ) : (
             list.map((c) => (
-              <Pressable
-                key={c.id}
-                onLongPress={c.canDelete ? () => remove(c.id) : undefined}
-                accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}
-                style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
-              >
-                <Avatar source={c.author.avatar} size={32} />
+              <View key={c.id} style={styles.row}>
+                <PersonAvatar id={c.author.id} name={c.author.name} source={c.author.avatar} isYou={c.isYou} size={32} plain />
                 <View style={styles.bubble}>
                   <AppText size={12} color={colors.mutedStrong}>
-                    <AppText weight="bold" size={12}>
-                      {c.author.name}
-                    </AppText>{' '}
+                    <PersonName person={{ ...c.author, isYou: c.isYou }} weight="bold" size={12} />{' '}
                     · {c.ago}
                   </AppText>
-                  <AppText size={15}>{c.body}</AppText>
+                  <Pressable onLongPress={c.canDelete ? () => remove(c.id) : undefined} accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}>
+                    <AppText size={15}>{c.body}</AppText>
+                  </Pressable>
                 </View>
-              </Pressable>
+              </View>
             ))
           )}
         </ScrollView>
@@ -109,6 +105,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
 }
 
 const useStyles = makeStyles((colors) => ({
+  row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   bubble: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, ...squircle(14) },
   input: {
     flex: 1,

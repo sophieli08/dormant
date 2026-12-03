@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { makeStyles, screenPadding, useColors } from '@/constants/theme';
 import type { Friend } from '@/types';
 import { ScrollView, View } from 'react-native';
@@ -21,9 +22,9 @@ export function MutualFriends({ friends }: { friends: Friend[] | null | undefine
         {friends.map((f) => (
           <View key={f.id} style={styles.person}>
             <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={56} />
-            <AppText size={12} numberOfLines={1} style={styles.name}>
+            <PersonName person={f} size={12} numberOfLines={1} style={styles.name}>
               {f.name.split(' ')[0]}
-            </AppText>
+            </PersonName>
           </View>
         ))}
       </ScrollView>

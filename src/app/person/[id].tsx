@@ -32,7 +32,7 @@ const RANGES: { value: HoursRange; label: string }[] = [
 // A friend's profile: their photo and name at the top, then their own version of your Sessions tab
 // (Week / Month / All, hours by topic, recent sessions and what they worked on).
 // Opened by tapping a friend's photo anywhere. Someone who isn't your friend gets the Add friend
-// page instead, and your own photo opens your Sessions tab.
+// page instead, and your own photo opens Profile.
 export default function PersonPage() {
   const colors = useColors();
   const styles = useStyles();
@@ -44,7 +44,7 @@ export default function PersonPage() {
   // not a friend (or you): send them to the right page
   useEffect(() => {
     if (!person) return;
-    if (person.isYou) router.replace('/sessions');
+    if (person.isYou) router.replace('/profile');
     else if (person.status !== 'friends') router.replace({ pathname: '/add-friend/[id]', params: { id } });
   }, [person, id]);
 

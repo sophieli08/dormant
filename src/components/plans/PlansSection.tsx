@@ -202,11 +202,11 @@ function HappeningNow({ plan }: { plan: Plan }) {
 
   async function join() {
     setError(undefined);
-    if (active.data) return router.push('/session'); // one session at a time: go to the running one
+    if (active.data) return router.push('/session', { inTransition: true }); // one session at a time: go to the running one
     setJoining(true);
     try {
       await startSession(plan.spot.id);
-      router.push('/session');
+      router.push('/session', { inTransition: true });
     } catch (e) {
       setError(e as Error);
     } finally {

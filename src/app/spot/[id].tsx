@@ -51,7 +51,7 @@ export default function SpotDetail() {
     setStarting(true);
     try {
       await startSession(spot.id, undefined, mode);
-      router.replace('/session'); // replace: going "back" from the timer shouldn't land here
+      router.replace('/session', { inTransition: true }); // replace: going "back" from the timer shouldn't land here
     } catch (e) {
       setStartError((e as Error).message);
       reloadActive(); // maybe one was started on another device: then offer to go to it
@@ -163,7 +163,7 @@ export default function SpotDetail() {
                 icon="arrow-forward"
                 iconSize={28}
                 height={START_BUTTON_H}
-                onPress={() => router.push('/session')}
+                onPress={() => router.push('/session', { inTransition: true })}
               />
             </View>
           ) : (

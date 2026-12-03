@@ -51,7 +51,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
 
   return (
     <Squishy
-      onPress={() => router.push('/session')}
+      onPress={() => router.push('/session', { inTransition: true })}
       accessibilityRole="button"
       accessibilityLabel={`${status} at ${session.spot.name}, ${formatClock(elapsed)}. Open the timer.`}
       squish={0.98}

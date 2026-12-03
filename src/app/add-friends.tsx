@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
@@ -295,9 +296,7 @@ function PeopleList({ people, actions }: { people: Person[]; actions: (p: Person
         {/* tap the photo to see their page (their profile if you're friends, otherwise Add friend) */}
         <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={44} />
         <View style={{ flex: 1 }}>
-          <AppText weight="bold" size={16} numberOfLines={1}>
-            {p.name}
-          </AppText>
+          <PersonName person={p} weight="bold" size={16} numberOfLines={1} />
           {!!p.detail && (
             <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
               {p.detail}

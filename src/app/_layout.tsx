@@ -1,5 +1,8 @@
 import { useColors } from '@/constants/theme';
+import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
 import { getActiveSession, getMyProfile } from '@/lib/api';
 import { noteCurrentSession } from '@/lib/currentSession';
 import { startFocusTracking } from '@/lib/focus';
@@ -13,7 +16,7 @@ import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { Figtree_900Black } from '@expo-google-fonts/figtree/900Black';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 
@@ -65,6 +68,25 @@ function hideLoadingScreen() {
   setTimeout(() => boot.remove(), 200); // after the 180 ms fade in public/index.html
 }
 
+function ScreenLoadError() {
+  return (
+    <Screen style={{ justifyContent: 'center' }}>
+      <AppText weight="bold" size={24} style={{ textAlign: 'center' }}>
+        Couldn’t open this screen
+      </AppText>
+      <Button title="Reload app" onPress={() => window.location.reload()} />
+      <Button
+        outline
+        title="Go back"
+        onPress={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        }}
+      />
+    </Screen>
+  );
+}
+
 function RootStack() {
   const colors = useColors();
   const { user } = useAuth();
@@ -85,7 +107,7 @@ function RootStack() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+    <Stack unstable_screenErrorBoundary={ScreenLoadError} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
       {/* only reachable when logged OUT */}
       <Stack.Protected guard={!user}>
         <Stack.Screen name="(auth)" />

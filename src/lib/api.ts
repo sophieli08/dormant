@@ -13,7 +13,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { cleanUsername, validateUsername } from './validation';
-import { noteCurrentSession } from './currentSession';
+import { getCurrentSession, noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
 
 // ---------- Spots ----------
@@ -198,14 +198,25 @@ function sessionError(error: { message: string }) {
     : "Couldn't update your session. Check your connection and try again.");
 }
 
-export async function getActiveSession(): Promise<StudySession | null> {
-  await supabase.rpc('end_my_stale_sessions'); // end a session left running for 12+ hours
-  const { data, error } = await supabase
+export async function getActiveSession(signal?: AbortSignal): Promise<StudySession | null> {
+  const previous = getCurrentSession();
+  const me = await myId();
+  if (signal?.aborted) return getCurrentSession();
+  const cleanup = supabase.rpc('end_my_stale_sessions'); // end a session left running for 12+ hours
+  if (signal) cleanup.abortSignal(signal);
+  await cleanup;
+  if (signal?.aborted) return getCurrentSession();
+
+  const query = supabase
     .from('study_sessions')
     .select(SESSION_COLUMNS)
-    .eq('user_id', await myId())
-    .is('ended_at', null)
-    .maybeSingle();
+    .eq('user_id', me)
+    .is('ended_at', null);
+  if (signal) query.abortSignal(signal);
+  const { data, error } = await query.maybeSingle();
+  // A read started before Lock in or End can finish after it. Keep the newer session state.
+  const current = getCurrentSession();
+  if (signal?.aborted || current !== previous) return current;
   if (error) throw new Error("Couldn't load your session. Try again.");
   const session = data ? toSession(data as unknown as SessionRow) : null;
   noteCurrentSession(session);
@@ -227,9 +238,13 @@ export async function startSession(spotId: string, project?: string, mode: Study
   const session = toSession(data as unknown as SessionRow);
   noteCurrentSession(session);
   if (topicIds.length === 0) return session;
-  // the session has started either way; if the topics don't save, you can pick them on the timer
-  await setSessionTopics(session.id, topicIds).catch(() => {});
-  return getSession(session.id);
+  try {
+    await setSessionTopics(session.id, topicIds);
+    return noted(await getSession(session.id));
+  } catch {
+    // The timer is already running, even if saving or reading the topics fails.
+    return session;
+  }
 }
 
 // Replaces a session's topics (your own session and topics only; at most 5)

@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Crowned } from '@/components/Crown';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonLink, PersonName } from '@/components/PersonLink';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
@@ -90,14 +91,14 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
       {/* #1 (with any hours) wears the crown */}
       <Crowned on={max > 0 && entry.hours === max} size={36}>
         {entry.isYou && myAvatarUrl !== undefined ? (
-          <ProfilePhoto url={myAvatarUrl} size={36} />
+          <PersonLink person={entry}>
+            <ProfilePhoto url={myAvatarUrl} size={36} />
+          </PersonLink>
         ) : (
           <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
         )}
       </Crowned>
-      <AppText weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }}>
-        {entry.name}
-      </AppText>
+      <PersonName person={entry} weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }} />
       <View style={styles.barTrack}>
         <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
       </View>

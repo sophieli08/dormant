@@ -1,5 +1,7 @@
 import { Breathe } from '@/components/Breathe';
+import { Avatar } from '@/components/Avatar';
 import { GlassButton } from '@/components/GlassButton';
+import { PersonLink, profileHref, profileLabel } from '@/components/PersonLink';
 import { useColors } from '@/constants/theme';
 import { router } from 'expo-router';
 import { Image, ImageSourcePropType, View } from 'react-native';
@@ -7,28 +9,37 @@ import { Image, ImageSourcePropType, View } from 'react-native';
 type Props = {
   id: string;
   source: ImageSourcePropType;
-  name: string; // for screen readers: "See Carol's sessions"
+  name: string;
   size?: number; // the whole thing, glass ring included (same footprint as a plain Avatar of this size)
   online?: boolean; // green dot = studying right now
-  isYou?: boolean; // your own photo opens your Sessions tab
+  isYou?: boolean;
+  plain?: boolean; // compact avatars in comments, picker rows, and groups
+  onOpen?: () => void;
 };
 
 // Someone's photo in a ring of liquid glass, like your own photo on Home: the glass says "tap me".
 // Opens their profile (their Week / Month / All and recent sessions, person/[id].tsx).
-export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false }: Props) {
+export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false, plain = false, onOpen }: Props) {
   const colors = useColors();
   const ring = Math.max(3, Math.round(size * 0.09)); // glass showing around the photo
   const photo = size - ring * 2;
   const dot = Math.round(size * 0.24);
+  const person = { id, name, isYou };
 
-  function open() {
-    if (isYou) router.push('/sessions');
-    else router.push({ pathname: '/person/[id]', params: { id } });
+  if (plain) {
+    return (
+      <PersonLink person={person} onOpen={onOpen}>
+        <Avatar source={source} size={size} online={online} />
+      </PersonLink>
+    );
   }
 
   return (
     <View style={{ width: size, height: size }}>
-      <GlassButton size={size} label={isYou ? 'See your sessions' : `See ${name.split(' ')[0]}'s sessions`} onPress={open}>
+      <GlassButton size={size} label={profileLabel(person)} onPress={() => {
+        onOpen?.();
+        router.push(profileHref(person), { inTransition: true });
+      }}>
         <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2 }} />
       </GlassButton>
       {/* outside the glass, so the ring doesn't clip it */}

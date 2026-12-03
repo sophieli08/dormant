@@ -1,7 +1,7 @@
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, IconButton } from '@/components/IconButton';
@@ -217,7 +217,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
 
   async function start() {
     setError(undefined);
-    if (active.data) return router.push('/session');
+    if (active.data) return router.push('/session', { inTransition: true });
     setStarting(true);
     try {
       // showing up counts as Going, so a late joiner who never answered is in the recap
@@ -226,7 +226,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
         onJoined();
       }
       await startSession(plan.spot.id);
-      router.push('/session');
+      router.push('/session', { inTransition: true });
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -248,9 +248,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
         there.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.name === 'You'} />
-            <AppText weight="semibold" size={15} style={{ flex: 1 }}>
-              {p.name}
-            </AppText>
+            <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
             <AppText size={14} color={colors.sage}>
               studying · {formatMinutes(p.minutes)}
             </AppText>
@@ -277,9 +275,7 @@ function PersonRow({ person }: { person: PlanPerson }) {
   return (
     <View style={styles.person}>
       <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />
-      <AppText weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>
-        {person.name}
-      </AppText>
+      <PersonName person={person} weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1} />
       <View style={[styles.tag, { backgroundColor: strong ? colors.upBg : colors.ink(0.06) }]}>
         <AppText weight="semibold" size={12} color={strong ? colors.upText : colors.mutedStrong}>
           {label}
@@ -337,23 +333,18 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
         </AppText>
       ) : (
         notes.data.map((n) => (
-          <Pressable
-            key={n.id}
-            onLongPress={n.isYou ? () => remove(n.id) : undefined}
-            accessibilityHint={n.isYou ? 'Hold to delete' : undefined}
-            style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
-          >
-            <Avatar source={n.author.avatar} size={32} />
+          <View key={n.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+            <PersonAvatar id={n.author.id} name={n.author.name} source={n.author.avatar} isYou={n.isYou} size={32} plain />
             <View style={styles.bubble}>
               <AppText size={12} color={colors.mutedStrong}>
-                <AppText weight="bold" size={12}>
-                  {n.author.name}
-                </AppText>{' '}
+                <PersonName person={{ ...n.author, isYou: n.isYou }} weight="bold" size={12} />{' '}
                 · {n.ago}
               </AppText>
-              <AppText size={15}>{n.body}</AppText>
+              <Pressable onLongPress={n.isYou ? () => remove(n.id) : undefined} accessibilityHint={n.isYou ? 'Hold to delete' : undefined}>
+                <AppText size={15}>{n.body}</AppText>
+              </Pressable>
             </View>
-          </Pressable>
+          </View>
         ))
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

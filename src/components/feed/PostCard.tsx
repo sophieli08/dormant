@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
@@ -25,26 +25,28 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
   return (
     <View style={styles.card}>
       {post.author.isYou ? (
-        <Pressable
-          onPress={() => router.push({ pathname: '/session-detail/[id]', params: { id: s.id } })}
-          accessibilityRole="button"
-          accessibilityHint="Opens session details"
-          style={styles.header}
-        >
-          <Avatar source={post.author.avatar} size={40} />
-          <View style={styles.metadata}>
-            <AppText weight="bold" size={16}>{s.spot.name}</AppText>
-            <AppText size={13} color={colors.mutedStrong}>
-              {sessionDuration(s)} · {dayLabel(s.startedAt)}, {timeLabel(s.startedAt)}
-            </AppText>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.sage} />
-        </Pressable>
+        <View style={styles.header}>
+          <PersonAvatar id={post.author.id} name={post.author.name} source={post.author.avatar} size={40} isYou plain />
+          <Pressable
+            onPress={() => router.push({ pathname: '/session-detail/[id]', params: { id: s.id } })}
+            accessibilityRole="button"
+            accessibilityHint="Opens session details"
+            style={styles.details}
+          >
+            <View style={styles.metadata}>
+              <AppText weight="bold" size={16}>{s.spot.name}</AppText>
+              <AppText size={13} color={colors.mutedStrong}>
+                {sessionDuration(s)} · {dayLabel(s.startedAt)}, {timeLabel(s.startedAt)}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.sage} />
+          </Pressable>
+        </View>
       ) : (
         <View style={styles.header}>
           <PersonAvatar id={post.author.id} source={post.author.avatar} name={post.author.name} size={40} />
           <View style={styles.metadata}>
-            <AppText weight="bold" size={16} numberOfLines={1}>{post.author.name}</AppText>
+            <PersonName person={post.author} weight="bold" size={16} numberOfLines={1} />
             <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
               {s.spot.name} · {sessionDuration(s)}
             </AppText>
@@ -74,6 +76,7 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
 const useStyles = makeStyles((colors) => ({
   card: { gap: 12, padding: 12, backgroundColor: colors.surface, ...squircle(22) },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  details: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
   metadata: { flex: 1 },
   comments: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
 }));

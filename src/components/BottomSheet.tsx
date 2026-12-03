@@ -1,5 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
+import { useIsFocused } from 'expo-router';
 import { ReactNode, useLayoutEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -26,6 +27,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const focused = useIsFocused();
   const progress = useSharedValue(0); // 0 = hidden, 1 = fully open
   const [mounted, setMounted] = useState(visible); // stays true while the closing animation plays
 
@@ -35,7 +37,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   // a layout effect starts the animation before the first frame is drawn (an effect would leave
   // one frame of nothing, which feels like lag after the tap)
   useLayoutEffect(() => {
-    if (!mounted) return;
+    if (!mounted || !focused) return;
     if (visible) {
       progress.set(withTiming(1, OPEN));
     } else {
@@ -46,12 +48,13 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
         }),
       );
     }
-  }, [visible, mounted, progress]);
+  }, [visible, focused, mounted, progress]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - progress.get()) * height }] }));
 
-  if (!mounted) return null;
+  // The modal portal must leave with its route. Back can restore the sheet and its draft.
+  if (!focused || !mounted) return null;
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>

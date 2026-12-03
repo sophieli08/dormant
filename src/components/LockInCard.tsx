@@ -93,7 +93,7 @@ export function LockInCard({ spots, profile, onStarted }: Props) {
       setPickedId(undefined);
       setTopics([]);
       onStarted?.();
-      router.push('/session');
+      router.push('/session', { inTransition: true });
     } catch (e) {
       setStartError(e as Error);
       onStarted?.(); // e.g. a session was already running: Home shows it
