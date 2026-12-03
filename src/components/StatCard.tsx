@@ -6,7 +6,7 @@ import { Squishy } from './Squishy';
 
 type Props = {
   icon: keyof typeof Ionicons.glyphMap;
-  iconColor?: string; // a hex color like '#E8622C'
+  iconColor?: string; // a hex color like '#C0392B'
   value: string;   // "8", "16.5h"
   label: string;   // "day streak", "this week"
   onPress?: () => void; // tap to open the screen with the details

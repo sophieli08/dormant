@@ -7,7 +7,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import {
-  clock, dayHeader, goingNames, isHappening, isOver, listNames, relative, sameDay, startOfDay, thisWeek, timeRange, useNow,
+  clock, dayHeader, nextSevenDays, goingNames, isHappening, isOver, listNames, relative, sameDay, startOfDay, timeRange, useNow,
 } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan, PlanStatus } from '@/types';
@@ -155,11 +155,10 @@ function WeekStrip({ plans, selected, onSelect }: { plans: Plan[]; selected: Dat
   const today = new Date();
   return (
     <View style={styles.week}>
-      {thisWeek(today).map((d) => {
+      {nextSevenDays(today).map((d) => {
         const isToday = sameDay(d, today);
         const picked = !!selected && sameDay(d, selected);
         const has = plans.some((p) => sameDay(new Date(p.startsAt), d));
-        const past = d < startOfDay(today);
         return (
           <Pressable
             key={d.toISOString()}
@@ -172,7 +171,7 @@ function WeekStrip({ plans, selected, onSelect }: { plans: Plan[]; selected: Dat
             <AppText size={12} weight="semibold" color={picked ? colors.onPrimary : colors.mutedStrong}>
               {d.toLocaleDateString('en-US', { weekday: 'narrow' })}
             </AppText>
-            <AppText size={16} weight="bold" color={picked ? colors.onPrimary : past ? colors.muted : colors.forest}>
+            <AppText size={16} weight="bold" color={picked ? colors.onPrimary : colors.forest}>
               {d.getDate()}
             </AppText>
             <View style={[styles.weekDot, { backgroundColor: has ? (picked ? colors.onPrimary : colors.sage) : 'transparent' }]} />

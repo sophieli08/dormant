@@ -14,13 +14,12 @@ export function sameDay(a: Date, b: Date) {
   return a.toDateString() === b.toDateString();
 }
 
-// This week, Monday → Sunday (the week strip on Plans)
-export function thisWeek(now = new Date()): Date[] {
-  const monday = startOfDay(now);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+// Today and the 6 days after it (the week strip on Plans: plans are made for the days ahead)
+export function nextSevenDays(now = new Date()): Date[] {
+  const today = startOfDay(now);
   return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + i);
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
     return d;
   });
 }

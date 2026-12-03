@@ -13,7 +13,7 @@ const light = {
   gray: '#D9D9D9',
   border: '#173B30',
   line: 'rgba(24,60,48,0.1)', // dividers and the few borders we keep
-  flame: '#E8622C',   // streak icon
+  flame: '#C0392B',   // streak icon, "happening now", invites: the same red as errors and Delete account
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
@@ -31,7 +31,7 @@ const light = {
   heat1: '#E3E8DC', heat2: '#C5D0B9', heat3: '#6C874F', heat4: '#183C30', // calendar: more hours = stronger
   heatTextSoft: '#183C30', heatTextStrong: '#FFFFFF', // numbers on light / strong calendar days
   spot3: '#A9B99A', spot4: '#D6C9A8', // 3rd and 4th spot colors in "where the time went"
-  downBg: 'rgba(232,98,44,0.12)', downText: '#B9532A', // "↓ 13%"
+  downBg: 'rgba(192,57,43,0.12)', downText: '#C0392B', // "↓ 13%"
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
   breakBg: '#E3EADB', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
@@ -49,7 +49,7 @@ const dark: typeof light = {
   gray: '#2A3832',
   border: '#2A3832',
   line: 'rgba(232,237,230,0.1)',
-  flame: '#F0743A',
+  flame: '#E5675A', // = error
   error: '#E5675A',
   sageLight: '#7E9C66', // success check circle, leaderboard bars
   pine: '#1F3D31',    // leaderboard card, locked-in card
@@ -67,7 +67,7 @@ const dark: typeof light = {
   heat1: 'rgba(157,187,128,0.18)', heat2: 'rgba(157,187,128,0.32)', heat3: '#6E9A5C', heat4: '#A3C48A', // brighter = more hours
   heatTextSoft: '#E8EDE6', heatTextStrong: '#0F1A16',
   spot3: '#5E7A54', spot4: '#7D7466',
-  downBg: 'rgba(240,116,58,0.18)', downText: '#F0A07A',
+  downBg: 'rgba(229,103,90,0.18)', downText: '#E5675A',
   upBg: 'rgba(157,187,128,0.18)', upText: '#B5CF9A',
   breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
   pauseBg: 'rgba(157,187,128,0.22)',
