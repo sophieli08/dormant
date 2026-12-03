@@ -8,13 +8,12 @@ import { pauseSession, resumeSession } from '@/lib/api';
 import { elapsedMs, formatClock } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import type { StudySession } from '@/types';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 type Props = {
   session: StudySession;
-  now: number; // the time to show, ticked by the screen (Home also uses it for "You're 1h 14m in")
   onChange: (session: StudySession) => void; // after pausing or resuming
   shortName?: string; // "Van Pelt Library" instead of the spot's full name
 };
@@ -23,12 +22,23 @@ type Props = {
 // Pause or resume right here; the arrow (or the card) opens the full timer.
 // The card itself isn't a button (a button can't hold the pause button), so it's only a bigger
 // tap target for mouse and touch; the arrow is the real "Open timer" button for keyboard and screen readers.
-export function LockedInCard({ session, now, onChange, shortName }: Props) {
+export function LockedInCard({ session, onChange, shortName }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const paused = !!session.pausedAt;
+  const focused = useIsFocused();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!focused || paused) return;
+    const frame = requestAnimationFrame(() => setNow(Date.now()));
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(timer);
+    };
+  }, [focused, paused]);
   const elapsed = elapsedMs(session, now);
   const onBreak =
     session.mode === 'focus' && !paused && pomodoro(elapsed, session.focusMinutes, session.breakMinutes).phase === 'break';
@@ -63,7 +73,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         </AppText>
       </View>
       <View style={styles.timeRow}>
-        <AppText weight="black" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={[styles.time, heroNumber(50, { timer: true })]}>
+        <AppText weight="bold" size={50} color={text} numberOfLines={1} adjustsFontSizeToFit style={[styles.time, heroNumber(50, { timer: true })]}>
           {formatClock(elapsed)}
         </AppText>
         <IconButton

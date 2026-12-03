@@ -71,7 +71,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
                   onPress={() => setPicked(isPicked ? null : day)}
                   accessibilityRole="button"
                   accessibilityLabel={`${headerLabel(day)}: ${formatHours(data.days[day - 1])}`}
-                  accessibilityState={{ selected: isPicked }}
+                  aria-pressed={isPicked}
                   style={[styles.day, { backgroundColor: bg }]}
                 >
                   {/* ring around the tapped day: its corners are the tile's + the gap, so the curves stay parallel */}

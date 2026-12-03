@@ -51,7 +51,7 @@ export default function Login() {
           </AppText>
         </View>
 
-        <View style={{ alignItems: 'center', marginVertical: 12 }}>
+        <View style={{ alignItems: 'center', marginVertical: 8, gap: 4 }}>
           <AppText weight="bold" size={30}>
             Welcome back
           </AppText>
@@ -86,7 +86,7 @@ export default function Login() {
         />
 
         <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -6 }}>
-          <AppText weight="bold" size={14} color={colors.error}>
+          <AppText weight="semibold" size={14} color={colors.forest}>
             Forgot password?
           </AppText>
         </Link>

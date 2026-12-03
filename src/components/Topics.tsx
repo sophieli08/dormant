@@ -169,7 +169,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
                 onLongPress={() => remove(t)}
                 squish={0.9}
                 accessibilityRole="checkbox"
-                accessibilityState={{ checked: isPicked(t) }}
+                aria-checked={isPicked(t)}
                 accessibilityLabel={`${t.name}. Hold to delete.`}
               >
                 <TopicChip topic={t} size={15} selected={isPicked(t)} />

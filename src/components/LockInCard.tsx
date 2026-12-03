@@ -13,7 +13,7 @@ import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
 import type { Profile, Spot, StudyMode, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 type Props = {
@@ -22,6 +22,29 @@ type Props = {
   here: LatLng | null | undefined;
   onStarted?: () => void; // a session started (Home reloads)
 };
+
+// Reserve the form's footprint while Home checks for an existing session.
+export function LockInPlaceholder() {
+  const styles = useStyles();
+  const colors = useColors();
+  const desktop = useDesktopLayout();
+  const line = { backgroundColor: colors.field, borderRadius: 8 };
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Loading session" style={styles.card}>
+      <View style={{ minHeight: 44, justifyContent: 'center', gap: 6 }}>
+        <View style={[line, { height: 14, width: '45%' }]} />
+        <View style={[line, { height: 10, width: '28%' }]} />
+      </View>
+      <View style={{ minHeight: 44, justifyContent: 'center' }}>
+        <View style={[line, { height: 14, width: '60%' }]} />
+      </View>
+      <View style={desktop ? styles.startRow : { gap: 12 }}>
+        <View style={[line, { height: START_BUTTON_H }, desktop && { flex: 1 }]} />
+        <View style={[line, { height: START_BUTTON_H }, desktop && { width: 120 }]} />
+      </View>
+    </View>
+  );
+}
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
 // Open or Focus, and Lock in. Starts the session right here.
@@ -67,8 +90,11 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
       return { value: s.id, label: s.name, sub: tags.filter(Boolean).join(' · ') || undefined };
     });
 
+  const pending = useRef(false);
   async function lockIn() {
+    if (pending.current) return;
     if (!spot) return setChoosing(true);
+    pending.current = true;
     setStarting(true);
     setStartError(undefined);
     try {
@@ -81,6 +107,7 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
       setStartError(e as Error);
       onStarted?.(); // e.g. a session was already running: Home shows it
     } finally {
+      pending.current = false;
       setStarting(false);
     }
   }
@@ -98,8 +125,8 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         <View style={styles.pin}>
           <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={24} color={colors.forest} />
         </View>
-        <View style={{ flex: 1 }}>
-          <AppText weight="bold" size={18} numberOfLines={1}>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <AppText weight="semibold" size={18} numberOfLines={1}>
             {spot?.name ?? 'Choose a spot'}
           </AppText>
           <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
@@ -118,7 +145,7 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         style={styles.where}
       >
         <View style={styles.pin}>
-          <Ionicons name="pencil-outline" size={24} color={topics[0]?.color ?? colors.forest} />
+          <Ionicons name="book-outline" size={24} color={topics[0]?.color ?? colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
           {topics.length > 0 ? (
@@ -167,8 +194,8 @@ function round(miles: number) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  card: { gap: 12, padding: 12, ...squircle(22), backgroundColor: colors.surface },
-  where: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 2 },
+  card: { gap: 14, padding: 16, ...squircle(22), backgroundColor: colors.surface },
+  where: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   // just the icon, in a fixed-width slot so the two rows' text lines up
   pin: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
   startRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

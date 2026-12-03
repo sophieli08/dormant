@@ -15,15 +15,16 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search', ref }: 
   const colors = useColors();
   const styles = useStyles();
   return (
-    <View style={styles.bar}>
+    <View style={styles.bar} {...{ dataSet: { field: 'search' } }}>
       <Ionicons name="search-outline" size={24} color={colors.sage} />
       <TextInput
         ref={ref}
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
+        accessibilityLabel={placeholder}
         placeholder={placeholder}
-        placeholderTextColor={colors.sage}
+        placeholderTextColor={colors.muted}
         autoCorrect={false}
         returnKeyType="search"
         clearButtonMode="never"
@@ -39,7 +40,7 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search', ref }: 
 
 const useStyles = makeStyles((colors) => ({
   bar: {
-    height: 56,
+    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -49,6 +50,7 @@ const useStyles = makeStyles((colors) => ({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     fontFamily: fonts.regular,
     fontSize: textSize(18),

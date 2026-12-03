@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -26,7 +27,7 @@ import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -66,7 +67,7 @@ export default function Friends() {
   const reloadPlans = plansApi.reload;
   // Who sees where you study: shown in the banner, changed with "Change"
   const [sharing, setSharing] = useState<boolean>(); // after a change here, until the next reload
-  useFocusEffect(
+  useRefreshOnReturn(
     useCallback(() => {
       reloadRequests();
       reloadStudying();

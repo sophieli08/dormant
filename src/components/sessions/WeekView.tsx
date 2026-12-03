@@ -70,7 +70,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
                   onPress={() => tap(i)}
                   accessibilityRole="button"
                   accessibilityLabel={`${DAY_NAMES[i]}: ${formatHours(b.hours)}`}
-                  accessibilityState={{ selected: picked === i }}
+                  aria-pressed={picked === i}
                   style={styles.column}
                 >
                   <View

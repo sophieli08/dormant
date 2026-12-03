@@ -18,7 +18,7 @@ export function GuestChip({ friend, picked, onToggle }: { friend: Friend; picked
         onPress={onToggle}
         squish={0.9}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: picked }}
+        aria-checked={picked}
         accessibilityLabel={`Invite ${friend.name}`}
         style={styles.selection}
       >

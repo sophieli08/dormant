@@ -1,3 +1,4 @@
+import '@/constants/interactions.css';
 import { useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
@@ -14,7 +15,6 @@ import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
-import { Figtree_900Black } from '@expo-google-fonts/figtree/900Black';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { View } from 'react-native';
@@ -23,8 +23,13 @@ import { useEffect, useState } from 'react';
 
 export default function RootLayout() {
   const colors = useColors();
-  const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_900Black });
+  const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--field-focus', colors.sage);
+    document.documentElement.style.setProperty('--field-error', colors.error);
+  }, [colors]);
 
   useEffect(() => {
     loadSettings().finally(() => setSettingsReady(true));

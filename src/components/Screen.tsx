@@ -1,9 +1,8 @@
-import { desktopLayout, screenPadding, useColors, useDesktopLayout } from '@/constants/theme';
+import { desktopLayout, screenPadding, spacing, useColors, useDesktopLayout } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { tap } from '@/lib/haptics';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
-import { useFocusEffect } from 'expo-router';
-import { ComponentRef, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentRef, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,30 +18,9 @@ type Props = {
   desktopWidth?: 'form' | 'detail' | 'wide';
 };
 
-// Pages settle in during navigation with a quick fade and a small lift, on the same curve as
-// the sheets. The splash overlay handles the first reveal on startup.
-// It starts most of the way visible, so nothing waits on it and it never looks blank.
-const SETTLE = { duration: 340, easing: Easing.bezier(0.32, 0.72, 0, 1) };
-const LIFT = 10; // points it rises
 const REFRESH_GAP = 36;
 const SPINNER_SIZE = 14;
 const PULL_SETTLE = { duration: 170, easing: Easing.out(Easing.cubic) };
-
-export function useSettleIn() {
-  // starts at the beginning (so the very first frame is already in place, not a flash of the
-  // finished page), and goes back there whenever you leave, ready for the next time it's shown
-  const p = useSharedValue(0);
-  useFocusEffect(
-    useCallback(() => {
-      p.set(document.getElementById('boot') ? 1 : withTiming(1, SETTLE));
-      return () => p.set(0);
-    }, [p]),
-  );
-  return useAnimatedStyle(() => ({
-    opacity: interpolate(p.get(), [0, 1], [0.35, 1]),
-    transform: [{ translateY: (1 - p.get()) * LIFT }],
-  }));
-}
 
 export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false, desktopWidth = 'detail' }: Props) {
   const colors = useColors();
@@ -50,7 +28,6 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
   const desktopFrame: ViewStyle | undefined = desktop
     ? { width: '100%', maxWidth: desktopLayout[desktopWidth], alignSelf: 'center', gap: desktopLayout.gap }
     : undefined;
-  const settle = useSettleIn();
   const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
   const pull = useSharedValue(0);
   const [pulling, setPulling] = useState(false);
@@ -94,12 +71,12 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
-      <Reanimated.View style={[{ flex: 1 }, desktop && { paddingTop: 16 }, canPull && { overflow: 'hidden' }, settle]}>
+      <View {...{ dataSet: { motion: 'page' } }} style={[{ flex: 1 }, desktop && { paddingTop: 16 }, canPull && { overflow: 'hidden' }]}>
         {scroll ? (
           <Reanimated.ScrollView
             ref={scrollView}
             style={pullStyle}
-            contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style, desktopFrame]}
+            contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : spacing.group, gap: spacing.section }, style, desktopFrame]}
             onScroll={tab ? onScrollForTabBar : undefined}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
@@ -108,7 +85,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             {children}
           </Reanimated.ScrollView>
         ) : (
-          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style, desktopFrame]}>{children}</View>
+          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: spacing.section }, style, desktopFrame]}>{children}</View>
         )}
         {canPull && (
           <Reanimated.View
@@ -125,7 +102,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             />
           </Reanimated.View>
         )}
-      </Reanimated.View>
+      </View>
     </SafeAreaView>
   );
 }

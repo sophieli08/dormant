@@ -378,7 +378,7 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
               disabled={!!sending}
               squish={0.92}
               accessibilityRole="radio"
-              accessibilityState={{ selected: picked }}
+              aria-checked={picked}
               style={[styles.answer, picked && { backgroundColor: colors.primary }]}
             >
               {sending === s ? (

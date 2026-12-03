@@ -245,7 +245,7 @@ export default function StudySessionScreen() {
               {status}
             </AppText>
             <AppText
-              weight="black"
+              weight="bold"
               size={64}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -503,7 +503,7 @@ function TopicCard({ session, onChange }: { session: StudySession; onChange: (s:
         style={styles.card}
       >
         <View style={styles.iconSlot}>
-          <Ionicons name="pencil-outline" size={24} color={session.topics[0]?.color ?? colors.sage} />
+          <Ionicons name="book-outline" size={24} color={session.topics[0]?.color ?? colors.sage} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
           <AppText weight="bold" size={16} numberOfLines={1}>

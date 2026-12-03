@@ -1,5 +1,6 @@
 import { DevBadge } from '@/components/DevBadge';
 import { Heading } from '@/components/Heading';
+import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { AvatarCropSheet } from '@/components/AvatarCropSheet';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -9,6 +10,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
+import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
   deleteMyAccount, getActiveSession, getLeaderboard, getMyProfile, getProfileStats, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername,
@@ -228,7 +230,7 @@ export default function ProfileScreen() {
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : !profile ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+        <ProfilePlaceholder avatarSize={PHOTO} />
       ) : (
         <>
           {/* Photo, name, email, member since */}
@@ -252,7 +254,7 @@ export default function ProfileScreen() {
               </View>
               <Ionicons name="camera-outline" size={18} color={colors.forest} aria-hidden />
             </Pressable>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Heading mobileSize={26} numberOfLines={1}>
                 {profile.name || 'Add your name'}
               </Heading>
@@ -523,34 +525,33 @@ function Row({
 }) {
   const colors = useColors();
   const styles = useStyles();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={value ? `${label}: ${value}` : label}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-    >
+  const content = (
+    <>
       <Ionicons name={icon} size={22} color={colors.forest} />
-      <AppText weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>
+      <AppText weight="semibold" size={16} style={{ flex: 1, minWidth: 0 }}>
         {label}
       </AppText>
       {children ?? (
         <>
-          <AppText size={15} color={colors.mutedStrong} numberOfLines={1} style={{ maxWidth: '40%' }}>
+          <AppText size={15} color={colors.mutedStrong} numberOfLines={2} style={{ maxWidth: '36%', textAlign: 'right' }}>
             {value}
           </AppText>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} />
         </>
       )}
-    </Pressable>
+    </>
   );
+  return onPress ? (
+    <Squishy onPress={onPress} accessibilityRole="button" accessibilityLabel={value ? `${label}: ${value}` : label} style={styles.row}>
+      {content}
+    </Squishy>
+  ) : <View style={styles.row}>{content}</View>;
 }
 
 const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
-  editCard: { gap: 6, padding: 14, ...squircle(18), backgroundColor: colors.surface },
+  editCard: { gap: 12, padding: 16, ...squircle(18), backgroundColor: colors.surface },
   usernameBox: { flexDirection: 'row', alignItems: 'center', paddingLeft: 10, ...squircle(radius.input), backgroundColor: colors.ink(0.05) },
   nameInput: {
     height: 44,
@@ -579,7 +580,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   card: { paddingHorizontal: 14, paddingVertical: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 54 },
   divider: { height: 1, backgroundColor: colors.line, marginLeft: 34 },
   bottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginTop: 6 },
 }));

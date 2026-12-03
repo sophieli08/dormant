@@ -32,7 +32,7 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
             key={o.value}
             onPress={() => toggle(o.value)}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
+            aria-checked={on}
             style={[styles.chip, on && styles.on]}
             hitSlop={{ top: 6, bottom: 6 }}
             squish={0.88}

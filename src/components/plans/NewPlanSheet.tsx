@@ -152,7 +152,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                 {spotList.map((s, i) => {
                   const picked = s.id === chosenSpot?.id;
                   return (
-                    <Squishy key={s.id} onPress={() => setSpotId(s.id)} squish={0.92} accessibilityRole="radio" accessibilityState={{ selected: picked }} style={[styles.spot, picked && styles.picked]}>
+                    <Squishy key={s.id} onPress={() => setSpotId(s.id)} squish={0.92} accessibilityRole="radio" aria-checked={picked} style={[styles.spot, picked && styles.picked]}>
                       <Image source={s.image} style={styles.spotPhoto} />
                       <View style={{ flexShrink: 1 }}>
                         {i === 0 && s.id === defaultSpotId && (
@@ -192,7 +192,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                       onPress={() => setTopicId(picked ? null : t.id)}
                       squish={0.9}
                       accessibilityRole="radio"
-                      accessibilityState={{ selected: picked }}
+                      aria-checked={picked}
                       style={[styles.chip, { backgroundColor: tint(t.color, picked ? 0.32 : 0.14), borderColor: picked ? t.color : 'transparent' }]}
                     >
                       {picked ? <Ionicons name="checkmark" size={15} color={t.color} /> : <View style={[styles.dot, { backgroundColor: t.color }]} />}
@@ -316,7 +316,7 @@ export function Chip({
       disabled={disabled}
       squish={0.9}
       accessibilityRole="radio"
-      accessibilityState={{ selected: picked, disabled }}
+      aria-checked={picked}
       style={[styles.chip, picked && styles.picked, disabled && { opacity: 0.35 }]}
     >
       {icon && <Ionicons name={icon} size={16} color={picked ? colors.onPrimary : colors.forest} />}

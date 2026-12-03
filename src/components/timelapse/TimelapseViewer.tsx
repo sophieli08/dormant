@@ -127,7 +127,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
 
         <Reanimated.View pointerEvents="none" aria-hidden={dimmed && timelapseDimming === 'all'} style={[styles.clockWrap, { top: insets.top + 64 }, clockStyle]}>
-          <AppText weight="black" size={56} color={colors.white} style={[styles.clock, heroNumber(56, { timer: true })]}>
+          <AppText weight="bold" size={56} color={colors.white} style={[styles.clock, heroNumber(56, { timer: true })]}>
             {formatClock(elapsedMs)}
           </AppText>
           {(paused || dimmed) && (
@@ -180,7 +180,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
                 <Pressable
                   key={value}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: timelapseDimming === value }}
+                  aria-checked={timelapseDimming === value}
                   onPress={() => {
                     updateSettings({ timelapseDimming: value });
                     setIdle(false);

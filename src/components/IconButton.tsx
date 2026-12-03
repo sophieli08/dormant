@@ -28,7 +28,7 @@ export function IconButton({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || busy, busy }}
+      aria-busy={busy}
       squish={0.86}
       style={{
         width: size,
@@ -57,7 +57,7 @@ export function IconButton({
 export function BackButton({ onPress }: { onPress?: () => void }) {
   return (
     <View style={{ alignSelf: 'flex-start' }}>
-      <IconButton icon="arrow-back" label="Back" onPress={onPress ?? (() => router.back())} />
+      <IconButton icon="chevron-back" label="Back" onPress={onPress ?? (() => router.back())} />
     </View>
   );
 }

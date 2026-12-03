@@ -1,3 +1,4 @@
+import { Icon, type IconName } from '@/components/Icon';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
@@ -103,7 +104,7 @@ export function AddToHomeScreen() {
           {(isIOS
             ? [
                 { icon: 'share-outline', text: isSafari ? 'Tap the Share button (in the toolbar, or in the ••• menu)' : 'Tap the Share button next to the address bar' },
-                { icon: 'add-circle-outline', text: 'Scroll down and tap “Add to Home Screen”' },
+                { icon: 'add-square-outline', text: 'Scroll down and tap “Add to Home Screen”' },
                 { icon: 'checkmark-circle-outline', text: 'Tap “Add”. dormant shows up with your apps' },
               ]
             : [
@@ -114,7 +115,7 @@ export function AddToHomeScreen() {
           ).map((s, i) => (
             <View key={i} style={styles.step}>
               <View style={styles.stepIcon}>
-                <Ionicons name={s.icon as keyof typeof Ionicons.glyphMap} size={20} color={colors.forest} />
+                <Icon name={s.icon as IconName} size={20} color={colors.forest} />
               </View>
               <AppText size={16} style={{ flex: 1 }}>
                 {s.text}

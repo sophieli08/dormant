@@ -1,4 +1,4 @@
-import { Animated, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 // Lets scrolling screens shrink the floating tab bar: scroll down → compact, scroll up → full size.
 // 0 = full size, 1 = compact. The TabBar animates from this value.
@@ -14,7 +14,13 @@ let compact = false;
 function setCompact(next: boolean) {
   if (next === compact) return;
   compact = next;
-  Animated.spring(tabBarCompact, { toValue: next ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: 6 }).start();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tabBarCompact.setValue(next ? 1 : 0);
+    return;
+  }
+  Animated.timing(tabBarCompact, {
+    toValue: next ? 1 : 0, duration: 160, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+  }).start();
 }
 
 // Pass to a ScrollView/FlatList: onScroll={onScrollForTabBar} scrollEventThrottle={16}

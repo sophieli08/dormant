@@ -15,16 +15,17 @@ import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
 import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon, type IconName } from '@/components/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
-// Icon + label for each feature a spot can have (Ionicons, like the rest of the app,
-// so the website doesn't download a second icon font just for this page)
-const FEATURES: Record<Feature, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+// Icon + label for each feature a spot can have (Ionicons like the rest of the app, plus a
+// drawn chair, see Icon.tsx)
+const FEATURES: Record<Feature, { label: string; icon: IconName }> = {
   wifi: { label: 'Wi-Fi', icon: 'wifi-outline' },
   outlets: { label: 'Outlets', icon: 'flash-outline' },
-  open_seating: { label: 'Open seating', icon: 'grid-outline' },
+  open_seating: { label: 'Open seating', icon: 'chair-outline' },
   group_rooms: { label: 'Group rooms', icon: 'people-outline' },
   quiet: { label: 'Quiet', icon: 'volume-mute-outline' },
 };
@@ -106,7 +107,7 @@ export default function SpotDetail() {
             <View style={styles.features}>
               {spot.features.map((f) => (
                 <View key={f} style={styles.feature}>
-                  <Ionicons name={FEATURES[f].icon} size={26} color={colors.forest} />
+                  <Icon name={FEATURES[f].icon} size={26} color={colors.forest} />
                   <AppText weight="medium" size={14}>
                     {FEATURES[f].label}
                   </AppText>

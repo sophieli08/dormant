@@ -1,5 +1,6 @@
 """Draws the home screen icons for the website (public/icons/): the simple Penn shield from
-src/components/PennShield.tsx with "dormant" underneath.
+src/components/PennShield.tsx with "dormant" underneath, on white. Also the browser tab icon
+(assets/images/favicon.png): the shield alone.
 
 Run from the project folder:  python3 scripts/make_web_icons.py
 """
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
 FONT = ROOT / "node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800ExtraBold.ttf"
 
-CREAM = "#F3EFE5"
+BACKGROUND = "#FFFFFF"
 FOREST = "#183C30"
 PENN_RED = "#990000"
 PENN_BLUE = "#011F5B"
@@ -56,7 +57,7 @@ def shield(height):
 
 def icon(scale=1.0):
     """The square icon. scale < 1 leaves more room around it (Android crops "maskable" icons to a circle)."""
-    img = Image.new("RGBA", (BIG, BIG), CREAM)
+    img = Image.new("RGBA", (BIG, BIG), BACKGROUND)
     d = ImageDraw.Draw(img)
 
     sh = shield(round(BIG * 0.5 * scale))
@@ -86,4 +87,10 @@ if __name__ == "__main__":
     save(normal, 192, "icon-192.png")
     save(normal, 512, "icon-512.png")
     save(icon(scale=0.78), 512, "icon-maskable-512.png")  # Android, which may crop it to a circle
-    print("Saved icons to", OUT)
+
+    # browser tab: just the shield, centered on a clear square
+    tab = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    sh = shield(round(BIG * 0.94))
+    tab.paste(sh, ((BIG - sh.width) // 2, (BIG - sh.height) // 2), sh)
+    tab.resize((48, 48), Image.LANCZOS).save(ROOT / "assets/images/favicon.png", optimize=True)
+    print("Saved icons to", OUT, "and the favicon")

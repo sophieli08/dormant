@@ -388,19 +388,10 @@ function Bubble({ message: m, friendId, friendFirst, avatar, joinsBefore, joinsA
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const showMore = hovered || focused;
-  // a new message rises from below and fades in (Reduce Motion: Reanimated just shows it)
   const [arriving] = useState(slideIn);
-  const p = useSharedValue(arriving ? 0 : 1);
-  useEffect(() => {
-    if (arriving) p.set(withTiming(1, { duration: 280, easing: Easing.bezier(0.2, 0.9, 0.3, 1) }));
-  }, [arriving, p]);
-  const rise = useAnimatedStyle(() => ({
-    opacity: p.get(),
-    transform: [{ translateY: (1 - p.get()) * 14 }, { scale: 0.94 + 0.06 * p.get() }],
-  }));
 
   return (
-    <Reanimated.View style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs, { marginTop: joinsBefore ? 2 : 10 }, rise]}>
+    <View {...{ dataSet: { motion: arriving ? 'appear' : undefined } }} style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs, { marginTop: joinsBefore ? 2 : 10 }]}>
     <Pressable
       onLongPress={onMenu}
       delayLongPress={350}
@@ -430,7 +421,7 @@ function Bubble({ message: m, friendId, friendFirst, avatar, joinsBefore, joinsA
         <Ionicons name="ellipsis-horizontal" size={18} color={colors.mutedStrong} />
       </Pressable>
     </Pressable>
-    </Reanimated.View>
+    </View>
   );
 }
 
@@ -440,9 +431,9 @@ function SendButton({ ready, sending, onPress }: { ready: boolean; sending: bool
   const styles = useStyles();
   const p = useSharedValue(ready ? 1 : 0);
   useEffect(() => {
-    p.set(withTiming(ready ? 1 : 0, { duration: ready ? 220 : 160, easing: Easing.bezier(0.2, 0.9, 0.3, 1.2) }));
+    p.set(withTiming(ready ? 1 : 0, { duration: ready ? 150 : 110, easing: Easing.out(Easing.cubic) }));
   }, [ready, p]);
-  const pop = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.5 + 0.5 * p.get() }] }));
+  const pop = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.92 + 0.08 * p.get() }] }));
   return (
     <Reanimated.View style={pop} pointerEvents={ready ? 'auto' : 'none'} aria-hidden={!ready}>
       <Squishy onPress={onPress} disabled={!ready || sending} squish={0.86} accessibilityRole="button" accessibilityLabel="Send" style={styles.send}>

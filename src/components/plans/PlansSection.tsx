@@ -166,7 +166,7 @@ function WeekStrip({ plans, selected, onSelect }: { plans: Plan[]; selected: Dat
             key={d.toISOString()}
             onPress={() => onSelect(d)}
             accessibilityRole="button"
-            accessibilityState={{ selected: picked }}
+            aria-pressed={picked}
             accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${has ? ', has plans' : ''}`}
             style={[styles.weekDay, picked && { backgroundColor: colors.primary }, !picked && isToday && styles.today]}
           >

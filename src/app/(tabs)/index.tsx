@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AddToHomeScreen } from '@/components/AddToHomeScreen';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -7,7 +8,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
 import { GlassButton } from '@/components/GlassButton';
 import { Heading } from '@/components/Heading';
-import { LockInCard } from '@/components/LockInCard';
+import { LockInCard, LockInPlaceholder } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
 import { MessagesButton } from '@/components/messages/MessagesButton';
 import { Screen } from '@/components/Screen';
@@ -26,9 +27,9 @@ import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import type { StudySession } from '@/types';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -55,7 +56,7 @@ export default function Home() {
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   const feed = useFeedRefresh();
   const { reload: reloadFeed } = feed;
-  useFocusEffect(useCallback(() => {
+  useRefreshOnReturn(useCallback(() => {
     reloadFeed();
     reloadProfile();
     reloadStats();
@@ -67,14 +68,6 @@ export default function Home() {
   }, [reloadFeed, reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive, reloadUnread]));
   const running = paused ?? active.data; // the session in progress, or null
 
-  // tick once a second while a session runs, for the card and "You're 1h 14m in"
-  const [now, setNow] = useState(() => Date.now());
-  const ticking = !!running && !running.pausedAt;
-  useEffect(() => {
-    if (!ticking) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [ticking]);
   const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed, unread]);
   const { suggest } = useSettings();
   const here = useMyLocation(suggest === 'nearest' && (active.data === null || !!active.error));
@@ -138,7 +131,6 @@ export default function Home() {
             {running && (
               <LockedInCard
                 session={running}
-                now={now}
                 onChange={setPaused}
                 shortName={spots.data?.find((s) => s.id === running.spot.id)?.shortName}
               />
@@ -154,6 +146,7 @@ export default function Home() {
 
             {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
                 Shown once we know nothing is running, so it never flashes before the locked-in card. */}
+            {active.loading && running === undefined && <LockInPlaceholder />}
             {!running && (active.data === null || active.error) && (
               <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} />
             )}

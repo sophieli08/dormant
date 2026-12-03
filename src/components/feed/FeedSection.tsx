@@ -105,9 +105,8 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
           {own ? 'No sessions yet. Lock in!' : 'Nothing yet. When a friend finishes a session with a timelapse, it shows up here.'}
         </AppText>
       )}
-      {/* posts arrive one after another (only the first few are staggered) */}
-      {posts?.map((p, i) => (
-        <Appear key={p.session.id} delay={Math.min(i, 3) * 70}>
+      {posts?.map((p) => (
+        <Appear key={p.session.id}>
           <PostCard post={p} localTimelapse={p.localTimelapse} feedActive={focused && visible} />
         </Appear>
       ))}

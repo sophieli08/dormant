@@ -7,7 +7,7 @@ import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle }
 const light = {
   cream: '#F3EFE5',   // app background
   forest: '#183C30',  // main text, headings, icons
-  sage: '#6C874F',    // accents: subtitles, "online" dots, chart bars
+  sage: '#536F40',    // accents: subtitles, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas
   gray: '#D9D9D9',
   line: 'rgba(24,60,48,0.1)', // dividers and the few borders we keep
@@ -15,14 +15,14 @@ const light = {
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
-  sageTint: 'rgba(160,188,154,0.5)', // see-through accent for tinted surfaces
+  sageTint: '#DCE6D5', // see-through accent for tinted surfaces
 
   primary: '#183C30',   // buttons, selected chips, highlighted bar
   onPrimary: '#FFFFFF', // text and icons on primary
   surface: '#FFFFFF',   // cards
-  muted: 'rgba(24,60,48,0.6)',       // second lines of text
-  mutedStrong: 'rgba(24,60,48,0.7)',
-  field: 'rgba(160,188,154,0.32)',   // search bar: a soft green, like the other tints
+  muted: '#53695B',       // second lines of text
+  mutedStrong: '#425B4C',
+  field: '#E6EBDF',   // search bar: a soft green, like the other tints
   notes: 'rgba(0,0,0,0.07)',         // session notes box
   barPale: '#CFD8C6',                // week bars that aren't highlighted
   heat0: 'rgba(24,60,48,0.05)', heat0Text: 'rgba(24,60,48,0.4)', // calendar: no studying
@@ -108,24 +108,32 @@ export const fonts = {
   medium: 'Figtree_500Medium',
   semibold: 'Figtree_600SemiBold',
   bold: 'Figtree_700Bold',
-  black: 'Figtree_900Black', // only for the one big number on a screen (heroNumber below)
 };
 
 /**
- * The one big stat on a screen ("14.5h", the timer): Figtree Black with tight letter spacing.
- * Use with <AppText weight="black">. Live timers also get tabular digits (all the same width),
- * so the numbers don't wiggle as they tick.
+ * The one big number on a screen ("7h 55m", the timer), with <AppText weight="bold">: plain bold,
+ * normal spacing. Live timers get tabular digits (all the same width), so they don't wiggle as they tick.
  */
-export function heroNumber(size: number, { timer = false } = {}): TextStyle {
-  return { letterSpacing: -textSize(size) * 0.04, ...(timer && { fontVariant: ['tabular-nums'] }) };
+export function heroNumber(_size: number, { timer = false } = {}): TextStyle {
+  return timer ? { fontVariant: ['tabular-nums'] } : {};
 }
 
-// All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
-// Change this one number to make every screen's text bigger or smaller.
-const TEXT_SCALE = 0.9;
+// Shared sizes for captions, labels, body copy and controls. Larger display values
+// remain proportional so timers and charts can still fit their available width.
 export function textSize(n: number) {
-  return Math.max(11, Math.round(n * TEXT_SCALE));
+  if (n <= 11) return 11;
+  if (n <= 13) return 12;
+  if (n <= 15) return 14;
+  if (n <= 18) return 16;
+  if (n <= 20) return 18;
+  return Math.round(n * 0.9);
 }
+
+export function textLeading(px: number) {
+  return Math.round(px * (px >= 24 ? 1.16 : 1.38));
+}
+
+export const spacing = { label: 4, related: 8, control: 12, card: 16, section: 20, group: 24 } as const;
 
 export const size = {
   logo: 34,   // "dormant"
@@ -172,7 +180,7 @@ export function glassCorners(r: number): ViewStyle {
 export function concentric(outerRadius: number, gap: number) {
   return Math.max(outerRadius - gap / FLAT_ROUNDING, 0);
 }
-export const screenPadding = 27;
+export const screenPadding = spacing.section;
 
 export const desktopLayout = {
   breakpoint: 960,
@@ -180,7 +188,7 @@ export const desktopLayout = {
   detail: 680,
   wide: 1120,
   gap: 24,
-  heading: 44,
+  heading: 38,
   sectionHeading: 28,
 };
 

@@ -73,7 +73,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
             onPress={toggle}
             squish={0.96}
             accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
+            aria-expanded={open}
             accessibilityLabel={`${summary}. ${open ? 'Hide' : 'Show'} who.`}
             style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 8, paddingVertical: 9 }}
           >

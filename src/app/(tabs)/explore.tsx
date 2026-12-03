@@ -13,7 +13,6 @@ import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { matchesFilters, withDistances } from '@/lib/spots';
-import { useDebounce } from '@/lib/useDebounce';
 import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -31,13 +30,14 @@ export default function Explore() {
   const desktop = useDesktopLayout();
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<SpotFilter[]>([]);
-  const query = useDebounce(search); // waits until you stop typing
-  const spotsApi = useApi(() => getSpots(query), [query]);
+  const query = search.trim().toLowerCase();
+  const spotsApi = useApi(() => getSpots());
   const { data: allSpots, error, reload } = spotsApi;
   const refresh = usePullToRefresh([spotsApi]); // pull down: fresh "N studying" counts
   useLiveSpotCounts(reload); // ...and they update by themselves when someone locks in or ends
   const here = useMyLocation(); // for "0.3 mi" and closest-first
-  const spots = allSpots && withDistances(allSpots, here).filter((s) => matchesFilters(s, filters)); // instant: no waiting for the network
+  const spots = allSpots && withDistances(allSpots, here).filter((s) => matchesFilters(s, filters) &&
+    (s.name.toLowerCase().includes(query) || s.shortName.toLowerCase().includes(query))); // instant: no waiting for the network
   const list = useRef<FlatList<Spot>>(null);
 
   // new filters → start from the top of the list

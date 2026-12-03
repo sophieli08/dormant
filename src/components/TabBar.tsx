@@ -1,16 +1,14 @@
 import { ActiveSessionBar } from '@/components/ActiveSessionBar';
 import { Glass, glassShadow } from '@/components/Glass';
 import { makeStyles, useColors } from '@/constants/theme';
-import { getActiveSession } from '@/lib/api';
+import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
-import type { StudySession } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Reanimated, { SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 // Icon for each tab: [when selected (filled), when not selected (outline)]
@@ -28,35 +26,21 @@ const GAP = 4;
 const PAD = 6; // space between the pill's edge and the tabs
 const STEP = TAB_W + GAP; // distance from one tab to the next
 
-// A bouncy spring: overshoots a little, then settles (the "blob" feel)
-const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
+const SLIDE = { duration: 180, easing: Easing.out(Easing.cubic) };
 
 // Floating frosted-glass pill. Tap a tab, or slide your finger along the bar:
-// the highlight follows your finger, stretching with your speed, and snaps to the nearest tab when you let go.
+// the highlight follows your finger and settles on release at the nearest tab.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const styles = useStyles();
   const count = state.routes.length;
   const x = useSharedValue(state.index * STEP); // where the highlight is (0 = first tab)
-  const stretch = useSharedValue(1); // >1 = wider and flatter, like a moving blob
+  const ignoreClick = useSharedValue(false);
   const dragging = useSharedValue(0); // 1 while your finger is on the bar
 
-  // The running session, shown as a bar above the tabs. Checked again when you come back to the tabs
-  // (e.g. after starting or ending a session) and when you switch tabs.
-  const [active, setActive] = useState<StudySession | null>(null);
-  const refreshActive = useCallback(() => {
-    getActiveSession()
-      .then(setActive)
-      .catch(() => {}); // it's an extra: if it fails, just don't show the bar
-  }, []);
-  useFocusEffect(refreshActive);
-  useEffect(refreshActive, [state.index, refreshActive]);
-
-  // When the selected tab changes (tap, or switching in code), slide the highlight there with a wobble
+  const active = useCurrentSession();
   useEffect(() => {
-    if (dragging.get() === 1) return;
-    x.set(withSpring(state.index * STEP, SPRING));
-    stretch.set(withSequence(withTiming(1.15, { duration: 90 }), withSpring(1, SPRING)));
-  }, [state.index, x, stretch, dragging]);
+    if (!dragging.get()) x.set(withTiming(state.index * STEP, SLIDE));
+  }, [state.index, x, dragging]);
 
   function selectTab(index: number) {
     const route = state.routes[index];
@@ -71,36 +55,33 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   // Slide gesture. These functions run on the animation thread ('worklets'), so they're smooth.
   const pan = usePanGesture({
     activeOffsetX: [-6, 6], // a sideways slide of 6pt starts it; shorter touches stay taps
+    onBegin: () => ignoreClick.set(false),
     onActivate: () => {
+      ignoreClick.set(true);
       dragging.set(1);
     },
     onUpdate: (e) => {
       const target = Math.min(Math.max(e.x - PAD - TAB_W / 2, 0), (count - 1) * STEP);
-      x.set(withSpring(target, { damping: 20, stiffness: 400 })); // follows the finger with a tiny lag
-      stretch.set(withSpring(1 + Math.min(Math.abs(e.velocityX) / 4000, 0.2))); // faster = stretchier
+      x.set(target);
     },
-    onDeactivate: () => {
-      const index = Math.min(Math.max(Math.round(x.get() / STEP), 0), count - 1);
-      x.set(withSpring(index * STEP, SPRING));
-      stretch.set(withSpring(1, SPRING));
+    onDeactivate: (event) => {
+      const index = event.canceled ? state.index : Math.min(Math.max(Math.round(x.get() / STEP), 0), count - 1);
+      x.set(withTiming(index * STEP, SLIDE));
       dragging.set(0);
-      scheduleOnRN(selectTab, index); // navigation must run on the normal JavaScript thread
+      if (event.canceled) ignoreClick.set(false);
+      if (!event.canceled) scheduleOnRN(selectTab, index); // navigation must run on the normal JavaScript thread
     },
   });
 
   // The highlight blob
   const blobStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x.get() },
-      { scaleX: stretch.get() * (dragging.get() ? 1.06 : 1) },
-      { scaleY: (2 - stretch.get()) * (dragging.get() ? 1.06 : 1) }, // wider → flatter
-    ],
+    transform: [{ translateX: x.get() }],
   }));
 
   // Shrink when scrolling down (see src/lib/tabBarScroll.ts)
-  const scale = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] });
-  const translateY = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
-  const opacity = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] });
+  const scale = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.95] });
+  const translateY = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
+  const opacity = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.97] });
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>
@@ -119,12 +100,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                 return (
                   <Tab
                     key={route.key}
-                    index={index}
-                    x={x}
                     icon={focused ? activeIcon : inactiveIcon}
                     focused={focused}
                     label={descriptors[route.key].options.title ?? route.name}
-                    onPress={() => selectTab(index)}
+                    onPress={() => {
+                      // Pointer capture sends a click to the starting tab after a drag.
+                      if (!ignoreClick.get()) selectTab(index);
+                      ignoreClick.set(false);
+                    }}
                   />
                 );
               })}
@@ -136,17 +119,13 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   );
 }
 
-// One tab. Its icon grows as the highlight passes over it.
+// Keep each icon anchored while the highlight moves.
 function Tab({
-  index,
-  x,
   icon,
   focused,
   label,
   onPress,
 }: {
-  index: number;
-  x: SharedValue<number>;
   icon: keyof typeof Ionicons.glyphMap;
   focused: boolean;
   label: string;
@@ -154,22 +133,15 @@ function Tab({
 }) {
   const colors = useColors();
   const styles = useStyles();
-  const iconStyle = useAnimatedStyle(() => {
-    const distance = Math.abs(x.get() - index * STEP) / STEP; // 0 = highlight right here, 1 = one tab away
-    return { transform: [{ scale: 1 + 0.08 * Math.max(0, 1 - distance) }] };
-  });
-
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityLabel={label}
-      accessibilityState={{ selected: focused }}
+      aria-selected={focused}
       style={styles.tab}
     >
-      <Reanimated.View style={iconStyle}>
-        <Ionicons name={icon} size={26} color={colors.forest} />
-      </Reanimated.View>
+      <Ionicons name={icon} size={25} color={focused ? colors.forest : colors.mutedStrong} />
     </Pressable>
   );
 }

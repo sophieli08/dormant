@@ -18,6 +18,7 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
   return (
     <Squishy
       onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
       squish={0.97}
       style={[styles.card, width ? { width } : null]}
     >
@@ -45,5 +46,5 @@ const useStyles = makeStyles((colors) => ({
     overflow: 'hidden', // clips the photo to the rounded corners
   },
   image: { width: '100%', height: 160 },
-  info: { paddingHorizontal: 12, paddingVertical: 8, gap: 2 },
+  info: { paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
 }));

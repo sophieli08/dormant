@@ -44,11 +44,11 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
                   onClose();
                 }}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
+                aria-checked={on}
                 style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
               >
-                <View style={{ flex: 1 }}>
-                  <AppText weight={on ? 'bold' : 'medium'} size={17}>
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <AppText weight={on ? 'semibold' : 'medium'} size={17}>
                     {o.label}
                   </AppText>
                   {o.sub && (

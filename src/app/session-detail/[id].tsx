@@ -175,7 +175,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           accessibilityLabel={session.topics.length ? `Topics: ${session.topics.map((t) => t.name).join(', ')}. Change them.` : 'Add a topic'}
           style={styles.half}
         >
-          <Ionicons name="pencil-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
+          <Ionicons name="book-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
           <View style={{ flex: 1, gap: 2 }}>
             {session.topics.length > 0 ? (
               <TopicChips topics={session.topics} size={14} />

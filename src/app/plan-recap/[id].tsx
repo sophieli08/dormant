@@ -99,7 +99,7 @@ export default function PlanRecapScreen() {
         <>
           {/* 7h 55m studied together */}
           <View style={styles.hero}>
-            <AppText weight="black" size={44} color={colors.white} style={heroNumber(44)}>
+            <AppText weight="bold" size={44} color={colors.white} style={heroNumber(44)}>
               {formatMinutes(recap.totalMinutes)}
             </AppText>
             <AppText weight="medium" size={16} color="rgba(255,255,255,0.8)">
@@ -139,7 +139,7 @@ export default function PlanRecapScreen() {
                 Most focused:{' '}
                 <PersonName person={top} weight="bold" size={16} />
               </AppText>
-              <AppText size={14} color={colors.mutedStrong}>
+              <AppText weight="bold" size={14} color={colors.mutedStrong}>
                 {formatMinutes(top.minutes)}
               </AppText>
             </View>

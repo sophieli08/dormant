@@ -10,8 +10,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 // The curve iOS uses for its own sheets: quick to start, then a long, soft settle (no hard stop).
 // Closing uses the same feel, a bit faster.
 const IOS_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
-const OPEN = { duration: 420, easing: IOS_SHEET };
-const CLOSE = { duration: 280, easing: IOS_SHEET };
+const OPEN = { duration: 230, easing: IOS_SHEET };
+const CLOSE = { duration: 155, easing: IOS_SHEET };
 
 type Props = {
   visible: boolean;
@@ -26,7 +26,7 @@ type Props = {
 export function BottomSheet({ visible, title, onClose, children }: Props) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const desktop = width >= desktopLayout.breakpoint;
   const focused = useIsFocused();
   const progress = useSharedValue(0); // 0 = hidden, 1 = fully open
@@ -54,7 +54,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
   const sheetStyle = useAnimatedStyle(() => ({
     opacity: desktop ? progress.get() : 1,
-    transform: [{ translateY: (1 - progress.get()) * (desktop ? 16 : height) }],
+    transform: [{ translateY: desktop ? (1 - progress.get()) * 8 : `${(1 - progress.get()) * 100}%` as const }],
   }));
 
   // The modal portal must leave with its route. Back can restore the sheet and its draft.
@@ -68,7 +68,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
         </Reanimated.View>
         <Reanimated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }, desktop && styles.dialog, sheetStyle]}>
           {!desktop && <View style={styles.handle} />}
-          <AppText weight="bold" size={desktop ? 25 : 20} style={{ marginBottom: 8 }}>
+          <AppText weight="bold" size={22} style={{ marginBottom: 14 }}>
             {title}
           </AppText>
           {children}
@@ -81,6 +81,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
 const useStyles = makeStyles((colors) => ({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
+    maxHeight: '94%',
     paddingHorizontal: 24,
     paddingTop: 10,
     backgroundColor: colors.cream,

@@ -1,4 +1,5 @@
 import { DevBadge } from '@/components/DevBadge';
+import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
@@ -75,7 +76,7 @@ export default function PersonPage() {
         {personApi.error ? (
           <ErrorMessage error={personApi.error} onRetry={personApi.reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+          <ProfilePlaceholder avatarSize={84} />
         )}
       </Screen>
     );

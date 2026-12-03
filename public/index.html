@@ -18,7 +18,6 @@
     <script>
       // iPhone Safari ignores user-scalable=no, so cancel its pinch gesture directly
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-      document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
       // Android (and right-click on a computer): no "Save image" menu on photos either
       document.addEventListener('contextmenu', function (e) {
         var t = e.target;

@@ -21,11 +21,13 @@ export function TextField({ icon, secure = false, error, ...inputProps }: Props)
 
   return (
     <View style={{ gap: 6 }}>
-      <View style={[styles.box, error ? { borderColor: colors.error } : null]}>
+      <View {...{ dataSet: { field: error ? 'error' : 'text' } }} style={[styles.box, error ? { borderColor: colors.error } : null]}>
         {icon && <Ionicons name={icon} size={20} color={colors.sage} />}
         <TextInput
+          aria-invalid={!!error}
+          accessibilityLabel={inputProps.placeholder}
           style={styles.input}
-          placeholderTextColor={colors.sage}
+          placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoCorrect={false}
           secureTextEntry={secure && hidden}
@@ -61,10 +63,11 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
     borderWidth: 1,
-    borderColor: 'transparent', // no outline; turns red when there's an error
+    borderColor: colors.line,
   },
   input: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     fontFamily: fonts.regular,
     fontSize: textSize(18),

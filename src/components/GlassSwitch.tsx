@@ -36,10 +36,10 @@ export function GlassSwitch({ value, onValueChange, disabled = false, accessibil
   }));
   // held: the thumb grows wider, toward the middle, like squeezing a drop of glass
   const thumbStyle = useAnimatedStyle(() => {
-    const grow = held.get() * 8;
+    const scale = 1 + held.get() * 0.04;
     return {
-      width: THUMB_W + grow,
-      transform: [{ translateX: on.get() * (TRAVEL - grow) }, { scaleY: 1 + held.get() * 0.08 }],
+      width: THUMB_W,
+      transform: [{ translateX: on.get() * TRAVEL }, { scale }],
     };
   });
 

@@ -9,12 +9,13 @@ type Props = Omit<ComponentProps<typeof AppText>, 'size' | 'weight'> & {
 
 export function Heading({ level = 1, mobileSize, ...props }: Props) {
   const desktop = useDesktopLayout();
+  const pageSize = mobileSize < 28 ? 27 : 32;
   return (
     <AppText
       {...props}
       accessibilityRole="header"
       aria-level={level}
-      size={desktop ? (level === 1 ? desktopLayout.heading : desktopLayout.sectionHeading) : mobileSize}
+      size={desktop ? (level === 1 ? desktopLayout.heading : desktopLayout.sectionHeading) : (level === 1 ? pageSize : 24)}
       weight="bold"
     />
   );

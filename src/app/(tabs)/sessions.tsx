@@ -1,3 +1,4 @@
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
@@ -14,7 +15,7 @@ import { getAllTimeSummary, getHours, getMonthSummary } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { HoursRange } from '@/types';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator } from 'react-native';
 import { useCallback, useState } from 'react';
 
@@ -50,7 +51,7 @@ export default function Sessions() {
   const { reload: reloadWeek } = week;
   const { reload: reloadMonth } = month;
   const { reload: reloadAll } = all;
-  useFocusEffect(useCallback(() => {
+  useRefreshOnReturn(useCallback(() => {
     reloadWeek();
     reloadMonth();
     reloadAll();
