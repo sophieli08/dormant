@@ -15,7 +15,7 @@ import {
   Figtree_900Black,
   useFonts,
 } from '@expo-google-fonts/figtree';
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 
@@ -39,9 +39,18 @@ export default function RootLayout() {
   return (
     // GestureHandlerRootView: needed for the slide gesture on the tab bar
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
-      <AuthProvider>
-        <RootStack />
-      </AuthProvider>
+      {/* The router's own background (shown for a moment while a page is drawn): the app's cream,
+          not its default light grey, so switching pages doesn't flash */}
+      <ThemeProvider
+        value={{
+          ...(colors.dark ? DarkTheme : DefaultTheme),
+          colors: { ...(colors.dark ? DarkTheme : DefaultTheme).colors, background: colors.cream, card: colors.cream },
+        }}
+      >
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
+      </ThemeProvider>
     </GestureHandlerRootView>
   );
 }
