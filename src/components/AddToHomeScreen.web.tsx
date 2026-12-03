@@ -86,7 +86,7 @@ export function AddToHomeScreen() {
           Put dormant on your home screen
         </AppText>
         <AppText size={13} color={colors.mutedStrong}>
-          Opens like an app, no typing the link
+          Opens as an app
         </AppText>
       </View>
       <Squishy onPress={add} squish={0.9} accessibilityRole="button" style={styles.add}>
