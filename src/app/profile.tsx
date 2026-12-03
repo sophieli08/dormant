@@ -492,8 +492,8 @@ function Section({ title, children }: { title: string; children: ReactNode[] }) 
   const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
-      <AppText weight="bold" size={13} color={colors.mutedStrong} style={{ letterSpacing: 0.8, marginLeft: 4 }}>
-        {title.toUpperCase()}
+      <AppText weight="bold" size={13} color={colors.mutedStrong} style={{ marginLeft: 4 }}>
+        {title}
       </AppText>
       <View style={styles.card}>
         {children.map((child, i) => (

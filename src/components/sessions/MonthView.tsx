@@ -109,7 +109,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
               <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
                 {s.name}
               </AppText>
-              <AppText size={13}>
+              <AppText weight="bold" size={13}>
                 {formatHours(s.hours)}
               </AppText>
             </View>

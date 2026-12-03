@@ -33,7 +33,7 @@ export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props
     >
       <Ionicons name={icon} size={narrow ? 23 : compact ? 28 : 40} color={iconColor ?? colors.forest} aria-hidden />
       <View style={styles.text}>
-        <AppText size={valueSize} numberOfLines={1} style={styles.value}>
+        <AppText weight="bold" size={valueSize} numberOfLines={1} style={styles.value}>
           {value}
         </AppText>
         <AppText size={narrow ? 13 : compact ? 16 : 18} color={colors.sage} numberOfLines={1}>

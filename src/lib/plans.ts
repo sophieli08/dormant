@@ -64,9 +64,9 @@ export function planDay(iso: string, now = new Date()) {
   return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-// "THU 3": a day header in the plans list
+// "Thu 3": a day header in the plans list
 export function dayHeader(d: Date) {
-  return `${d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()} ${d.getDate()}`;
+  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
 }
 
 // 20:00 → "8 PM", 22:30 → "10:30 PM"; withPeriod false → "8"

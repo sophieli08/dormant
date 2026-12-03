@@ -276,8 +276,8 @@ export function Section({ label, children }: { label: string; children: ReactNod
   const colors = useColors();
   return (
     <View style={{ gap: 8 }}>
-      <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1 }}>
-        {label.toUpperCase()}
+      <AppText weight="bold" size={12} color={colors.mutedStrong} >
+        {label}
       </AppText>
       {children}
     </View>

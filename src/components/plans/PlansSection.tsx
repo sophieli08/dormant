@@ -88,8 +88,8 @@ export function PlansSection({ plans, error, reload }: Props) {
 
           {groups.map((g) => (
             <View key={g.day.toISOString()} style={{ gap: 6 }}>
-              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
-                {sameDay(g.day, new Date()) ? 'TODAY' : dayHeader(g.day)}
+              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ marginTop: 4 }}>
+                {sameDay(g.day, new Date()) ? 'Today' : dayHeader(g.day)}
               </AppText>
               {g.plans.map((p) => (
                 <PlanRow key={p.id} plan={p} />
@@ -109,8 +109,8 @@ export function PlansSection({ plans, error, reload }: Props) {
 
           {!day && recent.length > 0 && (
             <View style={{ gap: 6 }}>
-              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
-                RECENT
+              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ marginTop: 4 }}>
+                Recent
               </AppText>
               {recent.slice(0, 3).map((p) => (
                 <Pressable
@@ -222,8 +222,8 @@ function HappeningNow({ plan }: { plan: Plan }) {
           <Breathe>
             <View style={styles.liveDot} />
           </Breathe>
-          <AppText weight="bold" size={11} color={colors.white} style={{ letterSpacing: 1 }}>
-            HAPPENING NOW
+          <AppText weight="bold" size={11} color={colors.white}>
+            Happening now
           </AppText>
         </View>
         <AppText size={12} color="rgba(255,255,255,0.75)">
@@ -354,7 +354,7 @@ function PlanRow({ plan }: { plan: Plan }) {
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.row} accessibilityRole="button">
       <View style={{ flex: 1, gap: 2 }}>
         <AppText weight="semibold" size={12} color={colors.sage}>
-          {new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()} · {clock(new Date(plan.startsAt))} · {plan.spot.shortName}
+          {new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short' })} · {clock(new Date(plan.startsAt))} · {plan.spot.shortName}
         </AppText>
         <AppText weight="bold" size={16} numberOfLines={1}>
           {plan.title}

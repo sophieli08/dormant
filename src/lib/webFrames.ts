@@ -1,6 +1,6 @@
 import { CAPTURE_MS, LEGACY_FPS, MAX_FRAMES, PLAYBACK_FPS, type FrameSequence } from './timelapseMedia';
 
-type Frame = { sessionId: string; time: number; blob: Blob; interval?: number; count?: number; fps?: number };
+type Frame = { sessionId: string; time: number; blob: Blob | ArrayBuffer; interval?: number; count?: number; fps?: number };
 
 const DB_NAME = 'dormant-timelapse';
 const STORE = 'frames'; // key: [sessionId, time taken]
@@ -26,14 +26,17 @@ const range = (sessionId: string) => IDBKeyRange.bound([sessionId, 0], [sessionI
 function done(tx: IDBTransaction) {
   return new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+    // Request errors bubble before tx.error is set, including storage quota failures.
+    tx.onerror = (event) => reject((event.target as IDBRequest).error ?? tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('Couldn’t store the timelapse.'));
   });
 }
 
 // Compare the capture time, thin the old sequence, and append the new picture in one transaction.
 // The newest record carries the cadence through reloads and serializes competing camera tabs.
 export async function appendFrame(sessionId: string, time: number, blob: Blob, legacyInterval: number) {
+  // WebKit can reject Blob writes in ephemeral storage. JPEG bytes work in both storage modes.
+  const bytes = await blob.arrayBuffer();
   const tx = (await db()).transaction(STORE, 'readwrite');
   const store = tx.objectStore(STORE);
   const session = range(sessionId);
@@ -48,7 +51,7 @@ export async function appendFrame(sessionId: string, time: number, blob: Blob, l
     }
     const fps = last ? last.fps ?? LEGACY_FPS : PLAYBACK_FPS;
     function put(count: number, every: number) {
-      store.put({ sessionId, time, blob, interval: every, count: count + 1, fps } satisfies Frame);
+      store.put({ sessionId, time, blob: bytes, interval: every, count: count + 1, fps } satisfies Frame);
       nextTime = time + every;
     }
     if (!last || (last.count !== undefined && last.count < MAX_FRAMES)) {
@@ -69,12 +72,27 @@ export async function appendFrame(sessionId: string, time: number, blob: Blob, l
 export async function readFrames(sessionId: string): Promise<FrameSequence> {
   if (typeof indexedDB === 'undefined') return { frames: [], fps: PLAYBACK_FPS };
   const store = (await db()).transaction(STORE).objectStore(STORE);
-  const frames = await new Promise<Frame[]>((resolve, reject) => {
-    const req = store.getAll(range(sessionId));
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+  const frames: Blob[] = [];
+  let fps = LEGACY_FPS;
+  const pageSize = 64;
+  // Keep one consistent read transaction. Only a page of raw JPEG buffers crosses into JS at once.
+  return new Promise((resolve, reject) => {
+    function read(page: IDBKeyRange) {
+      const req = store.getAll(page, pageSize);
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const rows = req.result as Frame[];
+        for (const row of rows) {
+          frames.push(row.blob instanceof Blob ? row.blob : new Blob([row.blob], { type: 'image/jpeg' }));
+          fps = row.fps ?? LEGACY_FPS;
+        }
+        if (rows.length < pageSize) return resolve({ frames, fps });
+        const last = rows[rows.length - 1].time;
+        read(IDBKeyRange.bound([sessionId, last], [sessionId, Number.MAX_SAFE_INTEGER], true));
+      };
+    }
+    read(range(sessionId));
   });
-  return { frames: frames.map((frame) => frame.blob), fps: frames[frames.length - 1]?.fps ?? LEGACY_FPS };
 }
 
 /** How many photos a session has (without loading them). */

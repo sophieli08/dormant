@@ -78,8 +78,8 @@ export default function PlanRecapScreen() {
       </View>
 
       <View style={{ gap: 2 }}>
-        <AppText weight="bold" size={12} color={colors.sage} style={{ letterSpacing: 1 }}>
-          PLAN COMPLETE
+        <AppText weight="bold" size={12} color={colors.sage}>
+          Plan complete
         </AppText>
         <Heading mobileSize={30}>
           {plan.title}

@@ -77,7 +77,7 @@ export default function PlanPage() {
   const hours = hoursThatDay(plan.spot.week, plan.startsAt);
   // the host and anyone coming can bring more friends, until the plan is over
   const canInvite = !over && (plan.isHost || plan.myStatus === 'going' || plan.myStatus === 'maybe');
-  const eyebrow = [over ? 'DONE' : live ? 'HAPPENING NOW' : planDay(plan.startsAt).toUpperCase(), plan.topic?.name.toUpperCase()]
+  const eyebrow = [over ? 'Done' : live ? 'Happening now' : planDay(plan.startsAt), plan.topic?.name]
     .filter(Boolean)
     .join(' · ');
 
@@ -91,7 +91,7 @@ export default function PlanPage() {
       <SquircleImage source={plan.spot.image} style={{ width: '100%', height: 190 }} />
 
       <View style={{ gap: 4 }}>
-        <AppText weight="bold" size={12} color={live ? colors.flame : colors.sage} style={{ letterSpacing: 1 }}>
+        <AppText weight="bold" size={12} color={live ? colors.flame : colors.sage}>
           {eyebrow}
         </AppText>
         <Heading mobileSize={30}>

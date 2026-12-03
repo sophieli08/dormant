@@ -56,7 +56,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${Math.max(4, Math.round((r.hours / max) * 100))}%`, backgroundColor: color }]} />
                 </View>
-                <AppText size={14} style={styles.hours}>
+                <AppText weight="bold" size={14} style={styles.hours}>
                   {formatHours(r.hours)}
                 </AppText>
               </View>

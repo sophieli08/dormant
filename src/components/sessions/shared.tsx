@@ -19,7 +19,7 @@ export function StatsCard({ label, total, right, children }: { label: string; to
           <AppText size={13} color={colors.muted}>
             {label}
           </AppText>
-          <AppText size={34}>
+          <AppText weight="bold" size={34}>
             {total}
           </AppText>
         </View>
@@ -44,7 +44,7 @@ export function ChangeBadge({ pct, compareLabel }: { pct: number | null; compare
     <View style={{ alignItems: 'flex-end', gap: 4 }}>
       <View style={[styles.badge, { backgroundColor: bg }]}>
         {!same && <Ionicons name={down ? 'arrow-down' : 'arrow-up'} size={12} color={fg} />}
-        <AppText size={13} color={fg}>
+        <AppText weight="bold" size={13} color={fg}>
           {same ? 'No change' : `${Math.abs(pct)}%`}
         </AppText>
       </View>
