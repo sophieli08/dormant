@@ -12,13 +12,13 @@ Spark Blue final project.
 
 | Screen | What it does |
 | --- | --- |
-| **Auth** | Log in, sign up (one form: name, Penn email, password, confirm), forgot/reset password. Penn emails only. |
-| **Home** | Greeting, day streak, hours this week, **Lock in** button, campus spots, friends studying now. |
-| **Explore** | Search and browse study spots with distance and how many people are studying there. |
-| **Spot detail** | Photo, about, features (Wi-Fi, outlets, seating, group rooms), hours, location, **Start locking in**. |
-| **Study session** | Live timer, pause, project label, "N others studying here", **End session**. Optional camera **timelapse** of your session (planned). |
-| **Sessions** | Weekly/monthly/all-time hours chart and recent sessions. |
-| **Friends** | Friends studying now, this week's leaderboard with the friend average, friend activity feed, and adding friends. |
+| **Auth** | Sign up with a Penn email, log in, and reset your password. |
+| **Home** | Time-of-day greeting, streak, weekly hours, nearby study spots, and friends studying now. Pull down and release to refresh. Friends' shared timelapses autoplay in the feed and have comments. |
+| **Explore** | Search and browse campus study spots. Spot details show photos, amenities, hours, a map, and how many people are studying there. |
+| **Study session** | Start an Open or Focus session, tag topics, and pause or end the timer. Record a camera timelapse and use the full-screen gear to choose no dimming, dimming with the timer visible, or dimming everything. |
+| **Sessions** | Browse weekly, monthly, and all-time stats. Your feed includes sessions with or without timelapses. Timelapses autoplay, and shared posts show comments. |
+| **Friends & plans** | Add friends, see who's studying and check the weekly leaderboard, or invite friends to a study plan. Pick a start time and length using scroll wheels. New plans suggest the next 15-minute start. |
+| **Profile** | Set your name, username, and study preferences. Drag or zoom a photo in a circular preview before saving it. Tap profile photos or names in feeds and comments to open profiles. |
 
 ## Tech stack
 
@@ -78,7 +78,7 @@ supabase/migrations/    Database schema and policies (SQL)
 
 ### How frontend and backend connect
 
-Screens never talk to the database directly. They only call functions in `src/lib/api.ts`, such as `getSpots()`, `startSession()`, and `getFriendsStudying()`. While the backend is being built, these functions return mock data. To connect a feature to the backend, replace the body of the function with a real Supabase query. Keep the same name and return type and the screens won't need to change.
+Most data calls go through `src/lib/api.ts`, including study spots, sessions, and friends. Supabase stores shared data. Unshared timelapse frames stay in the browser's IndexedDB.
 
 Step-by-step guides: [Frontend guide](docs/FRONTEND_GUIDE.md) · [Backend tasks](docs/BACKEND_TASKS.md)
 

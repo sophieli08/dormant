@@ -2,7 +2,7 @@ import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
 import { useFocusEffect } from 'expo-router';
-import { ComponentRef, ReactNode, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { ComponentRef, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,6 +47,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
   const settle = useSettleIn();
   const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
   const pull = useSharedValue(0);
+  const [pulling, setPulling] = useState(false);
   const refresh = useRef({ onRefresh, refreshing });
   const canPull = scroll && !!onRefresh;
 
@@ -65,7 +66,10 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
     return attachPullToRefresh(
       node,
       () => !refresh.current.refreshing,
-      (distance) => pull.set(distance > 0 ? Math.min(70, distance * 0.55) : withTiming(0, PULL_SETTLE)),
+      (distance) => {
+        pull.set(distance > 0 ? Math.min(70, distance * 0.55) : withTiming(0, PULL_SETTLE));
+        setPulling(distance > 0);
+      },
       () => {
         navigator.vibrate?.(12);
         refresh.current.onRefresh?.();
@@ -81,7 +85,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
-      <Reanimated.View style={[{ flex: 1, overflow: 'hidden' }, settle]}>
+      <Reanimated.View style={[{ flex: 1 }, canPull && { overflow: 'hidden' }, settle]}>
         {scroll ? (
           <Reanimated.ScrollView
             ref={scrollView}
@@ -103,7 +107,13 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             aria-hidden={!refreshing}
             style={[{ position: 'absolute', alignSelf: 'center', top: 0 }, spinnerStyle]}
           >
-            <ActivityIndicator size={SPINNER_SIZE} color={colors.forest} accessibilityLabel="Refreshing" />
+            <ActivityIndicator
+              size={SPINNER_SIZE}
+              color={colors.forest}
+              animating={pulling || refreshing}
+              hidesWhenStopped={false}
+              accessibilityLabel="Refreshing"
+            />
           </Reanimated.View>
         )}
       </Reanimated.View>
