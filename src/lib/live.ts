@@ -6,7 +6,8 @@ import { supabase } from './supabase';
 // Live updates (Supabase Realtime, see 20261201000017_live_updates.sql).
 //   useLiveSessions:   your or a friend's session started, paused, resumed or ended
 //   useLiveSpotCounts: the number of people studying at some spot changed
-//   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab)
+//   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab),
+//                      or one was unsent
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
 //   - when you come back to the tab (phones cut the live connection while
@@ -44,8 +45,9 @@ function open(kind: Kind) {
       : kind === 'messages'
         ? supabase
             .channel(`live-messages-${++opened}`)
-            // RLS: only messages you sent or received (20261203000033_messages.sql)
+            // RLS: only messages you sent or received (20261203000033_messages.sql). Updates are unsends.
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, notify)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, notify)
         : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
   let joined = false;
   channels[kind] = channel.subscribe((status) => {

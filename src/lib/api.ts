@@ -1377,8 +1377,9 @@ type MessageRow = {
   gif: Gif | null;
   plan_id: string | null;
   created_at: string;
+  unsent_at: string | null;
 };
-const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at';
+const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at, unsent_at';
 export const MESSAGE_PAGE = 60;
 
 function toMessage(row: MessageRow, me: string): Message {
@@ -1390,6 +1391,7 @@ function toMessage(row: MessageRow, me: string): Message {
     gif: row.gif,
     planId: row.plan_id,
     at: row.created_at,
+    unsent: row.unsent_at !== null,
   };
 }
 
@@ -1401,7 +1403,9 @@ function shortAgo(iso: string) {
 export async function getConversations(): Promise<Conversation[]> {
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) throw new Error("Couldn't load your messages. Try again.");
-  const rows = data as { friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number }[];
+  const rows = data as {
+    friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number; last_unsent: boolean;
+  }[];
   if (rows.length === 0) return [];
   const { data: people, error: peopleError } = await supabase
     .from('profiles')
@@ -1413,7 +1417,8 @@ export async function getConversations(): Promise<Conversation[]> {
     const p = byId.get(r.friend_id);
     const first = p?.full_name.split(' ')[0] || 'They';
     const what =
-      r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
+      r.last_unsent ? (r.last_from_me ? 'You unsent a message' : `${first} unsent a message`)
+      : r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
       : r.last_kind === 'plan' ? (r.last_from_me ? `You invited ${first} to a plan` : `${first} invited you to a plan`)
       : `${r.last_from_me ? 'You: ' : ''}${censor(r.last_body ?? '')}`;
     return {
@@ -1469,6 +1474,18 @@ async function insertMessage(row: { recipient_id: string; kind: 'text' | 'gif'; 
       : "Couldn't send that. Check your connection and try again.");
   }
   return toMessage(data as MessageRow, me);
+}
+
+/** Takes back one of your texts or GIFs: it's erased, and both of you see "unsent a message". */
+export async function unsendMessage(id: string): Promise<void> {
+  const { error } = await supabase.rpc('unsend_message', { message_id: id });
+  if (error) throw new Error("Couldn't unsend that. Try again.");
+}
+
+/** Removes a message from your side of the chat only. */
+export async function deleteMessage(id: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_message', { message_id: id });
+  if (error) throw new Error("Couldn't delete that. Try again.");
 }
 
 /** You've seen everything in this chat up to now (clears its unread count). */

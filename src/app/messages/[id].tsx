@@ -2,25 +2,31 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { GifSheet } from '@/components/messages/GifSheet';
+import { MessageMenu } from '@/components/messages/MessageMenu';
 import { PlanCard } from '@/components/messages/PlanCard';
+import { TypingDots } from '@/components/messages/TypingDots';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage } from '@/lib/api';
+import { fonts, makeStyles, radius, squircle, textSize, useColors, useDesktopLayout } from '@/constants/theme';
+import { deleteMessage, getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage, unsendMessage } from '@/lib/api';
 import { gifsEnabled } from '@/lib/giphy';
 import { useLiveMessages } from '@/lib/live';
 import { clock, planDay } from '@/lib/plans';
+import { useTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
 import type { Gif, Message } from '@/types';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 const GAP_FOR_TIME = 30 * 60_000; // a time label above a message sent 30+ minutes after the one before
 
 // A chat with one friend: their messages on the left, yours on the right, plan invites as cards
-// you can answer right here. Type and send, or tap GIF. New messages arrive by themselves.
+// you can answer right here. Type and send, or tap GIF. New messages arrive by themselves, and
+// dots show while they're typing. Hold a message (or hover it and click ⋯) to copy, unsend or
+// delete it.
 export default function Chat() {
   const colors = useColors();
   const styles = useStyles();
@@ -35,6 +41,10 @@ export default function Chat() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error>();
   const [pickingGif, setPickingGif] = useState(false);
+  const [menuFor, setMenuFor] = useState<Message | null>(null);
+  // what you unsent or deleted here, shown right away (the reload confirms it; older pages aren't reloaded)
+  const [changed, setChanged] = useState<Record<string, 'unsent' | 'deleted'>>({});
+  const { theyreTyping, typing } = useTyping(id);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const stickToBottom = useRef(true); // you're at the newest message: keep it in view as more arrive
 
@@ -47,7 +57,9 @@ export default function Chat() {
 
   const loaded = latest.data ?? [];
   const loadedIds = new Set([...earlier, ...loaded].map((m) => m.id));
-  const messages = [...earlier, ...loaded, ...sent.filter((m) => !loadedIds.has(m.id))];
+  const messages = [...earlier, ...loaded, ...sent.filter((m) => !loadedIds.has(m.id))]
+    .filter((m) => changed[m.id] !== 'deleted')
+    .map((m) => (changed[m.id] === 'unsent' ? { ...m, unsent: true, body: null, gif: null } : m));
   const first = person.data?.name.split(' ')[0] ?? '';
 
   async function showEarlier() {
@@ -71,6 +83,7 @@ export default function Chat() {
     setSending(true);
     setError(undefined);
     stickToBottom.current = true;
+    if ('text' in what) typing(''); // stop their dots
     try {
       const message = 'gif' in what ? await sendGif(id, what.gif) : await sendMessage(id, what.text);
       setSent((s) => [...s, message]);
@@ -79,6 +92,20 @@ export default function Chat() {
       setError(e as Error);
     } finally {
       setSending(false);
+    }
+  }
+
+  async function change(m: Message, to: 'unsent' | 'deleted') {
+    setChanged((c) => ({ ...c, [m.id]: to }));
+    setError(undefined);
+    try {
+      await (to === 'unsent' ? unsendMessage(m.id) : deleteMessage(m.id));
+    } catch (e) {
+      setChanged((c) => {
+        const { [m.id]: _undone, ...rest } = c;
+        return rest;
+      });
+      setError(e as Error);
     }
   }
 
@@ -159,12 +186,13 @@ export default function Chat() {
                       {planDay(m.at)}, {clock(new Date(m.at))}
                     </AppText>
                   )}
-                  <Bubble message={m} />
+                  <Bubble message={m} friendFirst={first} onMenu={() => setMenuFor(m)} />
                 </Fragment>
               );
             })}
           </>
         )}
+        {theyreTyping && <TypingDots label={`${first || 'They'} is typing`} />}
       </ScrollView>
 
       <ErrorMessage error={error} />
@@ -184,7 +212,10 @@ export default function Chat() {
         </Squishy>
         <TextInput
           value={text}
-          onChangeText={setText}
+          onChangeText={(t) => {
+            setText(t);
+            typing(t);
+          }}
           placeholder={first ? `Message ${first}` : 'Message'}
           placeholderTextColor={colors.sage}
           maxLength={1000}
@@ -197,6 +228,13 @@ export default function Chat() {
         <IconButton icon="arrow-up" label="Send" onPress={() => send({ text })} busy={sending} disabled={!text.trim()} />
       </View>
 
+      <MessageMenu
+        message={menuFor}
+        friendFirst={first}
+        onClose={() => setMenuFor(null)}
+        onUnsend={(m) => change(m, 'unsent')}
+        onDelete={(m) => change(m, 'deleted')}
+      />
       <GifSheet
         visible={pickingGif}
         onClose={() => setPickingGif(false)}
@@ -209,19 +247,67 @@ export default function Chat() {
   );
 }
 
-function Bubble({ message: m }: { message: Message }) {
+type BubbleProps = { message: Message; friendFirst: string; onMenu: () => void };
+
+// One message, and its ⋯ button: hidden until you hover the message (or tab to it); on a phone, hold
+// the message instead.
+function Bubble({ message: m, friendFirst, onMenu }: BubbleProps) {
   const colors = useColors();
   const styles = useStyles();
-  const side = { alignSelf: m.fromMe ? 'flex-end' : 'flex-start' } as const;
+  const desktop = useDesktopLayout();
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const showMore = hovered || focused;
 
+  return (
+    <Pressable
+      onLongPress={onMenu}
+      delayLongPress={350}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      focusable={false}
+      accessible={false}
+      style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs]}
+    >
+      <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start' }}>
+        <Content message={m} friendFirst={friendFirst} selectable={desktop} />
+      </View>
+      <Pressable
+        onPress={onMenu}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        accessibilityRole="button"
+        accessibilityLabel="Message options"
+        pointerEvents={showMore ? 'auto' : 'none'}
+        style={({ pressed }) => [styles.more, { opacity: showMore ? (pressed ? 0.5 : 1) : 0 }]}
+      >
+        <Ionicons name="ellipsis-horizontal" size={18} color={colors.mutedStrong} />
+      </Pressable>
+    </Pressable>
+  );
+}
+
+function Content({ message: m, friendFirst, selectable }: { message: Message; friendFirst: string; selectable: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
+
+  if (m.unsent) {
+    return (
+      <View style={[styles.bubble, styles.unsent]}>
+        <AppText size="caption" color={colors.mutedStrong}>
+          {m.fromMe ? 'You unsent a message' : `${friendFirst || 'They'} unsent a message`}
+        </AppText>
+      </View>
+    );
+  }
   if (m.kind === 'plan') {
     return (
-      <View style={[side, { gap: 4, alignItems: m.fromMe ? 'flex-end' : 'flex-start' }]}>
-        <AppText size="caption" color={colors.mutedStrong}>
+      <>
+        <AppText size="caption" color={colors.mutedStrong} style={{ marginBottom: 4 }}>
           {m.fromMe ? 'You sent a plan invite' : 'Plan invite'}
         </AppText>
         <PlanCard planId={m.planId} fromMe={m.fromMe} />
-      </View>
+      </>
     );
   }
   if (m.kind === 'gif' && m.gif) {
@@ -230,13 +316,14 @@ function Bubble({ message: m }: { message: Message }) {
       <Image
         source={{ uri: m.gif.url }}
         accessibilityLabel={m.gif.title || 'GIF'}
-        style={[side, styles.gif, { width, height: Math.round((width * m.gif.height) / m.gif.width) }]}
+        style={[styles.gif, { width, height: Math.round((width * m.gif.height) / m.gif.width) }]}
       />
     );
   }
   return (
-    <View style={[side, styles.bubble, m.fromMe ? styles.mine : styles.theirs]}>
-      <AppText size="body" color={m.fromMe ? colors.onPrimary : colors.forest}>
+    <View style={[styles.bubble, m.fromMe ? styles.mine : styles.theirs]}>
+      {/* on a phone, holding a message opens its menu, so don't start selecting text too */}
+      <AppText size="body" color={m.fromMe ? colors.onPrimary : colors.forest} style={selectable ? null : { userSelect: 'none' }}>
         {m.body}
       </AppText>
     </View>
@@ -248,9 +335,14 @@ const useStyles = makeStyles((colors) => ({
   thread: { gap: 6, paddingVertical: 12 },
   time: { alignSelf: 'center', marginTop: 10, marginBottom: 2 },
   earlier: { alignSelf: 'center', height: 32, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
-  bubble: { maxWidth: '78%', paddingHorizontal: 14, paddingVertical: 9, ...squircle(18) },
+  row: { maxWidth: '86%', alignItems: 'center', gap: 4 },
+  rowMine: { alignSelf: 'flex-end', flexDirection: 'row-reverse' },
+  rowTheirs: { alignSelf: 'flex-start', flexDirection: 'row' },
+  more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
+  bubble: { paddingHorizontal: 14, paddingVertical: 9, ...squircle(18) },
   mine: { backgroundColor: colors.primary },
   theirs: { backgroundColor: colors.surface },
+  unsent: { borderWidth: 1, borderColor: colors.line },
   gif: { borderRadius: 14, backgroundColor: colors.ink(0.06) },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 12 },
   gifButton: { height: 44, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(radius.input) },

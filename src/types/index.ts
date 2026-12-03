@@ -238,4 +238,5 @@ export type Message = {
   gif: Gif | null;
   planId: string | null;        // a plan card; null once the plan is cancelled
   at: string;                   // ISO
+  unsent: boolean;              // the sender took it back: body and gif are gone
 };
