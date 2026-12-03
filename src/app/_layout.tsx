@@ -140,6 +140,8 @@ function RootStack() {
         <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="plan/[id]" />
         <Stack.Screen name="plan-recap/[id]" />
+        <Stack.Screen name="messages/index" />
+        <Stack.Screen name="messages/[id]" />
       </Stack.Protected>
     </Stack>
   );

@@ -5,13 +5,14 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
-  PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
+  Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
+import { censor } from './censor';
 import { cleanUsername, validateUsername } from './validation';
 import { getCurrentSession, noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
@@ -1362,4 +1363,115 @@ async function deleteAvatarFiles(userId: string, keep?: string) {
   const { data } = await supabase.storage.from('avatars').list(userId);
   const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
   if (old.length) await supabase.storage.from('avatars').remove(old);
+}
+
+// ---------- Messages ----------
+// One-to-one chats between friends (20261203000033_messages.sql). Plan cards are added by the
+// database when someone is invited to a plan; the app only sends text and GIFs.
+
+type MessageRow = {
+  id: string;
+  sender_id: string;
+  kind: Message['kind'];
+  body: string | null;
+  gif: Gif | null;
+  plan_id: string | null;
+  created_at: string;
+};
+const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at';
+export const MESSAGE_PAGE = 60;
+
+function toMessage(row: MessageRow, me: string): Message {
+  return {
+    id: row.id,
+    fromMe: row.sender_id === me,
+    kind: row.kind,
+    body: row.body === null ? null : censor(row.body),
+    gif: row.gif,
+    planId: row.plan_id,
+    at: row.created_at,
+  };
+}
+
+function shortAgo(iso: string) {
+  return timeAgo(iso).replace(' ago', '');
+}
+
+/** Everyone you've messaged with, newest chat first. */
+export async function getConversations(): Promise<Conversation[]> {
+  const { data, error } = await supabase.rpc('my_conversations');
+  if (error) throw new Error("Couldn't load your messages. Try again.");
+  const rows = data as { friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number }[];
+  if (rows.length === 0) return [];
+  const { data: people, error: peopleError } = await supabase
+    .from('profiles')
+    .select('id, full_name, avatar_url, username')
+    .in('id', rows.map((r) => r.friend_id));
+  if (peopleError) throw new Error("Couldn't load your messages. Try again.");
+  const byId = new Map((people as ProfileRow[]).map((p) => [p.id, p]));
+  return rows.map((r) => {
+    const p = byId.get(r.friend_id);
+    const first = p?.full_name.split(' ')[0] || 'They';
+    const what =
+      r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
+      : r.last_kind === 'plan' ? (r.last_from_me ? `You invited ${first} to a plan` : `${first} invited you to a plan`)
+      : `${r.last_from_me ? 'You: ' : ''}${censor(r.last_body ?? '')}`;
+    return {
+      friend: { id: r.friend_id, name: p?.full_name ?? 'Someone', username: p?.username ?? null, avatar: avatarOf(p) },
+      preview: what,
+      lastAt: r.last_at,
+      ago: shortAgo(r.last_at),
+      unread: r.unread,
+    };
+  });
+}
+
+/** How many chats have messages you haven't read (the badge on Friends). */
+export async function getUnreadChats(): Promise<number> {
+  const { data, error } = await supabase.rpc('my_conversations');
+  if (error) return 0;
+  return (data as { unread: number }[]).filter((r) => r.unread > 0).length;
+}
+
+/** Your chat with one friend, oldest first: the newest MESSAGE_PAGE, or the ones before `before`. */
+export async function getMessages(friendId: string, before?: string): Promise<Message[]> {
+  const me = await myId();
+  let query = supabase
+    .from('messages')
+    .select(MESSAGE_COLUMNS)
+    .or(`and(sender_id.eq.${me},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${me})`)
+    .order('created_at', { ascending: false })
+    .limit(MESSAGE_PAGE);
+  if (before) query = query.lt('created_at', before);
+  const { data, error } = await query;
+  if (error) throw new Error("Couldn't load this chat. Try again.");
+  return (data as MessageRow[]).map((r) => toMessage(r, me)).reverse();
+}
+
+/** Sends a text (swear words starred out first). */
+export async function sendMessage(friendId: string, text: string): Promise<Message> {
+  const body = censor(text.trim());
+  if (!body) throw new Error('Type a message first');
+  if (body.length > 1000) throw new Error('Messages are at most 1000 characters');
+  return insertMessage({ recipient_id: friendId, kind: 'text', body });
+}
+
+export async function sendGif(friendId: string, gif: Gif): Promise<Message> {
+  return insertMessage({ recipient_id: friendId, kind: 'gif', gif });
+}
+
+async function insertMessage(row: { recipient_id: string; kind: 'text' | 'gif'; body?: string; gif?: Gif }): Promise<Message> {
+  const me = await myId();
+  const { data, error } = await supabase.from('messages').insert(row).select(MESSAGE_COLUMNS).single();
+  if (error) {
+    throw new Error(/row-level security/i.test(error.message)
+      ? 'You can only message friends'
+      : "Couldn't send that. Check your connection and try again.");
+  }
+  return toMessage(data as MessageRow, me);
+}
+
+/** You've seen everything in this chat up to now (clears its unread count). */
+export async function markChatRead(friendId: string): Promise<void> {
+  await supabase.from('message_reads').upsert({ user_id: await myId(), friend_id: friendId, read_at: new Date().toISOString() });
 }

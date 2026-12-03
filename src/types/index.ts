@@ -216,3 +216,26 @@ export type PlanRecap = {
   people: { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean }[]; // most first; only people who studied
   timelapses: { sessionId: string; userId: string; name: string; isYou: boolean; cover: string }[]; // shared timelapses from those sessions (cover = a photo link)
 };
+
+// ---------- Messages ----------
+
+export type Gif = { url: string; width: number; height: number; title: string };
+
+// One chat in the Messages list.
+export type Conversation = {
+  friend: { id: string; name: string; username: string | null; avatar: ImageSourcePropType };
+  preview: string;              // "You: see you there", "Sent a GIF", "Invited you to a plan"
+  lastAt: string;               // ISO
+  ago: string;                  // "5m", "3h", "2d"
+  unread: number;               // messages from them you haven't seen
+};
+
+export type Message = {
+  id: string;
+  fromMe: boolean;
+  kind: 'text' | 'gif' | 'plan';
+  body: string | null;          // text, swear words already starred out
+  gif: Gif | null;
+  planId: string | null;        // a plan card; null once the plan is cancelled
+  at: string;                   // ISO
+};

@@ -6,6 +6,7 @@ import { supabase } from './supabase';
 // Live updates (Supabase Realtime, see 20261201000017_live_updates.sql).
 //   useLiveSessions:   your or a friend's session started, paused, resumed or ended
 //   useLiveSpotCounts: the number of people studying at some spot changed
+//   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab)
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
 //   - when you come back to the tab (phones cut the live connection while
@@ -13,9 +14,9 @@ import { supabase } from './supabase';
 //   - when the live connection reconnects after dropping
 //   - every minute while you're looking, so "studying · 12m" keeps counting
 
-type Kind = 'sessions' | 'spot-counts';
+type Kind = 'sessions' | 'spot-counts' | 'messages';
 
-const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set() };
+const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set(), messages: new Set() };
 const notifyAll = (kind: Kind) => listeners[kind].forEach((l) => l());
 const channels: Partial<Record<Kind, RealtimeChannel>> = {};
 // A channel being removed stays registered in the client until the server confirms, and
@@ -40,7 +41,12 @@ function open(kind: Kind) {
           .channel(`live-sessions-${++opened}`)
           // RLS decides which rows you hear about: yours and your friends'
           .on('postgres_changes', { event: '*', schema: 'public', table: 'study_sessions' }, notify)
-      : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
+      : kind === 'messages'
+        ? supabase
+            .channel(`live-messages-${++opened}`)
+            // RLS: only messages you sent or received (20261203000033_messages.sql)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, notify)
+        : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
   let joined = false;
   channels[kind] = channel.subscribe((status) => {
     if (status !== 'SUBSCRIBED') return;
@@ -90,10 +96,11 @@ let watching = false;
 function watchComingBack() {
   if (watching) return;
   watching = true;
-  const refreshAll = () => (['sessions', 'spot-counts'] as Kind[]).forEach(notifyAll);
+  const refreshAll = () => (['sessions', 'spot-counts', 'messages'] as Kind[]).forEach(notifyAll);
   AppState.addEventListener('change', (state) => state === 'active' && refreshAll());
   setInterval(() => AppState.currentState === 'active' && notifyAll('sessions'), EVERY_MINUTE);
 }
 
 export const useLiveSessions = (onChange: () => void) => useLive('sessions', onChange);
 export const useLiveSpotCounts = (onChange: () => void) => useLive('spot-counts', onChange);
+export const useLiveMessages = (onChange: () => void) => useLive('messages', onChange);

@@ -17,11 +17,12 @@ import {
   getLeaderboard,
   getMyPlans,
   getMyProfile,
+  getUnreadChats,
   updateMySettings,
 } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
-import { useLiveSessions } from '@/lib/live';
+import { useLiveMessages, useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
@@ -49,8 +50,11 @@ export default function Friends() {
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const plansApi = useApi(() => getMyPlans());
+  const unreadApi = useApi(() => getUnreadChats()); // the dot on Messages
+  const unreadChats = unreadApi.data ?? 0;
+  useLiveMessages(unreadApi.reload);
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, unreadApi]);
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
   useLiveSessions(
     useCallback(() => {
@@ -64,6 +68,7 @@ export default function Friends() {
   const reloadMe = meApi.reload;
   const reloadActive = activeApi.reload;
   const reloadPlans = plansApi.reload;
+  const reloadUnread = unreadApi.reload;
   // Who sees where you study: shown in the banner, changed with "Change"
   const [sharing, setSharing] = useState<boolean>(); // after a change here, until the next reload
   useFocusEffect(
@@ -75,7 +80,8 @@ export default function Friends() {
       reloadMe();
       reloadActive();
       reloadPlans(); // back from a plan: answers, new plans and cancellations show up
-    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans]),
+      reloadUnread(); // back from a chat: it's been read
+    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans, reloadUnread]),
   );
   const visible = sharing ?? me?.shareStudying ?? true;
   const [choosing, setChoosing] = useState(false);
@@ -103,6 +109,25 @@ export default function Friends() {
     <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={styles.header}>
         <Heading>Friends</Heading>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {/* Messages: a bare icon, with a red count when chats have something new */}
+        <Squishy
+          onPress={() => router.push('/messages')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={unreadChats ? `Messages, ${unreadChats} unread` : 'Messages'}
+          squish={0.86}
+          style={styles.messages}
+        >
+          <Ionicons name="chatbubbles-outline" size={28} color={colors.forest} aria-hidden />
+          {unreadChats > 0 && (
+            <View style={[styles.badge, styles.cornerBadge]}>
+              <AppText weight="bold" size="caption" color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+                {unreadChats > 9 ? '9+' : unreadChats}
+              </AppText>
+            </View>
+          )}
+        </Squishy>
         <Squishy
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
@@ -123,6 +148,7 @@ export default function Friends() {
             </View>
           )}
         </Squishy>
+        </View>
       </View>
 
       {/* You're visible to friends · Change */}
@@ -365,6 +391,8 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 11,
     backgroundColor: colors.error,
   },
+  messages: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cornerBadge: { position: 'absolute', top: -2, right: -4, marginLeft: 0 },
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   // the title row is exactly as tall as the chip, so the chip sits CARD_PADDING from the top and right edges
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: CHIP_HEIGHT, marginBottom: 4 },

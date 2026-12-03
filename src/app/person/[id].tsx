@@ -4,6 +4,7 @@ import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Button } from '@/components/Button';
 import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -111,6 +112,13 @@ export default function PersonPage() {
           )}
         </View>
       </View>
+
+      <Button
+        outline
+        title={`Message ${first}`}
+        icon="chatbubble-outline"
+        onPress={() => router.push({ pathname: '/messages/[id]', params: { id } })}
+      />
 
       {/* the friends you have in common */}
       <MutualFriends friends={mutual.data} />
