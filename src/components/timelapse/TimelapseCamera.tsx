@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
@@ -59,7 +60,9 @@ export function TimelapseCamera({ sessionId, paused, large = false, style }: Pro
         style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
       />
       <View style={[styles.badge, large && styles.badgeLarge]}>
-        <View style={[styles.dot, (paused || !live) && { backgroundColor: colors.gray }]} />
+        <Breathe off={paused || !live}>
+          <View style={[styles.dot, (paused || !live) && { backgroundColor: colors.gray }]} />
+        </Breathe>
         <AppText weight="semibold" size={large ? 15 : 12} color={colors.white}>
           {paused ? 'Paused' : live ? 'REC' : 'Off'}
         </AppText>

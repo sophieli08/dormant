@@ -4,6 +4,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getTopicHours } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import type { HoursRange } from '@/types';
+import { formatHours } from '@/lib/format';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -56,7 +57,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
                   <View style={[styles.fill, { width: `${Math.max(4, Math.round((r.hours / max) * 100))}%`, backgroundColor: color }]} />
                 </View>
                 <AppText weight="bold" size={14} style={styles.hours}>
-                  {r.hours}h
+                  {formatHours(r.hours)}
                 </AppText>
               </View>
             );

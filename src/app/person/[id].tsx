@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -10,8 +11,9 @@ import { MonthView } from '@/components/sessions/MonthView';
 import { SessionRow } from '@/components/sessions/SessionRow';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { WeekView } from '@/components/sessions/WeekView';
+import { MutualFriends } from '@/components/MutualFriends';
 import { makeStyles, useColors } from '@/constants/theme';
-import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getPerson, getRecentSessions } from '@/lib/api';
+import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson, getRecentSessions } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -55,8 +57,9 @@ export default function PersonPage() {
   const recent = useApi(only(() => getRecentSessions(id)), [id, friends]);
   const studying = useApi(only(() => getFriendsStudying()), [id, friends]);
   const board = useApi(only(() => getLeaderboard()), [id, friends]); // #1 this week wears a crown
+  const mutual = useApi(only(() => getMutualFriends(id)), [id, friends]);
   const current = range === 'week' ? week : range === 'month' ? month : all;
-  const refresh = usePullToRefresh([personApi, week, month, all, recent, studying]);
+  const refresh = usePullToRefresh([personApi, week, month, all, recent, studying, mutual]);
   // they start or end a session: "Studying now" and their numbers update (quietly, no spinner)
   const reloads = [week.reload, month.reload, all.reload, recent.reload, studying.reload];
   useLiveSessions(() => reloads.forEach((r) => r()));
@@ -108,12 +111,19 @@ export default function PersonPage() {
         </View>
       </View>
 
+      {/* the friends you have in common */}
+      <MutualFriends friends={mutual.data} />
+
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       <ErrorMessage error={current.error} onRetry={current.reload} />
-      {range === 'week' && week.data && <WeekView data={week.data} />}
-      {range === 'month' && month.data && <MonthView data={month.data} friend={{ id, name: first }} />}
-      {range === 'all' && all.data && <AllTimeView data={all.data} />}
+      {current.data && (
+        <Appear key={range}>
+          {range === 'week' && week.data && <WeekView data={week.data} />}
+          {range === 'month' && month.data && <MonthView data={month.data} friend={{ id, name: first }} />}
+          {range === 'all' && all.data && <AllTimeView data={all.data} />}
+        </Appear>
+      )}
       {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
       {/* what they worked on, for the same range */}

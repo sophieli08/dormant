@@ -12,7 +12,9 @@ const AHEAD = 12; // photos loaded ahead of time (half a second), hidden until i
 // No flashing: the next photos are loaded ahead as hidden images, and a photo is only shown once
 // it has loaded. Until then the last one stays up (swapping one image's photo instead would
 // blank it while the new one loads, showing the green background for a moment).
-export function TimelapsePlayer({ frames }: { frames: string[] }) {
+// cover: a photo to show underneath until the first frame has loaded (the feed's cover), so
+// pressing play goes straight from the cover to the timelapse with no dark flash in between
+export function TimelapsePlayer({ frames, cover }: { frames: string[]; cover?: string | null }) {
   const styles = useStyles();
   const n = frames.length;
   const [target, setTarget] = useState(0); // where playback is up to
@@ -49,6 +51,7 @@ export function TimelapsePlayer({ frames }: { frames: string[] }) {
 
   return (
     <Pressable onPress={() => setPlaying(!playing)} style={styles.frame} accessibilityRole="button" accessibilityLabel={playing ? 'Pause timelapse' : 'Play timelapse'}>
+      {cover && !loaded.has(shown) && <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
       {[...onPage].map((i) => (
         <Frame key={i} uri={frames[i]} visible={i === shown} onLoad={() => mark(i, true)} onGone={() => mark(i, false)} />
       ))}

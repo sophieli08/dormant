@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { HoursSummary } from '@/types';
+import { formatHours } from '@/lib/format';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ChangeBadge, StatsCard } from './shared';
@@ -35,7 +36,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
   return (
     <StatsCard
       label={picked === null ? 'This week' : DAY_NAMES[picked]}
-      total={`${picked === null ? data.totalHours : data.bars[picked].hours}h`}
+      total={formatHours(picked === null ? data.totalHours : data.bars[picked].hours)}
       right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel="vs last week" /> : undefined}
     >
       <View>
@@ -68,7 +69,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
                   key={b.label}
                   onPress={() => tap(i)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${DAY_NAMES[i]}: ${b.hours} hours`}
+                  accessibilityLabel={`${DAY_NAMES[i]}: ${formatHours(b.hours)}`}
                   accessibilityState={{ selected: picked === i }}
                   style={styles.column}
                 >

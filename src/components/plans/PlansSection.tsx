@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -217,7 +218,9 @@ function HappeningNow({ plan }: { plan: Plan }) {
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.now} accessibilityRole="button">
       <View style={styles.nowTop}>
         <View style={styles.livePill}>
-          <View style={styles.liveDot} />
+          <Breathe>
+            <View style={styles.liveDot} />
+          </Breathe>
           <AppText weight="bold" size={11} color={colors.white} style={{ letterSpacing: 1 }}>
             HAPPENING NOW
           </AppText>

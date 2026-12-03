@@ -3,9 +3,10 @@ import { BackButton } from '@/components/GlassButton';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { MutualFriends } from '@/components/MutualFriends';
 import { Screen } from '@/components/Screen';
 import { useColors } from '@/constants/theme';
-import { acceptFriendRequest, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
+import { acceptFriendRequest, getMutualFriends, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -17,6 +18,7 @@ export default function AddFriendFromLink() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: person, error, reload } = useApi(() => getPerson(id), [id]);
+  const mutual = useApi(() => getMutualFriends(id), [id]); // helps you tell it's the right person
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
 
@@ -94,6 +96,11 @@ export default function AddFriendFromLink() {
             </View>
           )}
           <ErrorMessage error={actionError} />
+          {!person.isYou && (
+            <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
+              <MutualFriends friends={mutual.data} />
+            </View>
+          )}
         </View>
       )}
     </Screen>

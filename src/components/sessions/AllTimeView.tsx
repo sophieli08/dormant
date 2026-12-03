@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { AllTimeSummary } from '@/types';
+import { formatHours } from '@/lib/format';
 import { View } from 'react-native';
 import { INNER_RADIUS, StatsCard } from './shared';
 
@@ -12,12 +13,12 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
   const tiles = [
     { value: String(data.sessions), label: 'sessions' },
     { value: `${data.longestStreakDays} days`, label: 'longest streak' },
-    { value: `${data.longestSessionHours}h`, label: 'longest session' },
-    { value: `${data.averageSessionHours}h`, label: 'average session' },
+    { value: formatHours(data.longestSessionHours), label: 'longest session' },
+    { value: formatHours(data.averageSessionHours), label: 'average session' },
   ];
 
   return (
-    <StatsCard label={data.sinceLabel} total={`${data.totalHours}h`}>
+    <StatsCard label={data.sinceLabel} total={formatHours(data.totalHours)}>
       <View style={styles.grid}>
         {tiles.map((t) => (
           <View key={t.label} style={styles.tile}>
@@ -43,7 +44,7 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
             </AppText>
           </View>
           <AppText weight="bold" size={15}>
-            {data.favoriteSpot.hours}h
+            {formatHours(data.favoriteSpot.hours)}
           </AppText>
         </View>
       )}

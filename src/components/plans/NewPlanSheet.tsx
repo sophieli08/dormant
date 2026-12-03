@@ -1,4 +1,4 @@
-import { AppSwitch } from '@/components/AppSwitch';
+import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -310,7 +310,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                     Same time next week, same people invited
                   </AppText>
                 </View>
-                <AppSwitch value={weekly} onValueChange={setWeekly} accessibilityLabel="Repeat every week" />
+                <GlassSwitch value={weekly} onValueChange={setWeekly} accessibilityLabel="Repeat every week" />
               </View>
             </Section>
           </ScrollView>

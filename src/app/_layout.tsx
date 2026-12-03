@@ -60,7 +60,7 @@ function hideLoadingScreen() {
   const boot = document.getElementById('boot');
   if (!boot) return;
   boot.classList.add('done');
-  setTimeout(() => boot.remove(), 300);
+  setTimeout(() => boot.remove(), 900); // after the "waking up" animation (public/index.html)
 }
 
 function RootStack() {

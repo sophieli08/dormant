@@ -58,7 +58,7 @@ export function PostCard({ post }: { post: FeedPost }) {
 
       {/* the timelapse: cover photo until you tap play */}
       {frames ? (
-        <TimelapsePlayer frames={frames} />
+        <TimelapsePlayer frames={frames} cover={post.cover} />
       ) : (
         <Pressable onPress={play} accessibilityRole="button" accessibilityLabel={`Play ${post.author.isYou ? 'your' : `${post.author.name.split(' ')[0]}'s`} timelapse`} style={styles.cover}>
           {post.cover && <Image source={{ uri: post.cover }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />}

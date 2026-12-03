@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
@@ -66,7 +67,12 @@ export function FeedSection({ version }: { version: number }) {
           Nothing yet. When a friend finishes a session with a timelapse, it shows up here.
         </AppText>
       )}
-      {posts?.map((p) => <PostCard key={p.session.id} post={p} />)}
+      {/* posts arrive one after another (only the first few are staggered) */}
+      {posts?.map((p, i) => (
+        <Appear key={p.session.id} delay={Math.min(i, 3) * 70}>
+          <PostCard post={p} />
+        </Appear>
+      ))}
       {next && (
         <Squishy onPress={more} disabled={loadingMore} squish={0.95} accessibilityRole="button" style={styles.more}>
           {loadingMore ? (

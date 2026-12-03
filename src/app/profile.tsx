@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { AppSwitch } from '@/components/AppSwitch';
+import { GlassSwitch } from '@/components/GlassSwitch';
 import { BackButton } from '@/components/GlassButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
@@ -13,6 +13,7 @@ import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { Crowned, isLeader } from '@/components/Crown';
+import { Plant, streakPlant } from '@/components/sprout/Sprout';
 import { getMyLocation, locationBlocked } from '@/lib/location';
 import {
   APPEARANCE_OPTIONS,
@@ -27,6 +28,7 @@ import { useApi } from '@/lib/useApi';
 import { useUsernameCheck } from '@/lib/useUsernameCheck';
 import { cleanUsername } from '@/lib/validation';
 import type { Profile, ProfileSettings } from '@/types';
+import { formatHours } from '@/lib/format';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -324,8 +326,12 @@ export default function ProfileScreen() {
 
           {/* 140h studied · 8 day streak · 12 friends */}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Stat value={stats.data ? `${stats.data.totalHours}h` : '–'} label="studied" />
-            <Stat value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" />
+            <Stat value={stats.data ? formatHours(stats.data.totalHours) : '–'} label="studied" />
+            <Stat
+              value={stats.data ? String(stats.data.streakDays) : '–'}
+              label="day streak"
+              art={<Plant spec={streakPlant(stats.data?.streakDays ?? 1, (stats.data?.totalHours ?? 1) > 0)} height={34} sway />}
+            />
             <Stat value={stats.data ? String(stats.data.friends) : '–'} label="friends" />
           </View>
           <ErrorMessage error={stats.error} onRetry={stats.reload} />
@@ -349,7 +355,7 @@ export default function ProfileScreen() {
               onPress={() => setSheet('visibility')}
             />
             <Row icon="notifications-outline" label="Block & break alerts">
-              <AppSwitch value={settings.alerts} onValueChange={setAlerts} accessibilityLabel="Block and break alerts" />
+              <GlassSwitch value={settings.alerts} onValueChange={setAlerts} accessibilityLabel="Block and break alerts" />
             </Row>
             <Row icon="moon-outline" label="Appearance" value={labelOf(APPEARANCE_OPTIONS, settings.appearance)} onPress={() => setSheet('appearance')} />
           </Section>
@@ -434,11 +440,12 @@ export default function ProfileScreen() {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, art }: { value: string; label: string; art?: ReactNode }) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <View style={styles.stat}>
+      {art}
       <AppText weight="bold" size={24}>
         {value}
       </AppText>

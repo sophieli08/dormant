@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { useColors } from '@/constants/theme';
 import { Image, ImageSourcePropType, View } from 'react-native';
 
@@ -14,11 +15,9 @@ export function Avatar({ source, size = 66, online = false }: Props) {
     <View style={{ width: size, height: size }}>
       <Image source={source} style={{ width: size, height: size, borderRadius: size / 2 }} />
       {online && (
+        <Breathe style={{ position: 'absolute', top: 0, right: 0 }}>
         <View
           style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
             width: dot,
             height: dot,
             borderRadius: dot / 2,
@@ -27,6 +26,7 @@ export function Avatar({ source, size = 66, online = false }: Props) {
             borderColor: colors.cream,
           }}
         />
+        </Breathe>
       )}
     </View>
   );

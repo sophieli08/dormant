@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -66,9 +67,14 @@ export default function Sessions() {
 
       {/* The view for the chosen range */}
       <ErrorMessage error={current.error} onRetry={current.reload} />
-      {range === 'week' && week.data && <WeekView data={week.data} />}
-      {range === 'month' && month.data && <MonthView data={month.data} />}
-      {range === 'all' && all.data && <AllTimeView data={all.data} />}
+      {/* the chosen view fades in (a new key each time you switch) */}
+      {current.data && (
+        <Appear key={range}>
+          {range === 'week' && week.data && <WeekView data={week.data} />}
+          {range === 'month' && month.data && <MonthView data={month.data} />}
+          {range === 'all' && all.data && <AllTimeView data={all.data} />}
+        </Appear>
+      )}
       {!current.data && !current.error && <ActivityIndicator color={colors.forest} style={{ height: 260 }} />}
 
       {/* hours per topic for the same range */}

@@ -53,6 +53,20 @@
         user-select: none;
         -webkit-user-drag: none;
       }
+      /* The sprout's motion (src/components/sprout): a new leaf unfurls from where it joins the stem,
+         plants sway a little, a sleeping sprout's z's drift up, a seed cracks open and pops up. */
+      .sp-unfurl { transform-box: view-box; transform-origin: 0 0; animation: sp-unfurl 0.9s cubic-bezier(0.32, 0.72, 0, 1) both; }
+      @keyframes sp-unfurl { from { transform: scale(0.05) rotate(-40deg); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+      .sp-sway { transform-box: view-box; transform-origin: 20px 100px; animation: sp-sway 7s ease-in-out infinite; }
+      @keyframes sp-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+      .sp-z { animation: sp-z 3.2s ease-in-out infinite; }
+      .sp-z2 { animation-delay: 1.6s; }
+      @keyframes sp-z { 0% { opacity: 0; transform: translate(0, 3px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px); } }
+      .sp-rise { transform-box: view-box; transform-origin: 20px 100px; animation: sp-rise 0.7s cubic-bezier(0.32, 0.72, 0, 1) both; }
+      @keyframes sp-rise { from { transform: scale(0.2, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .sp-unfurl, .sp-sway, .sp-z, .sp-rise { animation: none; }
+      }
       /* scrolling only: no pinch or double-tap zoom (Android and most browsers) */
       html,
       body {
@@ -69,9 +83,18 @@
         }
       }
     </style>
-    <!-- Loading screen: shows instantly while the app's code and fonts download.
-         src/app/_layout.tsx fades it out once the app is ready. -->
+    <!-- Loading screen, "waking up": shows instantly while the app downloads. The wordmark sleeps
+         (breathing slowly, little z's drifting up off it); when the app is ready,
+         src/app/_layout.tsx adds .done and it wakes: the z's go, the word sharpens and lifts away,
+         and the app settles in underneath. The font is Figtree cut down to just these letters (2 KB). -->
+    <link rel="preload" href="/fonts/dormant-wordmark.woff" as="font" type="font/woff" crossorigin />
     <style>
+      @font-face {
+        font-family: 'Dormant Wordmark';
+        src: url('/fonts/dormant-wordmark.woff') format('woff');
+        font-weight: 800;
+        font-display: block;
+      }
       #boot {
         position: fixed;
         inset: 0;
@@ -81,38 +104,69 @@
         justify-content: center;
         background: #f3efe5;
         color: #183c30;
-        font: 700 56px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        letter-spacing: -1px;
-        transition: opacity 0.25s ease;
+        --sage: #6c874f;
+        /* the cream goes once the word has started lifting away */
+        transition: opacity 0.45s ease 0.28s;
       }
-      #boot span {
-        animation: boot-pulse 1.4s ease-in-out infinite;
+      /* two layers: the outer one wakes (lifts, blurs, fades), the inner one breathes. (A browser
+         won't fade out a property that an animation is driving, so they can't be the same layer.) */
+      #boot .mark {
+        position: relative;
+        font: 800 58px/1 'Dormant Wordmark', -apple-system, BlinkMacSystemFont, sans-serif;
+        letter-spacing: -2px;
+        /* only lift, fade and blur: the browser can run those smoothly even while the app is
+           busy drawing its first page underneath */
+        transition: transform 0.6s cubic-bezier(0.32, 0.72, 0, 1), filter 0.6s ease, opacity 0.5s ease 0.08s;
+        will-change: transform, opacity, filter;
       }
-      #boot.done {
+      #boot .breath {
+        display: inline-block;
+        animation: boot-breathe 3s ease-in-out infinite;
+      }
+      /* three z's that drift up and away from the word's top-right corner, one after another */
+      #boot .z {
+        position: absolute;
+        left: 100%;
+        bottom: 70%;
+        font-size: 22px;
+        color: var(--sage);
         opacity: 0;
-        pointer-events: none;
+        animation: boot-z 2.7s ease-out infinite;
       }
-      @keyframes boot-pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.45; }
+      #boot .z:nth-child(2) { animation-delay: 0.9s; font-size: 18px; }
+      #boot .z:nth-child(3) { animation-delay: 1.8s; font-size: 14px; }
+      @keyframes boot-breathe {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.78; transform: scale(0.985); }
+      }
+      @keyframes boot-z {
+        0% { opacity: 0; transform: translate(2px, 6px) rotate(-8deg); }
+        20% { opacity: 0.9; }
+        100% { opacity: 0; transform: translate(26px, -34px) rotate(12deg); }
+      }
+      /* waking up: the z's vanish, the word sharpens, lifts and fades; then the cream fades away */
+      #boot.done { opacity: 0; pointer-events: none; }
+      #boot.done .z { animation: none; opacity: 0; transition: opacity 0.15s; }
+      #boot.done .mark {
+        opacity: 0;
+        transform: translateY(-14px) scale(1.05);
+        filter: blur(6px);
       }
       @media (prefers-color-scheme: dark) {
-        #boot {
-          background: #0f1a16;
-          color: #e8ede6;
-        }
+        #boot { background: #0f1a16; color: #e8ede6; --sage: #9dbb80; }
       }
       @media (prefers-reduced-motion: reduce) {
-        #boot span {
-          animation: none;
-        }
+        #boot .breath { animation: none; }
+        #boot .mark { transition: opacity 0.3s; }
+        #boot .z { display: none; }
+        #boot.done .mark { transform: none; filter: none; }
       }
     </style>
   </head>
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="boot" aria-label="Loading"><span>dormant</span></div>
+    <div id="boot" role="status" aria-label="Loading"><div class="mark"><span class="breath">dormant</span><span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span><span class="z" aria-hidden="true">z</span></div></div>
     <div id="root"></div>
   </body>
 </html>

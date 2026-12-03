@@ -1,4 +1,4 @@
-import { AppSwitch } from '@/components/AppSwitch';
+import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -129,7 +129,7 @@ export default function PlanPage() {
               <AppText size={14} color={colors.mutedStrong} style={{ flex: 1 }}>
                 {weekly ? 'Repeats every week' : 'Repeat it every week?'}
               </AppText>
-              <AppSwitch value={weekly} onValueChange={changeRepeats} accessibilityLabel="Repeat every week" />
+              <GlassSwitch value={weekly} onValueChange={changeRepeats} accessibilityLabel="Repeat every week" />
             </View>
           ) : (
             weekly && (

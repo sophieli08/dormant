@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { GlassButton } from '@/components/GlassButton';
 import { useColors } from '@/constants/theme';
 import { router } from 'expo-router';
@@ -32,12 +33,10 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
       </GlassButton>
       {/* outside the glass, so the ring doesn't clip it */}
       {online && (
+        <Breathe style={{ position: 'absolute', top: 0, right: 0 }}>
         <View
           pointerEvents="none"
           style={{
-            position: 'absolute',
-            top: 0,
-            right: 0,
             width: dot,
             height: dot,
             borderRadius: dot / 2,
@@ -46,6 +45,7 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
             borderColor: colors.cream,
           }}
         />
+        </Breathe>
       )}
     </View>
   );

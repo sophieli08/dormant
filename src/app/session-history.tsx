@@ -9,6 +9,8 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Reanimated from 'react-native-reanimated';
+import { useSettleIn } from '@/components/Screen';
 
 // A month heading ("November 2026") or a session
 type Item = { kind: 'month'; key: string; label: string } | { kind: 'session'; key: string; session: StudySession };
@@ -19,6 +21,7 @@ export default function SessionHistory() {
   const colors = useColors();
   const styles = useStyles();
   const { user: friendId, name: friendName } = useLocalSearchParams<{ user?: string; name?: string }>();
+  const settle = useSettleIn(); // settles in like every other page (Screen.tsx)
   const [sessions, setSessions] = useState<StudySession[]>();
   const [next, setNext] = useState<string | null>(null); // where the next page starts; null = no more
   const [loadingMore, setLoadingMore] = useState(false);
@@ -74,6 +77,7 @@ export default function SessionHistory() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }} edges={['top']}>
+      <Reanimated.View style={[{ flex: 1 }, settle]}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.key}
@@ -114,6 +118,7 @@ export default function SessionHistory() {
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.forest} colors={[colors.forest]} />}
       />
+      </Reanimated.View>
     </SafeAreaView>
   );
 }

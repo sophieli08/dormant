@@ -16,6 +16,11 @@ export function formatMinutes(minutes: number) {
   const m = total % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
+// Stats come in hours: 2.9 → "2h 54m", 0.5 → "30m"
+export function formatHours(hours: number) {
+  return formatMinutes(Math.round(hours * 60));
+}
+
 // 45 → "45 min", 80 → "1 hr 20 min", 120 → "2 hr", 0.5 → "<1 min"
 export function formatDuration(minutes: number) {
   const total = Math.max(0, Math.floor(minutes));

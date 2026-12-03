@@ -4,6 +4,7 @@ import { makeStyles, Palette, squircle, useColors } from '@/constants/theme';
 import { getSessionsOnDay } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import type { MonthSummary } from '@/types';
+import { formatHours } from '@/lib/format';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SessionRow } from './SessionRow';
@@ -46,7 +47,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
   return (
     <StatsCard
       label={picked === null ? data.monthLabel : headerLabel(picked)}
-      total={`${picked === null ? data.totalHours : data.days[picked - 1]}h`}
+      total={formatHours(picked === null ? data.totalHours : data.days[picked - 1])}
       right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel={data.compareLabel} /> : undefined}
     >
       {/* calendar */}
@@ -69,7 +70,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
                   key={i}
                   onPress={() => setPicked(isPicked ? null : day)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${headerLabel(day)}: ${data.days[day - 1]} hours`}
+                  accessibilityLabel={`${headerLabel(day)}: ${formatHours(data.days[day - 1])}`}
                   accessibilityState={{ selected: isPicked }}
                   style={[styles.day, { backgroundColor: bg }]}
                 >
@@ -109,7 +110,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
                 {s.name}
               </AppText>
               <AppText weight="bold" size={13}>
-                {s.hours}h
+                {formatHours(s.hours)}
               </AppText>
             </View>
           ))}

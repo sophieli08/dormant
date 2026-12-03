@@ -1,7 +1,9 @@
 import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
-import { ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { ReactNode, useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -14,11 +16,34 @@ type Props = {
   refreshing?: boolean;
 };
 
+// Every page settles in when you open it (or switch to its tab): a quick fade and a small lift, on
+// the same curve as the sheets. The website switches pages with a hard cut otherwise.
+// It starts most of the way visible, so nothing waits on it and it never looks blank.
+const SETTLE = { duration: 340, easing: Easing.bezier(0.32, 0.72, 0, 1) };
+const LIFT = 10; // points it rises
+
+export function useSettleIn() {
+  // starts at the beginning (so the very first frame is already in place, not a flash of the
+  // finished page), and goes back there whenever you leave, ready for the next time it's shown
+  const p = useSharedValue(0);
+  useFocusEffect(
+    useCallback(() => {
+      p.set(withTiming(1, SETTLE));
+      return () => p.set(0);
+    }, [p]),
+  );
+  return useAnimatedStyle(() => ({
+    opacity: interpolate(p.get(), [0, 1], [0.35, 1]),
+    transform: [{ translateY: (1 - p.get()) * LIFT }],
+  }));
+}
+
 export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false }: Props) {
   const colors = useColors();
+  const settle = useSettleIn();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
-      <View style={{ flex: 1 }}>
+      <Reanimated.View style={[{ flex: 1 }, settle]}>
         {scroll ? (
           <ScrollView
             contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style]}
@@ -35,7 +60,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
         ) : (
           <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style]}>{children}</View>
         )}
-      </View>
+      </Reanimated.View>
     </SafeAreaView>
   );
 }

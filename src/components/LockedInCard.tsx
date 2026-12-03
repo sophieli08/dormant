@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
 import { Squishy } from '@/components/Squishy';
 import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
@@ -56,7 +57,9 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
       style={styles.card}
     >
       <View style={styles.statusRow}>
-        <View style={[styles.dot, { backgroundColor: paused ? colors.ink(0.4) : colors.sageLight }]} />
+        <Breathe off={paused}>
+          <View style={[styles.dot, { backgroundColor: paused ? colors.ink(0.4) : colors.sageLight }]} />
+        </Breathe>
         <AppText weight="semibold" size={14} color={text} numberOfLines={1} style={{ flexShrink: 1, opacity: 0.85 }}>
           {status} · {shortName ?? session.spot.name}
         </AppText>

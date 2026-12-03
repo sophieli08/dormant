@@ -1,3 +1,4 @@
+import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
 import { Glass, glassShadow } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
@@ -38,7 +39,9 @@ export function ActiveSessionBar({ session, width }: { session: StudySession; wi
         {paused ? (
           <Ionicons name="pause" size={14} color={colors.forest} />
         ) : (
-          <View style={styles.dot} />
+          <Breathe>
+            <View style={styles.dot} />
+          </Breathe>
         )}
         <AppText weight="semibold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>
           {paused ? 'Paused at ' : 'Studying at '}

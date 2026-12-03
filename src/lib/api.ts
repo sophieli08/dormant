@@ -882,6 +882,13 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
   return { id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me };
 }
 
+/** The people you and `userId` are both friends with, by name (20261203000030_mutual_friends.sql). */
+export async function getMutualFriends(userId: string): Promise<Friend[]> {
+  const { data, error } = await supabase.rpc('get_mutual_friends', { other: userId });
+  if (error) throw new Error("Couldn't load mutual friends. Try again.");
+  return (data as ProfileRow[]).map((p) => ({ id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p) }));
+}
+
 // ---------- Feed ----------
 // Your friends' timelapses, newest first, with comments (20261203000028_feed.sql). Your own are on
 // your session pages, not in the feed.
@@ -1263,6 +1270,18 @@ export async function updateMySettings(changes: Partial<ProfileSettings>): Promi
 }
 
 /** Total hours studied, current day streak, and number of friends (top of Profile). */
+/** Have you ever finished a session? (A streak of 0 then means your sprout is asleep, not a new seed.) */
+export async function hasStudied(): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select('id')
+    .eq('user_id', await myId())
+    .not('ended_at', 'is', null)
+    .limit(1);
+  if (error) throw new Error("Couldn't load your sessions. Try again.");
+  return data.length > 0;
+}
+
 export async function getProfileStats(): Promise<ProfileStats> {
   const me = await myId();
   const [allTime, home, friends] = await Promise.all([
