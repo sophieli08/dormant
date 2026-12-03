@@ -3,6 +3,8 @@ import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { OptionSheet } from '@/components/OptionSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
@@ -36,7 +38,7 @@ import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, useWindowDimensions, Vibration, View } from 'react-native';
+import { ActivityIndicator, useWindowDimensions, Vibration, View } from 'react-native';
 const SESSION_LOAD_TIMEOUT = 10_000;
 
 export default function StudySessionScreen() {
@@ -408,20 +410,22 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
   const styles = useStyles();
   // the spot's count includes you and your friends, so leave them out
   const others = Math.max(total - friends.length - 1, 0);
-  const names = friends.slice(0, 2).map((f) => f.name.split(' ')[0]);
+  const shown = friends.slice(0, 2);
 
   return (
     <View style={[styles.card, { paddingVertical: 12 }]}>
       {friends.length > 0 ? (
         <View
           style={{
-            width: 28 + 22 * (Math.min(friends.length, 2) - 1) + 8,
+            width: 28 + 22 * (shown.length - 1) + 8,
             height: 40,
             flexDirection: 'row',
           }}
         >
-          {friends.slice(0, 2).map((f, i) => (
-            <Image key={f.id} source={f.avatar} style={[styles.faceSmall, { left: i * 22, zIndex: 2 - i }]} />
+          {shown.map((f, i) => (
+            <View key={f.id} style={[styles.faceSmall, { left: i * 22, zIndex: 2 - i }]}>
+              <PersonAvatar id={f.id} name={f.name} source={f.avatar} size={26} plain />
+            </View>
           ))}
         </View>
       ) : (
@@ -433,14 +437,9 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
         {friends.length > 0 ? (
           <>
             <AppText size={16}>
-              <AppText weight="bold" size={16}>
-                {names[0]}
-              </AppText>
-              {names[1] ? ' and ' : ''}
-              {names[1] && (
-                <AppText weight="bold" size={16}>
-                  {names[1]}
-                </AppText>
+              <PersonName person={shown[0]} weight="bold" size={16}>{shown[0].name.split(' ')[0]}</PersonName>
+              {shown[1] && (
+                <> and <PersonName person={shown[1]} weight="bold" size={16}>{shown[1].name.split(' ')[0]}</PersonName></>
               )}
               {friends.length > 2 ? ` +${friends.length - 2}` : ''} {friends.length === 1 ? 'is' : 'are'} here too
             </AppText>

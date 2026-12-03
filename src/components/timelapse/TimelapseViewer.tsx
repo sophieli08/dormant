@@ -131,7 +131,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
           style={[styles.working, { bottom: insets.bottom + 84 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
         >
-          <WorkingNow onCamera canOpenProfiles={false} />
+          <WorkingNow onCamera onOpenProfile={onClosed} />
         </Reanimated.View>
       </Reanimated.View>
     </Modal>

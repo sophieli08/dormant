@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
+import { PersonLink } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getMyProfile } from '@/lib/api';
@@ -28,7 +29,7 @@ export default function MyQR() {
       {user && (
         <>
           <View style={styles.codeCard}>
-            <View style={styles.who}>
+            <PersonLink person={{ id: user.id, name: me.data?.name || user.name, isYou: true }} style={styles.who}>
               <ProfilePhoto url={me.data?.avatarUrl} size={44} />
               <View style={{ flexShrink: 1 }}>
                 <AppText weight="bold" size={20} numberOfLines={1}>
@@ -40,7 +41,7 @@ export default function MyQR() {
                   </AppText>
                 )}
               </View>
-            </View>
+            </PersonLink>
             {/* always dark on white, so cameras read it in dark mode too */}
             <View style={styles.codeBox}>
               <QRCode value={inviteLink(user.id)} size={220} color="#183C30" backgroundColor="#FFFFFF" />

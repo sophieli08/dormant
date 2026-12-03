@@ -1,20 +1,21 @@
 import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PersonAvatar } from '@/components/PersonAvatar';
+import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import {
-  clock, dayHeader, nextSevenDays, goingNames, isHappening, isOver, listNames, planDay, relative, sameDay, startOfDay, timeRange, useNow,
+  clock, dayHeader, nextSevenDays, isHappening, isOver, planDay, relative, sameDay, startOfDay, timeRange, useNow,
 } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan, PlanStatus } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { NewPlanSheet } from './NewPlanSheet';
 
@@ -198,7 +199,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<Error>();
 
-  const there = (presence.data ?? []).filter((p) => p.name !== 'You').map((p) => p.name);
+  const there = (presence.data ?? []).filter((p) => p.name !== 'You');
 
   async function join() {
     setError(undefined);
@@ -233,7 +234,17 @@ function HappeningNow({ plan }: { plan: Plan }) {
         {plan.spot.shortName}
       </AppText>
       <AppText size={14} color="rgba(255,255,255,0.8)" numberOfLines={1}>
-        {there.length ? `${listNames(there)} ${there.length === 1 ? 'is' : 'are'} there` : `${plan.title} · until ${clock(new Date(plan.endsAt))}`}
+        {there.length ? (
+          <>
+            {there.slice(0, 3).map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && (there.length <= 3 && i === there.length - 1 ? ' & ' : ', ')}
+                <PersonName person={p} size={14} color="rgba(255,255,255,0.8)" />
+              </Fragment>
+            ))}
+            {there.length > 3 && ` + ${there.length - 3}`}{there.length === 1 ? ' is there' : ' are there'}
+          </>
+        ) : `${plan.title} · until ${clock(new Date(plan.endsAt))}`}
       </AppText>
       <Squishy onPress={join} disabled={joining} squish={0.94} accessibilityRole="button" style={styles.join}>
         {joining ? (
@@ -277,14 +288,14 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
   }
 
   return (
-    <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.invite} accessibilityRole="button">
+    <View style={styles.invite}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Avatar source={plan.host.avatar} size={36} />
+        <PersonAvatar id={plan.host.id} name={plan.host.name} source={plan.host.avatar} size={36} isYou={plan.host.isYou} plain />
         <View style={{ flex: 1 }}>
           <AppText size={14} numberOfLines={1}>
-            <AppText weight="bold" size={14}>
+            <PersonName person={plan.host} weight="bold" size={14}>
               {plan.host.name.split(' ')[0]}
-            </AppText>{' '}
+            </PersonName>{' '}
             {plan.movedFrom ? 'changed the time' : 'invited you'}
           </AppText>
           <AppText size={12} color={colors.mutedStrong}>
@@ -293,7 +304,11 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
           </AppText>
         </View>
       </View>
-      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <Pressable
+        onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })}
+        accessibilityRole="button"
+        style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}
+      >
         <SquircleImage source={plan.spot.image} style={{ width: 52, height: 52 }} r={10} />
         <View style={{ flex: 1 }}>
           <AppText weight="bold" size={16} numberOfLines={1}>
@@ -303,7 +318,7 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
             {dayAndTime(plan)}
           </AppText>
         </View>
-      </View>
+      </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['going', 'maybe', 'declined'] as const).map((s) => (
           <Squishy
@@ -325,7 +340,7 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
         ))}
       </View>
       <ErrorMessage error={error} />
-    </Pressable>
+    </View>
   );
 }
 
@@ -333,7 +348,8 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
 function PlanRow({ plan }: { plan: Plan }) {
   const colors = useColors();
   const styles = useStyles();
-  const faces = plan.people.filter((p) => !p.isYou && p.status === 'going').slice(0, 3);
+  const going = plan.people.filter((p) => !p.isYou && p.status === 'going');
+  const faces = going.slice(0, 3);
   return (
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.row} accessibilityRole="button">
       <View style={{ flex: 1, gap: 2 }}>
@@ -348,13 +364,19 @@ function PlanRow({ plan }: { plan: Plan }) {
             <View style={{ flexDirection: 'row' }}>
               {faces.map((p, i) => (
                 <View key={p.id} style={[styles.face, i > 0 && { marginLeft: -8 }]}>
-                  <Avatar source={p.avatar} size={22} />
+                  <PersonAvatar id={p.id} name={p.name} source={p.avatar} size={22} plain />
                 </View>
               ))}
             </View>
           )}
           <AppText size={13} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
-            {goingNames(plan)}
+            {going.length === 0 ? 'Just you so far' : going.slice(0, 2).map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 && ', '}
+                <PersonName person={p} size={13} color={colors.mutedStrong}>{p.name.split(' ')[0]}</PersonName>
+              </Fragment>
+            ))}
+            {going.length > 2 && ` + ${going.length - 2}`}
           </AppText>
         </View>
       </View>

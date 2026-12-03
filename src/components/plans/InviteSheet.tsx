@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
+import { GuestChip } from './GuestChip';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
@@ -77,26 +77,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
       ) : (
         <>
           <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
-            {list.map((f) => {
-              const on = picked.includes(f.id);
-              return (
-                <Squishy
-                  key={f.id}
-                  onPress={() => toggle(f.id)}
-                  squish={0.9}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  accessibilityLabel={f.name}
-                  style={[styles.person, on && styles.picked]}
-                >
-                  <Avatar source={f.avatar} size={26} />
-                  <AppText weight="semibold" size={14} color={on ? colors.onPrimary : colors.forest}>
-                    {f.name.split(' ')[0]}
-                  </AppText>
-                  {on && <Ionicons name="checkmark" size={15} color={colors.onPrimary} />}
-                </Squishy>
-              );
-            })}
+            {list.map((f) => <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} />)}
           </ScrollView>
           <ErrorMessage error={error} />
           <Squishy
@@ -125,19 +106,6 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
-  person: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 40,
-    paddingLeft: 6,
-    paddingRight: 12,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    backgroundColor: colors.surface,
-    ...squircle(20),
-  },
-  picked: { backgroundColor: colors.primary, borderColor: colors.primary },
   send: {
     height: 56,
     marginTop: 8,

@@ -122,14 +122,6 @@ export const STATUS_LABEL: Record<PlanStatus, string> = {
   invited: 'Not answered',
 };
 
-// "Carol, Ryan + 2": names of the people going, other than you
-export function goingNames(plan: Plan, max = 2) {
-  const going = plan.people.filter((p) => !p.isYou && p.status === 'going').map((p) => p.name.split(' ')[0]);
-  if (going.length === 0) return 'Just you so far';
-  const shown = going.slice(0, max).join(', ');
-  return going.length > max ? `${shown} + ${going.length - max}` : shown;
-}
-
 // "Kevin & Carol", "Kevin, Carol & Ryan", "Kevin, Carol + 3"
 export function listNames(names: string[]) {
   if (names.length <= 1) return names[0] ?? '';

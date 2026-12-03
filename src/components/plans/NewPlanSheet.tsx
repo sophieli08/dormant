@@ -1,6 +1,6 @@
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
+import { GuestChip } from './GuestChip';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
@@ -238,26 +238,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                 </AppText>
               ) : (
                 <View style={styles.wrap}>
-                  {friendList.map((f) => {
-                    const picked = guestIds.includes(f.id);
-                    return (
-                      <Squishy
-                        key={f.id}
-                        onPress={() => toggleGuest(f.id)}
-                        squish={0.9}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: picked }}
-                        accessibilityLabel={f.name}
-                        style={[styles.person, picked && styles.picked]}
-                      >
-                        <Avatar source={f.avatar} size={26} />
-                        <AppText weight="semibold" size={14} color={picked ? colors.onPrimary : colors.forest}>
-                          {f.name.split(' ')[0]}
-                        </AppText>
-                        {picked && <Ionicons name="checkmark" size={15} color={colors.onPrimary} />}
-                      </Squishy>
-                    );
-                  })}
+                  {friendList.map((f) => <GuestChip key={f.id} friend={f} picked={guestIds.includes(f.id)} onToggle={() => toggleGuest(f.id)} />)}
                 </View>
               )}
             </Section>
@@ -390,18 +371,6 @@ const useStyles = makeStyles((colors) => ({
   },
   spotPhoto: { width: 42, height: 42, borderRadius: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  person: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 40,
-    paddingLeft: 6,
-    paddingRight: 12,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    backgroundColor: colors.surface,
-    ...squircle(20),
-  },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
     height: 44,
