@@ -1,3 +1,4 @@
+import { AddToHomeScreen } from '@/components/AddToHomeScreen';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
 import { PennShield } from '@/components/PennShield';
@@ -114,6 +115,9 @@ export default function Home() {
           </AppText>
         )}
       </View>
+
+      {/* website on a phone: put it on the home screen */}
+      <AddToHomeScreen />
 
       {running && (
         <LockedInCard

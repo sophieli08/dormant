@@ -7,6 +7,22 @@
     <meta name="theme-color" content="#F3EFE5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1A16" media="(prefers-color-scheme: dark)" />
     <title>%WEB_TITLE%</title>
+    <!-- "Add to Home Screen": the icon, name and full-screen look when opened from the home screen -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="dormant" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      // Android Chrome offers "Install app" once, early, before the app has loaded: keep the offer
+      // for the "Add to home screen" button (src/components/AddToHomeScreen.web.tsx).
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__installPrompt = e;
+        window.dispatchEvent(new Event('installpromptready'));
+      });
+    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       html,
