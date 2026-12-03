@@ -162,10 +162,10 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
             pointerEvents={dimmed ? 'none' : 'box-none'}
             aria-hidden={dimmed}
           >
-            <GlassButton variant="media" onPress={onTogglePause} label={paused ? 'Resume session' : 'Pause session'} size={SIDE_SIZE}>
+            <GlassButton onPress={onTogglePause} label={paused ? 'Resume session' : 'Pause session'} size={SIDE_SIZE}>
               <Ionicons name={paused ? 'play' : 'pause'} size={24} color="#FFFFFF" style={paused && { marginLeft: 3 }} aria-hidden />
             </GlassButton>
-            <GlassButton variant="media" onPress={ending ? () => {} : onEnd} label="End session" size={END_SIZE}>
+            <GlassButton onPress={ending ? () => {} : onEnd} label="End session" size={END_SIZE}>
               {ending ? <ActivityIndicator color="#FFFFFF" /> : <View style={[styles.stop, { backgroundColor: colors.error }]} />}
             </GlassButton>
             <View style={{ width: SIDE_SIZE }} />

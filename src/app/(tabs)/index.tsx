@@ -111,8 +111,8 @@ export default function Home() {
         <View style={styles.headerButtons}>
           <MessagesButton unread={unread.data ?? 0} />
           {/* your photo in a ring of liquid glass: squishes when tapped */}
-          <GlassButton variant="portrait" onPress={() => router.push('/profile')} label="Your profile" size={58}>
-            <ProfilePhoto url={profile.data?.avatarUrl} size={58} />
+          <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
+            <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
           </GlassButton>
         </View>
       </View>

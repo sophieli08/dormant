@@ -33,6 +33,7 @@ const light = {
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
   breakBg: '#E3EADB', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
+  glassBorder: 'rgba(255,255,255,0.4)',
   glassHighlight: 'rgba(24,60,48,0.12)',
   photoDim: 0, // dark layer over photos (0 = none)
 };
@@ -66,6 +67,7 @@ const dark: typeof light = {
   upBg: 'rgba(157,187,128,0.18)', upText: '#B5CF9A',
   breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
   pauseBg: 'rgba(157,187,128,0.22)',
+  glassBorder: 'rgba(255,255,255,0.08)',
   glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the segmented control
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };

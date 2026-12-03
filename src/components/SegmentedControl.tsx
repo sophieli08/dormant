@@ -90,7 +90,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
         <View collapsable={false}>
           <Glass style={[styles.pill, { borderRadius: optionH / 2 + PAD }]}>
             <View style={styles.row} onLayout={onLayout}>
-              {optionW > 0 && <Reanimated.View {...{ dataSet: { lens: true } }} pointerEvents="none" style={[styles.blob, { width: optionW, height: optionH, borderRadius: optionH / 2 }, blobStyle]} />}
+              {optionW > 0 && <Reanimated.View pointerEvents="none" style={[styles.blob, { width: optionW, height: optionH, borderRadius: optionH / 2 }, blobStyle]} />}
               {options.map((o, i) => (
                 <Pressable
                   key={o.value}

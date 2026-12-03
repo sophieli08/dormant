@@ -1,8 +1,8 @@
 import { Glass, glassShadow } from '@/components/Glass';
 import { useColors } from '@/constants/theme';
 import { useEffect } from 'react';
-import { Pressable } from 'react-native';
-import Reanimated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
+import Reanimated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 // An on/off switch whose thumb is liquid glass (like iOS 26's): a glass pill that slides over a
 // green (on) or gray (off) track and stretches a little while you hold it.
@@ -25,6 +25,7 @@ type Props = {
 export function GlassSwitch({ value, onValueChange, disabled = false, accessibilityLabel }: Props) {
   const colors = useColors();
   const on = useSharedValue(value ? 1 : 0); // 0 = off (left), 1 = on (right)
+  const held = useSharedValue(0); // 1 while a finger is on it
 
   useEffect(() => {
     on.set(withSpring(value ? 1 : 0, { damping: 18, stiffness: 260, mass: 0.6 }));
@@ -33,13 +34,20 @@ export function GlassSwitch({ value, onValueChange, disabled = false, accessibil
   const trackStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(on.get(), [0, 1], [colors.gray, colors.sage]),
   }));
-  const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: on.get() * TRAVEL }],
-  }));
+  // held: the thumb grows wider, toward the middle, like squeezing a drop of glass
+  const thumbStyle = useAnimatedStyle(() => {
+    const scale = 1 + held.get() * 0.04;
+    return {
+      width: THUMB_W,
+      transform: [{ translateX: on.get() * TRAVEL }, { scale }],
+    };
+  });
 
   return (
     <Pressable
       onPress={() => onValueChange(!value)}
+      onPressIn={() => held.set(withTiming(1, { duration: 120 }))}
+      onPressOut={() => held.set(withTiming(0, { duration: 200 }))}
       disabled={disabled}
       hitSlop={8}
       role="switch"
@@ -49,8 +57,11 @@ export function GlassSwitch({ value, onValueChange, disabled = false, accessibil
       style={{ alignSelf: 'center', opacity: disabled ? 0.6 : 1 }}
     >
       <Reanimated.View style={[{ width: TRACK_W, height: TRACK_H, borderRadius: TRACK_H / 2, padding: PAD }, trackStyle]}>
-        <Reanimated.View style={[{ width: THUMB_W, height: THUMB_H, borderRadius: THUMB_H / 2 }, glassShadow, thumbStyle]}>
-          <Glass variant="thumb" style={{ flex: 1, borderRadius: THUMB_H / 2 }} />
+        <Reanimated.View style={[{ height: THUMB_H, borderRadius: THUMB_H / 2 }, glassShadow, thumbStyle]}>
+          <Glass style={{ flex: 1, borderRadius: THUMB_H / 2 }}>
+            {/* a little extra white, so the thumb reads clearly on the green */}
+            <View style={{ flex: 1, backgroundColor: colors.dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.55)' }} />
+          </Glass>
         </Reanimated.View>
       </Reanimated.View>
     </Pressable>

@@ -64,7 +64,9 @@ export function Button({ title, onPress, icon, renderIcon, iconSize, big = false
       {outline ? (
         // glass fills the button; the text sits on top
         <>
-          <Glass style={[StyleSheet.absoluteFill, styles.outline]} />
+          <Glass style={[StyleSheet.absoluteFill, styles.outline]}>
+            <View />
+          </Glass>
           {content}
         </>
       ) : (
