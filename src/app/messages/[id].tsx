@@ -1,3 +1,4 @@
+import Svg, { Path } from 'react-native-svg';
 import { slide } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -60,6 +61,7 @@ export default function Chat() {
   const { theyreTyping, typing } = useTyping(id);
   const seenAt = useSeenAt(id);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const stickToBottom = useRef(true); // you're at the newest message: keep it in view as more arrive
 
   const studying = useApi(getFriendsStudying);
@@ -302,6 +304,7 @@ export default function Chat() {
           </AppText>
         </Squishy>
         <TextInput
+          ref={input}
           value={text}
           onChangeText={(t) => {
             setText(t);
@@ -314,9 +317,16 @@ export default function Chat() {
           submitBehavior="submit"
           onSubmitEditing={() => text.trim() && send({ text })}
           accessibilityLabel="Message"
-          style={styles.input}
+          style={[styles.input, { outlineStyle: 'none' } as object]} // no blue focus box: the composer's own border is enough
         />
-        <SendButton ready={!!text.trim()} sending={sending} onPress={() => send({ text })} />
+        <SendButton
+          ready={!!text.trim()}
+          sending={sending}
+          onPress={() => {
+            input.current?.focus(); // keep the keyboard up, like iMessage
+            send({ text });
+          }}
+        />
       </View>
 
       <MessageMenu
@@ -407,8 +417,8 @@ function Bubble({ message: m, friendId, friendFirst, avatar, joinsBefore, joinsA
           {!joinsAfter && avatar && <PersonAvatar id={friendId} source={avatar} name={friendFirst} size={THEIR_AVATAR} />}
         </View>
       )}
-      <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start' }}>
-        <Content message={m} friendFirst={friendFirst} selectable={desktop} joinsBefore={joinsBefore} joinsAfter={joinsAfter} />
+      <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start', marginLeft: m.fromMe ? 0 : 4 }}>
+        <Content message={m} friendFirst={friendFirst} selectable={desktop} joinsAfter={joinsAfter} />
       </View>
       <Pressable
         onPress={onMenu}
@@ -435,8 +445,20 @@ function SendButton({ ready, sending, onPress }: { ready: boolean; sending: bool
     p.set(withTiming(ready ? 1 : 0, { duration: ready ? 150 : 110, easing: Easing.out(Easing.cubic) }));
   }, [ready, p]);
   const pop = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.92 + 0.08 * p.get() }] }));
+
+  // Tapping a button normally moves focus to it, which takes it away from the message box and
+  // closes the phone's keyboard. Cancelling the mousedown keeps focus (and the keyboard) where it is.
+  const wrap = useRef<ComponentRef<typeof Reanimated.View>>(null);
+  useEffect(() => {
+    const node = wrap.current as unknown as HTMLElement | null;
+    if (!node?.addEventListener) return;
+    const keepFocus = (e: Event) => e.preventDefault();
+    node.addEventListener('mousedown', keepFocus);
+    return () => node.removeEventListener('mousedown', keepFocus);
+  }, []);
+
   return (
-    <Reanimated.View style={pop} pointerEvents={ready ? 'auto' : 'none'} aria-hidden={!ready}>
+    <Reanimated.View ref={wrap} style={pop} pointerEvents={ready ? 'auto' : 'none'} aria-hidden={!ready}>
       <Squishy onPress={onPress} disabled={!ready || sending} squish={0.86} accessibilityRole="button" accessibilityLabel="Send" style={styles.send}>
         {sending ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} aria-hidden />}
       </Squishy>
@@ -444,18 +466,14 @@ function SendButton({ ready, sending, onPress }: { ready: boolean; sending: bool
   );
 }
 
-type ContentProps = { message: Message; friendFirst: string; selectable: boolean; joinsBefore: boolean; joinsAfter: boolean };
+type ContentProps = { message: Message; friendFirst: string; selectable: boolean; joinsAfter: boolean };
 
-function Content({ message: m, friendFirst, selectable, joinsBefore, joinsAfter }: ContentProps) {
+function Content({ message: m, friendFirst, selectable, joinsAfter }: ContentProps) {
   const colors = useColors();
   const styles = useStyles();
-  // round all over, except where it stacks onto the message above or below on its own side
-  const side = m.fromMe ? 'Right' : 'Left';
-  const shape = {
-    borderRadius: BUBBLE_RADIUS,
-    [`borderTop${side}Radius`]: joinsBefore ? JOINED_RADIUS : BUBBLE_RADIUS,
-    [`borderBottom${side}Radius`]: joinsAfter ? JOINED_RADIUS : BUBBLE_RADIUS,
-  };
+  // like iMessage: round all over, and the last message of each group has a tail on the sender's side
+  const shape = { borderRadius: BUBBLE_RADIUS };
+  const tail = !joinsAfter;
 
   if (m.unsent) {
     return (
@@ -488,6 +506,7 @@ function Content({ message: m, friendFirst, selectable, joinsBefore, joinsAfter 
   }
   return (
     <View style={[styles.bubble, shape, m.fromMe ? styles.mine : styles.theirs]}>
+      {tail && <BubbleTail mine={m.fromMe} color={m.fromMe ? colors.primary : colors.surface} />}
       {/* on a phone, holding a message opens its menu, so don't start selecting text too */}
       <AppText size={16} color={m.fromMe ? colors.onPrimary : colors.forest} style={{ userSelect: selectable ? 'text' : 'none' }}>
         {m.body}
@@ -496,8 +515,23 @@ function Content({ message: m, friendFirst, selectable, joinsBefore, joinsAfter 
   );
 }
 
-const BUBBLE_RADIUS = 20;
-const JOINED_RADIUS = 5;
+const BUBBLE_RADIUS = 18;
+
+// The little curl at the bottom corner of a bubble, pointing at whoever sent it (like iMessage).
+// It fills the bubble's bottom corner and sticks out 6pt past its edge, curving down to a point.
+function BubbleTail({ mine, color }: { mine: boolean; color: string }) {
+  return (
+    <Svg
+      width={26}
+      height={20}
+      viewBox="0 0 26 20"
+      aria-hidden
+      style={[{ position: 'absolute', bottom: 0 }, mine ? { right: -6 } : { left: -6, transform: [{ scaleX: -1 }] }]}
+    >
+      <Path d="M0 0H20V8C20 14 22.5 18 26 20C21 20.5 16.5 19.5 13 17C10 19 5 20 0 20Z" fill={color} />
+    </Svg>
+  );
+}
 
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.line },
