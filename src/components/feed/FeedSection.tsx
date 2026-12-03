@@ -3,7 +3,7 @@ import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getFeed, type FeedCursor } from '@/lib/api';
 import { countFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
@@ -93,10 +93,10 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
   return (
     <View style={styles.feed}>
       <View>
-        <Heading level={2}>
+        <Heading level={2} mobileSize={size.h2}>
           {own ? 'Your feed' : 'Feed'}
         </Heading>
-        {!own && <AppText size="caption" color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
+        {!own && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
       </View>
       <ErrorMessage error={error} onRetry={reload} />
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
@@ -116,7 +116,7 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
           {loadingMore ? (
             <ActivityIndicator color={colors.forest} />
           ) : (
-            <AppText weight="semibold" size="body">
+            <AppText weight="semibold" size={15}>
               Show more
             </AppText>
           )}

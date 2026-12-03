@@ -54,16 +54,16 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
         onSubmitEditing={save}
       />
       {!error && check.message && (
-        <AppText size="caption" color={check.status === 'available' ? colors.sage : colors.error}>
+        <AppText size={14} color={check.status === 'available' ? colors.sage : colors.error}>
           {check.message}
         </AppText>
       )}
-      <AppText size="caption" color={colors.mutedStrong}>
+      <AppText size={14} color={colors.mutedStrong}>
         3-20 letters, numbers, _ or . You can change it later on Profile.
       </AppText>
       <Button title="Continue" onPress={save} loading={saving} />
       <Pressable onPress={signOut} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">
-        <AppText size="body" color={colors.mutedStrong}>
+        <AppText size={16} color={colors.mutedStrong}>
           Log out
         </AppText>
       </Pressable>

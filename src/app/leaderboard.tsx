@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { Screen } from '@/components/Screen';
-import { useColors } from '@/constants/theme';
+import { size, useColors } from '@/constants/theme';
 import { getLeaderboard, getMyProfile } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -23,10 +23,10 @@ export default function Leaderboard() {
     <Screen scroll style={{ paddingTop: 8, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton />
       <View style={{ gap: 2 }}>
-        <Heading>
+        <Heading mobileSize={size.logo}>
           Leaderboard
         </Heading>
-        <AppText size="body" color={colors.mutedStrong}>
+        <AppText size={15} color={colors.mutedStrong}>
           {count ? `You and ${count - 1} ${count - 1 === 1 ? 'friend' : 'friends'} · study hours this week` : 'Study hours this week'}
         </AppText>
       </View>

@@ -4,7 +4,7 @@ import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { PersonLink } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import { getMyProfile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { inviteLink, shareInvite } from '@/lib/invite';
@@ -22,7 +22,7 @@ export default function MyQR() {
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 18 }}>
       <BackButton />
-      <AppText weight="bold" size="display">
+      <AppText weight="bold" size={size.logo}>
         My QR
       </AppText>
 
@@ -32,11 +32,11 @@ export default function MyQR() {
             <PersonLink person={{ id: user.id, name: me.data?.name || user.name, isYou: true }} style={styles.who}>
               <ProfilePhoto url={me.data?.avatarUrl} size={44} />
               <View style={{ flexShrink: 1 }}>
-                <AppText weight="bold" size="title" numberOfLines={1}>
+                <AppText weight="bold" size={20} numberOfLines={1}>
                   {me.data?.name || user.name}
                 </AppText>
                 {me.data?.username && (
-                  <AppText weight="semibold" size="caption" color={colors.mutedStrong}>
+                  <AppText weight="semibold" size={14} color={colors.mutedStrong}>
                     @{me.data.username}
                   </AppText>
                 )}
@@ -46,7 +46,7 @@ export default function MyQR() {
             <View style={styles.codeBox}>
               <QRCode value={inviteLink(user.id)} size={220} color="#183C30" backgroundColor="#FFFFFF" />
             </View>
-            <AppText size="caption" color={colors.mutedStrong} style={{ textAlign: 'center' }}>
+            <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
               Friends scan this with their phone’s camera to add you.
             </AppText>
           </View>

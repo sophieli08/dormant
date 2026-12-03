@@ -63,7 +63,7 @@ export function TimelapseCamera({ sessionId, paused, large = false, style }: Pro
         <Breathe off={paused || !live}>
           <View style={[styles.dot, (paused || !live) && { backgroundColor: colors.gray }]} />
         </Breathe>
-        <AppText weight="semibold" size={large ? 'body' : 'caption'} color={colors.white}>
+        <AppText weight="semibold" size={large ? 15 : 12} color={colors.white}>
           {paused ? 'Paused' : live ? 'REC' : 'Off'}
         </AppText>
       </View>

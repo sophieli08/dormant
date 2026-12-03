@@ -156,11 +156,11 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                       <Image source={s.image} style={styles.spotPhoto} />
                       <View style={{ flexShrink: 1 }}>
                         {i === 0 && s.id === defaultSpotId && (
-                          <AppText size="caption" weight="semibold" color={picked ? colors.onPrimary : colors.sage}>
+                          <AppText size={11} weight="semibold" color={picked ? colors.onPrimary : colors.sage}>
                             Your usual
                           </AppText>
                         )}
-                        <AppText weight="semibold" size="caption" color={picked ? colors.onPrimary : colors.forest} numberOfLines={1}>
+                        <AppText weight="semibold" size={14} color={picked ? colors.onPrimary : colors.forest} numberOfLines={1}>
                           {s.shortName}
                         </AppText>
                       </View>
@@ -196,7 +196,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                       style={[styles.chip, { backgroundColor: tint(t.color, picked ? 0.32 : 0.14), borderColor: picked ? t.color : 'transparent' }]}
                     >
                       {picked ? <Ionicons name="checkmark" size={15} color={t.color} /> : <View style={[styles.dot, { backgroundColor: t.color }]} />}
-                      <AppText weight="semibold" size="caption">
+                      <AppText weight="semibold" size={14}>
                         {t.name}
                       </AppText>
                     </Squishy>
@@ -218,7 +218,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                     style={[styles.input, { flex: 1 }]}
                   />
                   <Squishy onPress={addTopic} squish={0.9} accessibilityRole="button" style={styles.smallButton}>
-                    <AppText weight="bold" size="caption" color={colors.onPrimary}>
+                    <AppText weight="bold" size={14} color={colors.onPrimary}>
                       Add
                     </AppText>
                   </Squishy>
@@ -229,7 +229,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
             {/* WHO */}
             <Section label="Who">
               {friendList.length === 0 ? (
-                <AppText size="caption" color={colors.mutedStrong}>
+                <AppText size={14} color={colors.mutedStrong}>
                   Add friends to invite them. You can still make a plan for yourself.
                 </AppText>
               ) : (
@@ -260,7 +260,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
             ) : (
               <>
                 <Ionicons name={guestNames.length ? 'paper-plane' : 'calendar'} size={20} color={colors.onPrimary} />
-                <AppText weight="bold" size="body" color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
                   {guestNames.length ? `Send to ${listNames(guestNames)}` : 'Make plan'}
                 </AppText>
               </>
@@ -276,7 +276,7 @@ export function Section({ label, children }: { label: string; children: ReactNod
   const colors = useColors();
   return (
     <View style={{ gap: 8 }}>
-      <AppText weight="bold" size="caption" color={colors.mutedStrong} style={{ letterSpacing: 1 }}>
+      <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1 }}>
         {label.toUpperCase()}
       </AppText>
       {children}
@@ -320,7 +320,7 @@ export function Chip({
       style={[styles.chip, picked && styles.picked, disabled && { opacity: 0.35 }]}
     >
       {icon && <Ionicons name={icon} size={16} color={picked ? colors.onPrimary : colors.forest} />}
-      <AppText weight="semibold" size="caption" color={picked ? colors.onPrimary : colors.forest}>
+      <AppText weight="semibold" size={14} color={picked ? colors.onPrimary : colors.forest}>
         {label}
       </AppText>
     </Squishy>
@@ -361,7 +361,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 12,
     fontFamily: fonts.regular,
-    fontSize: textSize('body'),
+    fontSize: textSize(16),
     color: colors.forest,
     backgroundColor: colors.surface,
     ...squircle(radius.input),

@@ -47,7 +47,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               <AppText
                 key={t}
                 weight="semibold"
-                size="caption"
+                size={12}
                 color={colors.mutedStrong}
                 style={[styles.tick, { bottom: (t / top) * CHART_H - LABEL_H / 2 }]}
               >
@@ -87,7 +87,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
             <AppText
               key={b.label}
               weight={i === highlighted ? 'bold' : 'regular'}
-              size="caption"
+              size={12}
               color={i === highlighted ? colors.forest : i > today ? colors.ink(0.3) : colors.muted}
               style={{ flex: 1, textAlign: 'center' }}
             >

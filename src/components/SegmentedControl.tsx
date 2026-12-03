@@ -101,11 +101,11 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
                   accessibilityState={{ selected: i === index }}
                   style={[styles.option, { height: optionH }]}
                 >
-                  <AppText weight={i === index ? 'bold' : 'semibold'} size="body">
+                  <AppText weight={i === index ? 'bold' : 'semibold'} size={17}>
                     {o.label}
                   </AppText>
                   {o.sub && (
-                    <AppText size="caption" color={colors.muted}>
+                    <AppText size={12} color={colors.muted}>
                       {o.sub}
                     </AppText>
                   )}

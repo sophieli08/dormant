@@ -127,11 +127,11 @@ export default function Chat() {
           <>
             <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={44} />
             <View style={{ flex: 1 }}>
-              <AppText weight="bold" size="title" numberOfLines={1}>
+              <AppText weight="bold" size={18} numberOfLines={1}>
                 {person.data.name}
               </AppText>
               {person.data.username && (
-                <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
+                <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
                   @{person.data.username}
                 </AppText>
               )}
@@ -160,7 +160,7 @@ export default function Chat() {
         ) : !latest.data ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
         ) : messages.length === 0 ? (
-          <AppText size="caption" color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 40 }}>
+          <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 40 }}>
             No messages yet. Say hi to {first}, or send a GIF.
           </AppText>
         ) : (
@@ -170,7 +170,7 @@ export default function Chat() {
                 {loadingEarlier ? (
                   <ActivityIndicator color={colors.forest} />
                 ) : (
-                  <AppText weight="semibold" size="caption">
+                  <AppText weight="semibold" size={13}>
                     Show earlier
                   </AppText>
                 )}
@@ -182,7 +182,7 @@ export default function Chat() {
               return (
                 <Fragment key={m.id}>
                   {showTime && (
-                    <AppText size="caption" color={colors.mutedStrong} style={styles.time}>
+                    <AppText size={12} color={colors.mutedStrong} style={styles.time}>
                       {planDay(m.at)}, {clock(new Date(m.at))}
                     </AppText>
                   )}
@@ -206,7 +206,7 @@ export default function Chat() {
           accessibilityLabel={gifsEnabled ? 'Send a GIF' : 'GIFs aren’t set up yet'}
           style={[styles.gifButton, !gifsEnabled && { opacity: 0.4 }]}
         >
-          <AppText weight="bold" size="caption">
+          <AppText weight="bold" size={13}>
             GIF
           </AppText>
         </Squishy>
@@ -294,7 +294,7 @@ function Content({ message: m, friendFirst, selectable }: { message: Message; fr
   if (m.unsent) {
     return (
       <View style={[styles.bubble, styles.unsent]}>
-        <AppText size="caption" color={colors.mutedStrong}>
+        <AppText size={14} color={colors.mutedStrong}>
           {m.fromMe ? 'You unsent a message' : `${friendFirst || 'They'} unsent a message`}
         </AppText>
       </View>
@@ -303,7 +303,7 @@ function Content({ message: m, friendFirst, selectable }: { message: Message; fr
   if (m.kind === 'plan') {
     return (
       <>
-        <AppText size="caption" color={colors.mutedStrong} style={{ marginBottom: 4 }}>
+        <AppText size={12} color={colors.mutedStrong} style={{ marginBottom: 4 }}>
           {m.fromMe ? 'You sent a plan invite' : 'Plan invite'}
         </AppText>
         <PlanCard planId={m.planId} fromMe={m.fromMe} />
@@ -323,7 +323,7 @@ function Content({ message: m, friendFirst, selectable }: { message: Message; fr
   return (
     <View style={[styles.bubble, m.fromMe ? styles.mine : styles.theirs]}>
       {/* on a phone, holding a message opens its menu, so don't start selecting text too */}
-      <AppText size="body" color={m.fromMe ? colors.onPrimary : colors.forest} style={selectable ? null : { userSelect: 'none' }}>
+      <AppText size={16} color={m.fromMe ? colors.onPrimary : colors.forest} style={selectable ? null : { userSelect: 'none' }}>
         {m.body}
       </AppText>
     </View>
@@ -351,7 +351,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 14,
     fontFamily: fonts.regular,
-    fontSize: textSize('body'),
+    fontSize: textSize(16),
     color: colors.forest,
     backgroundColor: colors.surface,
     ...squircle(radius.input),

@@ -96,7 +96,7 @@ export default function Signup() {
           ref={usernameRef}
         />
         {!errors.username && usernameCheck.message && (
-          <AppText size="caption" color={usernameCheck.status === 'available' ? colors.sage : colors.error}>
+          <AppText size={14} color={usernameCheck.status === 'available' ? colors.sage : colors.error}>
             {usernameCheck.message}
           </AppText>
         )}
@@ -149,8 +149,8 @@ export default function Signup() {
       <Button title="Sign up" onPress={handleSignUp} loading={loading} />
 
       <Pressable onPress={() => router.back()} style={{ alignSelf: 'center' }}>
-        <AppText size="body" color={colors.sage}>
-          Already have an account? <AppText weight="bold" size="body" color={colors.sage}>Log in</AppText>
+        <AppText size={18} color={colors.sage}>
+          Already have an account? <AppText weight="bold" size={18} color={colors.sage}>Log in</AppText>
         </AppText>
       </Pressable>
     </Screen>

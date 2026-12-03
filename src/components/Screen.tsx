@@ -1,5 +1,6 @@
 import { desktopLayout, screenPadding, useColors, useDesktopLayout } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
+import { tap } from '@/lib/haptics';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
 import { useFocusEffect } from 'expo-router';
 import { ComponentRef, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -76,13 +77,16 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
         setPulling(distance > 0);
       },
       () => {
-        navigator.vibrate?.(12);
+        tap(); // a light buzz as it starts reloading
         refresh.current.onRefresh?.();
       },
     );
   }, [canPull, pull]);
 
-  const pullStyle = useAnimatedStyle(() => ({ transform: [{ translateY: pull.get() }] }));
+  // The page moves down by its position, not a transform: in Safari, a transform puts the page on
+  // its own layer while it moves, and the liquid-glass blur behind the Open/Focus switch and the
+  // profile ring then smears over the buttons themselves.
+  const pullStyle = useAnimatedStyle(() => ({ top: pull.get() }));
   const spinnerStyle = useAnimatedStyle(() => ({
     opacity: interpolate(pull.get(), [6, 22], [0, 1], 'clamp'),
     transform: [{ translateY: Math.max(0, (pull.get() - SPINNER_SIZE) / 2) }],

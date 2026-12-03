@@ -34,8 +34,8 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
             style={styles.details}
           >
             <View style={styles.metadata}>
-              <AppText weight="bold" size="body">{s.spot.name}</AppText>
-              <AppText size="caption" color={colors.mutedStrong}>
+              <AppText weight="bold" size={16}>{s.spot.name}</AppText>
+              <AppText size={13} color={colors.mutedStrong}>
                 {sessionDuration(s)} · {dayLabel(s.startedAt)}, {timeLabel(s.startedAt)}
               </AppText>
             </View>
@@ -46,23 +46,23 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
         <View style={styles.header}>
           <PersonAvatar id={post.author.id} source={post.author.avatar} name={post.author.name} size={40} />
           <View style={styles.metadata}>
-            <PersonName person={post.author} weight="bold" size="body" numberOfLines={1} />
-            <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
+            <PersonName person={post.author} weight="bold" size={16} numberOfLines={1} />
+            <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
               {s.spot.name} · {sessionDuration(s)}
             </AppText>
           </View>
-          <AppText size="caption" color={colors.sage}>{post.ago}</AppText>
+          <AppText size={12} color={colors.sage}>{post.ago}</AppText>
         </View>
       )}
 
       {(shared || localTimelapse) && <FeedTimelapse post={post} active={feedActive && !commenting} />}
-      {s.topics.length > 0 && <TopicChips topics={s.topics} />}
+      {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}
 
       {shared && (
         <>
           <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
             <Ionicons name="chatbubble-outline" size={18} color={colors.forest} />
-            <AppText weight="semibold" size="caption">
+            <AppText weight="semibold" size={14}>
               {comments === 0 ? 'Add a comment' : comments === 1 ? '1 comment' : `${comments} comments`}
             </AppText>
           </Squishy>

@@ -26,10 +26,10 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <AppText weight="bold" size="body">
+        <AppText weight="bold" size={18}>
           By topic
         </AppText>
-        <AppText size="caption" color={colors.muted}>
+        <AppText size={13} color={colors.muted}>
           {LABELS[range]}
         </AppText>
       </View>
@@ -39,7 +39,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
       ) : !data ? (
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
       ) : tagged.length === 0 ? (
-        <AppText size="caption" color={colors.mutedStrong}>
+        <AppText size={14} color={colors.mutedStrong}>
           {data.length === 0 ? 'No study time yet.' : 'No topics yet.'}
           {userId ? '' : ' Pick topics when you lock in to see where your time goes.'}
         </AppText>
@@ -50,19 +50,19 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
             return (
               <View key={r.topic?.id ?? 'none'} style={styles.row}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
-                <AppText weight={r.topic ? 'semibold' : 'regular'} size="caption" color={r.topic ? colors.forest : colors.mutedStrong} numberOfLines={1} style={styles.name}>
+                <AppText weight={r.topic ? 'semibold' : 'regular'} size={14} color={r.topic ? colors.forest : colors.mutedStrong} numberOfLines={1} style={styles.name}>
                   {r.topic?.name ?? 'No topic'}
                 </AppText>
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${Math.max(4, Math.round((r.hours / max) * 100))}%`, backgroundColor: color }]} />
                 </View>
-                <AppText weight="bold" size="caption" style={styles.hours}>
+                <AppText weight="bold" size={14} style={styles.hours}>
                   {formatHours(r.hours)}
                 </AppText>
               </View>
             );
           })}
-          <AppText size="caption" color={colors.muted} style={{ marginTop: 2 }}>
+          <AppText size={12} color={colors.muted} style={{ marginTop: 2 }}>
             A session with several topics counts toward each one.
           </AppText>
         </>

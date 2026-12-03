@@ -51,7 +51,7 @@ const useStyles = makeStyles((colors) => ({
     flex: 1,
     height: '100%',
     fontFamily: fonts.regular,
-    fontSize: textSize('body'),
+    fontSize: textSize(18),
     color: colors.forest,
   },
 }));

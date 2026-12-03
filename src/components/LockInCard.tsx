@@ -99,10 +99,10 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
           <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={24} color={colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText weight="bold" size="body" numberOfLines={1}>
+          <AppText weight="bold" size={18} numberOfLines={1}>
             {spot?.name ?? 'Choose a spot'}
           </AppText>
-          <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
             {why}
           </AppText>
         </View>
@@ -122,9 +122,9 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         </View>
         <View style={{ flex: 1 }}>
           {topics.length > 0 ? (
-            <TopicChips topics={topics} />
+            <TopicChips topics={topics} size={14} />
           ) : (
-            <AppText weight="semibold" size="body" color={colors.mutedStrong}>
+            <AppText weight="semibold" size={16} color={colors.mutedStrong}>
               What are you working on?
             </AppText>
           )}

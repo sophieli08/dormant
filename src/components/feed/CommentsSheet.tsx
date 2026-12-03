@@ -65,7 +65,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
           ) : !comments.data ? (
             <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} />
           ) : list.length === 0 ? (
-            <AppText size="caption" color={colors.mutedStrong}>
+            <AppText size={14} color={colors.mutedStrong}>
               No comments yet. Say something nice about {first} session.
             </AppText>
           ) : (
@@ -73,12 +73,12 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
               <View key={c.id} style={styles.row}>
                 <PersonAvatar id={c.author.id} name={c.author.name} source={c.author.avatar} isYou={c.isYou} size={32} plain />
                 <View style={styles.bubble}>
-                  <AppText size="caption" color={colors.mutedStrong}>
-                    <PersonName person={{ ...c.author, isYou: c.isYou }} weight="bold" size="caption" />{' '}
+                  <AppText size={12} color={colors.mutedStrong}>
+                    <PersonName person={{ ...c.author, isYou: c.isYou }} weight="bold" size={12} />{' '}
                     · {c.ago}
                   </AppText>
                   <Pressable onLongPress={c.canDelete ? () => remove(c.id) : undefined} accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}>
-                    <AppText size="body">{c.body}</AppText>
+                    <AppText size={15}>{c.body}</AppText>
                   </Pressable>
                 </View>
               </View>
@@ -112,7 +112,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 12,
     fontFamily: fonts.regular,
-    fontSize: textSize('body'),
+    fontSize: textSize(16),
     color: colors.forest,
     backgroundColor: colors.surface,
     ...squircle(radius.input),

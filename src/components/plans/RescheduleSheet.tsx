@@ -70,7 +70,7 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
   return (
     <BottomSheet visible={visible} title="Change time" onClose={onClose}>
       <View style={{ gap: 18, paddingBottom: 8 }}>
-        <AppText size="caption" color={colors.mutedStrong}>
+        <AppText size={14} color={colors.mutedStrong}>
           Right now: {planDay(plan.startsAt)}, {timeRange(plan.startsAt, plan.endsAt)}
         </AppText>
         <Section label="When">
@@ -96,7 +96,7 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
         {others > 0 && (
           <View style={styles.note}>
             <Ionicons name="refresh" size={16} color={colors.mutedStrong} />
-            <AppText size="caption" color={colors.mutedStrong} style={{ flex: 1 }}>
+            <AppText size={13} color={colors.mutedStrong} style={{ flex: 1 }}>
               Everyone you invited will be asked again if they can make it.
             </AppText>
           </View>
@@ -107,7 +107,7 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
           {saving ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <AppText weight="bold" size="body" color={colors.onPrimary} numberOfLines={1}>
+            <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1}>
               {unchanged ? 'Pick a new time' : `Move to ${planDay(startsAt.toISOString())}, ${clock(startsAt)}`}
             </AppText>
           )}

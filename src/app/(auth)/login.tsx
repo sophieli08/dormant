@@ -52,10 +52,10 @@ export default function Login() {
         </View>
 
         <View style={{ alignItems: 'center', marginVertical: 12 }}>
-          <AppText weight="bold" size="heading">
+          <AppText weight="bold" size={30}>
             Welcome back
           </AppText>
-          <AppText size="title" color={colors.sage}>
+          <AppText size={20} color={colors.sage}>
             Log in to lock in
           </AppText>
         </View>
@@ -86,7 +86,7 @@ export default function Login() {
         />
 
         <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -6 }}>
-          <AppText weight="bold" size="caption" color={colors.error}>
+          <AppText weight="bold" size={14} color={colors.error}>
             Forgot password?
           </AppText>
         </Link>
@@ -98,7 +98,7 @@ export default function Login() {
         )}
         {unconfirmedEmail && (
           <Link href={{ pathname: '/verify', params: { email: unconfirmedEmail } }} style={{ alignSelf: 'center' }}>
-            <AppText weight="bold" size="body" color={colors.sage}>
+            <AppText weight="bold" size={16} color={colors.sage}>
               Enter your code ›
             </AppText>
           </Link>

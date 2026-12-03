@@ -61,12 +61,12 @@ export function PlansSection({ plans, error, reload }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.titleRow}>
-        <AppText weight="bold" size="body">
+        <AppText weight="bold" size={18}>
           Plans
         </AppText>
         <Squishy onPress={() => setCreating(true)} squish={0.88} hitSlop={8} accessibilityRole="button" style={styles.newButton}>
           <Ionicons name="add" size={16} color={colors.onPrimary} />
-          <AppText weight="bold" size="caption" color={colors.onPrimary}>
+          <AppText weight="bold" size={13} color={colors.onPrimary}>
             New plan
           </AppText>
         </Squishy>
@@ -88,7 +88,7 @@ export function PlansSection({ plans, error, reload }: Props) {
 
           {groups.map((g) => (
             <View key={g.day.toISOString()} style={{ gap: 6 }}>
-              <AppText weight="bold" size="caption" color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
+              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
                 {sameDay(g.day, new Date()) ? 'TODAY' : dayHeader(g.day)}
               </AppText>
               {g.plans.map((p) => (
@@ -109,7 +109,7 @@ export function PlansSection({ plans, error, reload }: Props) {
 
           {!day && recent.length > 0 && (
             <View style={{ gap: 6 }}>
-              <AppText weight="bold" size="caption" color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
+              <AppText weight="bold" size={12} color={colors.mutedStrong} style={{ letterSpacing: 1, marginTop: 4 }}>
                 RECENT
               </AppText>
               {recent.slice(0, 3).map((p) => (
@@ -121,14 +121,14 @@ export function PlansSection({ plans, error, reload }: Props) {
                 >
                   <Ionicons name="trophy-outline" size={20} color={colors.sage} />
                   <View style={{ flex: 1 }}>
-                    <AppText weight="semibold" size="body" numberOfLines={1}>
+                    <AppText weight="semibold" size={15} numberOfLines={1}>
                       {p.title}
                     </AppText>
-                    <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
+                    <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
                       {new Date(p.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {p.spot.shortName}
                     </AppText>
                   </View>
-                  <AppText weight="semibold" size="caption" color={colors.sage}>
+                  <AppText weight="semibold" size={13} color={colors.sage}>
                     See recap
                   </AppText>
                 </Pressable>
@@ -170,10 +170,10 @@ function WeekStrip({ plans, selected, onSelect }: { plans: Plan[]; selected: Dat
             accessibilityLabel={`${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${has ? ', has plans' : ''}`}
             style={[styles.weekDay, picked && { backgroundColor: colors.primary }, !picked && isToday && styles.today]}
           >
-            <AppText size="caption" weight="semibold" color={picked ? colors.onPrimary : colors.mutedStrong}>
+            <AppText size={12} weight="semibold" color={picked ? colors.onPrimary : colors.mutedStrong}>
               {d.toLocaleDateString('en-US', { weekday: 'narrow' })}
             </AppText>
-            <AppText size="body" weight="bold" color={picked ? colors.onPrimary : colors.forest}>
+            <AppText size={16} weight="bold" color={picked ? colors.onPrimary : colors.forest}>
               {d.getDate()}
             </AppText>
             <View style={[styles.weekDot, { backgroundColor: has ? (picked ? colors.onPrimary : colors.sage) : 'transparent' }]} />
@@ -222,24 +222,24 @@ function HappeningNow({ plan }: { plan: Plan }) {
           <Breathe>
             <View style={styles.liveDot} />
           </Breathe>
-          <AppText weight="bold" size="caption" color={colors.white} style={{ letterSpacing: 1 }}>
+          <AppText weight="bold" size={11} color={colors.white} style={{ letterSpacing: 1 }}>
             HAPPENING NOW
           </AppText>
         </View>
-        <AppText size="caption" color="rgba(255,255,255,0.75)">
+        <AppText size={12} color="rgba(255,255,255,0.75)">
           started {relative(plan.startsAt)}
         </AppText>
       </View>
-      <AppText weight="bold" size="title" color={colors.white} numberOfLines={1}>
+      <AppText weight="bold" size={20} color={colors.white} numberOfLines={1}>
         {plan.spot.shortName}
       </AppText>
-      <AppText size="caption" color="rgba(255,255,255,0.8)" numberOfLines={1}>
+      <AppText size={14} color="rgba(255,255,255,0.8)" numberOfLines={1}>
         {there.length ? (
           <>
             {there.slice(0, 3).map((p, i) => (
               <Fragment key={p.id}>
                 {i > 0 && (there.length <= 3 && i === there.length - 1 ? ' & ' : ', ')}
-                <PersonName person={p} size="caption" color="rgba(255,255,255,0.8)" />
+                <PersonName person={p} size={14} color="rgba(255,255,255,0.8)" />
               </Fragment>
             ))}
             {there.length > 3 && ` + ${there.length - 3}`}{there.length === 1 ? ' is there' : ' are there'}
@@ -252,14 +252,14 @@ function HappeningNow({ plan }: { plan: Plan }) {
         ) : (
           <>
             <Ionicons name={active.data ? 'arrow-forward' : 'play'} size={16} color="#183C30" />
-            <AppText weight="bold" size="body" color="#183C30">
+            <AppText weight="bold" size={15} color="#183C30">
               {active.data ? 'Go to your session' : there.length ? 'Join them · start timer' : 'Start timer here'}
             </AppText>
           </>
         )}
       </Squishy>
       {error && (
-        <AppText size="caption" color="#FFD7CF">
+        <AppText size={13} color="#FFD7CF">
           {error.message}
         </AppText>
       )}
@@ -292,13 +292,13 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <PersonAvatar id={plan.host.id} name={plan.host.name} source={plan.host.avatar} size={36} isYou={plan.host.isYou} plain />
         <View style={{ flex: 1 }}>
-          <AppText size="caption" numberOfLines={1}>
-            <PersonName person={plan.host} weight="bold" size="caption">
+          <AppText size={14} numberOfLines={1}>
+            <PersonName person={plan.host} weight="bold" size={14}>
               {plan.host.name.split(' ')[0]}
             </PersonName>{' '}
             {plan.movedFrom ? 'changed the time' : 'invited you'}
           </AppText>
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={12} color={colors.mutedStrong}>
             {relative(plan.invitedAt)}
             {plan.movedFrom ? ` · was ${planDay(plan.movedFrom)}, ${clock(new Date(plan.movedFrom))}` : ''}
           </AppText>
@@ -311,10 +311,10 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
       >
         <SquircleImage source={plan.spot.image} style={{ width: 52, height: 52 }} r={10} />
         <View style={{ flex: 1 }}>
-          <AppText weight="bold" size="body" numberOfLines={1}>
+          <AppText weight="bold" size={16} numberOfLines={1}>
             {plan.spot.shortName} · {plan.title}
           </AppText>
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={14} color={colors.mutedStrong}>
             {dayAndTime(plan)}
           </AppText>
         </View>
@@ -332,7 +332,7 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
             {sending === s ? (
               <ActivityIndicator color={s === 'going' ? colors.onPrimary : colors.forest} />
             ) : (
-              <AppText weight="bold" size="caption" color={s === 'going' ? colors.onPrimary : colors.forest}>
+              <AppText weight="bold" size={14} color={s === 'going' ? colors.onPrimary : colors.forest}>
                 {s === 'going' ? 'Going' : s === 'maybe' ? 'Maybe' : 'Can’t'}
               </AppText>
             )}
@@ -353,10 +353,10 @@ function PlanRow({ plan }: { plan: Plan }) {
   return (
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.row} accessibilityRole="button">
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText weight="semibold" size="caption" color={colors.sage}>
+        <AppText weight="semibold" size={12} color={colors.sage}>
           {new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()} · {clock(new Date(plan.startsAt))} · {plan.spot.shortName}
         </AppText>
-        <AppText weight="bold" size="body" numberOfLines={1}>
+        <AppText weight="bold" size={16} numberOfLines={1}>
           {plan.title}
         </AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -369,11 +369,11 @@ function PlanRow({ plan }: { plan: Plan }) {
               ))}
             </View>
           )}
-          <AppText size="caption" color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
             {going.length === 0 ? 'Just you so far' : going.slice(0, 2).map((p, i) => (
               <Fragment key={p.id}>
                 {i > 0 && ', '}
-                <PersonName person={p} size="caption" color={colors.mutedStrong}>{p.name.split(' ')[0]}</PersonName>
+                <PersonName person={p} size={13} color={colors.mutedStrong}>{p.name.split(' ')[0]}</PersonName>
               </Fragment>
             ))}
             {going.length > 2 && ` + ${going.length - 2}`}
@@ -381,7 +381,7 @@ function PlanRow({ plan }: { plan: Plan }) {
         </View>
       </View>
       <View style={[styles.status, plan.myStatus === 'maybe' && { backgroundColor: colors.ink(0.06) }]}>
-        <AppText weight="bold" size="caption" color={plan.myStatus === 'maybe' ? colors.forest : colors.upText}>
+        <AppText weight="bold" size={12} color={plan.myStatus === 'maybe' ? colors.forest : colors.upText}>
           {plan.isHost ? 'Hosting' : plan.myStatus === 'maybe' ? 'Maybe' : 'Going ✓'}
         </AppText>
       </View>

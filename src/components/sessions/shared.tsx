@@ -16,10 +16,10 @@ export function StatsCard({ label, total, right, children }: { label: string; to
     <View style={styles.card}>
       <View style={styles.header}>
         <View>
-          <AppText size="caption" color={colors.muted}>
+          <AppText size={13} color={colors.muted}>
             {label}
           </AppText>
-          <AppText weight="black" size="heading" style={heroNumber(34)}>
+          <AppText weight="black" size={34} style={heroNumber(34)}>
             {total}
           </AppText>
         </View>
@@ -44,11 +44,11 @@ export function ChangeBadge({ pct, compareLabel }: { pct: number | null; compare
     <View style={{ alignItems: 'flex-end', gap: 4 }}>
       <View style={[styles.badge, { backgroundColor: bg }]}>
         {!same && <Ionicons name={down ? 'arrow-down' : 'arrow-up'} size={12} color={fg} />}
-        <AppText weight="bold" size="caption" color={fg}>
+        <AppText weight="bold" size={13} color={fg}>
           {same ? 'No change' : `${Math.abs(pct)}%`}
         </AppText>
       </View>
-      <AppText size="caption" color={colors.muted}>
+      <AppText size={11} color={colors.muted}>
         {compareLabel}
       </AppText>
     </View>

@@ -58,7 +58,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         <Breathe off={paused}>
           <View style={[styles.dot, { backgroundColor: paused ? colors.ink(0.4) : colors.sageLight }]} />
         </Breathe>
-        <AppText weight="semibold" size="caption" color={text} numberOfLines={1} style={{ flexShrink: 1, opacity: 0.85 }}>
+        <AppText weight="semibold" size={14} color={text} numberOfLines={1} style={{ flexShrink: 1, opacity: 0.85 }}>
           {status} · {shortName ?? session.spot.name}
         </AppText>
       </View>
@@ -77,7 +77,7 @@ export function LockedInCard({ session, now, onChange, shortName }: Props) {
         <IconButton icon="chevron-forward" label={`Open the timer (${status} at ${session.spot.name})`} onPress={openTimer} size={50} color={text} />
       </View>
       {failed && (
-        <AppText size="caption" color={text} style={{ opacity: 0.85 }}>
+        <AppText size={13} color={text} style={{ opacity: 0.85 }}>
           Couldn’t {paused ? 'resume' : 'pause'}. Tap the button to try again.
         </AppText>
       )}

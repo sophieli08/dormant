@@ -66,11 +66,11 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete 
           >
             <Ionicons name={a.icon} size={22} color={a.danger ? colors.error : colors.forest} aria-hidden />
             <View style={{ flex: 1 }}>
-              <AppText weight="semibold" size="body" color={a.danger ? colors.error : colors.forest}>
+              <AppText weight="semibold" size={17} color={a.danger ? colors.error : colors.forest}>
                 {a.label}
               </AppText>
               {a.sub && (
-                <AppText size="caption" color={colors.mutedStrong}>
+                <AppText size={13} color={colors.mutedStrong}>
                   {a.sub}
                 </AppText>
               )}

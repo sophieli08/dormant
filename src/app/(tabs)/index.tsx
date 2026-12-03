@@ -9,17 +9,18 @@ import { GlassButton } from '@/components/GlassButton';
 import { Heading } from '@/components/Heading';
 import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
+import { MessagesButton } from '@/components/messages/MessagesButton';
 import { Screen } from '@/components/Screen';
 import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { desktopLayout, makeStyles, screenPadding, useColors } from '@/constants/theme';
-import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
+import { desktopLayout, makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
 import { formatHours } from '@/lib/format';
-import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
+import { useLiveMessages, useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useSettings } from '@/lib/settings';
 import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
@@ -42,11 +43,13 @@ export default function Home() {
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
   const active = useApi(() => getActiveSession()); // running session: shows the locked-in card
+  const unread = useApi(() => getUnreadChats()); // the count on Messages
   const { reload: reloadProfile } = profile;
   const { reload: reloadStats } = stats;
   const { reload: reloadSpots } = spots;
   const { reload: reloadFriends } = friends;
   const { reload: reloadActive } = active;
+  const { reload: reloadUnread } = unread;
   // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture,
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
@@ -60,7 +63,8 @@ export default function Home() {
     reloadFriends();
     setPaused(undefined);
     reloadActive();
-  }, [reloadFeed, reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive]));
+    reloadUnread(); // back from a chat: it's been read
+  }, [reloadFeed, reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive, reloadUnread]));
   const running = paused ?? active.data; // the session in progress, or null
 
   // tick once a second while a session runs, for the card and "You're 1h 14m in"
@@ -71,12 +75,13 @@ export default function Home() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [ticking]);
-  const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed]);
+  const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed, unread]);
   const { suggest } = useSettings();
   const here = useMyLocation(suggest === 'nearest' && (active.data === null || !!active.error));
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
   useLiveSessions(reloadFriends);
+  useLiveMessages(reloadUnread);
   const error = stats.error ?? spots.error ?? friends.error;
 
   function retry() {
@@ -101,23 +106,26 @@ export default function Home() {
       }}
       refreshing={refresh.refreshing}
     >
-      {/* Header: logo, Penn shield, profile */}
+      {/* Header: logo, Penn shield, messages, profile */}
       <View style={styles.header}>
         {/* "dormant" with the Penn shield right next to it */}
         <View style={styles.logo}>
-          <AppText weight="bold" size="heading">
+          <AppText weight="bold" size={26}>
             dormant
           </AppText>
           <PennShield size={26} />
         </View>
-        {/* your photo in a ring of liquid glass: squishes when tapped */}
-        <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
-          <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
-        </GlassButton>
+        <View style={styles.headerButtons}>
+          <MessagesButton unread={unread.data ?? 0} />
+          {/* your photo in a ring of liquid glass: squishes when tapped */}
+          <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
+            <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
+          </GlassButton>
+        </View>
       </View>
 
       {/* Greeting */}
-      <Heading style={{ marginTop: desktop ? 0 : 18 }}>
+      <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 18 }}>
         {greeting(firstName)}
       </Heading>
 
@@ -152,7 +160,7 @@ export default function Home() {
             <ErrorMessage error={active.error} onRetry={reloadActive} />
 
             {/* Your campus: cards scroll sideways */}
-            <Heading level={2}>
+            <Heading level={2} mobileSize={size.h2}>
               Your campus
             </Heading>
             {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
@@ -171,7 +179,7 @@ export default function Home() {
             </ScrollView>
 
             {/* Friends studying now */}
-            <Heading level={2}>
+            <Heading level={2} mobileSize={size.h2}>
               Friends studying now
             </Heading>
             {!friends.data && !friends.error ? (
@@ -192,7 +200,7 @@ export default function Home() {
                 ))}
                 {extraFriends > 0 && (
                   <View style={styles.more}>
-                    <AppText weight="bold" size="body">
+                    <AppText weight="bold" size={18}>
                       {extraFriends}+
                     </AppText>
                   </View>
@@ -210,6 +218,7 @@ export default function Home() {
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
     width: 66,

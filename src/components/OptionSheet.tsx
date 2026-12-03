@@ -48,11 +48,11 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
                 style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
               >
                 <View style={{ flex: 1 }}>
-                  <AppText weight={on ? 'bold' : 'medium'} size="body">
+                  <AppText weight={on ? 'bold' : 'medium'} size={17}>
                     {o.label}
                   </AppText>
                   {o.sub && (
-                    <AppText size="caption" color={colors.mutedStrong}>
+                    <AppText size={13} color={colors.mutedStrong}>
                       {o.sub}
                     </AppText>
                   )}

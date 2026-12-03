@@ -40,7 +40,7 @@ export function GifSheet({ visible, onClose, onPick }: Props) {
         ) : !gifs.data ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
         ) : gifs.data.length === 0 ? (
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={14} color={colors.mutedStrong}>
             No GIFs for “{query}”. Try another word.
           </AppText>
         ) : (
@@ -64,7 +64,7 @@ export function GifSheet({ visible, onClose, onPick }: Props) {
         )}
       </View>
       {/* GIPHY's terms ask for this wherever people search */}
-      <AppText size="caption" weight="semibold" color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 8 }}>
+      <AppText size={12} weight="semibold" color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 8 }}>
         Powered by GIPHY
       </AppText>
     </BottomSheet>

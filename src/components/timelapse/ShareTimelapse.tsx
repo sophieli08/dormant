@@ -50,20 +50,20 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Pro
       {progress !== null ? (
         // uploading: a bar that fills up
         <View style={styles.box}>
-          <AppText weight="semibold" size="body">
+          <AppText weight="semibold" size={15}>
             Posting to your friends’ feed… {Math.round(progress * 100)}%
           </AppText>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
           </View>
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={12} color={colors.mutedStrong}>
             Keep dormant open until it’s done.
           </AppText>
         </View>
       ) : shared ? (
         <View style={[styles.box, styles.posted]}>
           <Ionicons name="checkmark" size={20} color={colors.forest} />
-          <AppText weight="semibold" size="body" style={{ flex: 1 }}>
+          <AppText weight="semibold" size={15} style={{ flex: 1 }}>
             Posted to your friends’ feed
           </AppText>
         </View>

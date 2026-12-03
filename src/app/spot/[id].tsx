@@ -84,30 +84,30 @@ export default function SpotDetail() {
           <SquircleImage source={spot.image} style={styles.photo} />
 
           <View>
-            <Heading>
+            <Heading mobileSize={34}>
               {spot.name}
             </Heading>
-            <AppText weight="medium" size="body">
+            <AppText weight="medium" size={18}>
               {spotMeta(withDistances([spot], here)[0])}
             </AppText>
           </View>
 
           <View style={{ gap: 4 }}>
-            <AppText weight="medium" size="title">
+            <AppText weight="medium" size={20}>
               About
             </AppText>
             <AppText>{spot.about}</AppText>
           </View>
 
           <View style={{ gap: 10 }}>
-            <AppText weight="medium" size="title">
+            <AppText weight="medium" size={20}>
               Features
             </AppText>
             <View style={styles.features}>
               {spot.features.map((f) => (
                 <View key={f} style={styles.feature}>
                   <Ionicons name={FEATURES[f].icon} size={26} color={colors.forest} />
-                  <AppText weight="medium" size="caption">
+                  <AppText weight="medium" size={14}>
                     {FEATURES[f].label}
                   </AppText>
                 </View>
@@ -118,10 +118,10 @@ export default function SpotDetail() {
           <View>
             <Divider />
             <InfoRow icon="time-outline" title="Hours" onPress={() => setShowWeek(!showWeek)} expanded={showWeek}>
-              <AppText weight="medium" size="body" color={spot.isOpen ? colors.sageLight : colors.error}>
+              <AppText weight="medium" size={15} color={spot.isOpen ? colors.sageLight : colors.error}>
                 {spot.isOpen ? 'Open now' : 'Closed'}
               </AppText>
-              <AppText weight="medium" size="body">
+              <AppText weight="medium" size={15}>
                 {' '}· {spot.todayHours}
               </AppText>
             </InfoRow>
@@ -132,10 +132,10 @@ export default function SpotDetail() {
                   const today = d.day === todayLabel();
                   return (
                     <View key={d.day} style={styles.weekRow}>
-                      <AppText weight={today ? 'bold' : 'regular'} size="body" style={{ width: 48 }}>
+                      <AppText weight={today ? 'bold' : 'regular'} size={15} style={{ width: 48 }}>
                         {d.day}
                       </AppText>
-                      <AppText weight={today ? 'bold' : 'regular'} size="body" color={d.hours === 'Closed' ? colors.error : colors.forest}>
+                      <AppText weight={today ? 'bold' : 'regular'} size={15} color={d.hours === 'Closed' ? colors.error : colors.forest}>
                         {d.hours}
                       </AppText>
                     </View>
@@ -145,7 +145,7 @@ export default function SpotDetail() {
             )}
             <Divider />
             <InfoRow icon="location-sharp" title="Location" onPress={openMaps}>
-              <AppText weight="medium" size="body">
+              <AppText weight="medium" size={15}>
                 {spot.address}
               </AppText>
             </InfoRow>
@@ -155,7 +155,7 @@ export default function SpotDetail() {
           {running ? (
             // a session is already running: one at a time
             <View style={{ gap: 10, marginTop: 4 }}>
-              <AppText weight="bold" size="body">
+              <AppText weight="bold" size={16}>
                 {running.spot.id === spot.id ? 'You’re studying here right now' : `You’re studying at ${running.spot.name}`}
               </AppText>
               <Button
@@ -171,7 +171,7 @@ export default function SpotDetail() {
             <>
               {/* How do you want to study? */}
               <View style={{ gap: 10, marginTop: 4 }}>
-                <AppText weight="bold" size="body">
+                <AppText weight="bold" size={16}>
                   How do you want to study?
                 </AppText>
                 <SegmentedControl<StudyMode>
@@ -225,7 +225,7 @@ function InfoRow({
     <Pressable onPress={onPress} disabled={!onPress} style={styles.row}>
       <Ionicons name={icon} size={26} color={colors.forest} />
       <View style={{ flex: 1 }}>
-        <AppText weight="medium" size="title">
+        <AppText weight="medium" size={20}>
           {title}
         </AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>

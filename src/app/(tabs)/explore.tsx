@@ -5,7 +5,7 @@ import { Heading } from '@/components/Heading';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
-import { useColors, useDesktopLayout } from '@/constants/theme';
+import { size, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -53,7 +53,7 @@ export default function Explore() {
 
   return (
     <Screen desktopWidth="wide" style={{ paddingTop: 12 }}>
-      <Heading>Explore</Heading>
+      <Heading mobileSize={size.logo}>Explore</Heading>
 
       <SearchBar value={search} onChangeText={setSearch} placeholder="Search study spots on campus" />
       <FilterChips options={FILTERS} selected={filters} onChange={setFilters} />
@@ -84,7 +84,7 @@ export default function Explore() {
           !spots ? (
             error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
           ) : (
-            <AppText size="body" color={colors.sage} style={{ textAlign: 'center', marginTop: 40 }}>
+            <AppText size={18} color={colors.sage} style={{ textAlign: 'center', marginTop: 40 }}>
               {emptyMessage()}
             </AppText>
           )

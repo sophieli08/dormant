@@ -132,7 +132,7 @@ export default function StudySessionScreen() {
             }} />
           ) : session === null ? (
             <>
-              <AppText weight="bold" size="heading">No session running</AppText>
+              <AppText weight="bold" size={25}>No session running</AppText>
               <Button title="Find a spot" onPress={() => router.replace('/explore')} />
             </>
           ) : (
@@ -241,7 +241,7 @@ export default function StudySessionScreen() {
             progress={focusMode ? pomo.phaseProgress : hourProgress}
             color={onBreak ? colors.breakRing : colors.sage}
           >
-            <AppText weight="medium" size="body" color={onBreak ? colors.breakText : colors.sage}>
+            <AppText weight="medium" size={17} color={onBreak ? colors.breakText : colors.sage}>
               {status}
             </AppText>
             <AppText
@@ -254,7 +254,7 @@ export default function StudySessionScreen() {
               {focusMode ? formatCountdown(pomo.phaseLeftMs) : formatClock(elapsedMs)}
             </AppText>
             {focusMode && (
-              <AppText weight="medium" size="caption" color={colors.muted} style={{ fontVariant: ['tabular-nums'] }}>
+              <AppText weight="medium" size={13} color={colors.muted} style={{ fontVariant: ['tabular-nums'] }}>
                 {onBreak ? `Block ${pomo.block + 1} next` : `${formatClock(elapsedMs)} total`}
               </AppText>
             )}
@@ -270,7 +270,7 @@ export default function StudySessionScreen() {
             style={[styles.action, styles.pause]}
           >
             <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.forest} />
-            <AppText weight="bold" size="body">
+            <AppText weight="bold" size={18}>
               {paused ? 'Resume' : 'Pause'}
             </AppText>
           </Squishy>
@@ -285,7 +285,7 @@ export default function StudySessionScreen() {
             ) : (
               <>
                 <Ionicons name="stop" size={16} color={colors.forest} />
-                <AppText weight="bold" size="body">
+                <AppText weight="bold" size={18}>
                   End
                 </AppText>
               </>
@@ -376,7 +376,7 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
         style={[styles.pill, onBreak && { backgroundColor: colors.breakPill }]}
       >
         <Ionicons name="location-outline" size={18} color={colors.forest} />
-        <AppText weight="semibold" size="body" numberOfLines={1} style={{ flexShrink: 1 }}>
+        <AppText weight="semibold" size={18} numberOfLines={1} style={{ flexShrink: 1 }}>
           {placeName}
         </AppText>
         {moving ? <ActivityIndicator size="small" color={colors.forest} /> : <Ionicons name="chevron-down" size={16} color={colors.forest} />}
@@ -436,28 +436,28 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
       <View style={{ flex: 1 }}>
         {friends.length > 0 ? (
           <>
-            <AppText size="body">
-              <PersonName person={shown[0]} weight="bold" size="body">{shown[0].name.split(' ')[0]}</PersonName>
+            <AppText size={16}>
+              <PersonName person={shown[0]} weight="bold" size={16}>{shown[0].name.split(' ')[0]}</PersonName>
               {shown[1] && (
-                <> and <PersonName person={shown[1]} weight="bold" size="body">{shown[1].name.split(' ')[0]}</PersonName></>
+                <> and <PersonName person={shown[1]} weight="bold" size={16}>{shown[1].name.split(' ')[0]}</PersonName></>
               )}
               {friends.length > 2 ? ` +${friends.length - 2}` : ''} {friends.length === 1 ? 'is' : 'are'} here too
             </AppText>
             {others > 0 && (
-              <AppText size="caption" color={colors.mutedStrong}>
+              <AppText size={13} color={colors.mutedStrong}>
                 plus {plural(others, 'other')} at {placeName}
               </AppText>
             )}
           </>
         ) : others > 0 ? (
-          <AppText size="body">
-            <AppText weight="bold" size="body">
+          <AppText size={16}>
+            <AppText weight="bold" size={16}>
               {plural(others, 'other')}
             </AppText>{' '}
             studying at {placeName}
           </AppText>
         ) : (
-          <AppText size="body">You’re the first one at {placeName}</AppText>
+          <AppText size={16}>You’re the first one at {placeName}</AppText>
         )}
       </View>
     </View>
@@ -498,13 +498,13 @@ function TopicCard({ session, onChange }: { session: StudySession; onChange: (s:
           <Ionicons name="pencil-outline" size={24} color={session.topics[0]?.color ?? colors.sage} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
-          <AppText weight="bold" size="body" numberOfLines={1}>
+          <AppText weight="bold" size={16} numberOfLines={1}>
             What are you working on?
           </AppText>
           {session.topics.length > 0 ? (
             <TopicChips topics={session.topics} />
           ) : (
-            <AppText size="body" color={colors.mutedStrong} numberOfLines={1}>
+            <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>
               {session.project || 'Pick a topic'}
             </AppText>
           )}

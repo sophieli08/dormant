@@ -71,7 +71,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
           <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
         )
       ) : list.length === 0 ? (
-        <AppText size="body" color={colors.mutedStrong} style={{ marginVertical: 16 }}>
+        <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
           {friends.data.length === 0 ? 'Add friends to invite them.' : 'All your friends are already on this plan.'}
         </AppText>
       ) : (
@@ -92,7 +92,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
             ) : (
               <>
                 <Ionicons name="paper-plane" size={20} color={colors.onPrimary} />
-                <AppText weight="bold" size="body" color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
                   {names.length ? `Invite ${listNames(names)}` : 'Pick friends to invite'}
                 </AppText>
               </>

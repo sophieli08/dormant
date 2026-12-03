@@ -37,11 +37,11 @@ export default function SessionRecap() {
   return (
     <Screen scroll desktopWidth="form" style={{ paddingTop: 24 }}>
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <Heading>
+        <Heading mobileSize={30}>
           Session complete
         </Heading>
         {session && (
-          <AppText weight="medium" size="body" color={colors.sage}>
+          <AppText weight="medium" size={18} color={colors.sage}>
             {sessionDuration(session)} at {session.spot.name}
           </AppText>
         )}
@@ -52,7 +52,7 @@ export default function SessionRecap() {
       {frames.length > 0 ? (
         <>
           <TimelapsePlayer frames={frames} />
-          <AppText size="caption" color={colors.sage} style={{ textAlign: 'center' }}>
+          <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
         </>

@@ -122,7 +122,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
             {formatClock(elapsedMs)}
           </AppText>
           {(paused || dimmed) && (
-            <AppText weight="medium" size="body" color="rgba(255,255,255,0.8)">
+            <AppText weight="medium" size={15} color="rgba(255,255,255,0.8)">
               {paused ? 'Paused' : 'Tap to wake'}
             </AppText>
           )}
@@ -148,8 +148,8 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
         </Reanimated.View>
         {settingsOpen && (
           <View style={[styles.settings, { top: insets.top + 66, backgroundColor: colors.surface }]}>
-            <AppText size="body" weight="bold">Screen dimming</AppText>
-            <AppText size="caption" color={colors.mutedStrong}>After 5 seconds of inactivity</AppText>
+            <AppText size={16} weight="bold">Screen dimming</AppText>
+            <AppText size={13} color={colors.mutedStrong}>After 5 seconds of inactivity</AppText>
             <View accessibilityRole="radiogroup" accessibilityLabel="Screen dimming">
               {DIMMING_OPTIONS.map(({ value, label }) => (
                 <Pressable
@@ -163,7 +163,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
                   }}
                   style={({ pressed }) => [styles.setting, pressed && { opacity: 0.6 }]}
                 >
-                  <AppText size="body" weight={timelapseDimming === value ? 'bold' : 'regular'}>{label}</AppText>
+                  <AppText size={15} weight={timelapseDimming === value ? 'bold' : 'regular'}>{label}</AppText>
                   {timelapseDimming === value && <Ionicons name="checkmark" size={18} color={colors.forest} aria-hidden />}
                 </Pressable>
               ))}

@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { BackButton, IconButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, size, useColors } from '@/constants/theme';
 import { getConversations, getFriends } from '@/lib/api';
 import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -30,7 +30,7 @@ export default function Messages() {
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Heading>Messages</Heading>
+        <Heading mobileSize={size.logo}>Messages</Heading>
         <IconButton icon="create-outline" iconSize={28} label="New message" onPress={() => setPicking(true)} />
       </View>
 
@@ -67,15 +67,15 @@ function ChatRow({ chat: c }: { chat: Conversation }) {
       <Avatar source={c.friend.avatar} size={52} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <AppText weight="bold" size="body" numberOfLines={1} style={{ flex: 1 }}>
+          <AppText weight="bold" size={16} numberOfLines={1} style={{ flex: 1 }}>
             {c.friend.name}
           </AppText>
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={13} color={colors.mutedStrong}>
             {c.ago}
           </AppText>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <AppText size="caption" weight={unread ? 'bold' : 'regular'} color={unread ? colors.forest : colors.mutedStrong} numberOfLines={1} style={{ flex: 1 }}>
+          <AppText size={14} weight={unread ? 'bold' : 'regular'} color={unread ? colors.forest : colors.mutedStrong} numberOfLines={1} style={{ flex: 1 }}>
             {c.preview}
           </AppText>
           {unread && <View style={styles.dot} />}
@@ -99,7 +99,7 @@ function FriendPicker({ visible, onClose }: { visible: boolean; onClose: () => v
         ) : !friends.data ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 16 }} />
         ) : friends.data.length === 0 ? (
-          <AppText size="caption" color={colors.mutedStrong}>
+          <AppText size={14} color={colors.mutedStrong}>
             Add friends first: you can message anyone you’re friends with.
           </AppText>
         ) : (
@@ -117,11 +117,11 @@ function FriendPicker({ visible, onClose }: { visible: boolean; onClose: () => v
               >
                 <Avatar source={f.avatar} size={40} />
                 <View style={{ flex: 1 }}>
-                  <AppText weight="semibold" size="body" numberOfLines={1}>
+                  <AppText weight="semibold" size={16} numberOfLines={1}>
                     {f.name}
                   </AppText>
                   {f.username && (
-                    <AppText size="caption" color={colors.mutedStrong}>
+                    <AppText size={13} color={colors.mutedStrong}>
                       @{f.username}
                     </AppText>
                   )}

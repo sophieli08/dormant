@@ -1,4 +1,4 @@
-import { heroNumber, makeStyles, squircle, useColors, type TypeSize } from '@/constants/theme';
+import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useWindowDimensions, View } from 'react-native';
 import { AppText } from './AppText';
@@ -19,8 +19,8 @@ export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props
   const { width } = useWindowDimensions();
   const narrow = width < 360;
   const compact = width < 460;
-  // heading-size numbers; a step down (title) on very narrow phones or for long values like "12h 30m"
-  const valueSize: TypeSize = narrow || value.length > 7 ? 'title' : 'heading';
+  const baseValueSize = narrow ? 24 : compact ? 28 : 34;
+  const valueSize = value.length > 7 ? baseValueSize - 4 : baseValueSize;
 
   return (
     <Squishy
@@ -36,7 +36,7 @@ export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props
         <AppText weight="black" size={valueSize} numberOfLines={1} style={[styles.value, heroNumber(valueSize)]}>
           {value}
         </AppText>
-        <AppText size={narrow ? 'caption' : 'body'} color={colors.sage} numberOfLines={1}>
+        <AppText size={narrow ? 13 : compact ? 16 : 18} color={colors.sage} numberOfLines={1}>
           {label}
         </AppText>
       </View>

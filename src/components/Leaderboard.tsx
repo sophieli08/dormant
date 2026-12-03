@@ -37,16 +37,16 @@ export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onS
     <View style={styles.board}>
       <View style={styles.title}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <AppText weight="bold" size="body" color={colors.white}>
+          <AppText weight="bold" size={18} color={colors.white}>
             This week
           </AppText>
-          <AppText size="caption" color="rgba(255,255,255,0.75)">
+          <AppText size={14} color="rgba(255,255,255,0.75)">
             resets Monday
           </AppText>
         </View>
         {limited && onSeeAll && (
           <Squishy onPress={onSeeAll} squish={0.88} hitSlop={8} accessibilityRole="button" accessibilityLabel="See the full leaderboard" style={styles.seeAll}>
-            <AppText weight="semibold" size="caption" color={colors.white}>
+            <AppText weight="semibold" size={13} color={colors.white}>
               See all
             </AppText>
             <Ionicons name="chevron-forward" size={14} color={colors.white} />
@@ -65,7 +65,7 @@ export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onS
           ))}
           {meBelow && (
             <>
-              <AppText size="body" color="rgba(255,255,255,0.5)" style={{ textAlign: 'center', lineHeight: 14 }}>
+              <AppText size={16} color="rgba(255,255,255,0.5)" style={{ textAlign: 'center', lineHeight: 14 }}>
                 ⋯
               </AppText>
               <LeaderRow rank={myRank + 1} entry={board[myRank]} max={board[0].hours} myAvatarUrl={myAvatarUrl} />
@@ -85,7 +85,7 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
   const share = max > 0 ? entry.hours / max : 0;
   return (
     <View style={[styles.row, entry.isYou && styles.you]}>
-      <AppText weight="bold" size="body" color="rgba(255,255,255,0.8)" style={styles.rank} numberOfLines={1}>
+      <AppText weight="bold" size={16} color="rgba(255,255,255,0.8)" style={styles.rank} numberOfLines={1}>
         {rank}
       </AppText>
       {/* #1 (with any hours) wears the crown */}
@@ -98,11 +98,11 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
           <PersonAvatar id={entry.id} source={entry.avatar} name={entry.name} size={36} isYou={entry.isYou} />
         )}
       </Crowned>
-      <PersonName person={entry} weight="bold" size="body" color={colors.white} numberOfLines={1} style={{ width: 64 }} />
+      <PersonName person={entry} weight="bold" size={16} color={colors.white} numberOfLines={1} style={{ width: 64 }} />
       <View style={styles.barTrack}>
         <View style={[styles.barFill, { width: `${Math.round(share * 100)}%` }]} />
       </View>
-      <AppText weight="bold" size="body" color={colors.white} style={styles.hours}>
+      <AppText weight="bold" size={16} color={colors.white} style={styles.hours}>
         {formatHours(entry.hours)}
       </AppText>
     </View>
@@ -122,14 +122,14 @@ function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
   const compare = diff === 0 ? null : mine > average ? `you’re ${formatHours(diff)} ahead` : `${formatHours(diff)} to catch up`;
   return (
     <View style={styles.average}>
-      <AppText size="caption" color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
+      <AppText size={14} color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
         Friend average{' '}
-        <AppText weight="bold" size="caption" color={colors.white}>
+        <AppText weight="bold" size={14} color={colors.white}>
           {formatHours(average)}
         </AppText>
       </AppText>
       {compare && (
-        <AppText size="caption" color="rgba(255,255,255,0.8)">
+        <AppText size={14} color="rgba(255,255,255,0.8)">
           {compare}
         </AppText>
       )}

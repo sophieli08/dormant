@@ -92,29 +92,29 @@ export default function PersonPage() {
           <Avatar source={person.avatar} size={84} online={!!now} />
         </Crowned>
         <View style={{ flex: 1, gap: 2 }}>
-          <Heading size="heading" numberOfLines={2}>
+          <Heading mobileSize={28} numberOfLines={2}>
             {person.name}
           </Heading>
           {person.username && (
-            <AppText weight="semibold" size="body" color={colors.mutedStrong}>
+            <AppText weight="semibold" size={15} color={colors.mutedStrong}>
               @{person.username}
             </AppText>
           )}
           {isLeader(board.data, id) && (
-            <AppText weight="semibold" size="caption" color={colors.sage}>
+            <AppText weight="semibold" size={14} color={colors.sage}>
               #1 on the leaderboard this week
             </AppText>
           )}
           {now && (
-            <AppText weight="semibold" size="caption" color={colors.sage} numberOfLines={1}>
+            <AppText weight="semibold" size={14} color={colors.sage} numberOfLines={1}>
               Studying at {now.studyingAt} · {formatMinutes(now.studyingForMin ?? 0)}
             </AppText>
           )}
         </View>
       </View>
 
+      {/* straight into your chat with them */}
       <Button
-        outline
         title={`Message ${first}`}
         icon="chatbubble-outline"
         onPress={() => router.push({ pathname: '/messages/[id]', params: { id } })}
@@ -140,7 +140,7 @@ export default function PersonPage() {
 
       {/* their latest sessions: where, how long, and what they locked in on */}
       <View style={styles.titleRow}>
-        <Heading level={2}>
+        <Heading level={2} mobileSize={24}>
           Recent Sessions
         </Heading>
         {!!recent.data?.length && (
@@ -149,7 +149,7 @@ export default function PersonPage() {
             hitSlop={8}
             accessibilityRole="button"
           >
-            <AppText weight="semibold" size="body" color={colors.forest}>
+            <AppText weight="semibold" size={15} color={colors.forest}>
               See all ›
             </AppText>
           </Pressable>

@@ -72,26 +72,26 @@ export default function PlanRecapScreen() {
     <Screen scroll style={{ paddingTop: 8, gap: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <BackButton />
-        <AppText weight="semibold" size="body" color={colors.mutedStrong}>
+        <AppText weight="semibold" size={15} color={colors.mutedStrong}>
           {new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
         </AppText>
       </View>
 
       <View style={{ gap: 2 }}>
-        <AppText weight="bold" size="caption" color={colors.sage} style={{ letterSpacing: 1 }}>
+        <AppText weight="bold" size={12} color={colors.sage} style={{ letterSpacing: 1 }}>
           PLAN COMPLETE
         </AppText>
-        <Heading>
+        <Heading mobileSize={30}>
           {plan.title}
         </Heading>
-        <AppText size="body" color={colors.mutedStrong}>
+        <AppText size={16} color={colors.mutedStrong}>
           {plan.spot.name}
         </AppText>
       </View>
 
       {recap.people.length === 0 ? (
         <View style={styles.card}>
-          <AppText size="body" color={colors.mutedStrong}>
+          <AppText size={16} color={colors.mutedStrong}>
             Nobody started a timer at {plan.spot.shortName} during this plan. Next time, lock in there and your time adds up here.
           </AppText>
         </View>
@@ -99,10 +99,10 @@ export default function PlanRecapScreen() {
         <>
           {/* 7h 55m studied together */}
           <View style={styles.hero}>
-            <AppText weight="black" size="display" color={colors.white} style={heroNumber(44)}>
+            <AppText weight="black" size={44} color={colors.white} style={heroNumber(44)}>
               {formatMinutes(recap.totalMinutes)}
             </AppText>
-            <AppText weight="medium" size="body" color="rgba(255,255,255,0.8)">
+            <AppText weight="medium" size={16} color="rgba(255,255,255,0.8)">
               {recap.people.length > 1 ? 'studied together' : 'studied'}
             </AppText>
             <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
@@ -118,8 +118,8 @@ export default function PlanRecapScreen() {
                 <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={34} isYou={p.isYou} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <PersonName person={p} weight="semibold" size="body" />
-                    <AppText weight="bold" size="body" style={{ fontVariant: ['tabular-nums'] }}>
+                    <PersonName person={p} weight="semibold" size={15} />
+                    <AppText weight="bold" size={15} style={{ fontVariant: ['tabular-nums'] }}>
                       {formatMinutes(p.minutes)}
                     </AppText>
                   </View>
@@ -135,11 +135,11 @@ export default function PlanRecapScreen() {
           {recap.people.length > 1 && top && (
             <View style={styles.award}>
               <Ionicons name="trophy" size={22} color={colors.flame} />
-              <AppText size="body" style={{ flex: 1 }}>
+              <AppText size={16} style={{ flex: 1 }}>
                 Most focused:{' '}
-                <PersonName person={top} weight="bold" size="body" />
+                <PersonName person={top} weight="bold" size={16} />
               </AppText>
-              <AppText size="caption" color={colors.mutedStrong}>
+              <AppText size={14} color={colors.mutedStrong}>
                 {formatMinutes(top.minutes)}
               </AppText>
             </View>
@@ -148,7 +148,7 @@ export default function PlanRecapScreen() {
           {/* timelapses people shared from these sessions */}
           {recap.timelapses.length > 0 && (
             <View style={{ gap: 10 }}>
-              <AppText weight="bold" size="body">
+              <AppText weight="bold" size={18}>
                 Timelapses
               </AppText>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
@@ -164,7 +164,7 @@ export default function PlanRecapScreen() {
                     <Image source={{ uri: t.cover }} style={{ width: '100%', height: '100%' }} />
                     <View style={styles.thumbLabel}>
                       <Ionicons name="play" size={12} color="#FFFFFF" style={styles.thumbText} aria-hidden />
-                      <PersonName person={{ id: t.userId, name: t.name, isYou: t.isYou }} weight="semibold" size="caption" color="#FFFFFF" style={styles.thumbText} />
+                      <PersonName person={{ id: t.userId, name: t.name, isYou: t.isYou }} weight="semibold" size={12} color="#FFFFFF" style={styles.thumbText} />
                     </View>
                   </Squishy>
                 ))}
@@ -186,7 +186,7 @@ function Stat({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Ionicons name={icon} size={16} color="rgba(255,255,255,0.85)" />
-      <AppText weight="semibold" size="caption" color="rgba(255,255,255,0.85)">
+      <AppText weight="semibold" size={14} color="rgba(255,255,255,0.85)">
         {text}
       </AppText>
     </View>

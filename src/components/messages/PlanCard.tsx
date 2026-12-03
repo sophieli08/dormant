@@ -34,7 +34,7 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
     return (
       <View style={[styles.card, styles.gone]}>
         <Ionicons name="calendar-outline" size={20} color={colors.mutedStrong} aria-hidden />
-        <AppText size="caption" color={colors.mutedStrong}>
+        <AppText size={14} color={colors.mutedStrong}>
           This plan was cancelled
         </AppText>
       </View>
@@ -75,17 +75,17 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
       >
         <SquircleImage source={p.spot.image} style={{ width: 52, height: 52 }} r={10} />
         <View style={{ flex: 1 }}>
-          <AppText weight="bold" size="body" numberOfLines={2}>
+          <AppText weight="bold" size={16} numberOfLines={2}>
             {p.title}
           </AppText>
-          <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
             {dayAndTime(p)} · {p.spot.shortName}
           </AppText>
         </View>
       </Pressable>
 
       {p.isHost || fromMe || over ? (
-        <AppText size="caption" color={colors.mutedStrong}>
+        <AppText size={13} color={colors.mutedStrong}>
           {over ? 'This plan is over' : `${going} going`}
         </AppText>
       ) : (
@@ -106,7 +106,7 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
                 {sending === value ? (
                   <ActivityIndicator color={colors.forest} />
                 ) : (
-                  <AppText weight="bold" size="caption" color={picked ? colors.onPrimary : colors.forest}>
+                  <AppText weight="bold" size={13} color={picked ? colors.onPrimary : colors.forest}>
                     {label}
                   </AppText>
                 )}
