@@ -1,7 +1,7 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { LeaderboardEntry } from '@/types';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 export const CROWN_GOLD = '#F2C230';
 
@@ -21,14 +21,27 @@ export function Crowned({ on, size, children }: { on: boolean; size: number; chi
         <View
           pointerEvents="none"
           accessibilityLabel="Number 1 this week"
-          style={{ position: 'absolute', top: -crown * 0.55, left: -crown * 0.2, transform: [{ rotate: '-25deg' }] }}
+          style={{
+            position: 'absolute',
+            top: -crown * 0.55,
+            left: -crown * 0.2,
+            transform: [{ rotate: '-25deg' }],
+            shadowColor: '#000',
+            shadowOpacity: 0.25,
+            shadowRadius: 1.5,
+            shadowOffset: { width: 0, height: 1 },
+          }}
         >
-          <MaterialCommunityIcons
-            name="crown"
-            size={crown}
-            color={CROWN_GOLD}
-            style={{ textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } }}
-          />
+          {/* one solid crown: three points and the band all one shape (no separate bar underneath) */}
+          <Svg width={crown} height={crown} viewBox="0 0 24 24">
+            <Path
+              d="M3 7.5 L8 11.5 L12 4.5 L16 11.5 L21 7.5 L19.5 19 H4.5 Z"
+              fill={CROWN_GOLD}
+              stroke={CROWN_GOLD}
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+          </Svg>
         </View>
       )}
     </View>

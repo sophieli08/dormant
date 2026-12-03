@@ -330,7 +330,7 @@ export default function ProfileScreen() {
             <Stat
               value={stats.data ? String(stats.data.streakDays) : '–'}
               label="day streak"
-              art={<Plant spec={streakPlant(stats.data?.streakDays ?? 1, (stats.data?.totalHours ?? 1) > 0)} height={34} sway />}
+              art={<Plant spec={streakPlant(stats.data?.streakDays ?? 1, (stats.data?.totalHours ?? 1) > 0)} height={30} sway />}
             />
             <Stat value={stats.data ? String(stats.data.friends) : '–'} label="friends" />
           </View>
@@ -445,10 +445,13 @@ function Stat({ value, label, art }: { value: string; label: string; art?: React
   const styles = useStyles();
   return (
     <View style={styles.stat}>
-      {art}
-      <AppText weight="bold" size={24}>
-        {value}
-      </AppText>
+      {/* the streak's sprout sits beside its number, so all three cards stay the same height */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 30 }}>
+        {art}
+        <AppText weight="bold" size={24}>
+          {value}
+        </AppText>
+      </View>
       <AppText size={13} color={colors.mutedStrong}>
         {label}
       </AppText>

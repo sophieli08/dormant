@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
+import { Plant, sessionPlant } from '@/components/sprout/Sprout';
 import { WorkingNow } from '@/components/WorkingNow';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
@@ -221,6 +222,8 @@ export default function StudySessionScreen() {
             progress={focusMode ? pomo.phaseProgress : hourProgress}
             color={onBreak ? colors.breakRing : colors.sage}
           >
+            {/* your sprout grows while you study: the stem rises, a leaf every 25 minutes, a bud at 2 h, a flower at 3 h */}
+            <Plant spec={sessionPlant(elapsedMs / 60000)} height={Math.round(ringSize * 0.26)} sway={!paused} label="Your sprout, growing" />
             <AppText weight="medium" size={17} color={onBreak ? colors.breakText : colors.sage}>
               {status}
             </AppText>

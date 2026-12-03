@@ -1,88 +1,84 @@
 import { AppText } from '@/components/AppText';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { hoursPlant, PottedG, useSproutColors } from '@/components/sprout/Sprout';
+import { makeStyles, useColors } from '@/constants/theme';
 import type { HoursSummary } from '@/types';
-import { formatHours } from '@/lib/format';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import { ChangeBadge, StatsCard } from './shared';
 
-const CHART_H = 140;
-const AXIS_W = 30; // room for "12h" on the left
-const LABEL_H = 16; // height of one axis label, to center it on its line
-
-// The axis goes from 0 to the busiest day, rounded up to a whole hour (3.6h → 0–4h).
-// Labels every hour, or every 2+ hours on busy weeks so they don't crowd.
-function axis(maxHours: number) {
-  const step = maxHours <= 6 ? 1 : maxHours <= 12 ? 2 : Math.ceil(maxHours / 5);
-  const top = Math.max(step, Math.ceil(maxHours / step) * step);
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
-  return { top, ticks };
-}
+const CHART_H = 150; // pots and plants
+const POT_MAX = 38; // a pot's widest
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-// "Week": a calm bar per day. Tap a bar to see that day's hours; tap it again to go back to the week.
+// "Week" as a windowsill: a pot per day, and a plant in it as tall as the hours you studied that day.
+// The busiest day blooms; a day without studying has a seed; days still to come are dashed outlines.
+// Today's pot is dark (or the day you tapped: tap a pot to see that day's hours, tap again for the week).
 export function WeekView({ data }: { data: HoursSummary }) {
   const colors = useColors();
   const styles = useStyles();
+  const c = useSproutColors();
   const today = (new Date().getDay() + 6) % 7; // 0 = Monday … 6 = Sunday
-  const { top, ticks } = axis(Math.max(...data.bars.map((b) => b.hours), 0));
   const [picked, setPicked] = useState<number | null>(null); // the tapped day, or null = whole week
-  const highlighted = picked ?? today; // the dark bar: the tapped day, otherwise today
+  const highlighted = picked ?? today;
+  const [width, setWidth] = useState(0);
+  const max = Math.max(...data.bars.map((b) => b.hours), 0);
+  const top = data.bars.findIndex((b) => b.hours === max && max > 0);
 
   function tap(i: number) {
     setPicked(picked === i ? null : i);
   }
 
+  const col = width / 7;
+  const pot = Math.min(col * 0.74, POT_MAX);
+  const potH = pot * 0.84; // rim + body (see PotG)
+  const potY = CHART_H - potH - 2;
+  const scale = (potY + 4) / 100; // the tallest plant reaches the top
+
   return (
     <StatsCard
       label={picked === null ? 'This week' : DAY_NAMES[picked]}
-      total={formatHours(picked === null ? data.totalHours : data.bars[picked].hours)}
+      total={`${picked === null ? data.totalHours : data.bars[picked].hours}h`}
       right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel="vs last week" /> : undefined}
     >
       <View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {/* y-axis: 0h at the bottom, the busiest day's hours at the top */}
-          <View style={styles.axis} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {ticks.map((t) => (
-              <AppText
-                key={t}
-                weight="semibold"
-                size={12}
-                color={colors.mutedStrong}
-                style={[styles.tick, { bottom: (t / top) * CHART_H - LABEL_H / 2 }]}
-              >
-                {t}h
-              </AppText>
-            ))}
-          </View>
-          <View style={styles.axisLine} />
-          <View style={[styles.row, { height: CHART_H, flex: 1 }]}>
+        <View style={{ height: CHART_H }} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
+          {width > 0 && (
+            <svg width={width} height={CHART_H} viewBox={`0 0 ${width} ${CHART_H}`} aria-hidden style={{ position: 'absolute', overflow: 'visible' }}>
+              {data.bars.map((b, i) => (
+                <PottedG
+                  key={b.label}
+                  x={i * col + (col - pot) / 2}
+                  y={potY}
+                  w={pot}
+                  scale={scale}
+                  c={c}
+                  dark={i === highlighted}
+                  dashed={i > today}
+                  spec={i > today ? null : hoursPlant(b.hours, max, i === top)}
+                />
+              ))}
+            </svg>
+          )}
+          {/* the whole column is tappable, not just the plant, so short ones are easy to hit */}
+          <View style={[FILL, { flexDirection: 'row' }]}>
             {data.bars.map((b, i) =>
               i > today ? (
-                // a day that hasn't happened yet: an empty outline, nothing to tap
-                <View key={b.label} style={styles.column} accessibilityLabel={`${DAY_NAMES[i]}: still to come`}>
-                  <View style={styles.future} />
-                </View>
+                <View key={b.label} style={{ flex: 1 }} accessibilityLabel={`${DAY_NAMES[i]}: still to come`} />
               ) : (
-                // the whole column is tappable, not just the bar, so short bars are easy to hit
                 <Pressable
                   key={b.label}
                   onPress={() => tap(i)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${DAY_NAMES[i]}: ${formatHours(b.hours)}`}
+                  accessibilityLabel={`${DAY_NAMES[i]}: ${b.hours} hours`}
                   accessibilityState={{ selected: picked === i }}
-                  style={styles.column}
-                >
-                  <View
-                    style={[styles.bar, { height: Math.max((b.hours / top) * CHART_H, 4) }, i === highlighted && { backgroundColor: colors.primary }]}
-                  />
-                </Pressable>
+                  style={{ flex: 1 }}
+                />
               ),
             )}
           </View>
         </View>
-        {/* day names, lined up under the bars (past the axis) */}
-        <View style={[styles.row, { marginTop: 8, marginLeft: AXIS_W + 1 + 16 }]}>
+        {/* day names under the pots */}
+        <View style={styles.row}>
           {data.bars.map((b, i) => (
             <AppText
               key={b.label}
@@ -91,7 +87,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
               color={i === highlighted ? colors.forest : i > today ? colors.ink(0.3) : colors.muted}
               style={{ flex: 1, textAlign: 'center' }}
             >
-              {b.label}
+              {b.label.charAt(0)}
             </AppText>
           ))}
         </View>
@@ -100,14 +96,8 @@ export function WeekView({ data }: { data: HoursSummary }) {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
-  row: { flexDirection: 'row', gap: 8 },
-  axis: { width: AXIS_W, height: CHART_H },
-  tick: { position: 'absolute', right: 0, height: LABEL_H, lineHeight: LABEL_H, textAlign: 'right' },
-  axisLine: { width: 1, height: CHART_H, backgroundColor: colors.ink(0.15) },
-  column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  // rounded on top; nearly square at the bottom, where the bar stands on the baseline
-  // (a hint of rounding there so it doesn't look sharp-cornered)
-  bar: { backgroundColor: colors.barPale, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
-  future: { height: 4, ...squircle(2), backgroundColor: colors.ink(0.08) },
+const FILL = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
+
+const useStyles = makeStyles(() => ({
+  row: { flexDirection: 'row', marginTop: 8 },
 }));

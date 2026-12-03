@@ -1,3 +1,5 @@
+import { Plant, topicShape } from '@/components/sprout/Sprout';
+import { tint } from '@/components/Topics';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
@@ -49,7 +51,20 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
             const color = r.topic?.color ?? colors.ink(0.3);
             return (
               <View key={r.topic?.id ?? 'none'} style={styles.row}>
-                <View style={[styles.dot, { backgroundColor: color }]} />
+                {/* each topic grows its own kind of plant, in its color: taller for more time */}
+                {r.topic ? (
+                  <View style={styles.plant}>
+                    <Plant
+                      spec={{ stem: 0.3 + 0.7 * (r.hours / max), leaves: 2 + Math.round((r.hours / max) * 2), top: 'none', shape: topicShape(r.topic.id) }}
+                      height={30}
+                      leafFill={tint(color, 0.45)}
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.plant}>
+                    <View style={[styles.dot, { backgroundColor: color }]} />
+                  </View>
+                )}
                 <AppText weight={r.topic ? 'semibold' : 'regular'} size={14} color={r.topic ? colors.forest : colors.mutedStrong} numberOfLines={1} style={styles.name}>
                   {r.topic?.name ?? 'No topic'}
                 </AppText>
@@ -76,6 +91,7 @@ const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  plant: { width: 18, height: 30, alignItems: 'center', justifyContent: 'flex-end' },
   name: { width: 110 },
   track: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.ink(0.06) },
   fill: { height: '100%', borderRadius: 4 },
