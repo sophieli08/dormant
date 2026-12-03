@@ -27,10 +27,10 @@ export function SpotCard({ spot, onPress, short = false, width }: Props) {
         {colors.photoDim > 0 && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(0,0,0,${colors.photoDim})` }]} />}
       </View>
       <View style={styles.info}>
-        <AppText weight="bold" size={20} color={colors.brown} numberOfLines={1}>
+        <AppText weight="bold" size={20} numberOfLines={1}>
           {short ? spot.shortName : spot.name}
         </AppText>
-        <AppText weight="medium" size={16}>
+        <AppText weight="medium" size={16} color={colors.sage}>
           {spotMeta(spot)}
         </AppText>
       </View>

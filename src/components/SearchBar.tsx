@@ -16,21 +16,21 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search', ref }: 
   const styles = useStyles();
   return (
     <View style={styles.bar}>
-      <Ionicons name="search-outline" size={24} color={colors.brown} />
+      <Ionicons name="search-outline" size={24} color={colors.sage} />
       <TextInput
         ref={ref}
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.brown}
+        placeholderTextColor={colors.sage}
         autoCorrect={false}
         returnKeyType="search"
         clearButtonMode="never"
       />
       {value.length > 0 && (
         <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
-          <Ionicons name="close-circle" size={22} color={colors.brown} />
+          <Ionicons name="close-circle" size={22} color={colors.sage} />
         </Pressable>
       )}
     </View>

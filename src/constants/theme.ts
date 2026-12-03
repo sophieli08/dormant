@@ -8,7 +8,6 @@ const light = {
   cream: '#F3EFE5',   // app background
   forest: '#183C30',  // main text, headings, icons
   sage: '#6C874F',    // accents: subtitles, "online" dots, chart bars
-  brown: '#856849',   // spot names on cards
   white: '#FFFFFF',   // text on dark/colored areas
   gray: '#D9D9D9',
   border: '#173B30',
@@ -24,7 +23,7 @@ const light = {
   surface: '#FFFFFF',   // cards
   muted: 'rgba(24,60,48,0.6)',       // second lines of text
   mutedStrong: 'rgba(24,60,48,0.7)',
-  field: 'rgba(0,0,0,0.14)',         // search bar
+  field: 'rgba(160,188,154,0.32)',   // search bar: a soft green, like the other tints
   notes: 'rgba(0,0,0,0.07)',         // session notes box
   barPale: '#CFD8C6',                // week bars that aren't highlighted
   heat0: 'rgba(24,60,48,0.05)', heat0Text: 'rgba(24,60,48,0.4)', // calendar: no studying
@@ -44,7 +43,6 @@ const dark: typeof light = {
   cream: '#0F1A16',   // app background: near-black with a little green
   forest: '#E8EDE6',  // main text, headings, icons
   sage: '#9DBB80',    // accents: subtitles, "online" dots, chart bars (light mode's sage, brightened)
-  brown: '#D4BE9A',   // spot names on cards
   white: '#F2F5EF',   // text on dark/colored areas
   gray: '#2A3832',
   border: '#2A3832',
@@ -60,7 +58,7 @@ const dark: typeof light = {
   surface: '#17241F',   // cards
   muted: 'rgba(232,237,230,0.6)',
   mutedStrong: 'rgba(232,237,230,0.72)',
-  field: 'rgba(232,237,230,0.08)',
+  field: 'rgba(157,187,128,0.16)',
   notes: 'rgba(232,237,230,0.06)',
   barPale: 'rgba(157,187,128,0.22)',
   heat0: 'rgba(232,237,230,0.06)', heat0Text: 'rgba(232,237,230,0.4)',
