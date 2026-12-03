@@ -9,7 +9,8 @@ import type {
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
+import { makeTimelapseVideo, videoSupported } from './video';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { censor } from './censor';
@@ -348,6 +349,7 @@ function nyDay(when: string | Date) {
 
 /** Deletes one of your finished sessions for good. */
 export async function deleteSession(id: string): Promise<void> {
+  await stopPosting(id);
   const { data, error } = await supabase
     .from('study_sessions')
     .delete()
@@ -361,81 +363,98 @@ export async function deleteSession(id: string): Promise<void> {
 }
 
 // ---------- Sharing timelapses with friends ----------
-// Photos stay on the phone until you share. Sharing uploads up to MAX_SHARED of them (evenly
-// spaced, shrunk to 480px wide) to the private "timelapses" bucket at <you>/<session>/0001.jpg.
-// Only you and your accepted friends can open them (rules in 20261201000015_timelapse_sharing.sql).
+const posting = new Map<string, { result: Promise<number>; controller: AbortController }>();
 
-const MAX_SHARED = 360; // 15 seconds of playback: every other photo of a full timelapse (720, see webRecorder.ts)
-const SHARE_WIDTH = 480;
+export function shareTimelapse(sessionId: string, sequence: FrameSequence, progress: (done: number) => void) {
+  const active = posting.get(sessionId);
+  if (active) return active.result;
+  const controller = new AbortController();
+  const result = postTimelapse(sessionId, sequence, progress, controller.signal)
+    .finally(() => posting.delete(sessionId));
+  posting.set(sessionId, { result, controller });
+  return result;
+}
 
-/** Uploads a session's timelapse so your friends can watch it (it's posted to their feed). onProgress gets 0 → 1.
- *  isCancelled: checked as it goes; if it turns true, what was uploaded is removed and it throws a CancelledError. */
-export async function shareTimelapse(
-  sessionId: string,
-  frameUris: string[],
-  onProgress?: (done: number) => void,
-  isCancelled?: () => boolean,
-): Promise<number> {
+async function stopPosting(sessionId: string) {
+  const active = posting.get(sessionId);
+  active?.controller.abort();
+  await active?.result.catch(() => {});
+}
+
+async function postTimelapse(sessionId: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
   const me = await myId();
-  if (frameUris.length === 0) throw new Error('This session has no timelapse');
-
-  // every nth photo, so a long session still plays from start to end
-  const step = frameUris.length / Math.min(frameUris.length, MAX_SHARED);
-  const picked = Array.from({ length: Math.min(frameUris.length, MAX_SHARED) }, (_, i) => frameUris[Math.floor(i * step)]);
-
-  await removeSharedTimelapse(me, sessionId).catch(() => {}); // re-sharing replaces the old upload
-
-  let done = 0;
-  async function upload(uri: string, i: number) {
-    const image = await ImageManipulator.manipulate(uri).resize({ width: SHARE_WIDTH }).renderAsync();
-    const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.6 });
-    const bytes = await (await fetch(small.uri)).arrayBuffer();
-    const path = `${me}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`;
-    const { error } = await supabase.storage.from('timelapses').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+  const { frames } = sequence;
+  if (!frames.length) throw new Error('This session has no timelapse');
+  const bucket = supabase.storage.from('timelapses');
+  async function upload(name: string, frame: Blob | string) {
+    signal.throwIfAborted();
+    const blob = typeof frame === 'string' ? await (await fetch(frame)).blob() : frame;
+    const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true });
     if (error) throw new Error("Couldn't upload your timelapse. Check your connection and try again.");
-    onProgress?.(++done / picked.length);
-  }
-  // 4 at a time: quick, without flooding a phone connection
-  for (let i = 0; i < picked.length; i += 4) {
-    if (isCancelled?.()) {
-      await removeSharedTimelapse(me, sessionId).catch(() => {});
-      const stop = new Error('Not posted');
-      stop.name = 'CancelledError';
-      throw stop;
-    }
-    await Promise.all(picked.slice(i, i + 4).map((uri, j) => upload(uri, i + j)));
   }
 
-  const { error } = await supabase
-    .from('study_sessions')
-    .update({ timelapse_frames: picked.length })
-    .eq('id', sessionId)
-    .eq('user_id', me);
+  let count = 1;
+  let filename: string | null = null;
+  // Some browsers expose an encoder but have no usable codec for this device.
+  const clip = videoSupported
+    ? await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch(() => null)
+    : null;
+  if (clip) {
+    filename = clip.type === 'video/mp4' ? 'clip.mp4' : 'clip.webm';
+    await upload(filename, clip);
+    progress(0.95);
+    await upload('0001.jpg', frames[Math.floor(frames.length / 2)]);
+  } else {
+    // Browsers without an encoder can still post a bounded, evenly sampled photo sequence.
+    count = Math.min(frames.length, 360);
+    for (let i = 0; i < count; i += 4) {
+      const batch = Array.from({ length: Math.min(4, count - i) }, (_, j) => {
+        const index = Math.round((i + j) * (frames.length - 1) / Math.max(1, count - 1));
+        return upload(`${String(i + j + 1).padStart(4, '0')}.jpg`, frames[index]);
+      });
+      const results = await Promise.allSettled(batch);
+      for (const result of results) if (result.status === 'rejected') throw result.reason;
+      progress((i + batch.length) / count * 0.99);
+    }
+  }
+
+  signal.throwIfAborted();
+  const { error } = await supabase.from('study_sessions')
+    .update({ timelapse_frames: count, timelapse_video: filename })
+    .eq('id', sessionId).eq('user_id', me).select('id').single();
   if (error) throw new Error("Couldn't finish sharing. Try again.");
-  return picked.length;
+  progress(1);
+  return count;
 }
 
 /** Stops sharing: deletes the uploaded photos (the ones on your phone stay). */
 export async function unshareTimelapse(sessionId: string): Promise<void> {
+  await stopPosting(sessionId);
   const me = await myId();
   const { error } = await supabase
     .from('study_sessions')
-    .update({ timelapse_frames: null })
+    .update({ timelapse_frames: null, timelapse_video: null })
     .eq('id', sessionId)
     .eq('user_id', me);
   if (error) throw new Error("Couldn't stop sharing. Try again.");
   await removeSharedTimelapse(me, sessionId).catch(() => {});
 }
 
-/** Links to a shared timelapse's photos, in order (yours or a friend's). Each link works for an hour. */
-export async function getSharedTimelapse(sessionId: string): Promise<string[]> {
+/** Sign the shared video, or the ordered photos of a legacy post, for one hour. */
+export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMedia> {
   const { data, error } = await supabase
     .from('study_sessions')
-    .select('user_id, timelapse_frames')
+    .select('user_id, timelapse_frames, timelapse_video')
     .eq('id', sessionId)
     .maybeSingle();
   if (error) throw new Error("Couldn't load this timelapse. Try again.");
   if (!data?.timelapse_frames) throw new Error('This timelapse isn’t shared');
+  if (data.timelapse_video) {
+    const signed = await supabase.storage.from('timelapses')
+      .createSignedUrl(`${data.user_id}/${sessionId}/${data.timelapse_video}`, 60 * 60);
+    if (signed.error) throw new Error("Couldn't open this timelapse. Try again.");
+    return { video: signed.data.signedUrl };
+  }
   const paths = Array.from(
     { length: data.timelapse_frames },
     (_, i) => `${data.user_id}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`,
@@ -444,7 +463,7 @@ export async function getSharedTimelapse(sessionId: string): Promise<string[]> {
   if (signed.error || signed.data.some((s) => !s.signedUrl)) {
     throw new Error('You can only watch timelapses your friends shared');
   }
-  return signed.data.map((s) => s.signedUrl as string); // checked above: none are missing
+  return { frames: signed.data.map((s) => s.signedUrl as string), fps: LEGACY_FPS };
 }
 
 // Deletes one session's uploaded photos

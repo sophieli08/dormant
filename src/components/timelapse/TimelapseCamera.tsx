@@ -2,7 +2,7 @@ import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
-import { look, LOOK_MS } from '@/lib/webRecorder';
+import { recordCamera } from '@/lib/webRecorder';
 import { useEffect, useRef } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 
@@ -37,19 +37,9 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
     return () => document.removeEventListener('visibilitychange', again);
   }, []);
 
-  // twice a second: hand the camera picture to the recorder (webRecorder.ts), which blends the
-  // looks into photos and decides when to save one
   useEffect(() => {
-    if (!live || paused) return;
-    const timer = setInterval(() => {
-      const v = video.current;
-      // nothing while the tab is hidden or the camera is interrupted (it would be black)
-      if (!v || v.readyState < 2 || !v.videoWidth || document.visibilityState !== 'visible') return;
-      if ((v.srcObject as MediaStream | null)?.getVideoTracks()[0]?.muted) return;
-      look(sessionId, v, reportStorageFull);
-    }, LOOK_MS);
-    return () => clearInterval(timer);
-  }, [live, paused, sessionId]);
+    if (live && !paused && video.current) return recordCamera(sessionId, video.current, reportStorageFull);
+  }, [live, paused, sessionId, stream]);
 
   const badge = (
     <>

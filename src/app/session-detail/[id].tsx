@@ -15,12 +15,13 @@ import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/cons
 import { deleteSession, getSession, unshareTimelapse, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
-import { deleteTimelapse, listFrames } from '@/lib/timelapse';
+import { deleteTimelapse } from '@/lib/timelapse';
+import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
@@ -52,10 +53,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
-  const [frames, setFrames] = useState<string[]>([]); // timelapse photos, if any
-  useEffect(() => {
-    listFrames(session.id).then(setFrames);
-  }, [session.id]);
+  const { sequence, clear } = useLocalTimelapse(session.id);
   const [notes, setNotes] = useState(session.notes ?? '');
   const changed = editing && notes.trim() !== (session.notes ?? '');
   // the topic saves as soon as you pick it (like on the timer)
@@ -105,7 +103,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
     setSaveError(undefined);
     try {
       await deleteSession(session.id);
-      if (frames.length) deleteTimelapse(session.id);
+      if (sequence) await deleteTimelapse(session.id);
       router.back(); // Sessions refreshes its list when it's shown again
     } catch (e) {
       setSaveError(e as Error);
@@ -116,9 +114,14 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   // the only way to take a timelapse off your friends' feed: delete it
   async function removeTimelapse() {
     if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
-    deleteTimelapse(session.id);
-    unshareTimelapse(session.id).catch(() => {});
-    setFrames([]);
+    setSaveError(undefined);
+    try {
+      await unshareTimelapse(session.id);
+      await deleteTimelapse(session.id);
+      clear();
+    } catch (e) {
+      setSaveError(e as Error);
+    }
   }
 
   async function save() {
@@ -193,14 +196,14 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <TopicSheet visible={pickingTopic} selected={session.topics} onDone={chooseTopics} onClose={() => setPickingTopic(false)} />
       <FocusScoreLine session={session} />
 
-      {frames.length > 0 && (
+      {sequence && (
         <>
           <Heading level={2} mobileSize={24}>
             Timelapse
           </Heading>
-          <TimelapsePlayer frames={frames} />
-          <ShareTimelapse sessionId={session.id} frames={frames} shared={session.sharedFrames} />
-          <SaveVideoButton frames={frames} />
+          <TimelapsePlayer media={sequence} />
+          <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
+          <SaveVideoButton sequence={sequence} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
         </>
       )}

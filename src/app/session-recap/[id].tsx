@@ -11,10 +11,11 @@ import { useColors } from '@/constants/theme';
 import { getSession, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { sessionDuration } from '@/lib/format';
-import { deleteTimelapse, listFrames } from '@/lib/timelapse';
+import { deleteTimelapse } from '@/lib/timelapse';
+import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 // Shown after "End Session" when the session has a timelapse.
@@ -22,16 +23,19 @@ export default function SessionRecap() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: session, error, reload } = useApi(() => getSession(id), [id]);
-  const [frames, setFrames] = useState<string[]>([]);
-  useEffect(() => {
-    listFrames(id).then(setFrames);
-  }, [id]);
+  const { sequence, loading, clear } = useLocalTimelapse(id);
+  const [deleteError, setDeleteError] = useState<Error>();
 
   async function handleDelete() {
     if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
-    deleteTimelapse(id);
-    unshareTimelapse(id).catch(() => {}); // the shared copy too, if there is one
-    setFrames([]);
+    setDeleteError(undefined);
+    try {
+      await unshareTimelapse(id);
+      await deleteTimelapse(id);
+      clear();
+    } catch (e) {
+      setDeleteError(e as Error);
+    }
   }
 
   return (
@@ -48,24 +52,25 @@ export default function SessionRecap() {
         {session && <FocusScoreLine session={session} centered />}
       </View>
       <ErrorMessage error={error} onRetry={reload} />
+      <ErrorMessage error={deleteError} />
 
-      {frames.length > 0 ? (
+      {sequence ? (
         <>
-          <TimelapsePlayer frames={frames} />
+          <TimelapsePlayer media={sequence} />
           <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
         </>
       ) : (
         <AppText color={colors.sage} style={{ textAlign: 'center' }}>
-          No timelapse for this session.
+          {loading ? 'Loading timelapse…' : 'No timelapse for this session.'}
         </AppText>
       )}
 
-      {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} />}
-      {frames.length > 0 && <SaveVideoButton frames={frames} />}
+      {sequence && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
+      {sequence && <SaveVideoButton sequence={sequence} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
-      {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
+      {sequence && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
     </Screen>
   );
 }

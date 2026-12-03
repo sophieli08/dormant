@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
+import type { FrameSequence } from '@/lib/timelapseMedia';
 import { shareTimelapse } from '@/lib/api';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
@@ -9,14 +10,14 @@ import { View } from 'react-native';
 
 type Props = {
   sessionId: string;
-  frames: string[];            // the photos in this browser
+  sequence: FrameSequence;            // the photos in this browser
   shared: number | null | undefined; // photos already posted (null = not posted yet)
 };
 
 // Every timelapse is posted to your friends' feed (Home → Feed): this posts it as soon as it's shown
 // ("Posting… 40%") and then says so. There's no "don't post": the only way to take a timelapse off
 // the feed is to delete the timelapse (Delete timelapse on the recap and the session's page).
-export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Props) {
+export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [shared, setShared] = useState(sharedAtStart ?? null);
@@ -27,7 +28,7 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Pro
     setError(undefined);
     setProgress(0);
     try {
-      setShared(await shareTimelapse(sessionId, frames, setProgress));
+      setShared(await shareTimelapse(sessionId, sequence, setProgress));
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -38,12 +39,12 @@ export function ShareTimelapse({ sessionId, frames, shared: sharedAtStart }: Pro
   // not posted yet (just finished, or an earlier upload didn't finish): post it now, once
   const started = useRef(false);
   useEffect(() => {
-    if (started.current || sharedAtStart || frames.length === 0) return;
+    if (started.current || sharedAtStart || sequence.frames.length === 0) return;
     started.current = true;
     queueMicrotask(post);
-  }, [sharedAtStart, frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sharedAtStart, sequence.frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (frames.length === 0) return null;
+  if (sequence.frames.length === 0) return null;
 
   return (
     <View style={{ gap: 6 }}>

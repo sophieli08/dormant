@@ -33,7 +33,7 @@ import { pomodoro } from '@/lib/pomodoro';
 import { getSettings, useSettings } from '@/lib/settings';
 import { milesBetween, plural } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
-import { listFrames } from '@/lib/timelapse';
+import { hasTimelapse } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
@@ -172,7 +172,7 @@ export default function StudySessionScreen() {
     try {
       await endSession(s.id);
       syncPhaseAlerts(null); // no more block/break notifications
-      if ((await listFrames(s.id)).length > 0) {
+      if (await hasTimelapse(s.id)) {
         router.replace(`/session-recap/${s.id}`); // show the timelapse first
       } else {
         router.dismissTo('/sessions'); // close the timer and open the Sessions tab
@@ -309,7 +309,7 @@ export default function StudySessionScreen() {
 
         <TimelapseSection
           sessionId={s.id}
-          paused={paused}
+          paused={paused || ending}
           elapsedMs={elapsedMs}
           onSessionChange={setSession}
           onTogglePause={togglePause}

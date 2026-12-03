@@ -2,12 +2,13 @@ import { AppText } from '@/components/AppText';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle } from '@/constants/theme';
 import { getSharedTimelapse } from '@/lib/api';
-import { readFrameBlobs } from '@/lib/webFrames';
+import type { TimelapseMedia } from '@/lib/timelapseMedia';
+import { readFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
 
-type Cache = { count: number; urls: string[]; expiresAt: number };
+type Cache = { id: string; count: number; media: TimelapseMedia; expiresAt: number };
 const VISIBLE_FRACTION = 0.25;
 
 export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolean }) {
@@ -16,12 +17,12 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
   const [playing, setPlaying] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  const loadSharedFrames = useCallback(async (id: string, count: number) => {
+  const loadSharedMedia = useCallback(async (id: string, count: number) => {
     const saved = cache.current;
-    if (saved?.count === count && saved.expiresAt > Date.now()) return saved.urls;
-    const urls = await getSharedTimelapse(id);
-    cache.current = { count, urls, expiresAt: Date.now() + 50 * 60_000 };
-    return urls;
+    if (saved?.id === id && saved.count === count && saved.expiresAt > Date.now()) return saved.media;
+    const media = await getSharedTimelapse(id);
+    cache.current = { id, count, media, expiresAt: Date.now() + 50 * 60_000 };
+    return media;
   }, []);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
         <VisibleTimelapse
           key={post.session.sharedFrames ?? 'local'}
           post={post}
-          loadSharedFrames={loadSharedFrames}
+          loadSharedMedia={loadSharedMedia}
           playing={playing}
           onPlayingChange={setPlaying}
         />
@@ -52,47 +53,45 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
   );
 }
 
-function VisibleTimelapse({ post, loadSharedFrames, playing, onPlayingChange }: {
+function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange }: {
   post: FeedPost;
-  loadSharedFrames: (id: string, count: number) => Promise<string[]>;
+  loadSharedMedia: (id: string, count: number) => Promise<TimelapseMedia>;
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
 }) {
   const styles = useStyles();
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ urls: string[] } | { error: true }>();
+  const [result, setResult] = useState<{ media: TimelapseMedia } | { error: true }>();
   const { id, sharedFrames } = post.session;
   const own = post.author.isYou;
 
   useEffect(() => {
     let cancelled = false;
-    let localUrls: string[] = [];
 
     async function load() {
       if (sharedFrames) {
         try {
-          return await loadSharedFrames(id, sharedFrames);
+          return await loadSharedMedia(id, sharedFrames);
         } catch (error) {
           if (!own) throw error;
         }
       }
-      const frames = own && !cancelled ? await readFrameBlobs(id) : [];
-      if (!cancelled) localUrls = frames.map((frame) => URL.createObjectURL(frame));
-      return localUrls;
+      if (own && !cancelled) {
+        const sequence = await readFrames(id);
+        if (sequence.frames.length) return sequence;
+      }
+      throw new Error('No timelapse available.');
     }
 
     load().then(
-      (urls) => { if (!cancelled) setResult(urls.length ? { urls } : { error: true }); },
+      (media) => { if (!cancelled) setResult({ media }); },
       () => { if (!cancelled) setResult({ error: true }); },
     );
-    return () => {
-      cancelled = true;
-      localUrls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [attempt, loadSharedFrames, id, own, sharedFrames]);
+    return () => { cancelled = true; };
+  }, [attempt, loadSharedMedia, id, own, sharedFrames]);
 
-  if (result && 'urls' in result) {
-    return <TimelapsePlayer frames={result.urls} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} />;
+  if (result && 'media' in result) {
+    return <TimelapsePlayer media={result.media} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} />;
   }
 
   return (

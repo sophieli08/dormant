@@ -1,18 +1,20 @@
-// Hand a file (the timelapse video made in the browser) to the phone's share sheet
-// (Save to Photos, Messages, Instagram...) when the browser can share files, otherwise download it.
-export async function shareFileOnWeb(url: string, filename: string, type: string) {
-  const file = new File([await (await fetch(url)).blob()], filename, { type });
+export async function shareFileOnWeb(blob: Blob) {
+  const filename = `dormant-timelapse.${blob.type === 'video/mp4' ? 'mp4' : 'webm'}`;
+  const file = new File([blob], filename, { type: blob.type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'My study timelapse' });
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') throw new Error('Couldn’t share it. Try again.'); // AbortError: they closed the sheet
+      return;
+    } catch (error) {
+      if ((error as Error).name === 'AbortError') return;
+      if ((error as Error).name !== 'NotAllowedError') throw error;
+      // Encoding outlasted the tap's transient activation. The download still works.
     }
-  } else {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
   }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

@@ -1,83 +1,117 @@
+import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
+import { decodedFrames, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-const FPS = 24; // photos per second when playing (24 = smooth, like film)
-const AHEAD = 12; // photos loaded ahead of time (half a second), hidden until it's their turn
-
-// Plays the photos one after another, like a flipbook, looping. Tap to pause/play.
-// A bar along the bottom fills up as it plays and starts over when it loops.
-//
-// No flashing: the next photos are loaded ahead as hidden images, and a photo is only shown once
-// it has loaded. Until then the last one stays up (swapping one image's photo instead would
-// blank it while the new one loads, showing the green background for a moment).
-// Keep the cover visible until a playback frame has loaded.
-export function TimelapsePlayer({ frames, cover, playback }: {
-  frames: string[];
+type Props = {
+  media: TimelapseMedia;
   cover?: string | null;
   playback?: { playing: boolean; onChange: (playing: boolean) => void };
-}) {
+};
+const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
+
+export function TimelapsePlayer({ media, cover, playback }: Props) {
   const styles = useStyles();
-  const n = frames.length;
-  const [target, setTarget] = useState(0); // where playback is up to
-  const [shown, setShown] = useState(0); // the photo on screen: target, once it has loaded
-  const [loaded, setLoaded] = useState<ReadonlySet<number>>(new Set()); // photos (by number) loaded and on the page
+  const fill = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const [localPlaying, setPlaying] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const playing = playback?.playing ?? localPlaying;
-  const ready = loaded.size > 0;
+  const onChange = playback?.onChange ?? setPlaying;
+  const onError = useCallback(() => setFailed(true), []);
+  const progress = useCallback((value: number) => {
+    if (fill.current) fill.current.style.transform = `scaleX(${value})`;
+  }, []);
 
   useEffect(() => {
-    if (!playing || !ready || n < 2) return;
-    const timer = setInterval(() => setTarget((t) => (t + 1) % n), 1000 / FPS); // loops back to the start
-    return () => clearInterval(timer);
-  }, [playing, ready, n]);
-
-  // show the photo playback is up to as soon as it has loaded
-  if (loaded.has(target) && shown !== target) setShown(target);
-
-  if (n === 0) return null;
-
-  // on the page: the photo shown, and the next ones being loaded (each kept by its number, so an
-  // image that has loaded isn't loaded again when its turn comes)
-  const onPage = new Set<number>([shown]);
-  if (playing) for (let k = 0; k <= AHEAD && k < n; k++) onPage.add((target + k) % n);
-
-  const mark = (i: number, isLoaded: boolean) =>
-    setLoaded((set) => {
-      if (set.has(i) === isLoaded) return set;
-      const next = new Set(set);
-      if (isLoaded) next.add(i);
-      else next.delete(i);
-      return next;
+    const v = video.current;
+    if (!v) return;
+    let active = true;
+    if (playing) v.play().catch((error) => {
+      if (active && error.name !== 'AbortError') onChange(false);
     });
+    else v.pause();
+    return () => { active = false; };
+  }, [playing, media, attempt, onChange]);
 
-  const progress = n > 1 ? shown / (n - 1) : 1;
+  function tap() {
+    if (failed) {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+      onChange(true);
+    } else onChange(!playing);
+  }
 
   return (
-    <Pressable onPress={() => (playback?.onChange ?? setPlaying)(!playing)} style={styles.frame} accessibilityRole="button" accessibilityLabel={playing ? 'Pause timelapse' : 'Play timelapse'}>
-      {cover && !loaded.has(shown) && <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} />}
-      {[...onPage].map((i) => (
-        <Frame key={i} uri={frames[i]} visible={i === shown} onLoad={() => mark(i, true)} onGone={() => mark(i, false)} />
-      ))}
-      {!playing && (
+    <Pressable onPress={tap} style={styles.frame} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
+      {'video' in media ? (
+        <video key={attempt} ref={video} src={media.video} poster={cover ?? undefined} style={surface} loop muted playsInline preload={playing ? 'auto' : 'metadata'}
+          onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />
+      ) : (
+        <>
+          {cover && <img alt="" src={cover} style={{ ...surface, position: 'absolute' }} />}
+          <SequenceCanvas key={attempt} sequence={media} playing={playing} progress={progress} onError={onError} />
+        </>
+      )}
+      {(!playing || failed) && (
         <View style={styles.center}>
-          <Ionicons name="play" size={56} color="#FFFFFF" style={styles.play} />
+          {failed ? <AppText weight="bold" color="#FFFFFF">Tap to retry timelapse</AppText> : <Ionicons name="play" size={56} color="#FFFFFF" style={styles.play} />}
         </View>
       )}
-      {/* how far through it is */}
       <View style={styles.track} pointerEvents="none">
-        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+        <div ref={fill} style={{ height: '100%', background: 'white', transformOrigin: 'left', transform: 'scaleX(0)' }} />
       </View>
     </Pressable>
   );
 }
 
-// One photo, hidden until it's shown. Says when it has loaded, and when it leaves the page
-// (it would have to load again next time round).
-function Frame({ uri, visible, onLoad, onGone }: { uri: string; visible: boolean; onLoad: () => void; onGone: () => void }) {
-  useEffect(() => onGone, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Image source={{ uri }} style={[StyleSheet.absoluteFill, { opacity: visible ? 1 : 0 }]} resizeMode="cover" fadeDuration={0} onLoad={onLoad} />;
+function SequenceCanvas({ sequence, playing, progress, onError }: {
+  sequence: FrameSequence; playing: boolean; progress: (value: number) => void; onError: () => void;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const shown = useRef(0);
+  useEffect(() => { shown.current = 0; }, [sequence]);
+
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d');
+    const n = sequence.frames.length;
+    if (!ctx || !n) return;
+    const period = 1000 / sequence.fps;
+    let active = true;
+    let raf = 0;
+    let wake: (() => void) | undefined;
+    async function run() {
+      let index = shown.current;
+      let deadline = 0;
+      let missed = 0;
+      for await (const image of decodedFrames(sequence, index, true, playing ? 8 : 1)) {
+        if (!active) break;
+        if (!image) {
+          if (++missed >= n) { onError(); break; }
+        } else {
+          missed = 0;
+          // Align paints to the display clock. A slow download holds the last clear picture.
+          while (performance.now() + 1 < deadline && active) {
+            await new Promise<void>((resolve) => { wake = resolve; raf = requestAnimationFrame(() => resolve()); });
+          }
+          if (!active) break;
+          ctx!.drawImage(image, 0, 0, 480, 640);
+          shown.current = index;
+          progress(n === 1 ? 1 : index / (n - 1));
+          if (!playing || n === 1) break;
+          const now = performance.now();
+          deadline = deadline && now - deadline < period ? deadline + period : now + period;
+        }
+        index = (index + 1) % n;
+      }
+    }
+    void run().catch(() => { if (active) onError(); });
+    return () => { active = false; cancelAnimationFrame(raf); wake?.(); };
+  }, [sequence, playing, progress, onError]);
+  return <canvas ref={canvas} width={480} height={640} style={{ ...surface, position: 'relative' }} />;
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -85,5 +119,4 @@ const useStyles = makeStyles((colors) => ({
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   play: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   track: { position: 'absolute', left: 12, right: 12, bottom: 12, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.3)' },
-  fill: { height: '100%', borderRadius: 2, backgroundColor: '#FFFFFF' },
 }));

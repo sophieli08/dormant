@@ -43,7 +43,9 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
         onOpen?.();
         router.push(profileHref(person), { inTransition: true });
       }}>
-        <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2 }} />
+        {/* its own layer, above the glass: inside a sideways scroller (mutual friends, the Messages
+            strip) Safari otherwise paints the glass's blur over the photo itself */}
+        <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2, zIndex: 1, transform: 'translateZ(0)' }} />
       </GlassButton>
       {/* outside the glass, so the ring doesn't clip it */}
       {online && (

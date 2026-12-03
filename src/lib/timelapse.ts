@@ -1,16 +1,16 @@
-// The timelapse's photos, kept in the browser's storage (webFrames.ts), and how they're recorded
-// (webRecorder.ts). Nothing is uploaded unless you tap "Share with friends" (shareTimelapse in api.ts).
-import { forgetRecorder } from './webRecorder';
-import { deleteFrames, listFrameUrls } from './webFrames';
+import { flushCapture } from './webRecorder';
+import { countFrames, deleteFrames } from './webFrames';
 
-/** The browser can record one: it has a camera API and storage (every current browser does). */
 export const timelapseSupported =
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof indexedDB !== 'undefined';
 
-/** Links to a session's photos, in order. Empty if there's no timelapse. */
-export const listFrames = (sessionId: string) => listFrameUrls(sessionId).catch(() => [] as string[]);
+export async function hasTimelapse(sessionId: string) {
+  await flushCapture(sessionId);
+  return (await countFrames(sessionId).catch(() => 0)) > 0;
+}
 
-export function deleteTimelapse(sessionId: string) {
-  forgetRecorder(sessionId);
-  return deleteFrames(sessionId).catch(() => {});
+export async function deleteTimelapse(sessionId: string) {
+  await flushCapture(sessionId);
+  await deleteFrames(sessionId);
+  try { localStorage.removeItem(`dormant.timelapse.${sessionId}`); } catch {}
 }

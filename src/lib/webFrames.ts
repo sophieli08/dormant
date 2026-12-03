@@ -1,8 +1,6 @@
-// Timelapse photos are kept in the browser's own storage (IndexedDB), one entry per photo, so
-// nothing is lost if the tab is closed or reloaded mid-session. Nothing is uploaded unless you
-// tap "Share with friends".
+import { CAPTURE_MS, LEGACY_FPS, MAX_FRAMES, PLAYBACK_FPS, type FrameSequence } from './timelapseMedia';
 
-type Frame = { sessionId: string; time: number; blob: Blob };
+type Frame = { sessionId: string; time: number; blob: Blob; interval?: number; count?: number; fps?: number };
 
 const DB_NAME = 'dormant-timelapse';
 const STORE = 'frames'; // key: [sessionId, time taken]
@@ -33,35 +31,50 @@ function done(tx: IDBTransaction) {
   });
 }
 
-/** Saves one photo. Throws a QuotaExceededError when the browser has no room left. */
-export async function saveFrameBlob(sessionId: string, blob: Blob) {
+// Compare the capture time, thin the old sequence, and append the new picture in one transaction.
+// The newest record carries the cadence through reloads and serializes competing camera tabs.
+export async function appendFrame(sessionId: string, time: number, blob: Blob, legacyInterval: number) {
   const tx = (await db()).transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).put({ sessionId, time: Date.now(), blob } satisfies Frame);
+  const store = tx.objectStore(STORE);
+  const session = range(sessionId);
+  let nextTime = time + CAPTURE_MS;
+  const latest = store.openCursor(session, 'prev');
+  latest.onsuccess = () => {
+    const last = latest.result?.value as Frame | undefined;
+    const interval = last?.interval ?? (last ? legacyInterval : CAPTURE_MS);
+    if (last && time < last.time + interval - 4) {
+      nextTime = last.time + interval;
+      return;
+    }
+    const fps = last ? last.fps ?? LEGACY_FPS : PLAYBACK_FPS;
+    function put(count: number, every: number) {
+      store.put({ sessionId, time, blob, interval: every, count: count + 1, fps } satisfies Frame);
+      nextTime = time + every;
+    }
+    if (!last || (last.count !== undefined && last.count < MAX_FRAMES)) {
+      put(last?.count ?? 0, interval);
+      return;
+    }
+    const keys = store.getAllKeys(session);
+    keys.onsuccess = () => {
+      if (keys.result.length < MAX_FRAMES) return put(keys.result.length, interval);
+      keys.result.forEach((key, index) => { if (index % 2) store.delete(key); });
+      put(Math.ceil(keys.result.length / 2), interval * 2);
+    };
+  };
   await done(tx);
+  return nextTime;
 }
 
-// Links to the photos (blob: URLs) handed out per session, freed when the list is asked for again
-const handedOut = new Map<string, string[]>();
-
-/** A session's local photos, in playback order. */
-export async function readFrameBlobs(sessionId: string): Promise<Blob[]> {
-  if (typeof indexedDB === 'undefined') return [];
+export async function readFrames(sessionId: string): Promise<FrameSequence> {
+  if (typeof indexedDB === 'undefined') return { frames: [], fps: PLAYBACK_FPS };
   const store = (await db()).transaction(STORE).objectStore(STORE);
   const frames = await new Promise<Frame[]>((resolve, reject) => {
     const req = store.getAll(range(sessionId));
-    req.onsuccess = () => resolve(req.result as Frame[]);
+    req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  return frames.map((frame) => frame.blob);
-}
-
-/** Links to a session's photos, in order. Empty if there's no timelapse (or the browser can't store one). */
-export async function listFrameUrls(sessionId: string): Promise<string[]> {
-  const frames = await readFrameBlobs(sessionId);
-  handedOut.get(sessionId)?.forEach(URL.revokeObjectURL);
-  const urls = frames.map((frame) => URL.createObjectURL(frame));
-  handedOut.set(sessionId, urls);
-  return urls;
+  return { frames: frames.map((frame) => frame.blob), fps: frames[frames.length - 1]?.fps ?? LEGACY_FPS };
 }
 
 /** How many photos a session has (without loading them). */
@@ -75,28 +88,11 @@ export async function countFrames(sessionId: string): Promise<number> {
   });
 }
 
-/** Deletes every other photo of a session (the 2nd, 4th, 6th...), halving it. Returns how many are left. */
-export async function thinFrames(sessionId: string): Promise<number> {
-  const tx = (await db()).transaction(STORE, 'readwrite');
-  const store = tx.objectStore(STORE);
-  let left = 0;
-  // delete right in the callback: the transaction closes once nothing more is asked of it
-  const req = store.getAllKeys(range(sessionId));
-  req.onsuccess = () => {
-    req.result.forEach((k, i) => i % 2 === 1 && store.delete(k));
-    left = Math.ceil(req.result.length / 2);
-  };
-  await done(tx);
-  return left;
-}
-
 export async function deleteFrames(sessionId: string) {
   if (typeof indexedDB === 'undefined') return;
   const tx = (await db()).transaction(STORE, 'readwrite');
   tx.objectStore(STORE).delete(range(sessionId));
   await done(tx);
-  handedOut.get(sessionId)?.forEach(URL.revokeObjectURL);
-  handedOut.delete(sessionId);
 }
 
 /** Asks the browser not to clear the photos when the phone runs low on space (it may say no). */
