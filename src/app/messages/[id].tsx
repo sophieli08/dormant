@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { Avatar } from '@/components/Avatar';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/IconButton';
@@ -11,9 +11,9 @@ import { profileHref } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, squircle, textSize, useColors, useDesktopLayout } from '@/constants/theme';
-import { deleteMessage, getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage, unsendMessage } from '@/lib/api';
+import { deleteMessage, getFriendsStudying, getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage, unsendMessage } from '@/lib/api';
 import { gifsEnabled } from '@/lib/giphy';
-import { useLiveMessages } from '@/lib/live';
+import { useLiveMessages, useLiveSessions } from '@/lib/live';
 import { clock, planDay } from '@/lib/plans';
 import { useSeenAt } from '@/lib/seen';
 import { useTyping } from '@/lib/typing';
@@ -23,16 +23,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, ImageSourcePropType, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { GlassButton } from '@/components/GlassButton';
 
 const GAP_FOR_TIME = 30 * 60_000; // a time label above a message sent 30+ minutes after the one before
 const GROUP_WITHIN = 5 * 60_000; // messages this close together, from the same person, stack as one group
 const THEIR_AVATAR = 28; // their photo beside the last message of each of their groups
 
-// A chat with one friend, laid out like Instagram: their messages on the left with their photo by
-// the last one in each group, yours on the right, plan invites as cards you can answer right here.
-// The start of the chat shows who it's with (and is all there is in a new chat). "Seen" / "Sent"
-// under your last message. Type and send, or tap GIF. New messages arrive by themselves, and dots
-// show while they're typing. Hold a message (or hover it and click ⋯) to copy, unsend or delete it.
+// A chat with one friend. Their messages on the left with their photo by the last one in each
+// group, yours on the right, plan invites as cards you can answer right here.
+//   - the header says where they're studying right now, if they are
+//   - the start of the chat shows who it's with (and is all there is in a new chat)
+//   - days and times sit in small pills between messages
+//   - ✓ Sent / ✓✓ Seen under your last message
+//   - new messages slide in; scrolled up, a button takes you back down (with a count of new ones)
+//   - type and the send button pops up; GIF is on the left
+// Dots show while they're typing. Hold a message (or hover it and click ⋯) to copy, unsend or delete it.
 export default function Chat() {
   const colors = useColors();
   const styles = useStyles();
@@ -55,7 +61,12 @@ export default function Chat() {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const stickToBottom = useRef(true); // you're at the newest message: keep it in view as more arrive
 
+  const studying = useApi(getFriendsStudying);
+  const [knownIds, setKnownIds] = useState<Set<string> | null>(null); // here on arrival: no slide-in
+  const [awayFrom, setAwayFrom] = useState<number | null>(null); // scrolled up: how many messages there were then
+
   useLiveMessages(latest.reload);
+  useLiveSessions(studying.reload);
 
   // everything shown here counts as read
   useEffect(() => {
@@ -68,6 +79,15 @@ export default function Chat() {
     .filter((m) => changed[m.id] !== 'deleted')
     .map((m) => (changed[m.id] === 'unsent' ? { ...m, unsent: true, body: null, gif: null } : m));
   const first = person.data?.name.split(' ')[0] ?? '';
+  const now = studying.data?.find((f) => f.id === id);
+  if (latest.data && knownIds === null) setKnownIds(new Set(latest.data.map((m) => m.id)));
+  const newSinceAway = awayFrom === null ? 0 : messages.filter((m, i) => i >= awayFrom && !m.fromMe).length;
+
+  function toLatest() {
+    stickToBottom.current = true;
+    setAwayFrom(null);
+    scroller.current?.scrollToEnd({ animated: true });
+  }
   const atStart = !hasEarlier || loaded.length + earlier.length < MESSAGE_PAGE; // nothing older to load
   const last = messages[messages.length - 1];
   const seen = !!last?.fromMe && !!seenAt && new Date(seenAt).getTime() >= new Date(last.at).getTime();
@@ -79,6 +99,7 @@ export default function Chat() {
     stickToBottom.current = false;
     try {
       const page = await getMessages(id, oldest.at);
+      setKnownIds((k) => new Set([...(k ?? []), ...page.map((m) => m.id)])); // older ones don't slide in
       setEarlier((e) => [...page, ...e]);
       setHasEarlier(page.length === MESSAGE_PAGE);
     } catch (e) {
@@ -134,28 +155,35 @@ export default function Chat() {
       <View style={styles.header}>
         <BackButton />
         {person.data && (
+          <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={40} />
+        )}
+        {person.data && (
           <Pressable
             onPress={() => openProfile(id)}
             accessibilityRole="link"
             accessibilityLabel={`Open ${person.data.name}’s profile`}
             style={({ pressed }) => [styles.headerPerson, pressed && { opacity: 0.6 }]}
           >
-            <Avatar source={person.data.avatar} size={36} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <AppText weight="bold" size={16} numberOfLines={1}>
                 {person.data.name}
                 <DevBadge id={id} size={15} />
               </AppText>
-              {person.data.username && (
+              {now ? (
+                <AppText size={12} weight="semibold" color={colors.sage} numberOfLines={1}>
+                  Studying{now.studyingAt ? ` at ${now.studyingAt}` : ''} now
+                </AppText>
+              ) : person.data.username ? (
                 <AppText size={12} color={colors.mutedStrong} numberOfLines={1}>
                   @{person.data.username}
                 </AppText>
-              )}
+              ) : null}
             </View>
           </Pressable>
         )}
       </View>
 
+      <View style={{ flex: 1 }}>
       <ScrollView
         ref={scroller}
         style={{ flex: 1 }}
@@ -164,7 +192,10 @@ export default function Chat() {
         showsVerticalScrollIndicator={false}
         onScroll={(e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-          stickToBottom.current = contentOffset.y + layoutMeasurement.height >= contentSize.height - 80;
+          const fromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+          stickToBottom.current = fromBottom <= 80;
+          if (fromBottom > 320 && awayFrom === null) setAwayFrom(messages.length);
+          else if (fromBottom <= 80 && awayFrom !== null) setAwayFrom(null);
         }}
         scrollEventThrottle={100}
         onContentSizeChange={() => {
@@ -200,41 +231,75 @@ export default function Chat() {
               return (
                 <Fragment key={m.id}>
                   {showTime && (
-                    <AppText size={12} weight="semibold" color={colors.mutedStrong} style={styles.time}>
-                      {planDay(m.at)}, {clock(new Date(m.at))}
-                    </AppText>
+                    <View style={styles.time}>
+                      <AppText size={12} weight="semibold" color={colors.mutedStrong}>
+                        {planDay(m.at)} · {clock(new Date(m.at))}
+                      </AppText>
+                    </View>
                   )}
                   <Bubble
                     message={m}
+                    friendId={id}
                     friendFirst={first}
                     avatar={person.data?.avatar}
                     joinsBefore={joinsBefore}
                     joinsAfter={joinsAfter || (!m.fromMe && !after && theyreTyping)}
+                    slideIn={knownIds !== null && !knownIds.has(m.id)}
                     onMenu={() => setMenuFor(m)}
                   />
                 </Fragment>
               );
             })}
             {last?.fromMe && (
-              <AppText size={12} color={colors.mutedStrong} style={styles.seen}>
-                {seen ? 'Seen' : 'Sent'}
-              </AppText>
+              <View style={styles.seen} accessibilityRole="text" accessibilityLabel={seen ? 'Seen' : 'Sent'}>
+                <Ionicons name={seen ? 'checkmark-done' : 'checkmark'} size={15} color={seen ? colors.primary : colors.mutedStrong} aria-hidden />
+                <AppText size={12} weight={seen ? 'semibold' : 'regular'} color={seen ? colors.primary : colors.mutedStrong}>
+                  {seen ? 'Seen' : 'Sent'}
+                </AppText>
+              </View>
             )}
           </>
         )}
         {theyreTyping && (
           <View style={styles.typingRow}>
-            {person.data ? <Avatar source={person.data.avatar} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
+            {person.data ? <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
             <TypingDots label={`${first || 'They'} is typing`} />
           </View>
         )}
       </ScrollView>
+      {/* scrolled up: back to the newest message, with how many came in meanwhile */}
+      {awayFrom !== null && (
+        <View style={styles.toLatest}>
+          <GlassButton onPress={toLatest} label={newSinceAway ? `${newSinceAway} new, go to the newest message` : 'Go to the newest message'} size={44}>
+            <Ionicons name="chevron-down" size={22} color={colors.forest} aria-hidden />
+          </GlassButton>
+          {newSinceAway > 0 && (
+            <View style={styles.newCount} pointerEvents="none">
+              <AppText weight="bold" size={11} color={colors.onPrimary}>
+                {newSinceAway > 9 ? '9+' : newSinceAway}
+              </AppText>
+            </View>
+          )}
+        </View>
+      )}
+      </View>
 
       <ErrorMessage error={error} />
-      {/* GIF, the text box, and send */}
-      {/* one rounded box, like Instagram: type here; "Send" appears once there's something to send,
-          and GIF sits there until then */}
+      {/* one rounded box: GIF on the left, the text, and a round send button that pops up once
+          there's something to send */}
       <View style={styles.composer}>
+        <Squishy
+          onPress={() => setPickingGif(true)}
+          disabled={!gifsEnabled}
+          squish={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={gifsEnabled ? 'Send a GIF' : 'GIFs aren’t set up yet'}
+          style={[styles.gifButton, !gifsEnabled && { opacity: 0.4 }]}
+        >
+          <AppText weight="bold" size={11}>
+            GIF
+          </AppText>
+        </Squishy>
         <TextInput
           value={text}
           onChangeText={(t) => {
@@ -250,36 +315,7 @@ export default function Chat() {
           accessibilityLabel="Message"
           style={styles.input}
         />
-        {text.trim() ? (
-          <Pressable
-            onPress={() => send({ text })}
-            disabled={sending}
-            accessibilityRole="button"
-            accessibilityLabel="Send"
-            style={({ pressed }) => [styles.send, (pressed || sending) && { opacity: 0.5 }]}
-          >
-            {sending ? (
-              <ActivityIndicator color={colors.primary} />
-            ) : (
-              <AppText weight="bold" size={16} color={colors.primary}>
-                Send
-              </AppText>
-            )}
-          </Pressable>
-        ) : (
-          <Squishy
-            onPress={() => setPickingGif(true)}
-            disabled={!gifsEnabled}
-            squish={0.9}
-            accessibilityRole="button"
-            accessibilityLabel={gifsEnabled ? 'Send a GIF' : 'GIFs aren’t set up yet'}
-            style={[styles.gifButton, !gifsEnabled && { opacity: 0.4 }]}
-          >
-            <AppText weight="bold" size={12}>
-              GIF
-            </AppText>
-          </Squishy>
-        )}
+        <SendButton ready={!!text.trim()} sending={sending} onPress={() => send({ text })} />
       </View>
 
       <MessageMenu
@@ -313,7 +349,7 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
   const styles = useStyles();
   return (
     <View style={styles.intro}>
-      <Avatar source={avatar} size={96} />
+      <PersonAvatar id={id} source={avatar} name={name} size={96} />
       <AppText weight="bold" size={20} style={{ marginTop: 10, textAlign: 'center' }}>
         {name}
         <DevBadge id={id} size={18} />
@@ -334,24 +370,37 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
 
 type BubbleProps = {
   message: Message;
+  friendId: string;
   friendFirst: string;
   avatar?: ImageSourcePropType;
   joinsBefore: boolean; // the message above is from the same person, moments earlier
   joinsAfter: boolean;
+  slideIn: boolean; // arrived while you're here: slide up into place
   onMenu: () => void;
 };
 
 // One message, and its ⋯ button: hidden until you hover the message (or tab to it); on a phone, hold
 // the message instead. Their messages get their photo beside the last one in a group.
-function Bubble({ message: m, friendFirst, avatar, joinsBefore, joinsAfter, onMenu }: BubbleProps) {
+function Bubble({ message: m, friendId, friendFirst, avatar, joinsBefore, joinsAfter, slideIn, onMenu }: BubbleProps) {
   const colors = useColors();
   const styles = useStyles();
   const desktop = useDesktopLayout();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const showMore = hovered || focused;
+  // a new message rises from below and fades in (Reduce Motion: Reanimated just shows it)
+  const [arriving] = useState(slideIn);
+  const p = useSharedValue(arriving ? 0 : 1);
+  useEffect(() => {
+    if (arriving) p.set(withTiming(1, { duration: 280, easing: Easing.bezier(0.2, 0.9, 0.3, 1) }));
+  }, [arriving, p]);
+  const rise = useAnimatedStyle(() => ({
+    opacity: p.get(),
+    transform: [{ translateY: (1 - p.get()) * 14 }, { scale: 0.94 + 0.06 * p.get() }],
+  }));
 
   return (
+    <Reanimated.View style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs, { marginTop: joinsBefore ? 2 : 10 }, rise]}>
     <Pressable
       onLongPress={onMenu}
       delayLongPress={350}
@@ -359,11 +408,11 @@ function Bubble({ message: m, friendFirst, avatar, joinsBefore, joinsAfter, onMe
       onHoverOut={() => setHovered(false)}
       focusable={false}
       accessible={false}
-      style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs, { marginTop: joinsBefore ? 2 : 10 }]}
+      style={[styles.rowInner, { flexDirection: m.fromMe ? 'row-reverse' : 'row' }]}
     >
       {!m.fromMe && (
         <View style={{ width: THEIR_AVATAR, alignSelf: 'flex-end' }}>
-          {!joinsAfter && avatar && <Avatar source={avatar} size={THEIR_AVATAR} />}
+          {!joinsAfter && avatar && <PersonAvatar id={friendId} source={avatar} name={friendFirst} size={THEIR_AVATAR} />}
         </View>
       )}
       <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start' }}>
@@ -381,6 +430,25 @@ function Bubble({ message: m, friendFirst, avatar, joinsBefore, joinsAfter, onMe
         <Ionicons name="ellipsis-horizontal" size={18} color={colors.mutedStrong} />
       </Pressable>
     </Pressable>
+    </Reanimated.View>
+  );
+}
+
+// The round send button: pops up (grows and fades in) once there's something to send.
+function SendButton({ ready, sending, onPress }: { ready: boolean; sending: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const p = useSharedValue(ready ? 1 : 0);
+  useEffect(() => {
+    p.set(withTiming(ready ? 1 : 0, { duration: ready ? 220 : 160, easing: Easing.bezier(0.2, 0.9, 0.3, 1.2) }));
+  }, [ready, p]);
+  const pop = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ scale: 0.5 + 0.5 * p.get() }] }));
+  return (
+    <Reanimated.View style={pop} pointerEvents={ready ? 'auto' : 'none'} aria-hidden={!ready}>
+      <Squishy onPress={onPress} disabled={!ready || sending} squish={0.86} accessibilityRole="button" accessibilityLabel="Send" style={styles.send}>
+        {sending ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} aria-hidden />}
+      </Squishy>
+    </Reanimated.View>
   );
 }
 
@@ -445,13 +513,27 @@ const useStyles = makeStyles((colors) => ({
   thread: { paddingVertical: 12 },
   intro: { alignItems: 'center', gap: 2, paddingTop: 24, paddingBottom: 20 },
   viewProfile: { marginTop: 12, height: 34, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
-  time: { alignSelf: 'center', marginTop: 18, marginBottom: 2 },
-  seen: { alignSelf: 'flex-end', marginTop: 4, marginRight: 4 },
+  time: { alignSelf: 'center', marginTop: 18, marginBottom: 4, height: 24, paddingHorizontal: 10, justifyContent: 'center', borderRadius: 12, backgroundColor: colors.ink(0.05) },
+  seen: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4, marginRight: 2 },
+  toLatest: { position: 'absolute', right: 0, bottom: 10 },
+  newCount: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+  },
   typingRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 10 },
   earlier: { alignSelf: 'center', height: 32, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
-  row: { maxWidth: '86%', alignItems: 'center', gap: 4 },
-  rowMine: { alignSelf: 'flex-end', flexDirection: 'row-reverse' },
-  rowTheirs: { alignSelf: 'flex-start', flexDirection: 'row' },
+  row: { maxWidth: '86%' },
+  rowMine: { alignSelf: 'flex-end' },
+  rowTheirs: { alignSelf: 'flex-start' },
+  rowInner: { alignItems: 'center', gap: 4 },
   more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
   bubble: { paddingHorizontal: 14, paddingVertical: 9 },
   mine: { backgroundColor: colors.primary },
@@ -463,8 +545,8 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     gap: 6,
     height: 48,
-    paddingLeft: 16,
-    paddingRight: 6,
+    paddingLeft: 7,
+    paddingRight: 7,
     marginTop: 8,
     marginBottom: 12,
     backgroundColor: colors.surface,
@@ -472,7 +554,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.line,
     borderRadius: 24,
   },
-  input: { flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest },
-  send: { height: 36, paddingHorizontal: 10, justifyContent: 'center' },
-  gifButton: { height: 30, paddingHorizontal: 9, justifyContent: 'center', borderWidth: 1.5, borderColor: colors.forest, borderRadius: 8 },
+  input: { flex: 1, height: '100%', paddingHorizontal: 6, fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest },
+  send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  gifButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06) },
 }));

@@ -15,11 +15,13 @@ type Props = {
   isYou?: boolean;
   plain?: boolean; // compact avatars in comments, picker rows, and groups
   onOpen?: () => void;
+  onPress?: () => void; // do this instead of opening their profile (e.g. open your chat with them)
+  label?: string;       // what a screen reader says, with onPress
 };
 
 // Someone's photo in a ring of liquid glass, like your own photo on Home: the glass says "tap me".
 // Opens their profile (their Week / Month / All and recent sessions, person/[id].tsx).
-export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false, plain = false, onOpen }: Props) {
+export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false, plain = false, onOpen, onPress, label }: Props) {
   const colors = useColors();
   const ring = Math.max(3, Math.round(size * 0.09)); // glass showing around the photo
   const photo = size - ring * 2;
@@ -36,7 +38,8 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
 
   return (
     <View style={{ width: size, height: size }}>
-      <GlassButton size={size} label={profileLabel(person)} onPress={() => {
+      <GlassButton size={size} label={onPress ? label ?? profileLabel(person) : profileLabel(person)} onPress={() => {
+        if (onPress) return onPress();
         onOpen?.();
         router.push(profileHref(person), { inTransition: true });
       }}>

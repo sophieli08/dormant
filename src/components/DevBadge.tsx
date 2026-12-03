@@ -1,22 +1,33 @@
 import { AppText } from '@/components/AppText';
 import { useColors } from '@/constants/theme';
-import { useIsDeveloper } from '@/lib/developers';
+import { useTeamRole } from '@/lib/developers';
+import type { TeamRole } from '@/lib/api';
+import type { ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
 type Props = {
-  id: string | undefined; // whose name it's next to: shows nothing unless they're a developer
+  id: string | undefined; // whose name it's next to: shows nothing unless they're on the team
   size?: number;          // the small mark's size; about the name's text size
   onDark?: boolean;       // on a dark green background (the leaderboard): light mark, dark icon
-  label?: boolean;        // profile pages: a pill that says "Dormant developer"
+  label?: boolean;        // profile pages: a pill that spells out their role
+};
+
+const ROLES: Record<TeamRole, { text: string; icon: ComponentProps<typeof Ionicons>['name'] }> = {
+  developer: { text: 'Dormant developer', icon: 'code-slash' },
+  designer: { text: 'Dormant designer', icon: 'color-palette' },
+  'developer & designer': { text: 'Dormant developer & designer', icon: 'sparkles' },
 };
 
 // Marks the people who make Dormant (Sophie, Kevin, Ryan), like a verified check: a small round
-// mark with </> after their name, or on their profile a pill that spells it out.
+// mark after their name (</> developer, palette designer, sparkles both), or on their profile a
+// pill that spells it out.
 // It sits inline, so it works inside a line of text (a name) as well as in a row.
 export function DevBadge({ id, size = 16, onDark = false, label = false }: Props) {
   const colors = useColors();
-  if (!useIsDeveloper(id)) return null;
+  const role = useTeamRole(id);
+  if (!role) return null;
+  const { text, icon } = ROLES[role];
   const background = onDark ? colors.white : colors.primary;
   const foreground = onDark ? colors.forest : colors.onPrimary;
 
@@ -24,12 +35,12 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
     return (
       <View
         accessibilityRole="text"
-        accessibilityLabel="Dormant developer"
-        style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: background }}
+        accessibilityLabel={text}
+        style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, height: 28, marginTop: 4, paddingHorizontal: 12, borderRadius: 14, backgroundColor: background }}
       >
-        <Ionicons name="code-slash" size={13} color={foreground} aria-hidden />
+        <Ionicons name={icon} size={14} color={foreground} aria-hidden />
         <AppText weight="bold" size={12} color={foreground}>
-          Dormant developer
+          {text}
         </AppText>
       </View>
     );
@@ -38,12 +49,12 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
   return (
     <View
       accessibilityRole="image"
-      accessibilityLabel="Dormant developer"
+      accessibilityLabel={text}
       style={{
         display: 'inline-flex' as 'flex', // inside a line of text, keep it on the line
         width: size,
         height: size,
-        marginLeft: 4,
+        marginLeft: 6,
         borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
@@ -51,7 +62,7 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
         backgroundColor: background,
       }}
     >
-      <Ionicons name="code-slash" size={Math.round(size * 0.62)} color={foreground} aria-hidden />
+      <Ionicons name={icon} size={Math.round(size * 0.6)} color={foreground} aria-hidden />
     </View>
   );
 }

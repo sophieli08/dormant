@@ -1505,9 +1505,14 @@ export async function getSeenAt(friendId: string): Promise<string | null> {
   return (data as { read_at: string } | null)?.read_at ?? null;
 }
 
-/** The Dormant developers' account ids (for the "Dev" badge, 20261203000036_developers.sql). */
-export async function getDeveloperIds(): Promise<Set<string>> {
-  const { data, error } = await supabase.from('profiles').select('id').eq('is_developer', true);
-  if (error) throw error;
-  return new Set((data as { id: string }[]).map((p) => p.id));
+export type TeamRole = 'developer' | 'designer' | 'developer & designer';
+
+/** The Dormant team's accounts and what each does (for the badge, 20261203000036 and …37). */
+export async function getTeam(): Promise<Map<string, TeamRole>> {
+  type Row = { id: string; team_role?: TeamRole | null };
+  const withRoles = await supabase.from('profiles').select('id, team_role').eq('is_developer', true);
+  // roles not added yet (…37 not run): everyone on the team is a developer
+  const result = withRoles.error ? await supabase.from('profiles').select('id').eq('is_developer', true) : withRoles;
+  if (result.error) throw result.error;
+  return new Map((result.data as Row[]).map((p) => [p.id, p.team_role ?? 'developer']));
 }
