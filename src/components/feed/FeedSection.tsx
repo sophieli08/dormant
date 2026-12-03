@@ -1,0 +1,87 @@
+import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { Squishy } from '@/components/Squishy';
+import { makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { getFeed } from '@/lib/api';
+import type { FeedPost } from '@/types';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { PostCard } from './PostCard';
+
+// Home → Feed: your friends' timelapses (and yours), newest first. Each session's timelapse is
+// posted when it ends. Bigger and more visual than Friends → Friend activity, which is a quick
+// text list of who did what. `version` changes when Home is pulled to refresh or opened again.
+export function FeedSection({ version }: { version: number }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const [posts, setPosts] = useState<FeedPost[]>();
+  const [next, setNext] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  // first page (again on every refresh)
+  useEffect(() => {
+    let cancelled = false;
+    getFeed()
+      .then((page) => {
+        if (cancelled) return;
+        setPosts(page.posts);
+        setNext(page.next);
+        setError(undefined);
+      })
+      .catch((e) => !cancelled && setError(e as Error));
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
+
+  async function more() {
+    if (!next || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await getFeed(next);
+      setPosts((old) => [...(old ?? []), ...page.posts]);
+      setNext(page.next);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  return (
+    <View style={{ gap: 14 }}>
+      <View>
+        <AppText weight="bold" size={size.h2}>
+          Feed
+        </AppText>
+        <AppText size={14} color={colors.mutedStrong}>
+          Timelapses from your friends’ sessions
+        </AppText>
+      </View>
+      <ErrorMessage error={error} />
+      {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
+      {posts?.length === 0 && (
+        <AppText color={colors.mutedStrong}>
+          Nothing yet. When you or a friend finish a session with a timelapse, it shows up here.
+        </AppText>
+      )}
+      {posts?.map((p) => <PostCard key={p.session.id} post={p} />)}
+      {next && (
+        <Squishy onPress={more} disabled={loadingMore} squish={0.95} accessibilityRole="button" style={styles.more}>
+          {loadingMore ? (
+            <ActivityIndicator color={colors.forest} />
+          ) : (
+            <AppText weight="semibold" size={15}>
+              Show more
+            </AppText>
+          )}
+        </Squishy>
+      )}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  more: { height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(14) },
+}));

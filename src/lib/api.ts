@@ -5,9 +5,9 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, Feature, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
-  PlanStatus, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
+  PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { sessionDuration } from './format';
@@ -351,8 +351,14 @@ export async function deleteSession(id: string): Promise<void> {
 const MAX_SHARED = 360; // 15 seconds of playback: every other photo of a full timelapse (720, see webRecorder.ts)
 const SHARE_WIDTH = 480;
 
-/** Uploads a session's timelapse so your friends can watch it. onProgress gets 0 → 1. */
-export async function shareTimelapse(sessionId: string, frameUris: string[], onProgress?: (done: number) => void): Promise<number> {
+/** Uploads a session's timelapse so your friends can watch it (it's posted to their feed). onProgress gets 0 → 1.
+ *  isCancelled: checked as it goes; if it turns true, what was uploaded is removed and it throws a CancelledError. */
+export async function shareTimelapse(
+  sessionId: string,
+  frameUris: string[],
+  onProgress?: (done: number) => void,
+  isCancelled?: () => boolean,
+): Promise<number> {
   const me = await myId();
   if (frameUris.length === 0) throw new Error('This session has no timelapse');
 
@@ -374,6 +380,12 @@ export async function shareTimelapse(sessionId: string, frameUris: string[], onP
   }
   // 4 at a time: quick, without flooding a phone connection
   for (let i = 0; i < picked.length; i += 4) {
+    if (isCancelled?.()) {
+      await removeSharedTimelapse(me, sessionId).catch(() => {});
+      const stop = new Error('Not posted');
+      stop.name = 'CancelledError';
+      throw stop;
+    }
     await Promise.all(picked.slice(i, i + 4).map((uri, j) => upload(uri, i + j)));
   }
 
@@ -868,6 +880,81 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
         ? 'requested'
         : 'incoming';
   return { id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me };
+}
+
+// ---------- Feed ----------
+// Your friends' timelapses (and yours), newest first, with comments (20261203000028_feed.sql).
+// A post is a finished session whose timelapse was shared; they're shared automatically when you
+// finish a session (session-recap), and the poster can take one down ("Remove from feed").
+
+type FeedRow = FriendSessionRow & { comments: { count: number }[] | null };
+const PAGE = 8;
+
+/** One page of the feed. Pass the last page's `next` to get the following one. */
+export async function getFeed(next?: string): Promise<{ posts: FeedPost[]; next: string | null }> {
+  const me = await myId();
+  let query = supabase
+    .from('study_sessions')
+    .select(`${FRIEND_SESSION_COLUMNS}, comments:post_comments(count)`)
+    .not('timelapse_frames', 'is', null)
+    .not('ended_at', 'is', null);
+  if (next) query = query.lt('ended_at', next);
+  const { data, error } = await query.order('ended_at', { ascending: false }).limit(PAGE);
+  if (error) throw new Error("Couldn't load the feed. Try again.");
+  const rows = data as unknown as FeedRow[];
+
+  // a cover photo for each post: the middle one of its timelapse, all in one request
+  const coverPath = (r: FeedRow) => `${r.user_id}/${r.id}/${String(Math.ceil((r.timelapse_frames ?? 1) / 2)).padStart(4, '0')}.jpg`;
+  const signed = rows.length ? await supabase.storage.from('timelapses').createSignedUrls(rows.map(coverPath), 60 * 60) : null;
+
+  const posts = rows.map((r, i) => ({
+    session: toSession(r),
+    author: {
+      id: r.user_id,
+      name: r.user_id === me ? 'You' : r.profile?.full_name || 'A friend',
+      avatar: avatarOf(r.profile),
+      isYou: r.user_id === me,
+    },
+    cover: signed?.data?.[i]?.signedUrl ?? null,
+    comments: r.comments?.[0]?.count ?? 0,
+    ago: timeAgo(r.ended_at!),
+  }));
+  return { posts, next: rows.length === PAGE ? rows[PAGE - 1].ended_at : null };
+}
+
+type CommentRow = { id: string; user_id: string; body: string; created_at: string; profile: ProfileRow | null };
+
+/** A post's comments, oldest first. postOwnerId: who posted it (they can delete any comment on it). */
+export async function getPostComments(sessionId: string, postOwnerId: string): Promise<PostComment[]> {
+  const me = await myId();
+  const { data, error } = await supabase
+    .from('post_comments')
+    .select('id, user_id, body, created_at, profile:profiles(id, full_name, avatar_url)')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error("Couldn't load comments. Try again.");
+  return (data as unknown as CommentRow[]).map((c) => ({
+    id: c.id,
+    author: { id: c.user_id, name: c.user_id === me ? 'You' : (c.profile?.full_name || 'A friend').split(' ')[0], avatar: avatarOf(c.profile) },
+    body: c.body,
+    ago: timeAgo(c.created_at).replace(' ago', ''),
+    isYou: c.user_id === me,
+    canDelete: c.user_id === me || postOwnerId === me,
+  }));
+}
+
+export async function addPostComment(sessionId: string, body: string): Promise<void> {
+  const clean = body.trim();
+  if (!clean) return;
+  if (clean.length > 280) throw new Error('Comments are at most 280 characters');
+  const { error } = await supabase.from('post_comments').insert({ session_id: sessionId, body: clean });
+  if (error) throw new Error("Couldn't post your comment. Try again.");
+}
+
+export async function deletePostComment(commentId: string): Promise<void> {
+  const { data, error } = await supabase.from('post_comments').delete().eq('id', commentId).select('id');
+  if (error) throw new Error("Couldn't delete the comment. Try again.");
+  if (data.length === 0) throw new Error('You can only delete your own comments');
 }
 
 // ---------- Study plans ----------

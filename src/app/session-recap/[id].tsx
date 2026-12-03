@@ -27,7 +27,7 @@ export default function SessionRecap() {
   }, [id]);
 
   async function handleDelete() {
-    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from your phone, and friends won’t be able to watch it.', 'Delete'))) return;
+    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
     deleteTimelapse(id);
     unshareTimelapse(id).catch(() => {}); // the shared copy too, if there is one
     setFrames([]);
@@ -61,7 +61,7 @@ export default function SessionRecap() {
         </AppText>
       )}
 
-      {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} />}
+      {frames.length > 0 && session && <ShareTimelapse sessionId={id} frames={frames} shared={session.sharedFrames} auto />}
       {frames.length > 0 && <SaveVideoButton frames={frames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
       {frames.length > 0 && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}

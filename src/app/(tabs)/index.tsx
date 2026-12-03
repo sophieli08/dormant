@@ -4,6 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PennShield } from '@/components/PennShield';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { FeedSection } from '@/components/feed/FeedSection';
 import { GlassButton } from '@/components/GlassButton';
 import { LockInCard } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
@@ -47,8 +48,10 @@ export default function Home() {
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   const [nudge, setNudge] = useState(() => motivation()); // the line under the greeting: a new one each time Home opens
+  const [feedVersion, setFeedVersion] = useState(0); // bumped to reload the Feed
   useFocusEffect(useCallback(() => {
     setNudge(motivation());
+    setFeedVersion((v) => v + 1);
     reloadProfile();
     reloadStats();
     reloadSpots();
@@ -87,6 +90,7 @@ export default function Home() {
   return (
     <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={() => {
         setPaused(undefined);
+        setFeedVersion((v) => v + 1);
         refresh.onRefresh();
       }}
       refreshing={refresh.refreshing}
@@ -194,6 +198,9 @@ export default function Home() {
           )}
         </Pressable>
       )}
+
+      {/* Feed: friends' timelapses with comments */}
+      <FeedSection version={feedVersion} />
     </Screen>
   );
 }

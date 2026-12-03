@@ -181,6 +181,24 @@ export type Plan = {
   movedFrom: string | null;     // the start time before the host last rescheduled it ("was Thu 8 PM"); null = never moved
 };
 
+// The Feed on Home: a friend's (or your) finished session with a shared timelapse
+export type FeedPost = {
+  session: StudySession;
+  author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  cover: string | null;         // a photo from the middle of the timelapse (a link that works for an hour)
+  comments: number;
+  ago: string;                  // "3h ago" (when the session ended)
+};
+
+export type PostComment = {
+  id: string;
+  author: { id: string; name: string; avatar: ImageSourcePropType };
+  body: string;
+  ago: string;                  // "20m"
+  isYou: boolean;
+  canDelete: boolean;           // yours, or anyone's on your own post
+};
+
 export type PlanNote = {
   id: string;
   author: { id: string; name: string; avatar: ImageSourcePropType };
