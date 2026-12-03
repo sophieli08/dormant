@@ -34,13 +34,13 @@ export function SessionRow({ session, compact = false, friendName }: { session: 
     >
       <SquircleImage source={session.spot.image} r={compact ? 8 : undefined} style={compact ? styles.photoSmall : styles.photo} />
       <View style={{ flex: 1, gap: compact ? 2 : 8 }}>
-        <AppText weight="bold" size={compact ? 15 : 16} numberOfLines={compact ? 1 : 2}>
+        <AppText weight="bold" size="body" numberOfLines={compact ? 1 : 2}>
           {session.spot.name}
         </AppText>
-        <AppText weight="medium" size={compact ? 13 : 18} color={compact ? colors.mutedStrong : colors.forest}>
+        <AppText weight="medium" size={compact ? 'caption' : 'body'} color={compact ? colors.mutedStrong : colors.forest}>
           {sessionDuration(session)} · {when}
         </AppText>
-        {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}
+        {session.topics.length > 0 && <TopicChips topics={session.topics} />}
       </View>
       {watch ? (
         <Ionicons name="play" size={compact ? 20 : 24} color={colors.forest} />

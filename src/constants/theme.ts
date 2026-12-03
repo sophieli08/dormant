@@ -116,22 +116,32 @@ export const fonts = {
  * Use with <AppText weight="black">. Live timers also get tabular digits (all the same width),
  * so the numbers don't wiggle as they tick.
  */
-export function heroNumber(size: number, { timer = false } = {}): TextStyle {
+export function heroNumber(size: number | TypeSize, { timer = false } = {}): TextStyle {
   return { letterSpacing: -textSize(size) * 0.04, ...(timer && { fontVariant: ['tabular-nums'] }) };
 }
 
-// All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
-// Change this one number to make every screen's text bigger or smaller.
-const TEXT_SCALE = 0.9;
-export function textSize(n: number) {
-  return Math.max(11, Math.round(n * TEXT_SCALE));
-}
+// The type scale: five sizes, each a clear step up from the one below (Vignelli: few sizes, strong contrast).
+// Every piece of text uses one of these. Pixel sizes are what's drawn (TEXT_SCALE below).
+//   caption  13 px  meta: timestamps, "3 studying", labels under numbers, fine print
+//   body     16 px  everything you read, and text fields (under 16 px, iPhone Safari zooms into a field)
+//   title    20 px  card and sheet titles, button labels
+//   heading  28 px  section headings ("Your campus")
+//   display  40 px  page titles ("Friends", "Good evening, Sophie")
+// The only text bigger than display is a screen's one hero number (the timer, a big stat), set with heroNumber().
+export const typeScale = {
+  caption: 14,
+  body: 18,
+  title: 22,
+  heading: 31,
+  display: 44,
+} as const;
+export type TypeSize = keyof typeof typeScale;
 
-export const size = {
-  logo: 34,   // "dormant"
-  h1: 30,     // "Good afternoon, Spark", "Lock in", "16.5h"
-  h2: 25,     // "Your campus", "Friends studying now"
-};
+// All text is drawn at 90% of the sizes written in the code, to fit phone screens better.
+const TEXT_SCALE = 0.9;
+export function textSize(n: number | TypeSize) {
+  return Math.max(11, Math.round((typeof n === 'string' ? typeScale[n] : n) * TEXT_SCALE));
+}
 
 // Height of the start buttons (Lock in, Start locking in, Start focus block):
 // the same as the Open/Focus switch above them (50 option + 2 × 5 padding + 2 × 1 edge)
@@ -180,8 +190,6 @@ export const desktopLayout = {
   detail: 680,
   wide: 1120,
   gap: 24,
-  heading: 44,
-  sectionHeading: 28,
 };
 
 export function useDesktopLayout() {

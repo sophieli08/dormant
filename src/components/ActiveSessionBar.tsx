@@ -43,11 +43,11 @@ export function ActiveSessionBar({ session, width }: { session: StudySession; wi
             <View style={styles.dot} />
           </Breathe>
         )}
-        <AppText weight="semibold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>
+        <AppText weight="semibold" size="body" numberOfLines={1} style={{ flexShrink: 1 }}>
           {paused ? 'Paused at ' : 'Studying at '}
           {session.spot.name}
         </AppText>
-        <AppText weight="bold" size={15} style={styles.time}>
+        <AppText weight="bold" size="body" style={styles.time}>
           {formatClock(elapsedMs(session, now))}
         </AppText>
         <Ionicons name="chevron-forward" size={16} color={colors.forest} />

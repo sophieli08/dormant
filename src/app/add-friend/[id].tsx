@@ -53,11 +53,11 @@ export default function AddFriendFromLink() {
       ) : (
         <View style={{ alignItems: 'center', gap: 10, marginTop: 30 }}>
           <Avatar source={person.avatar} size={110} />
-          <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
+          <AppText weight="bold" size="heading" style={{ textAlign: 'center' }}>
             {person.name}
           </AppText>
           {person.username && (
-            <AppText weight="semibold" size={16} color={colors.mutedStrong} style={{ marginTop: -6 }}>
+            <AppText weight="semibold" size="body" color={colors.mutedStrong} style={{ marginTop: -6 }}>
               @{person.username}
             </AppText>
           )}

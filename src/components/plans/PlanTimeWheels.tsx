@@ -51,7 +51,7 @@ export function PlanTimeWheels({ start, length, now, originalStart, originalLeng
           colors={colors}
         />
       </View>
-      <AppText size={13} color={colors.mutedStrong}>
+      <AppText size="caption" color={colors.mutedStrong}>
         Ends at {clock(end)}{sameDay(day, end) ? '' : ' the next day'}
       </AppText>
     </>
@@ -96,7 +96,7 @@ function Wheel({ label, values, labels, value, onChange, colors }: WheelProps) {
 
   return (
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-      <AppText size={14} weight="semibold">{label}</AppText>
+      <AppText size="caption" weight="semibold">{label}</AppText>
       <div style={{ position: 'relative', borderRadius: radius.input, backgroundColor: colors.surface }}>
         <div aria-hidden style={{
           position: 'absolute', top: ROW_HEIGHT, left: 5, right: 5, height: ROW_HEIGHT,
@@ -134,7 +134,7 @@ function Wheel({ label, values, labels, value, onChange, colors }: WheelProps) {
                 placeItems: 'center', cursor: 'pointer', userSelect: 'none',
               }}
             >
-              <AppText size={18} weight={i === selected ? 'bold' : 'regular'} color={i === selected ? colors.forest : colors.mutedStrong}>
+              <AppText size="body" weight={i === selected ? 'bold' : 'regular'} color={i === selected ? colors.forest : colors.mutedStrong}>
                 {labels[i]}
               </AppText>
             </div>

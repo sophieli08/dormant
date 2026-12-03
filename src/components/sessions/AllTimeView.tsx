@@ -22,10 +22,10 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
       <View style={styles.grid}>
         {tiles.map((t) => (
           <View key={t.label} style={styles.tile}>
-            <AppText weight="bold" size={20}>
+            <AppText weight="bold" size="title">
               {t.value}
             </AppText>
-            <AppText size={12} color={colors.muted}>
+            <AppText size="caption" color={colors.muted}>
               {t.label}
             </AppText>
           </View>
@@ -36,14 +36,14 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
         <View style={[styles.tile, styles.favorite]}>
           <SquircleImage source={data.favoriteSpot.image} r={6} style={{ width: 44, height: 44 }} />
           <View style={{ flex: 1 }}>
-            <AppText size={12} color={colors.muted}>
+            <AppText size="caption" color={colors.muted}>
               Favorite spot
             </AppText>
-            <AppText weight="bold" size={15} numberOfLines={1}>
+            <AppText weight="bold" size="body" numberOfLines={1}>
               {data.favoriteSpot.name}
             </AppText>
           </View>
-          <AppText weight="bold" size={15}>
+          <AppText weight="bold" size="body">
             {formatHours(data.favoriteSpot.hours)}
           </AppText>
         </View>

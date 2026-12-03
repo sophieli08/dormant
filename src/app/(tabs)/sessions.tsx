@@ -9,7 +9,7 @@ import { AllTimeView } from '@/components/sessions/AllTimeView';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { MonthView } from '@/components/sessions/MonthView';
 import { WeekView } from '@/components/sessions/WeekView';
-import { size, useColors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { getAllTimeSummary, getHours, getMonthSummary } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -59,7 +59,7 @@ export default function Sessions() {
 
   return (
     <Screen scroll tab desktopWidth="wide" style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <Heading mobileSize={size.logo}>Sessions</Heading>
+      <Heading>Sessions</Heading>
 
       <ScreenColumns
         main={(

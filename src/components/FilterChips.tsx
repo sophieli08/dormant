@@ -37,7 +37,7 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
             hitSlop={{ top: 6, bottom: 6 }}
             squish={0.88}
           >
-            <AppText weight="semibold" size={15} color={on ? colors.onPrimary : colors.forest}>
+            <AppText weight="semibold" size="body" color={on ? colors.onPrimary : colors.forest}>
               {o.label}
             </AppText>
           </Squishy>

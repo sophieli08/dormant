@@ -40,7 +40,7 @@ const useStyles = makeStyles((colors) => ({
     height: 68,
     textAlign: 'center',
     fontFamily: fonts.bold,
-    fontSize: textSize(34),
+    fontSize: textSize('heading'),
     letterSpacing: 12,
     color: colors.forest,
     backgroundColor: colors.surface,

@@ -22,7 +22,7 @@ export function GuestChip({ friend, picked, onToggle }: { friend: Friend; picked
         accessibilityLabel={`Invite ${friend.name}`}
         style={styles.selection}
       >
-        <AppText weight="semibold" size={14} color={text}>{friend.name.split(' ')[0]}</AppText>
+        <AppText weight="semibold" size="caption" color={text}>{friend.name.split(' ')[0]}</AppText>
         {picked && <Ionicons name="checkmark" size={15} color={text} aria-hidden />}
       </Squishy>
     </View>

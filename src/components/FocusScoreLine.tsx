@@ -18,7 +18,7 @@ export function FocusScoreLine({ session, centered = false }: { session: StudySe
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: centered ? 'center' : 'flex-start' }}>
       <Ionicons name="locate-outline" size={18} color={colors.sage} />
-      <AppText weight="semibold" size={15} color={colors.sage}>
+      <AppText weight="semibold" size="body" color={colors.sage}>
         {focusLine(score)}
       </AppText>
     </View>

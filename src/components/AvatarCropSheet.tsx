@@ -65,7 +65,7 @@ export function AvatarCropSheet({ uri, onClose, onSave }: { uri: string; onClose
   return (
     <BottomSheet visible title="Crop profile photo" onClose={() => { if (!saving) onClose(); }}>
       <View style={{ gap: 12 }}>
-        <AppText color={colors.mutedStrong} size={15}>Drag to move. Pinch or use the slider to zoom.</AppText>
+        <AppText color={colors.mutedStrong} size="body">Drag to move. Pinch or use the slider to zoom.</AppText>
         <div
           tabIndex={0}
           aria-label="Circular photo preview. Use the arrow keys to move the photo."
@@ -105,7 +105,7 @@ export function AvatarCropSheet({ uri, onClose, onSave }: { uri: string; onClose
           }} />
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <AppText size={15} weight="semibold">Zoom</AppText>
+          <AppText size="body" weight="semibold">Zoom</AppText>
           <input type="range" min={1} max={MAX_AVATAR_ZOOM} step={0.01} value={crop.zoom}
             onChange={(event) => zoom(event.currentTarget.valueAsNumber)} disabled={!dimensions || saving}
             style={{ flex: 1, width: 0, accentColor: colors.primary, height: 28 }}

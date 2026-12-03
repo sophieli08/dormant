@@ -139,7 +139,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <SquircleImage source={session.spot.image} style={styles.photo} />
 
       <View style={{ gap: 6 }}>
-        <Heading mobileSize={34}>
+        <Heading>
           {session.spot.name}
         </Heading>
         <View style={styles.inline}>
@@ -153,11 +153,11 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
         <View style={styles.half}>
           <Ionicons name="time-outline" size={36} color={colors.forest} />
           <View style={{ flex: 1 }}>
-            <AppText weight="bold" size={22}>
+            <AppText weight="bold" size="title">
               {sessionDuration(session)}
             </AppText>
             {session.endedAt && (
-              <AppText weight="medium" size={14} numberOfLines={1} adjustsFontSizeToFit>
+              <AppText weight="medium" size="caption" numberOfLines={1} adjustsFontSizeToFit>
                 {timeLabel(session.startedAt)}-{timeLabel(session.endedAt)}
               </AppText>
             )}
@@ -175,14 +175,14 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <Ionicons name="pencil-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
           <View style={{ flex: 1, gap: 2 }}>
             {session.topics.length > 0 ? (
-              <TopicChips topics={session.topics} size={14} />
+              <TopicChips topics={session.topics} />
             ) : session.project ? (
               // sessions from before topics: the text that was typed
-              <AppText weight="bold" size={18} numberOfLines={2}>
+              <AppText weight="bold" size="body" numberOfLines={2}>
                 {session.project}
               </AppText>
             ) : (
-              <AppText weight="semibold" size={16} color={colors.mutedStrong}>
+              <AppText weight="semibold" size="body" color={colors.mutedStrong}>
                 Add a topic
               </AppText>
             )}
@@ -195,7 +195,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
       {frames.length > 0 && (
         <>
-          <Heading level={2} mobileSize={24}>
+          <Heading level={2}>
             Timelapse
           </Heading>
           <TimelapsePlayer frames={frames} />
@@ -206,7 +206,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       )}
 
       {/* Notes */}
-      <Heading level={2} mobileSize={24}>
+      <Heading level={2}>
         Session Notes
       </Heading>
       <View style={styles.notes}>
@@ -282,5 +282,5 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
     backgroundColor: colors.notes,
   },
-  input: { fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest, paddingVertical: 2 },
+  input: { fontFamily: fonts.regular, fontSize: textSize('body'), color: colors.forest, paddingVertical: 2 },
 }));

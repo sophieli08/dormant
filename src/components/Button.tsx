@@ -28,9 +28,9 @@ export function Button({ title, onPress, icon, iconSize, big = false, outline = 
     styles.button,
     big && styles.big,
     outline && styles.outline,
-    height !== undefined && { height },
     desktop && styles.desktop,
     desktop && big && { minHeight: 50 },
+    height !== undefined && { height }, // an explicit height wins, on desktop too (to match a switch beside it)
   ];
 
   const content = loading ? (
@@ -38,7 +38,7 @@ export function Button({ title, onPress, icon, iconSize, big = false, outline = 
   ) : (
     <>
       {icon && <Ionicons name={icon} size={desktop ? 20 : iconSize ?? (big ? 48 : 22)} color={textColor} aria-hidden />}
-      <AppText weight="bold" size={desktop ? (big ? 20 : 18) : (big ? 30 : 20)} color={textColor} style={desktop && styles.desktopLabel}>
+      <AppText weight="bold" size={desktop ? (big ? 'title' : 'body') : (big ? 'heading' : 'title')} color={textColor} style={desktop && styles.desktopLabel}>
         {title}
       </AppText>
     </>

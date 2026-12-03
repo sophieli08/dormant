@@ -105,10 +105,10 @@ export default function PlanPage() {
       <SquircleImage source={plan.spot.image} style={{ width: '100%', height: 190 }} />
 
       <View style={{ gap: 4 }}>
-        <AppText weight="bold" size={12} color={live ? colors.flame : colors.sage} style={{ letterSpacing: 1 }}>
+        <AppText weight="bold" size="caption" color={live ? colors.flame : colors.sage} style={{ letterSpacing: 1 }}>
           {eyebrow}
         </AppText>
-        <Heading mobileSize={30}>
+        <Heading>
           {plan.title}
         </Heading>
       </View>
@@ -121,20 +121,20 @@ export default function PlanPage() {
           action={plan.isHost && !over ? { label: 'Change time', onPress: () => setRescheduling(true) } : undefined}
         >
           {plan.movedFrom && !over && (
-            <AppText size={14} color={colors.mutedStrong}>
+            <AppText size="caption" color={colors.mutedStrong}>
               Moved from {planDay(plan.movedFrom)}, {clock(new Date(plan.movedFrom))}
             </AppText>
           )}
           {plan.isHost && !over ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <AppText size={14} color={colors.mutedStrong} style={{ flex: 1 }}>
+              <AppText size="caption" color={colors.mutedStrong} style={{ flex: 1 }}>
                 {weekly ? 'Repeats every week' : 'Repeat it every week?'}
               </AppText>
               <GlassSwitch value={weekly} onValueChange={changeRepeats} accessibilityLabel="Repeat every week" />
             </View>
           ) : (
             weekly && (
-              <AppText size={14} color={colors.mutedStrong}>
+              <AppText size="caption" color={colors.mutedStrong}>
                 Repeats every week
               </AppText>
             )
@@ -143,7 +143,7 @@ export default function PlanPage() {
         <Divider />
         <Pressable onPress={() => router.push({ pathname: '/spot/[id]', params: { id: plan.spot.id } })} accessibilityRole="link">
           <InfoRow icon="location-outline" title={plan.spot.name} chevron>
-            <AppText size={14} color={colors.mutedStrong}>
+            <AppText size="caption" color={colors.mutedStrong}>
               {[usual.data != null ? usualLabel(usual.data, plan.startsAt) : null, hours].filter(Boolean).join(' · ') || ' '}
             </AppText>
           </InfoRow>
@@ -160,11 +160,11 @@ export default function PlanPage() {
       {/* Going · 3   Ryan: maybe */}
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <AppText weight="bold" size={18}>
+          <AppText weight="bold" size="body">
             Going · {going.length}
           </AppText>
           {maybe.length > 0 && (
-            <AppText size={14} color={colors.mutedStrong}>
+            <AppText size="caption" color={colors.mutedStrong}>
               {maybe.join(', ')}: maybe
             </AppText>
           )}
@@ -184,7 +184,7 @@ export default function PlanPage() {
             <View style={styles.inviteIcon}>
               <Ionicons name="person-add-outline" size={18} color={colors.forest} />
             </View>
-            <AppText weight="semibold" size={16} style={{ flex: 1 }}>
+            <AppText weight="semibold" size="body" style={{ flex: 1 }}>
               {live ? 'Invite more · it’s happening now' : 'Invite more friends'}
             </AppText>
           </Pressable>
@@ -238,19 +238,19 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
   const there = presence.data ?? [];
   return (
     <View style={styles.live}>
-      <AppText weight="bold" size={16}>
+      <AppText weight="bold" size="body">
         At {plan.spot.shortName} now
       </AppText>
       {there.length === 0 ? (
-        <AppText size={14} color={colors.mutedStrong}>
+        <AppText size="caption" color={colors.mutedStrong}>
           {presence.data ? 'Nobody from the plan has started a timer yet.' : ' '}
         </AppText>
       ) : (
         there.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.isYou} />
-            <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
-            <AppText size={14} color={colors.sage}>
+            <PersonName person={p} weight="semibold" size="body" style={{ flex: 1 }} />
+            <AppText size="caption" color={colors.sage}>
               studying · {formatMinutes(p.minutes)}
             </AppText>
           </View>
@@ -276,9 +276,9 @@ function PersonRow({ person }: { person: PlanPerson }) {
   return (
     <View style={styles.person}>
       <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />
-      <PersonName person={person} weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1} />
+      <PersonName person={person} weight="semibold" size="body" style={{ flex: 1 }} numberOfLines={1} />
       <View style={[styles.tag, { backgroundColor: strong ? colors.upBg : colors.ink(0.06) }]}>
-        <AppText weight="semibold" size={12} color={strong ? colors.upText : colors.mutedStrong}>
+        <AppText weight="semibold" size="caption" color={strong ? colors.upText : colors.mutedStrong}>
           {label}
         </AppText>
       </View>
@@ -321,7 +321,7 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
 
   return (
     <View style={{ gap: 10 }}>
-      <AppText weight="bold" size={18}>
+      <AppText weight="bold" size="body">
         Notes
       </AppText>
       {notes.error ? (
@@ -329,7 +329,7 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
       ) : !notes.data ? (
         <ActivityIndicator color={colors.forest} />
       ) : notes.data.length === 0 ? (
-        <AppText size={14} color={colors.mutedStrong}>
+        <AppText size="caption" color={colors.mutedStrong}>
           Nothing yet. Say where you’ll sit or what to bring.
         </AppText>
       ) : (
@@ -337,12 +337,12 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
           <View key={n.id} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
             <PersonAvatar id={n.author.id} name={n.author.name} source={n.author.avatar} isYou={n.isYou} size={32} plain />
             <View style={styles.bubble}>
-              <AppText size={12} color={colors.mutedStrong}>
-                <PersonName person={{ ...n.author, isYou: n.isYou }} weight="bold" size={12} />{' '}
+              <AppText size="caption" color={colors.mutedStrong}>
+                <PersonName person={{ ...n.author, isYou: n.isYou }} weight="bold" size="caption" />{' '}
                 · {n.ago}
               </AppText>
               <Pressable onLongPress={n.isYou ? () => remove(n.id) : undefined} accessibilityHint={n.isYou ? 'Hold to delete' : undefined}>
-                <AppText size={15}>{n.body}</AppText>
+                <AppText size="body">{n.body}</AppText>
               </Pressable>
             </View>
           </View>
@@ -389,7 +389,7 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <AppText weight="bold" size={16}>
+      <AppText weight="bold" size="body">
         {plan.myStatus !== 'invited'
           ? 'Your answer'
           : plan.movedFrom
@@ -412,7 +412,7 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
               {sending === s ? (
                 <ActivityIndicator color={picked ? colors.onPrimary : colors.forest} />
               ) : (
-                <AppText weight="bold" size={16} color={picked ? colors.onPrimary : colors.forest}>
+                <AppText weight="bold" size="body" color={picked ? colors.onPrimary : colors.forest}>
                   {s === 'going' ? (picked ? 'Going ✓' : 'Going') : s === 'maybe' ? 'Maybe' : 'Can’t'}
                 </AppText>
               )}
@@ -445,12 +445,12 @@ function InfoRow({
       <Ionicons name={icon} size={24} color={colors.forest} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <AppText weight="semibold" size={17} style={{ flex: 1 }}>
+          <AppText weight="semibold" size="body" style={{ flex: 1 }}>
             {title}
           </AppText>
           {action && (
             <Squishy onPress={action.onPress} squish={0.9} hitSlop={6} accessibilityRole="button" style={styles.action}>
-              <AppText weight="semibold" size={13}>
+              <AppText weight="semibold" size="caption">
                 {action.label}
               </AppText>
             </Squishy>
@@ -480,7 +480,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 12,
     fontFamily: fonts.regular,
-    fontSize: textSize(16),
+    fontSize: textSize('body'),
     color: colors.forest,
     backgroundColor: colors.surface,
     ...squircle(radius.input),

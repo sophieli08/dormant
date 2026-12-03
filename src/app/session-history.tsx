@@ -3,7 +3,7 @@ import { BackButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { SessionRow } from '@/components/sessions/SessionRow';
-import { desktopLayout, makeStyles, screenPadding, size, useColors, useDesktopLayout } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -91,7 +91,7 @@ export default function SessionHistory() {
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 4 }}>
             <BackButton />
-            <Heading mobileSize={size.logo}>
+            <Heading>
               {friendId ? `${friendName ?? 'Their'}’s sessions` : 'All sessions'}
             </Heading>
             <ErrorMessage error={error} onRetry={() => load(!sessions)} />
@@ -99,7 +99,7 @@ export default function SessionHistory() {
         }
         renderItem={({ item, index }) =>
           item.kind === 'month' ? (
-            <AppText weight="bold" size={18} color={colors.sage} style={styles.month}>
+            <AppText weight="bold" size="body" color={colors.sage} style={styles.month}>
               {item.label}
             </AppText>
           ) : (

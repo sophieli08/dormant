@@ -68,7 +68,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
         </Reanimated.View>
         <Reanimated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }, desktop && styles.dialog, sheetStyle]}>
           {!desktop && <View style={styles.handle} />}
-          <AppText weight="bold" size={desktop ? 25 : 20} style={{ marginBottom: 8 }}>
+          <AppText weight="bold" size="title" style={{ marginBottom: 8 }}>
             {title}
           </AppText>
           {children}

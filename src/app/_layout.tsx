@@ -78,7 +78,7 @@ function ScreenLoadError({ error }: ErrorBoundaryProps) {
 
   return (
     <Screen desktopWidth="form" style={{ justifyContent: 'center' }}>
-      <AppText weight="bold" size={24} style={{ textAlign: 'center' }}>
+      <AppText weight="bold" size="heading" style={{ textAlign: 'center' }}>
         Couldn’t open this screen
       </AppText>
       {/* desktop buttons size to their text, so side by side and centered; on phones, stacked full width */}

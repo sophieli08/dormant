@@ -14,7 +14,7 @@ export function MutualFriends({ friends }: { friends: Friend[] | null | undefine
 
   return (
     <View style={{ gap: 10 }}>
-      <AppText weight="semibold" size={15} color={colors.mutedStrong}>
+      <AppText weight="semibold" size="body" color={colors.mutedStrong}>
         {friends.length} mutual {friends.length === 1 ? 'friend' : 'friends'}
       </AppText>
       {/* bleeds to the screen edges so the row scrolls under them */}
@@ -22,7 +22,7 @@ export function MutualFriends({ friends }: { friends: Friend[] | null | undefine
         {friends.map((f) => (
           <View key={f.id} style={styles.person}>
             <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={56} />
-            <PersonName person={f} size={12} numberOfLines={1} style={styles.name}>
+            <PersonName person={f} size="caption" numberOfLines={1} style={styles.name}>
               {f.name.split(' ')[0]}
             </PersonName>
           </View>

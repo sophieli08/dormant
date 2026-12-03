@@ -76,7 +76,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
             accessibilityLabel={`${summary}. ${open ? 'Hide' : 'Show'} who.`}
             style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 8, paddingVertical: 9 }}
           >
-            <AppText weight="semibold" size={14} color={text} numberOfLines={1} style={{ flexShrink: 1 }}>{summary}</AppText>
+            <AppText weight="semibold" size="caption" color={text} numberOfLines={1} style={{ flexShrink: 1 }}>{summary}</AppText>
             <Reanimated.View style={chevronStyle}>
               <Ionicons name="chevron-down" size={16} color={soft} />
             </Reanimated.View>
@@ -96,21 +96,21 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                 )}
                 <View style={{ flex: 1 }}>
                   {open ? (
-                    <PersonName person={f} onOpen={onOpenProfile} weight="semibold" size={15} color={text} numberOfLines={1} />
+                    <PersonName person={f} onOpen={onOpenProfile} weight="semibold" size="body" color={text} numberOfLines={1} />
                   ) : (
-                    <AppText weight="semibold" size={15} color={text} numberOfLines={1}>{f.name}</AppText>
+                    <AppText weight="semibold" size="body" color={text} numberOfLines={1}>{f.name}</AppText>
                   )}
-                  <AppText size={13} color={soft} numberOfLines={1}>
+                  <AppText size="caption" color={soft} numberOfLines={1}>
                     {f.studyingAt}
                   </AppText>
                 </View>
-                <AppText weight="bold" size={14} color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>
+                <AppText weight="bold" size="caption" color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>
                   {formatMinutes(f.studyingForMin ?? 0)}
                 </AppText>
               </View>
             ))}
             {list.length > SHOWN && (
-              <AppText size={13} color={soft}>
+              <AppText size="caption" color={soft}>
                 + {list.length - SHOWN} more
               </AppText>
             )}

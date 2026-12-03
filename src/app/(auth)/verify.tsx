@@ -3,7 +3,7 @@ import { CodeField } from '@/components/auth/CodeField';
 import { ResendCode } from '@/components/auth/ResendCode';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { size, useColors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -44,15 +44,15 @@ export default function VerifyEmail() {
   return (
     <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <AppText weight="bold" size={15} color={colors.sage}>
+        <AppText weight="bold" size="body" color={colors.sage}>
           ALMOST THERE
         </AppText>
-        <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
+        <AppText weight="bold" size="display" style={{ textAlign: 'center' }}>
           Check your email
         </AppText>
-        <AppText size={17} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
+        <AppText size="body" color={colors.mutedStrong} style={{ textAlign: 'center' }}>
           We sent a 6-digit code to{'\n'}
-          <AppText weight="bold" size={17}>
+          <AppText weight="bold" size="body">
             {email}
           </AppText>
         </AppText>
@@ -68,8 +68,8 @@ export default function VerifyEmail() {
 
       <ResendCode send={() => resendSignupCode(email)} disabled={loading} />
       <Pressable onPress={changeEmail} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <AppText size={16} color={colors.mutedStrong}>
-          Wrong email? <AppText weight="bold" size={16} color={colors.mutedStrong}>Change email</AppText>
+        <AppText size="body" color={colors.mutedStrong}>
+          Wrong email? <AppText weight="bold" size="body" color={colors.mutedStrong}>Change email</AppText>
         </AppText>
       </Pressable>
     </Screen>

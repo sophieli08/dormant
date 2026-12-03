@@ -82,15 +82,15 @@ export function AddToHomeScreen() {
     <View style={styles.card}>
       <Image source={{ uri: '/icons/apple-touch-icon.png' }} style={styles.icon} accessibilityIgnoresInvertColors />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText weight="bold" size={16}>
+        <AppText weight="bold" size="body">
           Put dormant on your home screen
         </AppText>
-        <AppText size={13} color={colors.mutedStrong}>
+        <AppText size="caption" color={colors.mutedStrong}>
           Opens as an app
         </AppText>
       </View>
       <Squishy onPress={add} squish={0.9} accessibilityRole="button" style={styles.add}>
-        <AppText weight="bold" size={15} color={colors.onPrimary}>
+        <AppText weight="bold" size="body" color={colors.onPrimary}>
           Add
         </AppText>
       </Squishy>
@@ -116,7 +116,7 @@ export function AddToHomeScreen() {
               <View style={styles.stepIcon}>
                 <Ionicons name={s.icon as keyof typeof Ionicons.glyphMap} size={20} color={colors.forest} />
               </View>
-              <AppText size={16} style={{ flex: 1 }}>
+              <AppText size="body" style={{ flex: 1 }}>
                 {s.text}
               </AppText>
             </View>

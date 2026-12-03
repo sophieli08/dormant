@@ -8,7 +8,7 @@ import { PersonName } from '@/components/PersonLink';
 import { PlansSection } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import {
   getActiveSession,
   getFriendActivity,
@@ -102,7 +102,7 @@ export default function Friends() {
   return (
     <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={styles.header}>
-        <Heading mobileSize={size.logo}>Friends</Heading>
+        <Heading>Friends</Heading>
         <Squishy
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
@@ -112,12 +112,12 @@ export default function Friends() {
           style={styles.addButton}
         >
           <Ionicons name="add" size={20} color={colors.onPrimary} />
-          <AppText weight="bold" size={15} color={colors.onPrimary}>
+          <AppText weight="bold" size="body" color={colors.onPrimary}>
             Add friends
           </AppText>
           {requestCount > 0 && (
             <View style={styles.badge}>
-              <AppText weight="bold" size={13} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+              <AppText weight="bold" size="caption" color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
                 {requestCount > 9 ? '9+' : requestCount}
               </AppText>
             </View>
@@ -130,10 +130,10 @@ export default function Friends() {
         <View style={styles.visibility}>
           <Ionicons name={visible ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.forest} />
           <View style={{ flex: 1 }}>
-            <AppText weight="bold" size={15}>
+            <AppText weight="bold" size="body">
               {visible ? 'You’re visible to friends' : 'You’re hidden from friends'}
             </AppText>
-            <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+            <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
               {!visible
                 ? 'They can’t see where you’re studying'
                 : activeApi.data
@@ -142,7 +142,7 @@ export default function Friends() {
             </AppText>
           </View>
           <Pressable onPress={() => setChoosing(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Change who sees where you study">
-            <AppText weight="bold" size={15} color={colors.forest} style={{ textDecorationLine: 'underline' }}>
+            <AppText weight="bold" size="body" color={colors.forest} style={{ textDecorationLine: 'underline' }}>
               Change
             </AppText>
           </Pressable>
@@ -164,10 +164,10 @@ export default function Friends() {
       {/* Now studying */}
       <Card
         title={
-          <AppText weight="bold" size={18}>
+          <AppText weight="bold" size="body">
             Now studying{' '}
             {studying && (
-              <AppText weight="bold" size={18} color={colors.sage}>
+              <AppText weight="bold" size="body" color={colors.sage}>
                 {studying.length}
               </AppText>
             )}
@@ -176,7 +176,7 @@ export default function Friends() {
         action={
           hasMore && (
             <Squishy squish={0.88} onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
-              <AppText weight="semibold" size={13}>
+              <AppText weight="semibold" size="caption">
                 {showAll ? 'Show less' : 'See all'}
               </AppText>
             </Squishy>
@@ -191,7 +191,7 @@ export default function Friends() {
           <View style={{ gap: 10 }}>
             <AppText color={colors.mutedStrong}>Add friends to see when they’re studying and where.</AppText>
             <Squishy squish={0.88} onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
-              <AppText weight="semibold" size={13}>
+              <AppText weight="semibold" size="caption">
                 Find friends
               </AppText>
             </Squishy>
@@ -221,7 +221,7 @@ export default function Friends() {
       {/* Friend activity */}
       <Card
         title={
-          <AppText weight="bold" size={18}>
+          <AppText weight="bold" size="body">
             Friend activity
           </AppText>
         }
@@ -267,13 +267,13 @@ function FriendRow({ friend }: { friend: Friend }) {
     <View style={styles.row}>
       <PersonAvatar id={friend.id} source={friend.avatar} name={friend.name} size={44} />
       <View style={{ flex: 1 }}>
-        <PersonName person={friend} weight="bold" size={16} numberOfLines={1} />
-        <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+        <PersonName person={friend} weight="bold" size="body" numberOfLines={1} />
+        <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
           {friend.studyingAt}
         </AppText>
       </View>
       {friend.studyingForMin !== undefined && (
-        <AppText weight="bold" size={14} color={colors.sage}>
+        <AppText weight="bold" size="caption" color={colors.sage}>
           {formatMinutes(friend.studyingForMin)}
         </AppText>
       )}
@@ -289,16 +289,16 @@ function ActivityRow({ item }: { item: FriendActivity }) {
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
       <PersonAvatar id={item.people[0].id} source={item.people[0].avatar} name={item.people[0].name} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText size={14}>
+        <AppText size="caption">
           {item.people.map((person, i) => (
             <Fragment key={person.id}>
               {i > 0 && ' & '}
-              <PersonName person={person} weight="bold" size={14}>{person.name.split(' ')[0]}</PersonName>
+              <PersonName person={person} weight="bold" size="caption">{person.name.split(' ')[0]}</PersonName>
             </Fragment>
           ))}{' '}
           {item.action}
         </AppText>
-        <AppText size={12} color={colors.mutedStrong}>
+        <AppText size="caption" color={colors.mutedStrong}>
           {item.detail}
         </AppText>
         {item.timelapse && (
@@ -312,13 +312,13 @@ function ActivityRow({ item }: { item: FriendActivity }) {
             style={styles.watch}
           >
             <Ionicons name="play" size={12} color={colors.forest} />
-            <AppText weight="semibold" size={12}>
+            <AppText weight="semibold" size="caption">
               Watch timelapse
             </AppText>
           </Squishy>
         )}
       </View>
-      <AppText size={12} color={colors.sage}>
+      <AppText size="caption" color={colors.sage}>
         {item.ago}
       </AppText>
     </View>

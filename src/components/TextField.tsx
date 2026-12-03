@@ -43,7 +43,7 @@ export function TextField({ icon, secure = false, error, ...inputProps }: Props)
         )}
       </View>
       {error && (
-        <AppText size={14} color={colors.error}>
+        <AppText size="caption" color={colors.error}>
           {error}
         </AppText>
       )}
@@ -67,7 +67,7 @@ const useStyles = makeStyles((colors) => ({
     flex: 1,
     height: '100%',
     fontFamily: fonts.regular,
-    fontSize: textSize(18),
+    fontSize: textSize('body'),
     color: colors.forest,
   },
 }));

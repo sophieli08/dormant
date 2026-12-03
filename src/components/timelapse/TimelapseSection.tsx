@@ -185,7 +185,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     <View style={{ gap: 10 }}>
       <View style={{ gap: 2 }}>
         <View style={styles.inline}>
-          <AppText weight="semibold" size={18} style={{ flexShrink: 1 }}>
+          <AppText weight="semibold" size="body" style={{ flexShrink: 1 }}>
             Record timelapse
           </AppText>
           <GlassSwitch
@@ -199,11 +199,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           />
         </View>
         {problem || (on && storageFull) ? (
-          <AppText size={13} color={colors.error}>
+          <AppText size="caption" color={colors.error}>
             {problem ?? 'This browser is out of room for photos, so the timelapse stopped. What’s recorded so far is saved.'}
           </AppText>
         ) : notice || recording ? (
-          <AppText size={13} color={colors.sage}>
+          <AppText size="caption" color={colors.sage}>
             {notice ?? 'Keep this tab open and on screen to record. Tap the preview for full screen.'}
           </AppText>
         ) : null}
@@ -216,11 +216,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           <View style={{ gap: 8, alignSelf: 'flex-start', flexShrink: 1 }}>
             <Squishy onPress={openBig} style={styles.full} accessibilityRole="button" accessibilityLabel="Full screen">
               <Ionicons name="expand-outline" size={18} color={colors.forest} />
-              <AppText weight="semibold" size={15}>
+              <AppText weight="semibold" size="body">
                 Full screen
               </AppText>
             </Squishy>
-            <AppText size={12} color={colors.mutedStrong}>
+            <AppText size="caption" color={colors.mutedStrong}>
               Dims after 5 seconds
             </AppText>
           </View>

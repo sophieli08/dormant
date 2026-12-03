@@ -54,7 +54,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
       <View style={{ gap: 6 }}>
         <View style={styles.week}>
           {WEEKDAYS.map((d, i) => (
-            <AppText key={i} size={11} color={colors.muted} style={styles.weekday}>
+            <AppText key={i} size="caption" color={colors.muted} style={styles.weekday}>
               {d}
             </AppText>
           ))}
@@ -76,7 +76,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
                 >
                   {/* ring around the tapped day: its corners are the tile's + the gap, so the curves stay parallel */}
                   {isPicked && <View pointerEvents="none" style={styles.ring} />}
-                  <AppText weight="semibold" size={12} color={text}>
+                  <AppText weight="semibold" size="caption" color={text}>
                     {day}
                   </AppText>
                 </Pressable>
@@ -106,10 +106,10 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
           {data.bySpot.map((s, i) => (
             <View key={s.name} style={[styles.legendItem, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
               <View style={[styles.legendDot, { backgroundColor: spotColors[i % spotColors.length] }]} />
-              <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
+              <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size="caption" style={{ flex: 1 }} numberOfLines={1}>
                 {s.name}
               </AppText>
-              <AppText weight="bold" size={13}>
+              <AppText weight="bold" size="caption">
                 {formatHours(s.hours)}
               </AppText>
             </View>
@@ -136,7 +136,7 @@ function DaySessions({ day, friend }: { day: string; friend?: { id: string; name
       ) : !data ? (
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
       ) : data.length === 0 ? (
-        <AppText size={13} color={colors.mutedStrong} style={{ marginTop: 10 }}>
+        <AppText size="caption" color={colors.mutedStrong} style={{ marginTop: 10 }}>
           No sessions found for this day.
         </AppText>
       ) : (

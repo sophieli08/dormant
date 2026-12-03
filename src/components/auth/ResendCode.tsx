@@ -36,12 +36,12 @@ export function ResendCode({ send, disabled }: { send: () => Promise<void>; disa
   return (
     <>
       <Pressable onPress={resend} disabled={disabled || sending || wait > 0} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <AppText weight="bold" size={16} color={wait || sending ? colors.mutedStrong : colors.sage}>
+        <AppText weight="bold" size="body" color={wait || sending ? colors.mutedStrong : colors.sage}>
           {sending ? 'Sending…' : wait ? `Resend code in ${wait}s` : 'Resend code'}
         </AppText>
       </Pressable>
       {note && (
-        <AppText size={14} color={note.ok ? colors.sage : colors.error} style={{ textAlign: 'center' }}>
+        <AppText size="caption" color={note.ok ? colors.sage : colors.error} style={{ textAlign: 'center' }}>
           {note.text}
         </AppText>
       )}

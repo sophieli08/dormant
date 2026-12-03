@@ -7,7 +7,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest,
   getFriendRequests,
@@ -156,13 +156,13 @@ export default function AddFriends() {
     <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
       <BackButton />
 
-      <Heading mobileSize={size.logo}>
+      <Heading>
         Add friends
       </Heading>
 
       {/* Find friends: Search · My QR · Invite link */}
       <View style={styles.card}>
-        <AppText weight="bold" size={18} style={{ marginBottom: 8 }}>
+        <AppText weight="bold" size="body" style={{ marginBottom: 8 }}>
           Find friends
         </AppText>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -175,8 +175,8 @@ export default function AddFriends() {
       {me.data && !me.data.username && (
         <Pressable onPress={() => router.push('/profile')} style={styles.notice} accessibilityRole="button">
           <Ionicons name="at" size={20} color={colors.forest} />
-          <AppText size={14} style={{ flex: 1 }}>
-            <AppText weight="bold" size={14}>
+          <AppText size="caption" style={{ flex: 1 }}>
+            <AppText weight="bold" size="caption">
               Pick a username
             </AppText>{' '}
             so friends can find you. Tap to open Profile.
@@ -256,7 +256,7 @@ function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
       <View style={styles.wayIcon}>
         <Ionicons name={icon} size={24} color={colors.forest} />
       </View>
-      <AppText weight="medium" size={14}>
+      <AppText weight="medium" size="caption">
         {label}
       </AppText>
     </Squishy>
@@ -273,10 +273,10 @@ function Card({ title, count, children }: { title: string; count?: number; child
   const styles = useStyles();
   return (
     <View style={styles.card}>
-      <AppText weight="bold" size={18} style={{ marginBottom: 4 }}>
+      <AppText weight="bold" size="body" style={{ marginBottom: 4 }}>
         {title}
         {count !== undefined && count > 0 && (
-          <AppText weight="bold" size={18} color={colors.sage}>
+          <AppText weight="bold" size="body" color={colors.sage}>
             {' '}
             {count}
           </AppText>
@@ -297,9 +297,9 @@ function PeopleList({ people, actions }: { people: Person[]; actions: (p: Person
         {/* tap the photo to see their page (their profile if you're friends, otherwise Add friend) */}
         <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={44} />
         <View style={{ flex: 1 }}>
-          <PersonName person={p} weight="bold" size={16} numberOfLines={1} />
+          <PersonName person={p} weight="bold" size="body" numberOfLines={1} />
           {!!p.detail && (
-            <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+            <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
               {p.detail}
             </AppText>
           )}
@@ -340,7 +340,7 @@ function Pill({
       ) : (
         <>
           {icon && <Ionicons name={icon} size={15} color={fg} />}
-          <AppText weight="semibold" size={14} color={fg}>
+          <AppText weight="semibold" size="caption" color={fg}>
             {title}
           </AppText>
         </>

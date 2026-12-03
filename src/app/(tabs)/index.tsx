@@ -14,7 +14,7 @@ import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { desktopLayout, makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
@@ -105,7 +105,7 @@ export default function Home() {
       <View style={styles.header}>
         {/* "dormant" with the Penn shield right next to it */}
         <View style={styles.logo}>
-          <AppText weight="bold" size={26}>
+          <AppText weight="bold" size="heading">
             dormant
           </AppText>
           <PennShield size={26} />
@@ -117,7 +117,7 @@ export default function Home() {
       </View>
 
       {/* Greeting */}
-      <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 18 }}>
+      <Heading style={{ marginTop: desktop ? 0 : 18 }}>
         {greeting(firstName)}
       </Heading>
 
@@ -152,7 +152,7 @@ export default function Home() {
             <ErrorMessage error={active.error} onRetry={reloadActive} />
 
             {/* Your campus: cards scroll sideways */}
-            <Heading level={2} mobileSize={size.h2}>
+            <Heading level={2}>
               Your campus
             </Heading>
             {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
@@ -162,7 +162,7 @@ export default function Home() {
               showsHorizontalScrollIndicator={desktop}
               snapToInterval={cardWidth + 14} // stop on each card
               decelerationRate="fast"
-              style={!desktop && { marginHorizontal: -screenPadding }}
+              style={[{ flexGrow: 0 }, !desktop && { marginHorizontal: -screenPadding }]} // flexGrow 0: on desktop the column is as tall as the feed beside it; don't stretch the cards to fill it
               contentContainerStyle={{ paddingHorizontal: desktop ? 0 : screenPadding, gap: 14 }}
             >
               {spots.data && withDistances(spots.data, here).map((spot) => (
@@ -171,7 +171,7 @@ export default function Home() {
             </ScrollView>
 
             {/* Friends studying now */}
-            <Heading level={2} mobileSize={size.h2}>
+            <Heading level={2}>
               Friends studying now
             </Heading>
             {!friends.data && !friends.error ? (
@@ -192,7 +192,7 @@ export default function Home() {
                 ))}
                 {extraFriends > 0 && (
                   <View style={styles.more}>
-                    <AppText weight="bold" size={18}>
+                    <AppText weight="bold" size="body">
                       {extraFriends}+
                     </AppText>
                   </View>

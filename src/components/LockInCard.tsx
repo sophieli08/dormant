@@ -5,7 +5,7 @@ import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, START_BUTTON_H, squircle, useColors } from '@/constants/theme';
+import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import { startSession } from '@/lib/api';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useSettings } from '@/lib/settings';
@@ -28,6 +28,7 @@ type Props = {
 export function LockInCard({ spots, profile, here, onStarted }: Props) {
   const colors = useColors();
   const styles = useStyles();
+  const desktop = useDesktopLayout();
   const { suggest } = useSettings(); // Profile → "Lock in suggests"
   const [pickedId, setPickedId] = useState<string>(); // set when you choose a spot yourself
   const [choosing, setChoosing] = useState(false);
@@ -98,10 +99,10 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
           <Ionicons name={nearest && !pickedId ? 'navigate' : 'location'} size={24} color={colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText weight="bold" size={18} numberOfLines={1}>
+          <AppText weight="bold" size="body" numberOfLines={1}>
             {spot?.name ?? 'Choose a spot'}
           </AppText>
-          <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+          <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
             {why}
           </AppText>
         </View>
@@ -121,9 +122,9 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         </View>
         <View style={{ flex: 1 }}>
           {topics.length > 0 ? (
-            <TopicChips topics={topics} size={14} />
+            <TopicChips topics={topics} />
           ) : (
-            <AppText weight="semibold" size={16} color={colors.mutedStrong}>
+            <AppText weight="semibold" size="body" color={colors.mutedStrong}>
               What are you working on?
             </AppText>
           )}
@@ -131,16 +132,20 @@ export function LockInCard({ spots, profile, here, onStarted }: Props) {
         <Ionicons name="chevron-down" size={20} color={colors.forest} />
       </Squishy>
 
-      <SegmentedControl<StudyMode>
-        options={[
-          { value: 'open', label: 'Open', sub: 'no breaks' },
-          { value: 'focus', label: 'Focus', sub: `${profile?.focusMinutes ?? FOCUS_MIN} + ${profile?.breakMinutes ?? BREAK_MIN}` },
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
-
-      <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={lockIn} loading={starting} />
+      {/* Phones: the switch, then a full-width Lock in under it. Desktop: side by side, the same height. */}
+      <View style={desktop ? styles.startRow : { gap: 12 }}>
+        <View style={desktop && { flex: 1 }}>
+          <SegmentedControl<StudyMode>
+            options={[
+              { value: 'open', label: 'Open', sub: 'no breaks' },
+              { value: 'focus', label: 'Focus', sub: `${profile?.focusMinutes ?? FOCUS_MIN} + ${profile?.breakMinutes ?? BREAK_MIN}` },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+        </View>
+        <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={lockIn} loading={starting} />
+      </View>
       <ErrorMessage error={startError} />
 
       <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
@@ -166,4 +171,5 @@ const useStyles = makeStyles((colors) => ({
   where: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 2 },
   // just the icon, in a fixed-width slot so the two rows' text lines up
   pin: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center' },
+  startRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 }));

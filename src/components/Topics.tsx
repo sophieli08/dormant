@@ -18,7 +18,7 @@ export function tint(hex: string, alpha: number) {
 }
 
 // A topic as a small pill: colored dot + name
-function TopicChip({ topic, size = 14, selected = false }: { topic: Topic; size?: number; selected?: boolean }) {
+function TopicChip({ topic, selected = false }: { topic: Topic; selected?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -28,8 +28,8 @@ function TopicChip({ topic, size = 14, selected = false }: { topic: Topic; size?
         { backgroundColor: tint(topic.color, selected ? 0.32 : 0.16), borderColor: selected ? topic.color : 'transparent' },
       ]}
     >
-      {selected ? <Ionicons name="checkmark" size={size} color={topic.color} /> : <View style={[styles.dot, { backgroundColor: topic.color }]} />}
-      <AppText weight="semibold" size={size} color={colors.forest} numberOfLines={1} style={{ flexShrink: 1 }}>
+      {selected ? <Ionicons name="checkmark" size={textSize('caption')} color={topic.color} /> : <View style={[styles.dot, { backgroundColor: topic.color }]} />}
+      <AppText weight="semibold" size="caption" color={colors.forest} numberOfLines={1} style={{ flexShrink: 1 }}>
         {topic.name}
       </AppText>
     </View>
@@ -37,11 +37,11 @@ function TopicChip({ topic, size = 14, selected = false }: { topic: Topic; size?
 }
 
 // Several topics in a row that wraps
-export function TopicChips({ topics, size = 14 }: { topics: Topic[]; size?: number }) {
+export function TopicChips({ topics }: { topics: Topic[] }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {topics.map((t) => (
-        <TopicChip key={t.id} topic={t} size={size} />
+        <TopicChip key={t.id} topic={t} />
       ))}
     </View>
   );
@@ -124,7 +124,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
   const list = topics.data;
   return (
     <BottomSheet visible={visible} title="What are you working on?" onClose={onClose}>
-      <AppText size={13} color={colors.mutedStrong} style={{ marginTop: -4, marginBottom: 10 }}>
+      <AppText size="caption" color={colors.mutedStrong} style={{ marginTop: -4, marginBottom: 10 }}>
         Pick as many as fit (up to {MAX_TOPICS}).
       </AppText>
       {/* a new topic */}
@@ -144,7 +144,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
           {adding ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <AppText weight="bold" size={15} color={colors.onPrimary}>
+            <AppText weight="bold" size="body" color={colors.onPrimary}>
               Add
             </AppText>
           )}
@@ -156,7 +156,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
       {!list ? (
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 24 }} />
       ) : list.length === 0 ? (
-        <AppText size={14} color={colors.mutedStrong} style={{ marginVertical: 12 }}>
+        <AppText size="caption" color={colors.mutedStrong} style={{ marginVertical: 12 }}>
           No topics yet. Add one above, like “CIS 1200”, “Lunch” or “Side project”. You can reuse it every time.
         </AppText>
       ) : (
@@ -172,11 +172,11 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
                 accessibilityState={{ checked: isPicked(t) }}
                 accessibilityLabel={`${t.name}. Hold to delete.`}
               >
-                <TopicChip topic={t} size={15} selected={isPicked(t)} />
+                <TopicChip topic={t} selected={isPicked(t)} />
               </Squishy>
             ))}
           </ScrollView>
-          <AppText size={12} color={colors.mutedStrong} style={{ marginTop: 8 }}>
+          <AppText size="caption" color={colors.mutedStrong} style={{ marginTop: 8 }}>
             Hold a topic to delete it.
           </AppText>
         </>
@@ -186,7 +186,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
       <View style={styles.footer}>
         {picked.length > 0 ? (
           <Squishy onPress={() => setPicked([])} squish={0.92} accessibilityRole="button" style={styles.clear}>
-            <AppText weight="semibold" size={15} color={colors.mutedStrong}>
+            <AppText weight="semibold" size="body" color={colors.mutedStrong}>
               Clear
             </AppText>
           </Squishy>
@@ -194,7 +194,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
           <View />
         )}
         <Squishy onPress={done} squish={0.92} accessibilityRole="button" style={styles.done}>
-          <AppText weight="bold" size={16} color={colors.onPrimary}>
+          <AppText weight="bold" size="body" color={colors.onPrimary}>
             Done{picked.length ? ` (${picked.length})` : ''}
           </AppText>
         </Squishy>
@@ -222,7 +222,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 12,
     fontFamily: fonts.regular,
-    fontSize: textSize(16),
+    fontSize: textSize('body'),
     color: colors.forest,
     backgroundColor: colors.surface,
     ...squircle(radius.input),

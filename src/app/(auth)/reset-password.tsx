@@ -6,7 +6,7 @@ import { SuccessMessage } from '@/components/auth/SuccessMessage';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField, TextFieldRef } from '@/components/TextField';
-import { size, useColors } from '@/constants/theme';
+import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { validateMatch, validatePassword } from '@/lib/validation';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -125,15 +125,15 @@ export default function ResetPassword() {
   return (
     <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
-        <AppText weight="bold" size={15} color={colors.sage}>
+        <AppText weight="bold" size="body" color={colors.sage}>
           PASSWORD RECOVERY
         </AppText>
-        <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
+        <AppText weight="bold" size="display" style={{ textAlign: 'center' }}>
           Check your email
         </AppText>
-        <AppText size={17} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
+        <AppText size="body" color={colors.mutedStrong} style={{ textAlign: 'center' }}>
           We sent a 6-digit code to{'\n'}
-          <AppText weight="bold" size={17}>
+          <AppText weight="bold" size="body">
             {email}
           </AppText>
         </AppText>
@@ -149,8 +149,8 @@ export default function ResetPassword() {
 
       <ResendCode send={() => sendPasswordReset(email)} disabled={loading} />
       <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <AppText size={16} color={colors.mutedStrong}>
-          Wrong email? <AppText weight="bold" size={16} color={colors.mutedStrong}>Change email</AppText>
+        <AppText size="body" color={colors.mutedStrong}>
+          Wrong email? <AppText weight="bold" size="body" color={colors.mutedStrong}>Change email</AppText>
         </AppText>
       </Pressable>
     </Screen>

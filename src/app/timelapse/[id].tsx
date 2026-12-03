@@ -5,7 +5,7 @@ import { Heading } from '@/components/Heading';
 import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
-import { desktopLayout, makeStyles, squircle, useColors, useDesktopLayout } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getSession, getSharedTimelapse } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullDayLabel, sessionDuration } from '@/lib/format';
@@ -17,7 +17,6 @@ import { Image, View } from 'react-native';
 // A friend's shared timelapse, opened from Friend activity ("Watch").
 export default function WatchTimelapse() {
   const colors = useColors();
-  const desktop = useDesktopLayout();
   const styles = useStyles();
   const { user } = useAuth();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -53,10 +52,10 @@ export default function WatchTimelapse() {
       <BackButton />
 
       <View style={{ gap: 4 }}>
-        <Heading mobileSize={28}>
+        <Heading>
           {s?.userId && name ? (
             <>
-              <PersonName person={{ id: s.userId, name, isYou: s.userId === user?.id }} weight="bold" size={desktop ? desktopLayout.heading : 28}>
+              <PersonName person={{ id: s.userId, name, isYou: s.userId === user?.id }} weight="bold" size="display">
                 {s.userId === user?.id ? 'Your' : `${name.split(' ')[0]}’s`}
               </PersonName>{' timelapse'}
             </>
@@ -65,14 +64,14 @@ export default function WatchTimelapse() {
         {s?.userId && !name && (
           <PersonName
             person={{ id: s.userId, name: s.userId === user?.id ? 'You' : 'the session owner', isYou: s.userId === user?.id }}
-            size={14}
+            size="caption"
             weight="semibold"
           >
             View profile
           </PersonName>
         )}
         {s && (
-          <AppText weight="medium" size={16} color={colors.mutedStrong}>
+          <AppText weight="medium" size="body" color={colors.mutedStrong}>
             {sessionDuration(s)} at {s.spot.name} · {fullDayLabel(s.startedAt)}
             {s.topics.length ? ` · ${s.topics.map((t) => t.name).join(', ')}` : s.project ? ` · ${s.project}` : ''}
           </AppText>
@@ -84,14 +83,14 @@ export default function WatchTimelapse() {
       ) : ready ? (
         <>
           <TimelapsePlayer frames={urls} />
-          <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
+          <AppText size="caption" color={colors.sage} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
         </>
       ) : (
         // loading: an empty frame with a progress bar
         <View style={styles.placeholder}>
-          <AppText weight="semibold" size={15} color={colors.white}>
+          <AppText weight="semibold" size="body" color={colors.white}>
             Loading timelapse… {urls ? Math.round((loaded / Math.max(urls.length, 1)) * 100) : 0}%
           </AppText>
           <View style={styles.track}>

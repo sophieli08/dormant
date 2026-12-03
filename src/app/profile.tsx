@@ -217,7 +217,7 @@ export default function ProfileScreen() {
         <BackButton />
         {profile && !editingName && (
           <Pressable onPress={editName} hitSlop={12} accessibilityRole="button" accessibilityLabel="Edit your name and username">
-            <AppText weight="bold" size={17} color={colors.sage}>
+            <AppText weight="bold" size="body" color={colors.sage}>
               Edit
             </AppText>
           </Pressable>
@@ -252,25 +252,25 @@ export default function ProfileScreen() {
               <Ionicons name="camera-outline" size={18} color={colors.forest} aria-hidden />
             </Pressable>
             <View style={{ flex: 1, gap: 2 }}>
-              <Heading mobileSize={26} numberOfLines={1}>
+              <Heading size="heading" numberOfLines={1}>
                 {profile.name || 'Add your name'}
               </Heading>
               {profile.username ? (
-                <AppText weight="semibold" size={15} numberOfLines={1}>
+                <AppText weight="semibold" size="body" numberOfLines={1}>
                   @{profile.username}
                 </AppText>
               ) : (
                 // no username yet (accounts from before usernames): friends can't find you
                 <Pressable onPress={editName} hitSlop={6} accessibilityRole="button">
-                  <AppText weight="bold" size={15} color={colors.error}>
+                  <AppText weight="bold" size="body" color={colors.error}>
                     Pick a username so friends can find you ›
                   </AppText>
                 </Pressable>
               )}
-              <AppText size={14} color={colors.mutedStrong} numberOfLines={1}>
+              <AppText size="caption" color={colors.mutedStrong} numberOfLines={1}>
                 {profile.email}
               </AppText>
-              <AppText weight="medium" size={14} color={colors.sage}>
+              <AppText weight="medium" size="caption" color={colors.sage}>
                 Member since {memberSince}
               </AppText>
             </View>
@@ -278,7 +278,7 @@ export default function ProfileScreen() {
           {/* Edit: name and username */}
           {editingName && (
             <View style={styles.editCard}>
-              <AppText weight="semibold" size={13} color={colors.mutedStrong}>
+              <AppText weight="semibold" size="caption" color={colors.mutedStrong}>
                 NAME (what friends see)
               </AppText>
               <TextInput
@@ -293,11 +293,11 @@ export default function ProfileScreen() {
                 maxLength={60}
                 style={styles.nameInput}
               />
-              <AppText weight="semibold" size={13} color={colors.mutedStrong} style={{ marginTop: 6 }}>
+              <AppText weight="semibold" size="caption" color={colors.mutedStrong} style={{ marginTop: 6 }}>
                 USERNAME (how friends find you)
               </AppText>
               <View style={styles.usernameBox}>
-                <AppText weight="semibold" size={18} color={colors.mutedStrong}>
+                <AppText weight="semibold" size="body" color={colors.mutedStrong}>
                   @
                 </AppText>
                 <TextInput
@@ -316,7 +316,7 @@ export default function ProfileScreen() {
                 />
               </View>
               {usernameCheck.message && (
-                <AppText size={13} color={usernameCheck.status === 'available' ? colors.sage : colors.error}>
+                <AppText size="caption" color={usernameCheck.status === 'available' ? colors.sage : colors.error}>
                   {usernameCheck.message}
                 </AppText>
               )}
@@ -365,7 +365,7 @@ export default function ProfileScreen() {
           {/* Log out · Delete account */}
           <View style={styles.bottomRow}>
             <Pressable onPress={handleLogOut} hitSlop={10} accessibilityRole="button">
-              <AppText weight="bold" size={16}>
+              <AppText weight="bold" size="body">
                 Log out
               </AppText>
             </Pressable>
@@ -373,7 +373,7 @@ export default function ProfileScreen() {
               {deleting ? (
                 <ActivityIndicator color={colors.error} />
               ) : (
-                <AppText weight="bold" size={16} color={colors.error}>
+                <AppText weight="bold" size="body" color={colors.error}>
                   Delete account
                 </AppText>
               )}
@@ -393,7 +393,7 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.photoAction, pressed && { opacity: 0.6 }]}
               >
-                <AppText weight="semibold" size={17}>Change photo</AppText>
+                <AppText weight="semibold" size="body">Change photo</AppText>
               </Pressable>
               <View style={styles.divider} />
               <Pressable
@@ -405,7 +405,7 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.photoAction, pressed && { opacity: 0.6 }]}
               >
-                <AppText weight="semibold" size={17} color={colors.error}>Remove photo</AppText>
+                <AppText weight="semibold" size="body" color={colors.error}>Remove photo</AppText>
               </Pressable>
             </BottomSheet>
           )}
@@ -474,10 +474,10 @@ function Stat({ value, label }: { value: string; label: string }) {
   const styles = useStyles();
   return (
     <View style={styles.stat}>
-      <AppText weight="bold" size={24}>
+      <AppText weight="bold" size="heading">
         {value}
       </AppText>
-      <AppText size={13} color={colors.mutedStrong}>
+      <AppText size="caption" color={colors.mutedStrong}>
         {label}
       </AppText>
     </View>
@@ -490,7 +490,7 @@ function Section({ title, children }: { title: string; children: ReactNode[] }) 
   const styles = useStyles();
   return (
     <View style={{ gap: 8 }}>
-      <AppText weight="bold" size={13} color={colors.mutedStrong} style={{ letterSpacing: 0.8, marginLeft: 4 }}>
+      <AppText weight="bold" size="caption" color={colors.mutedStrong} style={{ letterSpacing: 0.8, marginLeft: 4 }}>
         {title.toUpperCase()}
       </AppText>
       <View style={styles.card}>
@@ -530,12 +530,12 @@ function Row({
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
     >
       <Ionicons name={icon} size={22} color={colors.forest} />
-      <AppText weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>
+      <AppText weight="semibold" size="body" style={{ flex: 1 }} numberOfLines={1}>
         {label}
       </AppText>
       {children ?? (
         <>
-          <AppText size={15} color={colors.mutedStrong} numberOfLines={1} style={{ maxWidth: '40%' }}>
+          <AppText size="body" color={colors.mutedStrong} numberOfLines={1} style={{ maxWidth: '40%' }}>
             {value}
           </AppText>
           <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} />
@@ -554,7 +554,7 @@ const useStyles = makeStyles((colors) => ({
     height: 44,
     paddingHorizontal: 10,
     fontFamily: fonts.semibold,
-    fontSize: textSize(18),
+    fontSize: textSize('body'),
     color: colors.forest,
     backgroundColor: colors.ink(0.05),
     ...squircle(radius.input),
