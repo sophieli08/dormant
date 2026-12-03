@@ -1,0 +1,122 @@
+import { AppText } from '@/components/AppText';
+import { Glass } from '@/components/Glass';
+import { PersonAvatar } from '@/components/PersonAvatar';
+import { Squishy } from '@/components/Squishy';
+import { useColors } from '@/constants/theme';
+import { getFriendsStudying } from '@/lib/api';
+import { formatMinutes } from '@/lib/format';
+import { useLiveSessions } from '@/lib/live';
+import { useApi } from '@/lib/useApi';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Image, LayoutChangeEvent, View } from 'react-native';
+import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+
+const SHOWN = 6; // friends listed when it's open; the rest are "+ 3 more"
+const EASE = { duration: 260, easing: Easing.out(Easing.cubic) };
+
+type Props = {
+  onCamera?: boolean; // over the full-screen camera: white text on darker glass
+  canOpenProfiles?: boolean; // tapping a friend's photo opens their profile (not from the camera view)
+};
+
+// "Shaurya and 3 others are working": your friends studying right now, in a pill of liquid glass,
+// shown while you're locked in. Tap it and it grows to list them: where, and for how long.
+// Updates live as friends start and stop. Shows nothing when no friends are studying.
+export function WorkingNow({ onCamera = false, canOpenProfiles = true }: Props) {
+  const colors = useColors();
+  const friends = useApi(() => getFriendsStudying());
+  const reload = friends.reload;
+  useLiveSessions(reload);
+  const [open, setOpen] = useState(false);
+
+  // opening: the list's height animates from 0 to its real height (measured once it's laid out)
+  const listHeight = useSharedValue(0);
+  const shown = useSharedValue(0); // 0 = closed, 1 = open
+  const listStyle = useAnimatedStyle(() => ({ height: listHeight.get() * shown.get(), opacity: shown.get() }));
+  const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${shown.get() * 180}deg` }] }));
+
+  const list = friends.data ?? [];
+  if (list.length === 0) return null;
+
+  function toggle() {
+    setOpen(!open);
+    shown.set(withTiming(open ? 0 : 1, EASE));
+  }
+
+  const first = (name: string) => name.split(' ')[0] || 'A friend';
+  const others = list.length - 1;
+  const summary =
+    list.length === 1
+      ? `${first(list[0].name)} is working`
+      : list.length === 2
+        ? `${first(list[0].name)} and ${first(list[1].name)} are working`
+        : `${first(list[0].name)} and ${others} others are working`;
+
+  const text = onCamera ? colors.white : colors.forest;
+  const soft = onCamera ? 'rgba(255,255,255,0.75)' : colors.mutedStrong;
+
+  return (
+    <View style={{ alignSelf: 'center', maxWidth: '100%' }}>
+      <Glass style={{ borderRadius: 24, backgroundColor: onCamera ? 'rgba(0,0,0,0.25)' : undefined }}>
+        {/* the pill: up to 3 faces, the summary, a chevron */}
+        <Squishy
+          onPress={toggle}
+          squish={0.96}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${summary}. ${open ? 'Hide' : 'Show'} who.`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7, paddingLeft: 7, paddingRight: 12 }}
+        >
+          <View style={{ flexDirection: 'row' }}>
+            {list.slice(0, 3).map((f, i) => (
+              <Image
+                key={f.id}
+                source={f.avatar}
+                style={{ width: 26, height: 26, borderRadius: 13, marginLeft: i === 0 ? 0 : -10, borderWidth: 2, borderColor: onCamera ? 'rgba(255,255,255,0.6)' : colors.cream }}
+              />
+            ))}
+          </View>
+          <AppText weight="semibold" size={14} color={text} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {summary}
+          </AppText>
+          <Reanimated.View style={chevronStyle}>
+            <Ionicons name="chevron-down" size={16} color={soft} />
+          </Reanimated.View>
+        </Squishy>
+
+        {/* who: grows open under the pill */}
+        <Reanimated.View style={[{ overflow: 'hidden' }, listStyle]} pointerEvents={open ? 'auto' : 'none'}>
+          <View onLayout={(e: LayoutChangeEvent) => listHeight.set(e.nativeEvent.layout.height)} style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 10 }}>
+            <View style={{ height: 1, backgroundColor: onCamera ? 'rgba(255,255,255,0.2)' : colors.line }} />
+            {list.slice(0, SHOWN).map((f) => (
+              <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                {canOpenProfiles ? (
+                  <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={36} />
+                ) : (
+                  <Image source={f.avatar} style={{ width: 32, height: 32, borderRadius: 16 }} />
+                )}
+                <View style={{ flex: 1 }}>
+                  <AppText weight="semibold" size={15} color={text} numberOfLines={1}>
+                    {f.name}
+                  </AppText>
+                  <AppText size={13} color={soft} numberOfLines={1}>
+                    {f.studyingAt}
+                  </AppText>
+                </View>
+                <AppText weight="bold" size={14} color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>
+                  {formatMinutes(f.studyingForMin ?? 0)}
+                </AppText>
+              </View>
+            ))}
+            {list.length > SHOWN && (
+              <AppText size={13} color={soft}>
+                + {list.length - SHOWN} more
+              </AppText>
+            )}
+          </View>
+        </Reanimated.View>
+      </Glass>
+    </View>
+  );
+}

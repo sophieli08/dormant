@@ -7,6 +7,7 @@ import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, with
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassButton } from '@/components/GlassButton';
+import { WorkingNow } from '@/components/WorkingNow';
 import { TimelapseCamera } from './TimelapseCamera';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -125,6 +126,14 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
         >
           <GlassButton icon="contract" label="Back to the small preview" onPress={close} size={48} />
         </Reanimated.View>
+
+        {/* friends studying right now (hidden with the buttons while dimmed) */}
+        <Reanimated.View
+          style={[styles.working, { bottom: insets.bottom + 84 }, chromeStyle]}
+          pointerEvents={dimmed ? 'none' : 'box-none'}
+        >
+          <WorkingNow onCamera canOpenProfiles={false} />
+        </Reanimated.View>
       </Reanimated.View>
     </Modal>
   );
@@ -146,4 +155,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'flex-end', // close button on the right
     paddingHorizontal: 20,
   },
+  working: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
 }));

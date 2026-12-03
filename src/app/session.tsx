@@ -6,6 +6,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
+import { WorkingNow } from '@/components/WorkingNow';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { concentric, fonts, heroNumber, makeStyles, screenPadding, squircle, textSize, useColors } from '@/constants/theme';
@@ -208,6 +209,9 @@ export default function StudySessionScreen() {
           <SpotPill session={s} placeName={placeName} onBreak={onBreak} onMoved={setSession} />
           <View style={{ width: 28 }} />
         </View>
+
+        {/* friends studying right now, anywhere: tap to see who */}
+        <WorkingNow />
 
         {/* Ring: open mode goes around once an hour; focus mode fills through the current focus or break */}
         <View style={{ alignItems: 'center', marginVertical: 8 }}>
