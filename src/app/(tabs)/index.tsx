@@ -15,6 +15,7 @@ import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
+import { motivation } from '@/lib/motivation';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
@@ -45,7 +46,9 @@ export default function Home() {
   // Tabs stay loaded in the background, so refresh whenever Home is opened: a new picture,
   // a new streak / hours / "N studying" after ending a session, and whether one is running.
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
+  const [nudge, setNudge] = useState(() => motivation()); // the line under the greeting: a new one each time Home opens
   useFocusEffect(useCallback(() => {
+    setNudge(motivation());
     reloadProfile();
     reloadStats();
     reloadSpots();
@@ -111,7 +114,7 @@ export default function Home() {
         {/* while a session runs, the card below already shows the time */}
         {!running && (
           <AppText size={20} color={colors.sage}>
-            Ready to lock in?
+            {nudge}
           </AppText>
         )}
       </View>

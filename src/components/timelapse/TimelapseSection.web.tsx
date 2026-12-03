@@ -1,5 +1,5 @@
-import { AppSwitch } from '@/components/AppSwitch';
 import { AppText } from '@/components/AppText';
+import { GlassSwitch } from '@/components/GlassSwitch';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { formatMinutes } from '@/lib/format';
@@ -155,7 +155,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
           <AppText weight="semibold" size={18} style={{ flexShrink: 1 }}>
             Record timelapse
           </AppText>
-          <AppSwitch
+          <GlassSwitch
             value={recording}
             onValueChange={(v) => {
               if (v) turnOn();
@@ -169,11 +169,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
           <AppText size={13} color={colors.error}>
             {problem ?? 'This browser is out of room for photos, so the timelapse stopped. What’s recorded so far is saved.'}
           </AppText>
-        ) : (
+        ) : notice || recording ? (
           <AppText size={13} color={colors.sage}>
-            {notice ?? (recording ? 'Keep this tab open and on screen to record. Tap the preview for full screen.' : 'Photos stay in this browser until you share them.')}
+            {notice ?? 'Keep this tab open and on screen to record. Tap the preview for full screen.'}
           </AppText>
-        )}
+        ) : null}
       </View>
       {recording && (
         <View style={styles.previewRow}>
