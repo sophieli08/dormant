@@ -9,12 +9,13 @@ type Props = {
   sessionId: string;
   paused: boolean;     // no photos while the session is paused
   everyMs: number;     // time between photos, e.g. 10_000 = every 10 seconds
+  facing?: 'front' | 'back';
   large?: boolean;     // full-screen version: bigger badge, no rounded box
   style?: StyleProp<ViewStyle>;
 };
 
-// Front-camera preview that saves a photo every `everyMs`.
-export function TimelapseCamera({ sessionId, paused, everyMs, large = false, style }: Props) {
+// Camera preview (front by default) that saves a photo every `everyMs`.
+export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', large = false, style }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const camera = useRef<CameraView>(null);
@@ -49,7 +50,7 @@ export function TimelapseCamera({ sessionId, paused, everyMs, large = false, sty
 
   return (
     <View style={[large ? styles.full : styles.tile, style]}>
-      <CameraView ref={camera} style={{ flex: 1 }} facing="front" mirror animateShutter={false} onCameraReady={() => setReady(true)} />
+      <CameraView ref={camera} style={{ flex: 1 }} facing={facing} mirror={facing === 'front'} animateShutter={false} onCameraReady={() => setReady(true)} />
       <View style={[styles.badge, large && styles.badgeLarge]}>
         <View style={[styles.dot, paused && { backgroundColor: colors.gray }]} />
         <AppText weight="semibold" size={large ? 15 : 12} color={colors.white}>

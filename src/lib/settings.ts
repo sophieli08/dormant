@@ -9,18 +9,21 @@ export type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in
+  timelapseCamera: 'front' | 'back'; // which camera records it (flip button next to the preview)
   suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
   locationAsked: boolean; // we've shown the "Allow location?" pop-up once (never ask again; Profile can)
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false, suggest: 'nearest', locationAsked: false };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: false, timelapseCamera: 'front', suggest: 'nearest', locationAsked: false };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();
 
+// Native: also switches system UI (keyboard, alerts) to match. The web version of Appearance
+// has no setColorScheme; there useColors (theme.ts) reads the setting directly.
 function applyAppearance(a: AppearanceSetting) {
-  Appearance.setColorScheme(a === 'system' ? 'unspecified' : a);
+  Appearance.setColorScheme?.(a === 'system' ? 'unspecified' : a);
 }
 
 // Read the saved settings once when the app starts (see _layout.tsx)

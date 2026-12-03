@@ -20,6 +20,8 @@ type Props = {
   sessionId: string;
   paused: boolean;
   everyMs: number;
+  facing: 'front' | 'back';
+  onFlip: () => void;         // switch between the front and back camera
   elapsedMs: number;          // the session timer, shown large
   closing: boolean;           // true = play the zoom-back animation
   onRequestClose: () => void; // close button / Android back: parent sets `closing`
@@ -28,7 +30,7 @@ type Props = {
 
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile.
 // After 5 s without a touch it goes black except for the timer (saves battery); tap to wake.
-export function TimelapseViewer({ from, sessionId, paused, everyMs, elapsedMs, closing, onRequestClose, onClosed }: Props) {
+export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFlip, elapsedMs, closing, onRequestClose, onClosed }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
@@ -99,7 +101,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, elapsedMs, c
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={close}>
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
       <Reanimated.View style={[styles.frame, { width, height }, frameStyle]} onTouchStart={wake}>
-        <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={everyMs} large />
+        <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={everyMs} facing={facing} large />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
@@ -121,6 +123,9 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, elapsedMs, c
           style={[styles.top, { paddingTop: insets.top + 12 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
         >
+          <Pressable onPress={onFlip} hitSlop={12} accessibilityLabel="Flip camera" style={styles.close}>
+            <Ionicons name="camera-reverse-outline" size={24} color={colors.white} />
+          </Pressable>
           <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close" style={styles.close}>
             <Ionicons name="contract" size={22} color={colors.white} />
           </Pressable>
@@ -143,7 +148,7 @@ const useStyles = makeStyles((colors) => ({
     top: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between', // flip on the left, close on the right
     paddingHorizontal: 20,
   },
   close: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },

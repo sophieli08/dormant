@@ -14,7 +14,6 @@ import { makeStyles, screenPadding, size, useColors } from '@/constants/theme';
 import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
-import { elapsedMs, formatMinutes } from '@/lib/format';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
@@ -108,13 +107,12 @@ export default function Home() {
         <AppText weight="bold" size={size.h1}>
           {greeting()}, {firstName}
         </AppText>
-        <AppText size={20} color={colors.sage}>
-          {!running
-            ? 'Ready to lock in?'
-            : running.pausedAt
-              ? `Paused at ${formatMinutes(Math.floor(elapsedMs(running, now) / 60000))}.`
-              : `You’re ${formatMinutes(Math.floor(elapsedMs(running, now) / 60000))} in. Nice.`}
-        </AppText>
+        {/* while a session runs, the card below already shows the time */}
+        {!running && (
+          <AppText size={20} color={colors.sage}>
+            Ready to lock in?
+          </AppText>
+        )}
       </View>
 
       {running && (
@@ -130,8 +128,8 @@ export default function Home() {
 
       {/* Stats */}
       <View style={{ flexDirection: 'row', gap: 14 }}>
-        <StatCard icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" />
-        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" />
+        <StatCard icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" onPress={() => openSessions('month')} />
+        <StatCard icon="stats-chart" iconColor={colors.sage} value={stats.data ? `${stats.data.hoursThisWeek}h` : '–'} label="this week" onPress={() => openSessions('week')} />
       </View>
 
       {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
@@ -206,3 +204,8 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
   },
 }));
+
+// The Sessions tab on a range (see sessions.tsx)
+function openSessions(range: 'week' | 'month') {
+  router.navigate({ pathname: '/sessions', params: { range, at: String(Date.now()) } });
+}

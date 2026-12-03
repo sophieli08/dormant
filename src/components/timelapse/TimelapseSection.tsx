@@ -1,7 +1,8 @@
 import { AppText } from '@/components/AppText';
 import { AppSwitch } from '@/components/AppSwitch';
-import { makeStyles, useColors } from '@/constants/theme';
-import { getSettings } from '@/lib/settings';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { getSettings, updateSettings, useSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -23,6 +24,8 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const tile = useRef<ComponentRef<typeof Pressable>>(null);
   const [zoomFrom, setZoomFrom] = useState<Rect>(); // set = the full-screen view is open
   const [closing, setClosing] = useState(false);
+  const facing = useSettings().timelapseCamera; // remembered for next time
+  const flip = () => updateSettings({ timelapseCamera: facing === 'front' ? 'back' : 'front' });
 
   // Profile → Timelapse "On": start recording by itself, but only right after you lock in
   // (coming back to the timer later shouldn't turn it back on if you switched it off).
@@ -54,10 +57,10 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   }
 
   return (
-    <View style={styles.row}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <View style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
         <View style={styles.inline}>
-          <AppText weight="semibold" size={18}>
+          <AppText weight="semibold" size={18} style={{ flexShrink: 1 }}>
             Record timelapse
           </AppText>
           <AppSwitch value={on} onValueChange={toggle} disabled={!!blocked} accessibilityLabel="Record timelapse" />
@@ -68,20 +71,26 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
           </AppText>
         ) : (
           <AppText size={13} color={colors.sage}>
-            {on ? 'Tap the preview to watch yourself. Keep Dormant open to record.' : 'Photos stay on your phone.'}
+            {on ? 'Tap the preview to see it full screen. Keep Dormant open to record.' : 'Photos stay on your phone.'}
           </AppText>
         )}
       </View>
       {on && (
-        <>
+        <View style={styles.previewRow}>
           <StayAwake />
           {/* Only one camera at a time: while the big view is open, the tile shows an empty box */}
-          <Pressable ref={tile} onPress={openBig} accessibilityRole="button" accessibilityLabel="Watch yourself full screen">
+          <Pressable ref={tile} onPress={openBig} accessibilityRole="button" accessibilityLabel="See the camera full screen">
             {zoomFrom ? (
               <View style={styles.tilePlaceholder} />
             ) : (
-              <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={EVERY_MS} />
+              <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={EVERY_MS} facing={facing} />
             )}
+          </Pressable>
+          <Pressable onPress={flip} style={styles.flip} accessibilityRole="button" accessibilityLabel="Flip camera">
+            <Ionicons name="camera-reverse-outline" size={20} color={colors.forest} />
+            <AppText weight="semibold" size={15}>
+              {facing === 'front' ? 'Use back camera' : 'Use front camera'}
+            </AppText>
           </Pressable>
           {zoomFrom && (
             <TimelapseViewer
@@ -89,6 +98,8 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               sessionId={sessionId}
               paused={paused}
               everyMs={EVERY_MS}
+              facing={facing}
+              onFlip={flip}
               elapsedMs={elapsedMs}
               closing={closing}
               onRequestClose={() => setClosing(true)}
@@ -98,7 +109,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               }}
             />
           )}
-        </>
+        </View>
       )}
     </View>
   );
@@ -111,7 +122,8 @@ function StayAwake() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  flip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, backgroundColor: colors.surface, ...squircle(19) },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   tilePlaceholder: { width: 96, height: 128, borderRadius: 12, borderCurve: 'continuous', backgroundColor: colors.pine },
 }));

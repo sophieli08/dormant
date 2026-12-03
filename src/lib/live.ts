@@ -11,15 +11,26 @@ type Kind = 'sessions' | 'spot-counts';
 
 const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set() };
 const channels: Partial<Record<Kind, RealtimeChannel>> = {};
+// A channel being removed stays registered in the client until the server confirms, and
+// supabase.channel(topic) hands back that same, already-joined channel; adding postgres_changes
+// to it throws. So reopening waits for the removal to finish.
+let opened = 0;
+const removing: Partial<Record<Kind, Promise<unknown>>> = {};
 
 // One channel per kind, shared by every screen that listens; closed when the last one stops.
 function open(kind: Kind) {
-  if (channels[kind]) return;
+  if (channels[kind] || listeners[kind].size === 0) return;
+  const pending = removing[kind];
+  if (pending) {
+    pending.then(() => open(kind));
+    return;
+  }
   const notify = () => listeners[kind].forEach((l) => l());
   const channel =
     kind === 'sessions'
       ? supabase
-          .channel('live-sessions')
+          // a fresh topic each time, so a slow or failed removal can't hand back the old channel
+          .channel(`live-sessions-${++opened}`)
           // RLS decides which rows you hear about: yours and your friends'
           .on('postgres_changes', { event: '*', schema: 'public', table: 'study_sessions' }, notify)
       : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
@@ -30,7 +41,11 @@ function close(kind: Kind) {
   const channel = channels[kind];
   if (!channel || listeners[kind].size > 0) return;
   delete channels[kind];
-  supabase.removeChannel(channel);
+  const removal = supabase
+    .removeChannel(channel)
+    .catch(() => {})
+    .finally(() => delete removing[kind]);
+  removing[kind] = removal;
 }
 
 function useLive(kind: Kind, onChange: () => void) {

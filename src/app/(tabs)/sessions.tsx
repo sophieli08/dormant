@@ -12,7 +12,7 @@ import { getAllTimeSummary, getHours, getMonthSummary, getRecentSessions } from 
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { HoursRange } from '@/types';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Fragment, useCallback, useState } from 'react';
 
@@ -25,7 +25,16 @@ const RANGES: { value: HoursRange; label: string }[] = [
 export default function Sessions() {
   const colors = useColors();
   const styles = useStyles();
-  const [range, setRange] = useState<HoursRange>('week');
+  // Home's stat cards open a range: the streak opens Month (the calendar), hours open Week.
+  // `at` changes on every tap, so the same card opens its range again after you switched away.
+  const params = useLocalSearchParams<{ range?: string; at?: string }>();
+  const asked = RANGES.find((r) => r.value === params.range)?.value;
+  const [range, setRange] = useState<HoursRange>(asked ?? 'week');
+  const [openedAt, setOpenedAt] = useState(params.at);
+  if (params.at !== openedAt) {
+    setOpenedAt(params.at); // set during render (not in an effect), so there's no flash of the old range
+    if (asked) setRange(asked);
+  }
   // all three load at once, so switching Week / Month / All is instant
   const week = useApi(() => getHours('week'));
   const month = useApi(() => getMonthSummary());

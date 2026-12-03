@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { PennShield } from '@/components/PennShield';
 import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -7,7 +8,7 @@ import { useColors } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 export default function Login() {
   const colors = useColors();
@@ -41,11 +42,11 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.cream }}>
-      <Screen scroll transparent style={{ paddingTop: 30 }}>
+      <Screen scroll transparent style={{ paddingTop: 60 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
-          <Image source={require('@/assets/images/logo.png')} style={{ width: 163, height: 163, tintColor: colors.dark ? colors.forest : undefined }} />
-          <AppText weight="bold" size={60} style={{ marginTop: -50 }}>
+          <PennShield size={72} />
+          <AppText weight="bold" size={60} style={{ marginTop: 8 }}>
             dormant
           </AppText>
         </View>

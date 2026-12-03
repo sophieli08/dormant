@@ -1,3 +1,4 @@
+import { useSettings } from '@/lib/settings';
 import { Platform, StyleSheet, useColorScheme, ViewStyle } from 'react-native';
 
 // Two palettes with the same names. The app follows the phone's Light/Dark setting
@@ -89,8 +90,12 @@ const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(232,237,23
 
 // The colors for the phone's current Light/Dark setting. Screens that call this
 // re-draw the moment the setting changes, with no restart.
+// Light or Dark picked on Profile wins over the phone's setting.
 export function useColors(): Palette {
-  return useColorScheme() === 'dark' ? darkPalette : lightPalette;
+  const system = useColorScheme();
+  const { appearance } = useSettings();
+  const scheme = appearance === 'system' ? system : appearance;
+  return scheme === 'dark' ? darkPalette : lightPalette;
 }
 
 // Builds a file's styles for both themes once, then hands back the right set:
