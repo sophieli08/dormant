@@ -16,7 +16,7 @@ export function SessionRow({ session, compact = false, friendName }: { session: 
   const colors = useColors();
   const styles = useStyles();
   const when = compact
-    ? `${timeLabel(session.startedAt)}${session.endedAt ? ` – ${timeLabel(session.endedAt)}` : ''}`
+    ? `${timeLabel(session.startedAt)}${session.endedAt ? `-${timeLabel(session.endedAt)}` : ''}`
     : dayLabel(session.startedAt);
   const watch = !!friendName && !!session.sharedFrames;
   const opens = !friendName || watch;

@@ -55,7 +55,7 @@ const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // "8:00 AM – 2:00 AM", or "Open 24 hours" when there are no times
 function hoursText(open: string | null, close: string | null) {
-  return open && close ? `${formatTime(open)} – ${formatTime(close)}` : 'Open 24 hours';
+  return open && close ? `${formatTime(open)}-${formatTime(close)}` : 'Open 24 hours';
 }
 
 // One day's hours: that day's entry in weekly_hours if it has one (null = closed), else the usual hours
@@ -875,13 +875,14 @@ type PlanRow = {
   starts_at: string;
   ends_at: string;
   repeats_weekly: boolean;
+  moved_from: string | null;
   spot: SpotRow | null;
   topic: Topic | null;
   guests: PlanGuestRow[] | null;
 };
 
 const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, repeats_weekly, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
+  'id, title, host_id, starts_at, ends_at, repeats_weekly, moved_from, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
 
 // host first, then Going, Maybe, not answered yet, Can't
 const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
@@ -918,6 +919,7 @@ function toPlan(row: PlanRow, me: string): Plan {
     myStatus: mine?.status ?? 'invited',
     isHost: row.host_id === me,
     invitedAt: mine?.invited_at ?? row.starts_at,
+    movedFrom: row.moved_from,
   };
 }
 
@@ -986,6 +988,12 @@ export async function inviteToPlan(planId: string, guestIds: string[]): Promise<
   const { data, error } = await supabase.rpc('invite_to_plan', { plan_id: planId, guest_ids: guestIds });
   if (error) throw planError(error, "Couldn't send your invites. Try again.");
   return Number(data ?? 0);
+}
+
+/** Hosts only: moves the plan to a new time. Everyone invited is asked Going / Maybe / Can't again. */
+export async function reschedulePlan(planId: string, startsAt: Date, endsAt: Date): Promise<void> {
+  const { error } = await supabase.rpc('reschedule_plan', { plan_id: planId, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString() });
+  if (error) throw planError(error, "Couldn't change the time. Try again.");
 }
 
 /** Hosts only: calls the plan off for everyone (its notes go with it). */

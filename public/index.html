@@ -19,6 +19,11 @@
       // iPhone Safari ignores user-scalable=no, so cancel its pinch gesture directly
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
       document.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      // Android (and right-click on a computer): no "Save image" menu on photos either
+      document.addEventListener('contextmenu', function (e) {
+        var t = e.target;
+        if (t && t.closest && t.closest('img, video, [style*="background-image"]')) e.preventDefault();
+      });
     </script>
     <script>
       // Android Chrome offers "Install app" once, early, before the app has loaded: keep the offer
@@ -38,6 +43,15 @@
       body {
         overflow: hidden;
         background: #f3efe5;
+      }
+      /* photos and videos behave like an app's: holding one doesn't open "Save to Photos" / "Open
+         image" or start dragging it (the app's images are <img> tags under the hood) */
+      img,
+      video {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-user-drag: none;
       }
       /* scrolling only: no pinch or double-tap zoom (Android and most browsers) */
       html,

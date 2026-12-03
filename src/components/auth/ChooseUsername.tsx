@@ -59,7 +59,7 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
         </AppText>
       )}
       <AppText size={14} color={colors.mutedStrong}>
-        3–20 letters, numbers, _ or . — you can change it later on Profile.
+        3-20 letters, numbers, _ or . You can change it later on Profile.
       </AppText>
       <Button title="Continue" onPress={save} loading={saving} />
       <Pressable onPress={signOut} hitSlop={8} style={{ alignSelf: 'center' }} accessibilityRole="button">

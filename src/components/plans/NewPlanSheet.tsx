@@ -16,9 +16,9 @@ import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 // Times offered first; "Custom" shows every half hour
-const QUICK_TIMES = [10 * 60, 14 * 60, 16 * 60, 19 * 60, 20 * 60]; // minutes after midnight
-const ALL_TIMES = Array.from({ length: 34 }, (_, i) => 7 * 60 + i * 30); // 7:00 AM → 11:30 PM
-const LENGTHS = [60, 120, 180, 240]; // minutes
+export const QUICK_TIMES = [10 * 60, 14 * 60, 16 * 60, 19 * 60, 20 * 60]; // minutes after midnight
+export const ALL_TIMES = Array.from({ length: 34 }, (_, i) => 7 * 60 + i * 30); // 7:00 AM → 11:30 PM
+export const LENGTHS = [60, 120, 180, 240]; // minutes
 
 type Props = {
   visible: boolean;
@@ -333,7 +333,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   );
 }
 
-function Section({ label, children }: { label: string; children: ReactNode }) {
+export function Section({ label, children }: { label: string; children: ReactNode }) {
   const colors = useColors();
   return (
     <View style={{ gap: 8 }}>
@@ -346,7 +346,7 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // One row of chips that scrolls sideways
-function Row({ children }: { children: ReactNode }) {
+export function Row({ children }: { children: ReactNode }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -24 }} keyboardShouldPersistTaps="handled">
       <View style={{ width: 16 }} />
@@ -356,7 +356,7 @@ function Row({ children }: { children: ReactNode }) {
   );
 }
 
-function Chip({
+export function Chip({
   label,
   picked,
   onPress,

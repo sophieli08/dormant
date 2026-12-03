@@ -45,12 +45,12 @@ export function clock(d: Date, withPeriod = true) {
   return withPeriod ? `${time} ${d.getHours() < 12 ? 'AM' : 'PM'}` : time;
 }
 
-// "8 – 10:30 PM", or "11 AM – 1 PM" when it crosses noon
+// "8-10:30 PM", or "11 AM-1 PM" when it crosses noon
 export function timeRange(startIso: string, endIso: string) {
   const a = new Date(startIso);
   const b = new Date(endIso);
   const samePeriod = a.getHours() < 12 === b.getHours() < 12 && sameDay(a, b);
-  return `${clock(a, !samePeriod)} – ${clock(b)}`;
+  return `${clock(a, !samePeriod)}-${clock(b)}`;
 }
 
 export const isHappening = (p: Pick<Plan, 'startsAt' | 'endsAt'>, now = Date.now()) =>
@@ -79,7 +79,7 @@ export function hoursThatDay(week: { day: string; hours: string }[], iso: string
   if (!hours) return null;
   if (hours === 'Closed') return 'closed that day';
   if (hours === 'Open 24 hours') return 'open 24 hours';
-  const close = hours.split('–')[1]?.trim().replace(':00', ''); // "2:00 AM" → "2 AM"
+  const close = hours.split('-')[1]?.trim().replace(':00', ''); // "2:00 AM" → "2 AM"
   return close ? `open til ${close}` : null;
 }
 

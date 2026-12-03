@@ -149,7 +149,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
             </AppText>
             {session.endedAt && (
               <AppText weight="medium" size={14} numberOfLines={1} adjustsFontSizeToFit>
-                {timeLabel(session.startedAt)} - {timeLabel(session.endedAt)}
+                {timeLabel(session.startedAt)}-{timeLabel(session.endedAt)}
               </AppText>
             )}
           </View>

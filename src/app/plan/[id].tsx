@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, GlassButton } from '@/components/GlassButton';
 import { InviteSheet } from '@/components/plans/InviteSheet';
+import { RescheduleSheet } from '@/components/plans/RescheduleSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
@@ -18,7 +19,7 @@ import {
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
-import { hoursThatDay, isHappening, isOver, planDay, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
+import { clock, hoursThatDay, isHappening, isOver, planDay, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Plan, PlanNote, PlanPerson, PlanStatus } from '@/types';
@@ -41,6 +42,7 @@ export default function PlanPage() {
   const [error, setError] = useState<Error>();
   const [repeats, setRepeats] = useState<boolean>(); // after a change here, until the next reload
   const [inviting, setInviting] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
   const now = useNow();
 
   async function changeRepeats(next: boolean) {
@@ -112,7 +114,16 @@ export default function PlanPage() {
 
       <View>
         <Divider />
-        <InfoRow icon="calendar-outline" title={dayAndTime(plan)}>
+        <InfoRow
+          icon="calendar-outline"
+          title={dayAndTime(plan)}
+          action={plan.isHost && !over ? { label: 'Change time', onPress: () => setRescheduling(true) } : undefined}
+        >
+          {plan.movedFrom && !over && (
+            <AppText size={14} color={colors.mutedStrong}>
+              Moved from {planDay(plan.movedFrom)}, {clock(new Date(plan.movedFrom))}
+            </AppText>
+          )}
           {plan.isHost && !over ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <AppText size={14} color={colors.mutedStrong} style={{ flex: 1 }}>
@@ -179,6 +190,7 @@ export default function PlanPage() {
         )}
       </View>
       {canInvite && <InviteSheet plan={plan} visible={inviting} onClose={() => setInviting(false)} onInvited={planApi.reload} />}
+      {plan.isHost && !over && <RescheduleSheet plan={plan} visible={rescheduling} onClose={() => setRescheduling(false)} onMoved={planApi.reload} />}
 
       <Notes planId={plan.id} notes={notesApi} />
 
@@ -388,7 +400,11 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
   return (
     <View style={{ gap: 8 }}>
       <AppText weight="bold" size={16}>
-        {plan.myStatus === 'invited' ? `${plan.host.name.split(' ')[0]} invited you. Are you going?` : 'Your answer'}
+        {plan.myStatus !== 'invited'
+          ? 'Your answer'
+          : plan.movedFrom
+            ? `${plan.host.name.split(' ')[0]} changed the time. Can you still make it?`
+            : `${plan.host.name.split(' ')[0]} invited you. Are you going?`}
       </AppText>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['going', 'maybe', 'declined'] as const).map((s) => {
@@ -419,15 +435,37 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
   );
 }
 
-function InfoRow({ icon, title, children, chevron }: { icon: keyof typeof Ionicons.glyphMap; title: string; children?: ReactNode; chevron?: boolean }) {
+function InfoRow({
+  icon,
+  title,
+  children,
+  chevron,
+  action,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  children?: ReactNode;
+  chevron?: boolean;
+  action?: { label: string; onPress: () => void }; // a small button next to the title ("Change time")
+}) {
   const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
       <Ionicons name={icon} size={24} color={colors.forest} />
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText weight="semibold" size={17}>
-          {title}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <AppText weight="semibold" size={17} style={{ flex: 1 }}>
+            {title}
+          </AppText>
+          {action && (
+            <Squishy onPress={action.onPress} squish={0.9} hitSlop={6} accessibilityRole="button" style={styles.action}>
+              <AppText weight="semibold" size={13}>
+                {action.label}
+              </AppText>
+            </Squishy>
+          )}
+        </View>
         {children}
       </View>
       {chevron && <Ionicons name="chevron-forward" size={18} color={colors.sage} />}
@@ -458,5 +496,6 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   send: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+  action: { paddingHorizontal: 10, height: 30, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(9) },
   answer: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
 }));

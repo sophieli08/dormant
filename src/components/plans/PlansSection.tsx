@@ -7,7 +7,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import {
-  clock, dayHeader, nextSevenDays, goingNames, isHappening, isOver, listNames, relative, sameDay, startOfDay, timeRange, useNow,
+  clock, dayHeader, nextSevenDays, goingNames, isHappening, isOver, listNames, planDay, relative, sameDay, startOfDay, timeRange, useNow,
 } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan, PlanStatus } from '@/types';
@@ -282,10 +282,11 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
             <AppText weight="bold" size={14}>
               {plan.host.name.split(' ')[0]}
             </AppText>{' '}
-            invited you
+            {plan.movedFrom ? 'changed the time' : 'invited you'}
           </AppText>
           <AppText size={12} color={colors.mutedStrong}>
             {relative(plan.invitedAt)}
+            {plan.movedFrom ? ` · was ${planDay(plan.movedFrom)}, ${clock(new Date(plan.movedFrom))}` : ''}
           </AppText>
         </View>
       </View>

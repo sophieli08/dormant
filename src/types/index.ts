@@ -177,7 +177,8 @@ export type Plan = {
   people: PlanPerson[];         // everyone invited, host first, then Going, Maybe, not answered, Can't
   myStatus: PlanStatus;
   isHost: boolean;              // you made it
-  invitedAt: string;            // when you were invited ("Ryan invited you 2h ago")
+  invitedAt: string;            // when you were invited ("Ryan invited you 2h ago"), or asked again after a reschedule
+  movedFrom: string | null;     // the start time before the host last rescheduled it ("was Thu 8 PM"); null = never moved
 };
 
 export type PlanNote = {
