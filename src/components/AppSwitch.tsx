@@ -1,10 +1,8 @@
 import { useColors } from '@/constants/theme';
 import { Switch, SwitchProps, View } from 'react-native';
 
-// An on/off switch in the app's colors.
-// It sits in a fixed 51 × 31 box (the iPhone switch's size) that's centered in its row:
-// on iPhone with React Native's new renderer, a bare Switch can report the wrong height
-// and end up drawn too high in its row.
+// An on/off switch in the app's colors, in a fixed 51 × 31 box (an iPhone switch's size)
+// centered in its row. (The timelapse uses the liquid-glass GlassSwitch instead.)
 export function AppSwitch(props: SwitchProps) {
   const colors = useColors();
   return (

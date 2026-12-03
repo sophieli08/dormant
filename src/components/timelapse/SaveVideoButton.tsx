@@ -5,8 +5,8 @@ import { shareFileOnWeb } from '@/lib/webShare';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-// Website only: "Save video" → makes an MP4 of the timelapse (with a percentage) → the share sheet
-// (Save Video, Messages, Instagram...) or a download. Hidden in the phone app and in browsers that can't.
+// "Save video" → makes an MP4 of the timelapse (with a percentage) → the share sheet
+// (Save Video, Messages, Instagram...) or a download. Hidden in browsers that can't make videos.
 export function SaveVideoButton({ frames }: { frames: string[] }) {
   const [progress, setProgress] = useState<number>(); // undefined = not making one
   const [error, setError] = useState<Error>();

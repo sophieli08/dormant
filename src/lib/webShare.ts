@@ -1,4 +1,4 @@
-// Website only: hand a file (the timelapse video made in the browser) to the phone's share sheet
+// Hand a file (the timelapse video made in the browser) to the phone's share sheet
 // (Save to Photos, Messages, Instagram...) when the browser can share files, otherwise download it.
 export async function shareFileOnWeb(url: string, filename: string, type: string) {
   const file = new File([await (await fetch(url)).blob()], filename, { type });

@@ -1,6 +1,6 @@
-// Website only: timelapse photos are kept in the browser's own storage (IndexedDB), one entry per
-// photo, so nothing is lost if the tab is closed or reloaded mid-session. The phone app keeps them
-// as files instead (timelapse.ts). Nothing is uploaded unless you tap "Share with friends".
+// Timelapse photos are kept in the browser's own storage (IndexedDB), one entry per photo, so
+// nothing is lost if the tab is closed or reloaded mid-session. Nothing is uploaded unless you
+// tap "Share with friends".
 
 type Frame = { sessionId: string; time: number; blob: Blob };
 

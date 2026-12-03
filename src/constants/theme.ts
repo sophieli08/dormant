@@ -1,5 +1,5 @@
 import { useSettings } from '@/lib/settings';
-import { Platform, StyleSheet, TextStyle, useColorScheme, ViewStyle } from 'react-native';
+import { StyleSheet, TextStyle, useColorScheme, ViewStyle } from 'react-native';
 
 // Two palettes with the same names. The app follows the phone's Light/Dark setting
 // and switches instantly (see useColors and makeStyles at the bottom).
@@ -35,9 +35,7 @@ const light = {
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
   breakBg: '#E3EADB', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
-  glassFrost: Platform.OS === 'ios' ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.85)',
   glassBorder: 'rgba(255,255,255,0.4)',
-  glassShine: 'rgba(255,255,255,0.7)',
   glassHighlight: 'rgba(24,60,48,0.12)',
   photoDim: 0, // dark layer over photos (0 = none)
 };
@@ -73,9 +71,7 @@ const dark: typeof light = {
   upBg: 'rgba(157,187,128,0.18)', upText: '#B5CF9A',
   breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
   pauseBg: 'rgba(157,187,128,0.22)',
-  glassFrost: 'rgba(32,46,40,0.75)',
   glassBorder: 'rgba(255,255,255,0.08)',
-  glassShine: 'rgba(255,255,255,0.12)',
   glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the tab bar and switches
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };
@@ -156,17 +152,12 @@ export const radius = {
 };
 
 // Apple-style "squircle" corners: the curve eases into the straight edge instead of meeting it with a kink.
-// iPhone: borderCurve 'continuous' (what iOS uses). Browser: CSS corner-shape: squircle, which needs a
-// bigger radius to look the same; browsers without it (Safari) get plain round corners at the radius
-// itself. Android: normal round corners (it has no squircle option).
-const webSquircle =
-  Platform.OS === 'web' && typeof CSS !== 'undefined' && !!CSS.supports?.('corner-shape', 'squircle');
+// Browsers with CSS corner-shape: squircle (Chrome) get those, with a bigger radius so they look the same
+// size; the rest (Safari) get plain round corners at the radius itself.
+const webSquircle = typeof CSS !== 'undefined' && !!CSS.supports?.('corner-shape', 'squircle');
 
 function corners(r: number): ViewStyle {
-  if (Platform.OS === 'web') {
-    return webSquircle ? ({ borderRadius: Math.round(r * 1.6), cornerShape: 'squircle' } as ViewStyle) : { borderRadius: Math.round(r) };
-  }
-  return { borderRadius: r, borderCurve: 'continuous' };
+  return webSquircle ? ({ borderRadius: Math.round(r * 1.6), cornerShape: 'squircle' } as ViewStyle) : { borderRadius: Math.round(r) };
 }
 
 // Plain boxes (cards, buttons, photos, chips) are drawn a bit less rounded than the number written,

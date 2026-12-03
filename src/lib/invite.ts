@@ -8,11 +8,6 @@ export function inviteLink(userId: string) {
   return `${SITE_URL}/add-friend/${userId}`;
 }
 
-// The person id inside an invite link or scanned QR code, or null if it isn't one of ours
-export function personIdFromLink(text: string) {
-  return text.match(/add-friend\/([0-9a-f-]{36})/i)?.[1] ?? null;
-}
-
 // Opens the phone's share sheet (Messages, WhatsApp, copy, ...) with your invite link
 export async function shareInvite(userId: string) {
   const url = inviteLink(userId);

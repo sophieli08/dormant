@@ -7,8 +7,7 @@ type Props = {
   r?: number;                   // corner radius (default: radius.card)
 };
 
-// A photo with squircle corners. iPhone applies the smooth curve to boxes, not to images,
-// so the photo sits inside a squircle box that clips it.
+// A photo with squircle corners: the photo sits inside a squircle box that clips it.
 export function SquircleImage({ source, style, r = radius.card }: Props) {
   const colors = useColors();
   return (

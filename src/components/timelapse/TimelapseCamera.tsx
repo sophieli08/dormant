@@ -1,74 +1,67 @@
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
-import { getLastShot, saveFrame, setLastShot } from '@/lib/timelapse';
-import { CameraView, LensInfo } from 'expo-camera';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleProp, View, ViewStyle } from 'react-native';
+import { reportStorageFull, useCamera } from '@/lib/webCamera';
+import { look, LOOK_MS } from '@/lib/webRecorder';
+import { useEffect, useRef } from 'react';
+import { StyleProp, View, ViewStyle } from 'react-native';
 
 type Props = {
   sessionId: string;
-  paused: boolean;     // no photos while the session is paused
-  everyMs: number;     // time between photos, e.g. 10_000 = every 10 seconds
-  facing?: 'front' | 'back';
-  lens?: string;       // iPhone: which lens (see lenses.ts); unset = the usual one
-  onLenses?: (lenses: LensInfo[]) => void; // iPhone: the lenses this camera has
-  large?: boolean;     // full-screen version: bigger badge, no rounded box
+  paused: boolean; // no photos while the session is paused
+  large?: boolean; // full-screen version: bigger badge, no rounded box
   style?: StyleProp<ViewStyle>;
 };
 
-// Camera preview (front by default) that saves a photo every `everyMs`.
-export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', lens, onLenses, large = false, style }: Props) {
+// The front camera's preview (mirrored, like a mirror) that records the timelapse into the
+// browser's storage (how often: webRecorder.ts). The camera itself is turned on by TimelapseSection.
+export function TimelapseCamera({ sessionId, paused, large = false, style }: Props) {
   const colors = useColors();
   const styles = useStyles();
-  const camera = useRef<CameraView>(null);
-  const [ready, setReady] = useState(false);
+  const { stream, live } = useCamera();
+  const video = useRef<HTMLVideoElement>(null);
 
+  // show the camera in the <video>
   useEffect(() => {
-    if (!ready || paused) return;
+    const v = video.current;
+    if (!v) return;
+    v.srcObject = stream;
+    if (stream) v.play().catch(() => {});
+  }, [stream]);
 
-    async function capture() {
-      setLastShot(sessionId, Date.now());
-      try {
-        const photo = await camera.current?.takePictureAsync({ quality: 0.3, shutterSound: false });
-        if (!photo) return;
-        saveFrame(sessionId, photo.uri);
-      } catch {
-        // a missed frame isn't worth interrupting the session for; the next one will try again
-      }
-    }
+  // phones pause the video when you leave the tab: start it again when you're back
+  useEffect(() => {
+    const again = () => document.visibilityState === 'visible' && video.current?.play().catch(() => {});
+    document.addEventListener('visibilitychange', again);
+    return () => document.removeEventListener('visibilitychange', again);
+  }, []);
 
-    // Keep the rhythm: the next photo is due `everyMs` after the last one (right away if never)
-    let repeat: ReturnType<typeof setInterval> | undefined;
-    const wait = Math.max(0, getLastShot(sessionId) + everyMs - Date.now());
-    const first = setTimeout(() => {
-      capture();
-      repeat = setInterval(capture, everyMs);
-    }, wait);
-    return () => {
-      clearTimeout(first);
-      clearInterval(repeat);
-    };
-  }, [ready, paused, sessionId, everyMs]);
+  // twice a second: hand the camera picture to the recorder (webRecorder.ts), which blends the
+  // looks into photos and decides when to save one
+  useEffect(() => {
+    if (!live || paused) return;
+    const timer = setInterval(() => {
+      const v = video.current;
+      // nothing while the tab is hidden or the camera is interrupted (it would be black)
+      if (!v || v.readyState < 2 || !v.videoWidth || document.visibilityState !== 'visible') return;
+      if ((v.srcObject as MediaStream | null)?.getVideoTracks()[0]?.muted) return;
+      look(sessionId, v, reportStorageFull);
+    }, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [live, paused, sessionId]);
 
   return (
     <View style={[large ? styles.full : styles.tile, style]}>
-      <CameraView
-        ref={camera}
-        style={{ flex: 1 }}
-        facing={facing}
-        selectedLens={lens}
-        mirror={facing === 'front'}
-        animateShutter={false}
-        onCameraReady={() => {
-          setReady(true);
-          if (Platform.OS === 'ios') camera.current?.getAvailableLensesAsync().then(onLenses, () => {});
-        }}
-        onAvailableLensesChanged={(e) => onLenses?.(e.lenses)}
+      <video
+        ref={video}
+        autoPlay
+        playsInline
+        muted
+        style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
       />
       <View style={[styles.badge, large && styles.badgeLarge]}>
-        <View style={[styles.dot, paused && { backgroundColor: colors.gray }]} />
+        <View style={[styles.dot, (paused || !live) && { backgroundColor: colors.gray }]} />
         <AppText weight="semibold" size={large ? 15 : 12} color={colors.white}>
-          {paused ? 'Paused' : 'REC'}
+          {paused ? 'Paused' : live ? 'REC' : 'Off'}
         </AppText>
       </View>
     </View>
@@ -78,7 +71,6 @@ export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', 
 const useStyles = makeStyles((colors) => ({
   tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
   full: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
-  // badge sits 6pt from the corner: radius 12 − 6 = 6
   badge: {
     position: 'absolute',
     left: 6,

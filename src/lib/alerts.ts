@@ -1,50 +1,22 @@
 import type { StudySession } from '@/types';
-import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
 import { BrowserAlert, clearBrowserAlerts, scheduleBrowserAlerts } from './browserAlerts';
 import { elapsedMs } from './format';
 import { BREAK_MIN, FOCUS_MIN } from './pomodoro';
 import { getSettings } from './settings';
 
-// Focus mode alerts: a notification when each focus block or break ends, so you hear about it
-// with the phone locked. While Dormant is open the timer buzzes instead, so no banner then.
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
-});
+// Focus mode alerts: a chime (and a notification, if the tab is in the background) when each
+// focus block or break ends. They're timers in the open tab (see browserAlerts.ts).
 
-const AHEAD = 8; // how many block/break ends to schedule at once (4 hours of 25 + 5)
+const AHEAD = 8; // how many block/break ends to set up at once (4 hours of 25 + 5)
 
 // Call whenever the running session changes (start, pause, resume, skip break, end):
-// cancels the old alerts and schedules the next ones. Pass null when no session is running.
-// On the website the alerts are timers in the open tab instead (see browserAlerts.ts).
-export async function syncPhaseAlerts(session: StudySession | null) {
-  const web = Platform.OS === 'web';
+// cancels the old alerts and sets up the next ones. Pass null when no session is running.
+export function syncPhaseAlerts(session: StudySession | null) {
   try {
-    if (web) clearBrowserAlerts();
-    else await Notifications.cancelAllScheduledNotificationsAsync();
+    clearBrowserAlerts();
     if (!session || session.endedAt || session.mode !== 'focus' || session.pausedAt) return;
     if (!getSettings().alerts) return;
-
-    const alerts = upcomingPhaseEnds(session);
-    if (web) return scheduleBrowserAlerts(alerts);
-
-    const permission = await Notifications.getPermissionsAsync();
-    if (!permission.granted) {
-      if (!permission.canAskAgain) return;
-      if (!(await Notifications.requestPermissionsAsync()).granted) return;
-    }
-
-    for (const { inMs, title, body } of alerts) {
-      await Notifications.scheduleNotificationAsync({
-        content: { title, body },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + inMs) },
-      });
-    }
+    scheduleBrowserAlerts(upcomingPhaseEnds(session));
   } catch {
     // alerts are an extra: never let them break the timer
   }

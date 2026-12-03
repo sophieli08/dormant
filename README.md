@@ -24,19 +24,18 @@ Spark Blue final project.
 
 | Layer | Choice |
 | --- | --- |
-| App | [Expo](https://expo.dev) (React Native) + TypeScript |
+| Website | [Expo](https://expo.dev) for the web (React Native Web) + TypeScript, hosted on [Vercel](https://vercel.com) at [trydormant.vercel.app](https://trydormant.vercel.app) |
 | Navigation | Expo Router (file-based routes, bottom tabs) |
 | Backend | [Supabase](https://supabase.com): Postgres database, auth, realtime |
 | Auth | Supabase email + password with email confirmation, limited to `upenn.edu` |
 
-The same code runs on iOS, Android, and the web.
+Dormant is a website only (no App Store app). On phones, people add it to their home screen, where it opens full screen like an app.
 
 ## Getting started
 
 ### Prerequisites
 
 - [Node.js](https://nodejs.org) 20 or newer
-- [Expo Go](https://expo.dev/go) on your phone (optional, to run the app on a real device)
 
 ### Setup
 
@@ -45,10 +44,10 @@ git clone https://github.com/sophieli08/dormant.git
 cd dormant
 npm install
 cp .env.example .env    # then fill in the Supabase values (ask a teammate)
-npx expo start
+npm start               # opens the site in your browser and reloads as you save
 ```
 
-After `npx expo start`, scan the QR code with your phone's camera (iOS) or the Expo Go app (Android). You can also press `w` to open it in a browser, or `i` for the iOS simulator.
+`npm run build` makes the production site in `dist/` (what Vercel runs). To try it on your phone before it goes live, deploy a preview with `vercel` (not `vercel --prod`): phones only allow the camera on `https` sites, so the timelapse won't work from your laptop's dev server.
 
 ### Environment variables
 

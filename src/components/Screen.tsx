@@ -1,7 +1,7 @@
 import { screenPadding, useColors } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -18,8 +18,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
   const colors = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
-      {/* pushes content up when the keyboard opens, so inputs aren't hidden */}
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1 }}>
         {scroll ? (
           <ScrollView
             contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : 24, gap: 16 }, style]}
@@ -36,7 +35,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
         ) : (
           <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: 16 }, style]}>{children}</View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }

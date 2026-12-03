@@ -1,6 +1,6 @@
-// Website only: the front camera for the timelapse. One camera stream is shared by the small
+// The front camera for the timelapse. One camera stream is shared by the small
 // preview and the full-screen view (so the browser asks for the camera once, not on every switch).
-// TimelapseSection.web.tsx turns it on and off; TimelapseCamera.web.tsx shows it and takes photos.
+// TimelapseSection.tsx turns it on and off; TimelapseCamera.tsx shows it and takes photos.
 import { useSyncExternalStore } from 'react';
 
 let stream: MediaStream | null = null;

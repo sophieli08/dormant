@@ -39,7 +39,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 
 import { Fragment, ReactNode, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 const PHOTO = 76;
 const CARD_RADIUS = 18;
@@ -82,35 +82,21 @@ export default function ProfileScreen() {
     }
   }
 
-  async function pick(source: 'camera' | 'library') {
-    if (source === 'camera') {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setPhotoError(new Error('Allow camera access in Settings to take a photo'));
-        return;
-      }
-    }
-    const options: ImagePicker.ImagePickerOptions = {
+  // Choose a photo from the phone or computer (cropped to a square)
+  async function changePhoto() {
+    const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsEditing: true, // lets you crop
       aspect: [1, 1], // to a square
       quality: 1, // no extra compression of the full-size photo here (slow); updateAvatar shrinks it
-    };
-    const result =
-      source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    });
     if (result.canceled) return;
     const picked = result.assets[0].uri;
     savePhoto(() => updateAvatar(picked), picked); // shows the new photo immediately
   }
 
-  function changePhoto() {
-    if (Platform.OS === 'web') return pick('library'); // the browser has no camera/remove menu
-    Alert.alert('Profile picture', undefined, [
-      { text: 'Take photo', onPress: () => pick('camera') },
-      { text: 'Choose from library', onPress: () => pick('library') },
-      ...(profile?.avatarUrl ? [{ text: 'Remove photo', style: 'destructive' as const, onPress: () => savePhoto(removeAvatar) }] : []),
-      { text: 'Cancel', style: 'cancel' as const },
-    ]);
+  async function removePhoto() {
+    if (await confirm('Remove your profile picture?', undefined, 'Remove')) savePhoto(removeAvatar);
   }
 
   // ---------- name and username ("Edit") ----------
@@ -278,6 +264,13 @@ export default function ProfileScreen() {
               <AppText weight="medium" size={14} color={colors.sage}>
                 Member since {memberSince}
               </AppText>
+              {profile.avatarUrl && (
+                <Pressable onPress={removePhoto} disabled={savingPhoto} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                  <AppText weight="semibold" size={13} color={colors.mutedStrong}>
+                    Remove photo
+                  </AppText>
+                </Pressable>
+              )}
             </View>
           </View>
           {/* Edit: name and username */}

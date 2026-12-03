@@ -1,4 +1,4 @@
-// Website only: how the timelapse is recorded, the way the iPhone's own Time-lapse does it.
+// How the timelapse is recorded, the way the iPhone's own Time-lapse does it.
 //
 //   - The camera is looked at twice a second, all the time (a "look").
 //   - Each saved photo is a blend of every look since the last saved photo, like a long exposure:
@@ -8,12 +8,12 @@
 //
 // So a 5-minute session and a 3-hour one both play back as a smooth 15–30 second video, and a
 // session never takes more than ~720 photos (~20 MB) of the browser's storage.
-// TimelapseCamera.web.tsx calls look() every LOOK_MS while recording.
+// TimelapseCamera.tsx calls look() every LOOK_MS while recording.
 import { countFrames, saveFrameBlob, thinFrames } from './webFrames';
 
 export const LOOK_MS = 500;
 const MAX_FRAMES = 720; // 30 seconds at 24 photos a second
-const PHOTO_W = 480; // 3:4 portrait, like the phone app's photos
+const PHOTO_W = 480; // 3:4 portrait
 const PHOTO_H = 640;
 const QUALITY = 0.6;
 

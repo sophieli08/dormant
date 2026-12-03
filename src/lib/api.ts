@@ -9,9 +9,7 @@ import type {
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   PlanStatus, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
-import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { Platform } from 'react-native';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { cleanUsername, validateUsername } from './validation';
@@ -360,7 +358,7 @@ export async function shareTimelapse(sessionId: string, frameUris: string[], onP
   async function upload(uri: string, i: number) {
     const image = await ImageManipulator.manipulate(uri).resize({ width: SHARE_WIDTH }).renderAsync();
     const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.6 });
-    const bytes = Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
+    const bytes = await (await fetch(small.uri)).arrayBuffer();
     const path = `${me}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`;
     const { error } = await supabase.storage.from('timelapses').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw new Error("Couldn't upload your timelapse. Check your connection and try again.");
@@ -1216,8 +1214,7 @@ export async function updateAvatar(localUri: string): Promise<string> {
   // 1. a 400px JPEG (~30 KB) instead of a 5 MB phone photo: quick to upload, sharp at the sizes we show
   const image = await ImageManipulator.manipulate(localUri).resize({ width: 400 }).renderAsync();
   const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.75 });
-  const bytes =
-    Platform.OS === 'web' ? await (await fetch(small.uri)).arrayBuffer() : await new File(small.uri).bytes();
+  const bytes = await (await fetch(small.uri)).arrayBuffer();
 
   // 2. upload under a new name each time, so phones don't keep showing the old cached picture
   const path = `${userId}/${Date.now()}.jpg`;

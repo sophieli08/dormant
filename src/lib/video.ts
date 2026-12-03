@@ -1,6 +1,4 @@
-import { Platform } from 'react-native';
-
-// Website only: turns the timelapse photos into a real video file (MP4 on iPhones and recent
+// Turns the timelapse photos into a real video file (MP4 on iPhones and recent
 // Chrome, WebM elsewhere). The photos are drawn one by one onto a hidden canvas while the browser's
 // own recorder films it, so it takes as long as the video plays (30 s at most). Recording already
 // keeps a session to 720 photos, blended so it plays smoothly (webRecorder.ts).
@@ -18,7 +16,7 @@ function recordableType() {
   return TYPES.find((t) => MediaRecorder.isTypeSupported(t));
 }
 
-export const videoSupported = Platform.OS === 'web' && !!recordableType();
+export const videoSupported = !!recordableType();
 
 // Pick `max` photos spread evenly across the whole session
 function sample(frames: string[], max: number) {

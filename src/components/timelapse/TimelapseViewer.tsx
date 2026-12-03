@@ -2,14 +2,11 @@ import { AppText } from '@/components/AppText';
 import { heroNumber, makeStyles, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassButton } from '@/components/GlassButton';
-import type { Lens } from '@/lib/lenses';
-import type { LensInfo } from 'expo-camera';
-import { LensPicker } from './LensPicker';
 import { TimelapseCamera } from './TimelapseCamera';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -22,22 +19,15 @@ type Props = {
   from: Rect;                 // where the small preview is: the view zooms out of it and back into it
   sessionId: string;
   paused: boolean;
-  everyMs: number;
-  facing: 'front' | 'back';
-  onFlip?: () => void;        // switch between the front and back camera (unset: no flip button, as on the website)
-  lenses: Lens[];             // iPhone: 0.5×, 1×... (empty = nothing to choose)
-  lens: string;
-  onLensInfo: (lenses: LensInfo[]) => void;
-  onPickLens: (id: string) => void;
   elapsedMs: number;          // the session timer, shown large
   closing: boolean;           // true = play the zoom-back animation
-  onRequestClose: () => void; // close button / Android back: parent sets `closing`
+  onRequestClose: () => void; // close button / Escape: parent sets `closing`
   onClosed: () => void;       // zoom-back finished: parent removes the viewer
 };
 
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile.
 // After 5 s without a touch it goes black except for the timer (saves battery); tap to wake.
-export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFlip, lenses, lens, onLensInfo, onPickLens, elapsedMs, closing, onRequestClose, onClosed }: Props) {
+export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { width, height } = useWindowDimensions();
@@ -109,10 +99,9 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
       <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]} />
       <Reanimated.View
         style={[styles.frame, { width, height }, frameStyle]}
-        // a touch wakes it; on the website a mouse click too (pointer events cover both)
-        {...(Platform.OS === 'web' ? { onPointerDown: wake } : { onTouchStart: wake })}
+        onPointerDown={wake} // a tap or a click wakes it
       >
-        <TimelapseCamera key={facing} sessionId={sessionId} paused={paused} everyMs={everyMs} facing={facing} lens={lens} onLenses={onLensInfo} large />
+        <TimelapseCamera sessionId={sessionId} paused={paused} large />
 
         {/* black layer that fades in when dimmed (the camera keeps recording underneath) */}
         <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} />
@@ -134,16 +123,7 @@ export function TimelapseViewer({ from, sessionId, paused, everyMs, facing, onFl
           style={[styles.top, { paddingTop: insets.top + 12 }, chromeStyle]}
           pointerEvents={dimmed ? 'none' : 'box-none'}
         >
-          {onFlip ? <GlassButton icon="camera-reverse-outline" label="Flip camera" onPress={onFlip} size={48} /> : <View />}
           <GlassButton icon="contract" label="Back to the small preview" onPress={close} size={48} />
-        </Reanimated.View>
-
-        {/* lenses, above the REC badge like the iPhone camera */}
-        <Reanimated.View
-          style={[styles.lenses, { bottom: insets.bottom + 90 }, chromeStyle]}
-          pointerEvents={dimmed ? 'none' : 'box-none'}
-        >
-          <LensPicker options={lenses} value={lens} onChange={onPickLens} size={40} />
         </Reanimated.View>
       </Reanimated.View>
     </Modal>
@@ -163,8 +143,7 @@ const useStyles = makeStyles((colors) => ({
     top: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between', // flip on the left, close on the right
+    justifyContent: 'flex-end', // close button on the right
     paddingHorizontal: 20,
   },
-  lenses: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 }));

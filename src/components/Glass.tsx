@@ -1,27 +1,37 @@
-import { BlurView } from 'expo-blur';
 import { makeStyles, useColors } from '@/constants/theme';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import { ReactNode } from 'react';
-import { Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { CSSProperties, ReactNode, useEffect } from 'react';
+import { StyleProp, View, ViewStyle } from 'react-native';
 
-// The app's "liquid glass" material, used by the tab bar and the Week/Month/All switch.
-// iOS 26+: Apple's real Liquid Glass. Older iPhones: blur + frosted white. Android/web: frosted white.
+// The app's "liquid glass" material (tab bar, round buttons, the session bar, the glass switch).
+// Layers, back to front:
+//   1. the page behind is blurred and made more colorful (backdrop-filter, all modern browsers)
+//      and, in Chrome/Edge only, bent slightly by an SVG filter, like light through thick glass
+//   2. a see-through tint
+//   3. bright inner edges, like light catching the rim of the glass
+//   4. the children
 // `style` sets the shape (padding, borderRadius, flexDirection...).
 export function Glass({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
   const styles = useStyles();
-  if (isLiquidGlassAvailable()) {
-    return (
-      <GlassView glassEffectStyle="regular" style={[styles.base, style]}>
-        {children}
-      </GlassView>
-    );
-  }
+  useEffect(addRefractionFilter, []);
+
+  const blur = 'blur(14px) saturate(180%) brightness(1.05)';
+  const glass: CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    borderRadius: 'inherit',
+    pointerEvents: 'none',
+    backdropFilter: refracts() ? `url(#${FILTER_ID}) ${blur}` : blur,
+    WebkitBackdropFilter: blur, // Safari reads this one; it can't bend the background
+    backgroundColor: colors.dark ? 'rgba(32,46,40,0.45)' : 'rgba(255,255,255,0.28)',
+    boxShadow: colors.dark
+      ? 'inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.05), inset 0 0 12px rgba(255,255,255,0.06)'
+      : 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 12px rgba(255,255,255,0.35)',
+  };
+
   return (
     <View style={[styles.base, style]}>
-      {Platform.OS === 'ios' ? <BlurView intensity={60} tint={colors.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} style={StyleSheet.absoluteFill} /> : null}
-      <View style={[StyleSheet.absoluteFill, styles.frost]} />
-      <View style={styles.highlight} />
+      <div style={glass} />
       {children}
     </View>
   );
@@ -29,21 +39,39 @@ export function Glass({ children, style }: { children: ReactNode; style?: StyleP
 
 // Soft shadow under floating glass. Put it on a wrapper with the same borderRadius.
 export const glassShadow: ViewStyle = {
-  shadowColor: '#000',
-  shadowOpacity: 0.18,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 12,
+  boxShadow: '0 8px 24px rgba(0,0,0,0.16), 0 2px 6px rgba(0,0,0,0.08)',
 };
 
 const useStyles = makeStyles((colors) => ({
   base: {
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.glassBorder, // the light edge of the glass
+    borderColor: colors.glassBorder,
   },
-  // a see-through white layer: on iPhone it sits on the blur; elsewhere it IS the glass
-  frost: { backgroundColor: colors.glassFrost },
-  // thin bright line along the top edge, like light catching glass
-  highlight: { position: 'absolute', top: 0, left: 20, right: 20, height: 1, backgroundColor: colors.glassShine },
 }));
+
+// ---- Refraction (Chrome and Edge only) ----
+// Only Chromium browsers accept an SVG filter inside backdrop-filter; in Safari and
+// Firefox it would cancel the blur too, so they don't get it.
+const FILTER_ID = 'liquid-glass-refraction';
+
+function refracts() {
+  return typeof navigator !== 'undefined' && 'userAgentData' in navigator;
+}
+
+// Adds the SVG filter to the page once. Soft, slow noise pushes the pixels behind the
+// glass a few px sideways, so edges behind it wobble the way they do through real glass.
+// Raise `scale` for a stronger bend, lower `baseFrequency` for smoother, wider waves.
+function addRefractionFilter() {
+  if (!refracts() || document.getElementById(FILTER_ID)) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+  svg.innerHTML = `
+    <filter id="${FILTER_ID}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="7" result="noise" />
+      <feGaussianBlur in="noise" stdDeviation="3" result="softNoise" />
+      <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+    </filter>`;
+  document.body.appendChild(svg);
+}

@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
 import { ReactNode, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -51,8 +51,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      {/* the keyboard pushes the sheet up, so a text field in it stays visible */}
-      <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
         </Reanimated.View>
@@ -63,7 +62,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
           </AppText>
           {children}
         </Reanimated.View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

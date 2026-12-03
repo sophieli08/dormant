@@ -16,7 +16,7 @@ import type { Feature, StudyMode } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
 // Icon + label for each feature a spot can have (Ionicons, like the rest of the app,
 // so the website doesn't download a second icon font just for this page)
@@ -64,9 +64,9 @@ export default function SpotDetail() {
   function openMaps() {
     if (!spot) return;
     const q = encodeURIComponent(`${spot.address}, Philadelphia, PA`);
-    Linking.openURL(
-      Platform.OS === 'ios' ? `http://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
-    );
+    // iPhones, iPads and Macs open Apple Maps; everything else, Google Maps
+    const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    Linking.openURL(apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
   }
 
   return (

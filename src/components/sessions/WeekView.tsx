@@ -105,6 +105,8 @@ const useStyles = makeStyles((colors) => ({
   tick: { position: 'absolute', right: 0, height: LABEL_H, lineHeight: LABEL_H, textAlign: 'right' },
   axisLine: { width: 1, height: CHART_H, backgroundColor: colors.ink(0.15) },
   column: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: colors.barPale, ...squircle(8) },
+  // rounded on top; nearly square at the bottom, where the bar stands on the baseline
+  // (a hint of rounding there so it doesn't look sharp-cornered)
+  bar: { backgroundColor: colors.barPale, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2 },
   future: { height: 4, ...squircle(2), backgroundColor: colors.ink(0.08) },
 }));

@@ -16,13 +16,8 @@ import {
   useFonts,
 } from '@expo-google-fonts/figtree';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
-
-SplashScreen.preventAutoHideAsync(); // keep the splash screen up until fonts load
 
 export default function RootLayout() {
   const colors = useColors();
@@ -35,8 +30,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if ((loaded || error) && settingsReady) {
-      SplashScreen.hideAsync();
-      hideWebLoadingScreen();
+      hideLoadingScreen();
     }
   }, [loaded, error, settingsReady]);
 
@@ -45,7 +39,6 @@ export default function RootLayout() {
   return (
     // GestureHandlerRootView: needed for the slide gesture on the tab bar
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
-      <StatusBar style={colors.dark ? 'light' : 'dark'} />
       <AuthProvider>
         <RootStack />
       </AuthProvider>
@@ -53,9 +46,8 @@ export default function RootLayout() {
   );
 }
 
-// The website's loading screen (public/index.html): fade it out, then remove it
-function hideWebLoadingScreen() {
-  if (Platform.OS !== 'web') return;
+// The loading screen (public/index.html), shown until fonts and settings are ready: fade it out, then remove it
+function hideLoadingScreen() {
   const boot = document.getElementById('boot');
   if (!boot) return;
   boot.classList.add('done');

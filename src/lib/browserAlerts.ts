@@ -1,4 +1,4 @@
-// Focus mode alerts on the website: the browser can't schedule notifications ahead like
+// Focus mode alerts: the browser can't schedule notifications ahead like
 // the phone can, so we set timers while the tab is open. When one goes off it plays a
 // chime and, if the tab is in the background and the browser allows it, shows a notification.
 // Browsers slow down timers in background tabs, so an alert can come up to about a minute late.

@@ -1,7 +1,7 @@
 // Focus score: how often you left dormant during a session, and how much of your study time you
 // were actually in it. "Left 3 times · 92% focused" on the recap and on the session's page.
 //
-// Leaving = the app goes to the background (on the website: the tab is hidden). Only study time
+// Leaving = the tab is hidden (another tab or app, or the phone locked). Only study time
 // counts: time away during a focus-mode break or while paused isn't held against you, and a quick
 // look away (under 10 seconds) isn't counted. It's kept on this device only, per session.
 import AsyncStorage from '@react-native-async-storage/async-storage';

@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 //   useLiveSpotCounts: the number of people studying at some spot changed
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
-//   - when you come back to the app or the website's tab (phones cut the live connection while
+//   - when you come back to the tab (phones cut the live connection while
 //     you're away, and changes made meanwhile aren't sent again)
 //   - when the live connection reconnects after dropping
 //   - every minute while you're looking, so "studying · 12m" keeps counting
@@ -84,7 +84,7 @@ function useLive(kind: Kind, onChange: () => void) {
   }, [kind]);
 }
 
-// Back in the app / tab, and once a minute while it's showing: reload every live screen
+// Back in the tab, and once a minute while it's showing: reload every live screen
 const EVERY_MINUTE = 60_000;
 let watching = false;
 function watchComingBack() {

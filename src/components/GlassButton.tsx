@@ -25,7 +25,7 @@ type Props = {
 };
 
 // A round liquid-glass button: an icon (or a photo) sitting in a circle of glass.
-// Squishes when pressed. Same glass as the tab bar (real Liquid Glass on iOS 26+).
+// Squishes when pressed. Same glass as the tab bar (Glass.tsx).
 export function GlassButton({ onPress, label, icon, size = 44, children, style }: Props) {
   const colors = useColors();
   const round = { width: size, height: size, borderRadius: size / 2 };
