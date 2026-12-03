@@ -3,12 +3,15 @@ import { AppSwitch } from '@/components/AppSwitch';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
+import { DEFAULT_LENS, lensOptions } from '@/lib/lenses';
 import { timelapseSupported } from '@/lib/timelapse';
-import { useCameraPermissions } from 'expo-camera';
+import { LensInfo, useCameraPermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { Squishy } from '@/components/Squishy';
 import { TimelapseCamera } from './TimelapseCamera';
+import { LensPicker } from './LensPicker';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 
 type Props = { sessionId: string; paused: boolean; elapsedMs: number };
@@ -24,8 +27,16 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
   const tile = useRef<ComponentRef<typeof Pressable>>(null);
   const [zoomFrom, setZoomFrom] = useState<Rect>(); // set = the full-screen view is open
   const [closing, setClosing] = useState(false);
-  const facing = useSettings().timelapseCamera; // remembered for next time
-  const flip = () => updateSettings({ timelapseCamera: facing === 'front' ? 'back' : 'front' });
+  // Which camera and lens: remembered for next time
+  const { timelapseCamera: facing, timelapseLens } = useSettings();
+  const [lensInfo, setLensInfo] = useState<LensInfo[]>([]); // what the camera on now has
+  const lenses = lensOptions(lensInfo);
+  const lens = lenses.some((l) => l.id === timelapseLens) ? timelapseLens! : DEFAULT_LENS;
+  const flip = () => {
+    setLensInfo([]); // the other camera reports its own lenses
+    updateSettings({ timelapseCamera: facing === 'front' ? 'back' : 'front' });
+  };
+  const pickLens = (id: string) => updateSettings({ timelapseLens: id });
 
   // Profile → Timelapse "On": start recording by itself, but only right after you lock in
   // (coming back to the timer later shouldn't turn it back on if you switched it off).
@@ -83,15 +94,25 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
             {zoomFrom ? (
               <View style={styles.tilePlaceholder} />
             ) : (
-              <TimelapseCamera sessionId={sessionId} paused={paused} everyMs={EVERY_MS} facing={facing} />
+              <TimelapseCamera
+                sessionId={sessionId}
+                paused={paused}
+                everyMs={EVERY_MS}
+                facing={facing}
+                lens={lens}
+                onLenses={setLensInfo}
+              />
             )}
           </Pressable>
-          <Pressable onPress={flip} style={styles.flip} accessibilityRole="button" accessibilityLabel="Flip camera">
-            <Ionicons name="camera-reverse-outline" size={20} color={colors.forest} />
-            <AppText weight="semibold" size={15}>
-              {facing === 'front' ? 'Use back camera' : 'Use front camera'}
-            </AppText>
-          </Pressable>
+          <View style={{ gap: 10, alignItems: 'flex-start' }}>
+            <Squishy onPress={flip} style={styles.flip} accessibilityRole="button" accessibilityLabel="Flip camera">
+              <Ionicons name="camera-reverse-outline" size={20} color={colors.forest} />
+              <AppText weight="semibold" size={15}>
+                {facing === 'front' ? 'Use back camera' : 'Use front camera'}
+              </AppText>
+            </Squishy>
+            <LensPicker options={lenses} value={lens} onChange={pickLens} />
+          </View>
           {zoomFrom && (
             <TimelapseViewer
               from={zoomFrom}
@@ -100,6 +121,10 @@ export function TimelapseSection({ sessionId, paused, elapsedMs }: Props) {
               everyMs={EVERY_MS}
               facing={facing}
               onFlip={flip}
+              lenses={lenses}
+              lens={lens}
+              onLensInfo={setLensInfo}
+              onPickLens={pickLens}
               elapsedMs={elapsedMs}
               closing={closing}
               onRequestClose={() => setClosing(true)}

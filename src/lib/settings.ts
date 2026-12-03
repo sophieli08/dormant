@@ -10,6 +10,7 @@ export type LocalSettings = {
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in
   timelapseCamera: 'front' | 'back'; // which camera records it (flip button next to the preview)
+  timelapseLens?: string; // iPhone: which lens (0.5×, 1×...), see lenses.ts; unset = 1×
   suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
   locationAsked: boolean; // we've shown the "Allow location?" pop-up once (never ask again; Profile can)
 };

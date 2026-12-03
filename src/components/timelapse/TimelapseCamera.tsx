@@ -1,21 +1,23 @@
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { getLastShot, saveFrame, setLastShot } from '@/lib/timelapse';
-import { CameraView } from 'expo-camera';
+import { CameraView, LensInfo } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { StyleProp, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, View, ViewStyle } from 'react-native';
 
 type Props = {
   sessionId: string;
   paused: boolean;     // no photos while the session is paused
   everyMs: number;     // time between photos, e.g. 10_000 = every 10 seconds
   facing?: 'front' | 'back';
+  lens?: string;       // iPhone: which lens (see lenses.ts); unset = the usual one
+  onLenses?: (lenses: LensInfo[]) => void; // iPhone: the lenses this camera has
   large?: boolean;     // full-screen version: bigger badge, no rounded box
   style?: StyleProp<ViewStyle>;
 };
 
 // Camera preview (front by default) that saves a photo every `everyMs`.
-export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', large = false, style }: Props) {
+export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', lens, onLenses, large = false, style }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const camera = useRef<CameraView>(null);
@@ -50,7 +52,19 @@ export function TimelapseCamera({ sessionId, paused, everyMs, facing = 'front', 
 
   return (
     <View style={[large ? styles.full : styles.tile, style]}>
-      <CameraView ref={camera} style={{ flex: 1 }} facing={facing} mirror={facing === 'front'} animateShutter={false} onCameraReady={() => setReady(true)} />
+      <CameraView
+        ref={camera}
+        style={{ flex: 1 }}
+        facing={facing}
+        selectedLens={lens}
+        mirror={facing === 'front'}
+        animateShutter={false}
+        onCameraReady={() => {
+          setReady(true);
+          if (Platform.OS === 'ios') camera.current?.getAvailableLensesAsync().then(onLenses, () => {});
+        }}
+        onAvailableLensesChanged={(e) => onLenses?.(e.lenses)}
+      />
       <View style={[styles.badge, large && styles.badgeLarge]}>
         <View style={[styles.dot, paused && { backgroundColor: colors.gray }]} />
         <AppText weight="semibold" size={large ? 15 : 12} color={colors.white}>
