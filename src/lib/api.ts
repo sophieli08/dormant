@@ -1492,3 +1492,15 @@ export async function deleteMessage(id: string): Promise<void> {
 export async function markChatRead(friendId: string): Promise<void> {
   await supabase.from('message_reads').upsert({ user_id: await myId(), friend_id: friendId, read_at: new Date().toISOString() });
 }
+
+/** When this friend last read your chat with them (null = never opened it), for "Seen". */
+export async function getSeenAt(friendId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('message_reads')
+    .select('read_at')
+    .eq('user_id', friendId)
+    .eq('friend_id', await myId())
+    .maybeSingle();
+  if (error) return null; // "Seen" is a nicety: never fail the chat over it
+  return (data as { read_at: string } | null)?.read_at ?? null;
+}
