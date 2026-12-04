@@ -93,7 +93,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Your stats.**
 - **Settings:**
   - Focus and break length, and what Lock in suggests: the nearest spot, or one spot you always start on.
-  - **Dorm**: picking one adds "My dorm" as a spot.
+  - **Dorm**: picking one adds "My dorm" as a spot. Its card says "Your own spot", or, when friends are studying in their own dorm in the same house, "Ryan's studying in Hill too" (since Dec 4).
   - Who sees where you study.
   - Appearance.
   - Focus alerts, timelapse on or off, and timelapse dimming.
@@ -118,6 +118,12 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Playback at 60 pictures a second, with blended frames.
   - Save it as a video.
   - It posts to friends automatically (it uploads as a video), and you can take it down.
+- **Posting** (since Dec 4):
+  - Clips are at most 30 seconds (1,800 pictures). Longer sessions keep every other picture each time they fill up.
+  - The video uploads while it's still being made: it's a fragmented MP4, sent in 6 MB pieces with Supabase's resumable uploads (`src/lib/resumableUpload.ts`). A dropped connection carries on from where it stopped.
+  - Photos are decoded straight to the video's size and handed to the encoder (the phone's hardware encoder when the browser offers it), with no canvas in between.
+  - If a browser can't stream (no H.264 encoder), it makes the whole video and then uploads it, as before.
+  - Posting carries on after you leave the recap. A pill above the tab bar shows "Posting timelapse 40%", or "Timelapse didn't post · Retry" (`PostingPill.tsx`, `src/lib/postingStatus.ts`).
 
 ---
 

@@ -10,7 +10,9 @@ import type {
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
-import { makeTimelapseVideo, videoSupported } from './video';
+import { makeTimelapseVideo, streamTimelapseVideo, videoSupported } from './video';
+import { notePosting } from './postingStatus';
+import { startUpload } from './resumableUpload';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { censor } from './censor';
@@ -177,15 +179,16 @@ async function loadSpots(search: string): Promise<Spot[]> {
   const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
   if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);
 
-  const [spots, statuses] = await Promise.all([
+  const [spots, statuses, dorms] = await Promise.all([
     query,
     supabase.from('spot_status').select('*'),
+    friendsInTheirDorms(),
   ]);
   if (spots.error) throw new Error("Couldn't load study spots. Check your connection and try again.");
 
   const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
   return (spots.data as SpotRow[])
-    .map((row) => toSpot(row, byId.get(row.id)))
+    .map((row) => withHousemates(toSpot(row, byId.get(row.id)), dorms))
     // closest to campus first; screens re-sort by distance from you when they know where you are
     .sort((a, b) => campusMiles(a) - campusMiles(b));
 }
@@ -197,7 +200,32 @@ export async function getSpot(id: string): Promise<Spot> {
   ]);
   if (spot.error) throw new Error("Couldn't load this spot. Check your connection and try again.");
   if (!spot.data) throw new Error('Spot not found');
-  return toSpot(spot.data as SpotRow, (status.data as SpotStatusRow | null) ?? undefined);
+  const row = spot.data as SpotRow;
+  return withHousemates(toSpot(row, (status.data as SpotStatusRow | null) ?? undefined), row.is_dorm ? await friendsInTheirDorms() : []);
+}
+
+// Friends studying in their own dorm right now, and which house it's in. Your dorm card says
+// "Ryan's studying in Hill too" when one of them lives in your house. The database only shows
+// friends who let you see where they study (and every friend's dorm spot can be read), so this
+// is exactly who you're allowed to know about.
+type DormSessionRow = { user_id: string; profile: { full_name: string } | null; spot: { building: string | null } | null };
+async function friendsInTheirDorms(): Promise<{ name: string; building: string }[]> {
+  const { data, error } = await supabase
+    .from('study_sessions')
+    .select('user_id, profile:profiles(full_name), spot:spots!inner(building)')
+    .neq('user_id', await myId())
+    .is('ended_at', null)
+    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString())
+    .eq('spot.is_dorm', true);
+  if (error) return []; // only an extra line on one card: never stop the spots from loading
+  return (data as unknown as DormSessionRow[])
+    .filter((r) => r.spot?.building)
+    .map((r) => ({ name: (r.profile?.full_name || 'A friend').split(' ')[0], building: r.spot!.building! }));
+}
+
+function withHousemates(spot: Spot, dorms: { name: string; building: string }[]): Spot {
+  if (!spot.isDorm || !spot.building) return spot;
+  return { ...spot, housemates: dorms.filter((d) => d.building === spot.building).map((d) => d.name) };
 }
 
 // ---------- Study sessions ----------
@@ -426,13 +454,26 @@ export async function deleteSession(id: string): Promise<void> {
 }
 
 // ---------- Sharing timelapses with friends ----------
+// Posting runs here, not in a screen, so it carries on when you leave the recap; its progress is in
+// postingStatus.ts (the recap's bar, and the tab bar's pill everywhere else).
 const posting = new Map<string, { result: Promise<number>; controller: AbortController }>();
 
-export function shareTimelapse(sessionId: string, sequence: FrameSequence, progress: (done: number) => void) {
+export function shareTimelapse(sessionId: string, sequence: FrameSequence) {
   const active = posting.get(sessionId);
   if (active) return active.result;
   const controller = new AbortController();
-  const result = postTimelapse(sessionId, sequence, progress, controller.signal)
+  notePosting(sessionId, { progress: 0, failed: false });
+  const result = postTimelapse(sessionId, sequence, (done) => notePosting(sessionId, { progress: Math.floor(done * 100) / 100 }), controller.signal)
+    .then(
+      (count) => {
+        notePosting(sessionId, null);
+        return count;
+      },
+      (error) => {
+        notePosting(sessionId, controller.signal.aborted ? null : { failed: true });
+        throw error;
+      },
+    )
     .finally(() => posting.delete(sessionId));
   posting.set(sessionId, { result, controller });
   return result;
@@ -442,6 +483,25 @@ async function stopPosting(sessionId: string) {
   const active = posting.get(sessionId);
   active?.controller.abort();
   await active?.result.catch(() => {});
+  notePosting(sessionId, null);
+}
+
+// The video uploads while it's being made (resumableUpload.ts): by the time the last frame is
+// encoded, all but the last few MB are already up. Returns false when this browser can't do that
+// (no H.264 encoder, or the upload couldn't start); then it's posted the normal way.
+async function streamClip(path: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
+  let upload: Awaited<ReturnType<typeof startUpload>> | undefined;
+  try {
+    upload = await startUpload('timelapses', path, 'video/mp4', signal);
+    const started = upload;
+    await streamTimelapseVideo(sequence, (fraction) => progress(fraction * 0.95), (bytes) => started.push(bytes), signal);
+    await upload.finish();
+    return true;
+  } catch (error) {
+    await upload?.cancel();
+    if (signal.aborted) throw error;
+    return false;
+  }
 }
 
 async function postTimelapse(sessionId: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
@@ -458,14 +518,22 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
 
   let count = 1;
   let filename: string | null = null;
-  // Some browsers expose an encoder but have no usable codec for this device.
-  const clip = videoSupported
-    ? await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch(() => null)
-    : null;
-  if (clip) {
+  const cover = frames[Math.floor(frames.length / 2)];
+  // Fastest: upload while encoding, with the cover photo going up alongside
+  const streamed = videoSupported
+    ? await Promise.all([streamClip(`${me}/${sessionId}/clip.mp4`, sequence, progress, signal), upload('0001.jpg', cover)]).then(([ok]) => ok)
+    : false;
+  // Otherwise make the whole video, then upload it. Some browsers expose an encoder but have no
+  // usable codec for this device.
+  const clip = streamed || !videoSupported
+    ? null
+    : await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch(() => null);
+  if (streamed) {
+    filename = 'clip.mp4';
+  } else if (clip) {
     filename = clip.type === 'video/mp4' ? 'clip.mp4' : 'clip.webm';
     // the video and its cover photo upload side by side
-    await Promise.all([upload(filename, clip), upload('0001.jpg', frames[Math.floor(frames.length / 2)])]);
+    await Promise.all([upload(filename, clip), upload('0001.jpg', cover)]);
     progress(0.95);
   } else {
     // Browsers without an encoder can still post a bounded, evenly sampled photo sequence.

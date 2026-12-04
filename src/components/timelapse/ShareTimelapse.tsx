@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { FrameSequence } from '@/lib/timelapseMedia';
 import { shareTimelapse } from '@/lib/api';
+import { usePosting } from '@/lib/postingStatus';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -15,24 +16,23 @@ type Props = {
 };
 
 // Every timelapse is posted to your friends' feed (Home → Feed): this posts it as soon as it's shown
-// ("Posting… 40%") and then says so. There's no "don't post": the only way to take a timelapse off
+// ("Posting… 40%") and then says so. Posting carries on if you leave (the tab bar shows a pill), and
+// coming back shows how far it got. There's no "don't post": the only way to take a timelapse off
 // the feed is to delete the timelapse (Delete timelapse on the recap and the session's page).
 export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [shared, setShared] = useState(sharedAtStart ?? null);
-  const [progress, setProgress] = useState<number | null>(null); // 0 → 1 while uploading
+  const posting = usePosting(sessionId);
+  const progress = posting && !posting.failed ? posting.progress : null; // 0 → 1 while posting
   const [error, setError] = useState<Error>();
 
   async function post() {
     setError(undefined);
-    setProgress(0);
     try {
-      setShared(await shareTimelapse(sessionId, sequence, setProgress));
+      setShared(await shareTimelapse(sessionId, sequence));
     } catch (e) {
       setError(e as Error);
-    } finally {
-      setProgress(null);
     }
   }
 
@@ -40,6 +40,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
   const started = useRef(false);
   useEffect(() => {
     if (started.current || sharedAtStart || sequence.frames.length === 0) return;
+    // (still posting from before you left: post() picks up the same upload)
     started.current = true;
     queueMicrotask(post);
   }, [sharedAtStart, sequence.frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,7 +59,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
           </View>
           <AppText size={12} color={colors.mutedStrong}>
-            Keep dormant open until it’s done.
+            You can leave this page: it keeps posting while dormant is open.
           </AppText>
         </View>
       ) : shared ? (
@@ -70,7 +71,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
         </View>
       ) : (
         // the upload failed (no connection?): try again
-        error && <Button title="Try posting again" icon="refresh" onPress={post} />
+        (error || posting?.failed) && <Button title="Try posting again" icon="refresh" onPress={post} />
       )}
       <ErrorMessage error={error} />
     </View>

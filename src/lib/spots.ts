@@ -8,12 +8,28 @@ export function matchesFilters(spot: Spot, filters: SpotFilter[]) {
 
 // "0.4 mi · 12 studying". Leaves out the distance until we know it (0 = unknown)
 // and says "Nobody here yet" instead of "0 studying". Your dorm is only yours, so nobody else can
-// ever be there: it says "Your own spot" (or "You're here") instead.
-export function spotMeta(spot: Pick<Spot, 'distanceMi' | 'studyingCount' | 'isDorm'>) {
+// be at it: it says who's studying in their own dorm in the same house ("Ryan's studying in Hill
+// too"), or else "You're here" / "Your own spot".
+export function spotMeta(spot: Pick<Spot, 'distanceMi' | 'studyingCount' | 'isDorm' | 'building' | 'housemates'>) {
   const people = spot.isDorm
-    ? (spot.studyingCount > 0 ? 'You’re here' : 'Your own spot')
+    ? spot.housemates?.length
+      ? housematesLine(spot.housemates, houseName(spot.building))
+      : spot.studyingCount > 0 ? 'You’re here' : 'Your own spot'
     : spot.studyingCount > 0 ? `${spot.studyingCount} studying` : 'Nobody here yet';
   return spot.distanceMi > 0 ? `${spot.distanceMi} mi · ${people}` : people;
+}
+
+// "Hill College House" → "Hill"
+function houseName(building: string | null) {
+  return (building ?? 'your house').replace(/ College House$/, '');
+}
+
+// ["Ryan"] → "Ryan’s studying in Hill too", ["Ryan", "Carol"] → "Ryan & Carol are studying in Hill too",
+// ["Ryan", "Carol", "Ben"] → "Ryan + 2 others in Hill too"
+function housematesLine(names: string[], house: string) {
+  if (names.length === 1) return `${names[0]}’s studying in ${house} too`;
+  if (names.length === 2) return `${names[0]} & ${names[1]} are studying in ${house} too`;
+  return `${names[0]} + ${names.length - 1} others in ${house} too`;
 }
 
 // 1 → "1 other", 3 → "3 others"

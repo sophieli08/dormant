@@ -79,7 +79,7 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   divider: { height: 1, backgroundColor: colors.line },
-  heading: { paddingTop: 12, paddingBottom: 2, textTransform: 'uppercase', letterSpacing: 0.6 },
+  heading: { paddingTop: 12, paddingBottom: 2 },
   headingRule: { marginTop: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 18 },
   footer: { marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
 }));
