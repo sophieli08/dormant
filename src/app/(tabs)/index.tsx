@@ -1,5 +1,6 @@
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AddToHomeScreen } from '@/components/AddToHomeScreen';
+import { DormPrompt } from '@/components/DormPrompt';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PennShield } from '@/components/PennShield';
@@ -124,6 +125,9 @@ export default function Home() {
 
       {/* website on a phone: put it on the home screen */}
       <AddToHomeScreen />
+
+      {/* no dorm set yet: "Where do you live?" */}
+      <DormPrompt onSet={reloadSpots} />
 
       <ScreenColumns
         main={(

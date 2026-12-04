@@ -122,9 +122,9 @@ export default function StudySessionScreen() {
 
   if (!session) {
     return (
-      <Screen style={{ justifyContent: 'center' }}>
+      <Screen style={{ paddingTop: 8 }}>
         <BackButton onPress={goBack} />
-        <View style={{ alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingBottom: 56 }}>
           {loadError ? (
             <ErrorMessage error={loadError} onRetry={() => {
               setLoadError(undefined);
@@ -133,7 +133,10 @@ export default function StudySessionScreen() {
           ) : session === null ? (
             <>
               <AppText weight="bold" size={25}>No session running</AppText>
-              <Button title="Find a spot" onPress={() => router.replace('/explore')} />
+              <AppText color={colors.mutedStrong} style={{ textAlign: 'center' }}>Lock in from Home, or pick a spot to study at.</AppText>
+              <View style={{ alignSelf: 'stretch', paddingHorizontal: 24, marginTop: 8 }}>
+                <Button title="Find a spot" onPress={() => router.replace('/explore')} />
+              </View>
             </>
           ) : (
             <>

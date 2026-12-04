@@ -14,11 +14,13 @@ type LocalSettings = {
   version?: number;       // which one-time changes have been applied to saved settings (see loadSettings)
   suggest: 'default' | 'nearest'; // Home's Lock in card starts on the nearest spot (location) or your default spot
   locationAsked: boolean; // the browser has already received an access request
+  locationAllowed: boolean;  // you've said yes before (home-screen apps on iPhone can forget, so it asks again)
+  locationDeclined: boolean; // you said no: don't ask again unless you turn it on in Profile
   cameraAsked: boolean;
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, cameraAsked: false, version: 3 };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, locationAllowed: false, locationDeclined: false, cameraAsked: false, version: 3 };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();

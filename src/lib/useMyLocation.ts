@@ -1,8 +1,9 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { getMyLocation } from './location';
+import { useCallback, useEffect, useState } from 'react';
+import { getMyLocation, onLocationChange } from './location';
 import type { LatLng } from './spots';
 
+// Where you are, kept up to date while the screen is open (see location.ts).
 // Home can do the first request for its nearest-spot suggestion. Other screens check silently.
 export function useMyLocation(askOnFirstUse = false): LatLng | null | undefined {
   const [where, setWhere] = useState<LatLng | null>();
@@ -18,5 +19,7 @@ export function useMyLocation(askOnFirstUse = false): LatLng | null | undefined 
       };
     }, [askOnFirstUse]),
   );
+  // ...and as you move
+  useEffect(() => onLocationChange(setWhere), []);
   return where;
 }
