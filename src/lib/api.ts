@@ -144,7 +144,7 @@ export async function addMySpot(spot: {
 /** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
 export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
 async function loadCollegeHouses(): Promise<CollegeHouse[]> {
-  const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('first_year', { ascending: false }).order('name');
+  const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('name');
   if (error) throw new Error("Couldn't load the college houses. Try again.");
   return (data as { name: string; short_name: string; first_year: boolean }[]).map((h) => ({ name: h.name, shortName: h.short_name, firstYear: h.first_year }));
 }

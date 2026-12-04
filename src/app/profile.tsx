@@ -456,7 +456,7 @@ export default function ProfileScreen() {
             title="Lock in suggests"
             options={[
               { value: NEAREST, label: 'Nearest spot', sub: 'Uses your location to pick the spot you’re at' },
-              ...(spots.data ?? []).map((s, i) => ({ value: s.id, label: s.name, sub: i === 0 ? 'Or always start on one spot' : undefined })),
+              ...(spots.data ?? []).map((s, i) => ({ value: s.id, label: s.name, heading: i === 0 ? 'Or always start at' : undefined })),
             ]}
             selected={settings.suggest === 'nearest' ? NEAREST : (profile.defaultSpotId ?? '')}
             onSelect={setSuggest}
@@ -467,7 +467,7 @@ export default function ProfileScreen() {
             title="Where do you live?"
             options={[
               { value: null as string | null, label: 'None', sub: 'Off campus, or rather not say' },
-              ...(houses.data ?? []).map((h) => ({ value: h.name as string | null, label: h.name, sub: h.firstYear ? 'First-year house' : undefined })),
+              ...(houses.data ?? []).map((h) => ({ value: h.name as string | null, label: h.name })),
             ]}
             selected={dorm ?? null}
             onSelect={saveDorm}

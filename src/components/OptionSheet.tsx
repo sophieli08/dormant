@@ -5,7 +5,8 @@ import Ionicons from '@/components/Ionicons';
 import { Fragment, ReactNode, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-export type Option<T> = { value: T; label: string; sub?: string };
+// heading: a small label above this option that starts a new group ("Or always start at")
+export type Option<T> = { value: T; label: string; sub?: string; heading?: string };
 
 type Props<T> = {
   visible: boolean;
@@ -37,7 +38,13 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
           const on = o.value === picked;
           return (
             <Fragment key={String(o.value)}>
-              {i > 0 && <View style={styles.divider} />}
+              {o.heading ? (
+                <AppText size={13} weight="semibold" color={colors.mutedStrong} style={[styles.heading, i > 0 && styles.headingRule]}>
+                  {o.heading}
+                </AppText>
+              ) : (
+                i > 0 && <View style={styles.divider} />
+              )}
               <Pressable
                 onPress={() => {
                   setPicked(o.value);
@@ -72,5 +79,7 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   divider: { height: 1, backgroundColor: colors.line },
+  heading: { paddingTop: 12, paddingBottom: 2, textTransform: 'uppercase', letterSpacing: 0.6 },
+  headingRule: { marginTop: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 18 },
   footer: { marginTop: 8, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.line },
 }));

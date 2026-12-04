@@ -88,7 +88,7 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
         visible={choosing}
         title="Your college house"
         options={[
-          ...(houses.data ?? []).map((h) => ({ value: h.name, label: h.name, sub: h.firstYear ? 'First-year house' : undefined })),
+          ...(houses.data ?? []).map((h) => ({ value: h.name, label: h.name })),
           { value: OFF_CAMPUS, label: 'I don’t live in a college house' },
         ]}
         selected=""
