@@ -1,8 +1,7 @@
 import { appendFrame } from './webFrames';
-import { CAPTURE_MS } from './timelapseMedia';
+import { CAPTURE_MS, FRAME_HEIGHT as HEIGHT, FRAME_WIDTH as WIDTH } from './timelapseMedia';
 
-const WIDTH = 480;
-const HEIGHT = 640;
+const JPEG_QUALITY = 0.8; // 0.65 looked blocky, especially in dim rooms
 const writes = new Map<string, Promise<number>>();
 
 export async function flushCapture(sessionId: string) {
@@ -14,6 +13,7 @@ export function recordCamera(sessionId: string, video: HTMLVideoElement, onStora
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d', { alpha: false })!;
+  ctx.imageSmoothingQuality = 'high';
   ctx.setTransform(-1, 0, 0, 1, WIDTH, 0);
   let legacyInterval = 500;
   try { legacyInterval = Number(localStorage.getItem(`dormant.timelapse.${sessionId}`)) || 500; } catch {}
@@ -26,7 +26,7 @@ export function recordCamera(sessionId: string, video: HTMLVideoElement, onStora
     const w = video.videoWidth * scale;
     const h = video.videoHeight * scale;
     ctx.drawImage(video, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.65));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
     return blob ? appendFrame(sessionId, time, blob, legacyInterval) : time + CAPTURE_MS;
   }
 

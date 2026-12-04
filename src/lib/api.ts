@@ -5,7 +5,7 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, CollegeHouse, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, CollegeHouse, CommentNote, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
@@ -1091,6 +1091,41 @@ export async function deletePostComment(commentId: string): Promise<void> {
   const { data, error } = await supabase.from('post_comments').delete().eq('id', commentId).select('id');
   if (error) throw new Error("Couldn't delete the comment. Try again.");
   if (data.length === 0) throw new Error('You can only delete your own comments');
+}
+
+// ---------- Comment notifications ----------
+// Comments on your posts, and after yours on friends' posts (20261204000045_comment_notifications.sql).
+
+type CommentNoteRow = {
+  id: string; session_id: string; body: string; created_at: string; unread: boolean;
+  commenter_id: string; commenter_name: string | null; commenter_avatar_url: string | null;
+  post_owner_id: string; post_owner_name: string | null;
+};
+
+/** The newest comments for you, newest first (the Friends tab card and the count on its icon). */
+export const getCommentNotes = () => shared('comment-notes', loadCommentNotes);
+async function loadCommentNotes(): Promise<CommentNote[]> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('my_comment_notifications', { max_rows: 30 });
+  if (error) throw new Error("Couldn't load comments. Try again.");
+  return (data as CommentNoteRow[]).map((r) => ({
+    id: r.id,
+    sessionId: r.session_id,
+    author: {
+      id: r.commenter_id,
+      name: r.commenter_name || 'A friend',
+      avatar: avatarOf({ id: r.commenter_id, full_name: r.commenter_name ?? '', avatar_url: r.commenter_avatar_url }),
+    },
+    body: r.body,
+    ago: timeAgo(r.created_at),
+    unread: r.unread,
+    post: { ownerId: r.post_owner_id, ownerName: r.post_owner_name || 'a friend', isYours: r.post_owner_id === me },
+  }));
+}
+
+/** You've seen your comment notifications (the Friends tab was open). */
+export async function markCommentsRead(): Promise<void> {
+  await supabase.rpc('mark_comments_read');
 }
 
 // ---------- Study plans ----------

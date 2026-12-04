@@ -207,6 +207,17 @@ export type PostComment = {
   canDelete: boolean;           // yours, or anyone's on your own post
 };
 
+// Friends tab, "Comments": someone commented on your timelapse, or after you on someone else's
+export type CommentNote = {
+  id: string;
+  sessionId: string;            // the post (open its comments with this)
+  author: { id: string; name: string; avatar: ImageSourcePropType };
+  body: string;
+  ago: string;                  // "20m ago"
+  unread: boolean;              // newer than the last time you opened the Friends tab
+  post: { ownerId: string; ownerName: string; isYours: boolean }; // whose timelapse it's on
+};
+
 export type PlanNote = {
   id: string;
   author: { id: string; name: string; avatar: ImageSourcePropType };

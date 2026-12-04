@@ -12,7 +12,9 @@ import type { FeedPost } from '@/types';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
-type Props = { post: FeedPost; visible: boolean; onClose: () => void; onChanged: (count: number) => void };
+// Just what the sheet needs from a post, so the Friends tab's Comments card can open one too
+export type CommentsPost = { session: Pick<FeedPost['session'], 'id'>; author: Pick<FeedPost['author'], 'id' | 'name' | 'isYou'> };
+type Props = { post: CommentsPost; visible: boolean; onClose: () => void; onChanged?: (count: number) => void };
 
 // A post's comments: the thread, and a box to add one. Hold your comment (or any on your own
 // post) to delete it.
@@ -34,7 +36,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
       await addPostComment(post.session.id, text);
       setText('');
       comments.reload();
-      onChanged(list.length + 1);
+      onChanged?.(list.length + 1);
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -47,7 +49,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
     try {
       await deletePostComment(id);
       comments.reload();
-      onChanged(Math.max(0, list.length - 1));
+      onChanged?.(Math.max(0, list.length - 1));
     } catch (e) {
       setError(e as Error);
     }

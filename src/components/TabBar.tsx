@@ -1,6 +1,8 @@
 import { ActiveSessionBar } from '@/components/ActiveSessionBar';
+import { AppText } from '@/components/AppText';
 import { Glass, glassShadow } from '@/components/Glass';
 import { makeStyles, useColors } from '@/constants/theme';
+import { useCommentNotes, useWatchCommentNotes } from '@/lib/commentNotes';
 import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@/components/Ionicons';
@@ -40,6 +42,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
   const ignoreClick = useSharedValue(false); // a drag ends with a stray click on the tab it started on
   const active = useCurrentSession(); // the running session, shown as a bar above the tabs
+  // new comments for you: a red count on Friends (where the Comments card is)
+  useWatchCommentNotes();
+  const { unread: newComments } = useCommentNotes();
 
   // When the selected tab changes (tap, or switching in code), slide the highlight there with a wobble
   useEffect(() => {
@@ -116,6 +121,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                     icon={focused ? activeIcon : inactiveIcon}
                     focused={focused}
                     label={descriptors[route.key].options.title ?? route.name}
+                    badge={route.name === 'friends' ? newComments : 0}
                     onPress={() => {
                       if (!ignoreClick.get()) selectTab(index);
                       ignoreClick.set(false);
@@ -138,6 +144,7 @@ function Tab({
   icon,
   focused,
   label,
+  badge,
   onPress,
 }: {
   index: number;
@@ -145,6 +152,7 @@ function Tab({
   icon: keyof typeof Ionicons.glyphMap;
   focused: boolean;
   label: string;
+  badge: number; // a red count on the icon (0 = none)
   onPress: () => void;
 }) {
   const colors = useColors();
@@ -158,13 +166,20 @@ function Tab({
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={badge ? `${label}, ${badge} new ${badge === 1 ? 'comment' : 'comments'}` : label}
       accessibilityState={{ selected: focused }}
       style={styles.tab}
     >
       <Reanimated.View style={iconStyle}>
         <Ionicons name={icon} size={26} color={colors.forest} />
       </Reanimated.View>
+      {badge > 0 && (
+        <View style={styles.badge} pointerEvents="none">
+          <AppText weight="bold" size={11} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+            {badge > 9 ? '9+' : badge}
+          </AppText>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -189,4 +204,17 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.glassHighlight,
   },
   tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
+  // same red count as on Messages, smaller, at the icon's top right
+  badge: {
+    position: 'absolute',
+    top: 4,
+    left: TAB_W / 2 + 4,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.error,
+  },
 }));

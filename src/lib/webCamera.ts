@@ -43,7 +43,7 @@ export async function startCamera(access: 'first-use' | 'resume' | 'manual') {
   releaseStream();
   if (!getSettings().cameraAsked) updateSettings({ cameraAsked: true });
   const request = navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
     audio: false,
   }).then((next) => {
     if (pending !== request) {

@@ -7,9 +7,12 @@ export function matchesFilters(spot: Spot, filters: SpotFilter[]) {
 }
 
 // "0.4 mi · 12 studying". Leaves out the distance until we know it (0 = unknown)
-// and says "Nobody here yet" instead of "0 studying".
-export function spotMeta(spot: Pick<Spot, 'distanceMi' | 'studyingCount'>) {
-  const people = spot.studyingCount > 0 ? `${spot.studyingCount} studying` : 'Nobody here yet';
+// and says "Nobody here yet" instead of "0 studying". Your dorm is only yours, so nobody else can
+// ever be there: it says "Your own spot" (or "You're here") instead.
+export function spotMeta(spot: Pick<Spot, 'distanceMi' | 'studyingCount' | 'isDorm'>) {
+  const people = spot.isDorm
+    ? (spot.studyingCount > 0 ? 'You’re here' : 'Your own spot')
+    : spot.studyingCount > 0 ? `${spot.studyingCount} studying` : 'Nobody here yet';
   return spot.distanceMi > 0 ? `${spot.distanceMi} mi · ${people}` : people;
 }
 

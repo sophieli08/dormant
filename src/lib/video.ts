@@ -1,8 +1,8 @@
-import { decodedFrames, type FrameSequence } from './timelapseMedia';
+import { decodedFrames, FRAME_HEIGHT as HEIGHT, FRAME_WIDTH as WIDTH, type FrameSequence } from './timelapseMedia';
 
-const BITRATE = 1_800_000;
-const WIDTH = 480;
-const HEIGHT = 640;
+// Every video frame is a different photo (60 a second), so it needs far more than a normal clip:
+// 1.8 Mbps left ~4 KB a frame and looked grainy. The longest clip (2400 frames = 40 s) is ~25 MB; the bucket takes 50.
+const BITRATE = 5_000_000;
 const TYPES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm'];
 
 function recorderType() {

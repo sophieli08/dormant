@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
-import { decodedFrames, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
+import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
 import Ionicons from '@/components/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -119,7 +119,7 @@ function SequenceCanvas({ sequence, playing, progress, onError }: {
             await new Promise<void>((resolve) => { wake = resolve; raf = requestAnimationFrame(() => resolve()); });
           }
           if (!active) break;
-          ctx!.drawImage(image, 0, 0, 480, 640);
+          ctx!.drawImage(image, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
           shown.current = index;
           progress(n === 1 ? 1 : index / (n - 1));
           if (!playing || n === 1) break;
@@ -132,7 +132,7 @@ function SequenceCanvas({ sequence, playing, progress, onError }: {
     void run().catch(() => { if (active) onError(); });
     return () => { active = false; cancelAnimationFrame(raf); wake?.(); };
   }, [sequence, playing, progress, onError]);
-  return <canvas ref={canvas} width={480} height={640} style={{ ...surface, position: 'relative' }} />;
+  return <canvas ref={canvas} width={FRAME_WIDTH} height={FRAME_HEIGHT} style={{ ...surface, position: 'relative' }} />;
 }
 
 const useStyles = makeStyles((colors) => ({

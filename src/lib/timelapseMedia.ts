@@ -3,6 +3,9 @@ export const PLAYBACK_FPS = 60;
 export const LEGACY_FPS = 24;
 export const CAPTURE_MS = 100;
 export const MAX_FRAMES = 2400;
+// Size of each photo and of the video (portrait 3:4). Was 480 × 640 before December 2026: too soft on a phone screen.
+export const FRAME_WIDTH = 720;
+export const FRAME_HEIGHT = 960;
 
 export type FrameSequence = { frames: Blob[] | string[]; fps: number };
 export type TimelapseMedia = FrameSequence | { video: string };

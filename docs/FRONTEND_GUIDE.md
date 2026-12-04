@@ -69,6 +69,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Each session's page** (`session-detail/[id].tsx`): edit notes and topics, share or unshare the timelapse, delete.
 
 ### Friends (`src/app/(tabs)/friends.tsx`)
+- **Comments** (since Dec 4): a card at the top lists comments on your timelapses, and comments after yours on friends' posts. New ones have a red dot, and the Friends icon in the tab bar shows a red count, which clears a moment after you open the tab. Tapping a comment opens that post's comments. The tab bar keeps the list live (`src/lib/commentNotes.ts`). The card is hidden when there are no comments.
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
 - **Plans** (`src/components/plans/`):
   - A week strip, and new plans with time wheels that start at the next 15 minutes.
@@ -109,6 +110,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 `src/components/timelapse/`, `src/lib/webCamera.ts`, `webRecorder.ts`, `webFrames.ts`, `video.ts`.
 
 - **On by default.** Starting a session starts the front camera, unless you turned it off on Profile. The setting was switched on once for everyone on Dec 3.
+- **Quality** (since Dec 4): photos are 720×960 and videos are encoded at 5 Mbps. They were 480×640 at 1.8 Mbps, which looked grainy.
 - **Where photos go:** into the browser's storage (IndexedDB), never to a server unless shared. The browser is asked to keep them even when the phone runs low on space. If storage fills up, the camera stops and says why.
 - **Full-screen view:** zooms out of the small preview like a FaceTime tile, with stop and pause buttons like the iPhone camera. Dimming options: off, dim but keep the timer, or dim everything.
 - **Leaving Dormant while recording** pauses your session, because phones stop the camera in the background. A wake lock keeps the screen on while recording. Since Dec 3, profile links don't open while recording, so tapping a friend on the timer can't leave the screen and pause it (`src/lib/recording.ts`).

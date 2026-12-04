@@ -2,6 +2,7 @@ import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { CommentsSheet } from '@/components/feed/CommentsSheet';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -20,18 +21,20 @@ import {
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
+import { markCommentNotesSeen, refreshCommentNotes, useCommentNotes } from '@/lib/commentNotes';
 import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { Friend, FriendActivity } from '@/types';
+import type { CommentNote, Friend, FriendActivity } from '@/types';
 import Ionicons from '@/components/Ionicons';
-import { router } from 'expo-router';
-import { Fragment, ReactNode, useCallback, useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-const PREVIEW = 3; // friends shown before "See all"
+const PREVIEW = 3; // friends (and comments) shown before "See all"
+const refreshComments = { reload: () => void refreshCommentNotes(), loading: false };
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
@@ -51,7 +54,7 @@ export default function Friends() {
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const plansApi = useApi(() => getMyPlans());
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, refreshComments]);
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
   useLiveSessions(
     useCallback(() => {
@@ -159,6 +162,9 @@ export default function Friends() {
         onClose={() => setChoosing(false)}
       />
 
+      {/* Comments on your timelapses, and replies after yours on friends' */}
+      <CommentsCard />
+
       {/* Study plans: invites, what's happening now, what's coming up */}
       <PlansSection plans={plansApi.data} error={plansApi.error} reload={reloadPlans} />
 
@@ -258,6 +264,107 @@ function Card({ title, action, children }: { title: ReactNode; action?: ReactNod
       </View>
       {children}
     </View>
+  );
+}
+
+// Comments for you, newest first. The count on the Friends icon clears once you've been here a
+// moment; the dots on new ones stay until the list next reloads. Tap one to open that post's comments.
+function CommentsCard() {
+  const colors = useColors();
+  const styles = useStyles();
+  const { notes, error, unread } = useCommentNotes();
+  const [showAll, setShowAll] = useState(false);
+  const [open, setOpen] = useState<CommentNote>(); // the post whose comments are showing (kept while the sheet slides away)
+  const [showing, setShowing] = useState(false);
+  const focused = useIsFocused();
+
+  useEffect(() => {
+    if (!focused || !unread) return;
+    const timer = setTimeout(markCommentNotesSeen, 1200);
+    return () => clearTimeout(timer);
+  }, [focused, unread]);
+
+  if (!notes?.length) return error ? <ErrorMessage error={error} onRetry={refreshCommentNotes} /> : null;
+  const shown = showAll ? notes : notes.slice(0, PREVIEW);
+  const fresh = notes.filter((n) => n.unread).length;
+
+  return (
+    <Card
+      title={
+        <AppText weight="bold" size={18}>
+          Comments
+          {fresh > 0 && (
+            <AppText weight="bold" size={18} color={colors.sage}>
+              {' '}· {fresh} new
+            </AppText>
+          )}
+        </AppText>
+      }
+      action={
+        notes.length > PREVIEW && (
+          <Squishy squish={0.88} onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
+            <AppText weight="semibold" size={13}>
+              {showAll ? 'Show less' : 'See all'}
+            </AppText>
+          </Squishy>
+        )
+      }
+    >
+      {shown.map((n, i) => (
+        <Fragment key={n.id}>
+          {i > 0 && <View style={[styles.divider, { marginLeft: 54 }]} />}
+          <CommentRow note={n} onPress={() => { setOpen(n); setShowing(true); }} />
+        </Fragment>
+      ))}
+      {open && (
+        <CommentsSheet
+          visible={showing}
+          post={{
+            session: { id: open.sessionId },
+            author: { id: open.post.ownerId, name: open.post.ownerName, isYou: open.post.isYours },
+          }}
+          onClose={() => setShowing(false)}
+          onChanged={refreshCommentNotes}
+        />
+      )}
+    </Card>
+  );
+}
+
+function CommentRow({ note, onPress }: { note: CommentNote; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const first = note.author.name.split(' ')[0];
+  const theirs = note.post.ownerId === note.author.id; // they answered on their own post, after you
+  const [verb, where] = note.post.isYours
+    ? ['commented on', 'your timelapse']
+    : theirs
+      ? ['replied on', 'their timelapse']
+      : ['also commented on', `${note.post.ownerName.split(' ')[0]}’s timelapse`];
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${first} ${verb} ${where}: ${note.body}. Open comments`}
+      style={({ pressed }) => [styles.row, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}
+    >
+      <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={40} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText size={14}>
+          <PersonName person={note.author} weight="bold" size={14}>{first}</PersonName>
+          {` ${verb} ${where}`}
+        </AppText>
+        <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>
+          “{note.body}”
+        </AppText>
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 6 }}>
+        <AppText size={12} color={colors.sage}>
+          {note.ago}
+        </AppText>
+        {note.unread && <View style={styles.newDot} accessibilityLabel="New" />}
+      </View>
+    </Pressable>
   );
 }
 
@@ -378,4 +485,5 @@ const useStyles = makeStyles((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
+  newDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.error },
 }));

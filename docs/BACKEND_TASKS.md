@@ -150,6 +150,8 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 **The feed** (`20261203000028_feed.sql`). Every finished session with a timelapse posts automatically to your friends' feed, at the bottom of Home. Taking it down removes the post. `post_comments` holds comments: you can comment on posts you can see and delete your own comments, and the poster can delete any comment on their post.
 
+**Comment notifications** (`20261204000045_comment_notifications.sql`). `my_comment_notifications()` returns the newest comments on your posts, plus comments after yours on other posts, but never your own. Each is marked unread if it's newer than your `comment_reads.read_at`, which `mark_comments_read()` sets when you open the Friends tab. The function runs with your access, so you only hear about posts you can see. The bucket limit for timelapse videos went up to 50 MB on Dec 4 (`…044`), for the sharper videos.
+
 ---
 
 ## Messages
@@ -173,6 +175,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **Sessions:** `study_sessions` is in the `supabase_realtime` publication. RLS applies, so you hear about your own and your friends' sessions only, and not a hidden friend's running one.
 - **Spot counts:** a trigger (`announce_spot_change`) broadcasts "the count at this spot changed" on the public `spot-counts` channel. It carries only the spot id. If the broadcast fails, the session still saves.
 - **Messages:** inserts and updates on `messages`, plus read markers for "Seen".
+- **Comments:** inserts on `post_comments`. The tab bar listens all the time, so the count on Friends updates on any tab (`onLiveComments`).
 - **On the app side,** changes close together cause one reload. Screens refresh when you come back to the tab and every minute while visible. As of Dec 3, screens you can't see wait and reload once when you return to them.
 
 ---
