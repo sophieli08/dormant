@@ -24,7 +24,6 @@ import {
   APPEARANCE_OPTIONS,
   FOCUS_OPTIONS,
   labelOf,
-  SUGGEST_OPTIONS,
   TIMELAPSE_OPTIONS,
   VISIBILITY_OPTIONS,
 } from '@/lib/settingOptions';
@@ -41,10 +40,11 @@ import { Fragment, ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 const PHOTO = 76;
+const NEAREST = 'nearest'; // Lock in suggests: the nearest spot (otherwise a spot's id)
 const CARD_RADIUS = 18;
 const CARD_PADDING = 4;
 
-type Sheet = 'photo' | 'focus' | 'suggest' | 'spot' | 'dorm' | 'timelapse' | 'visibility' | 'appearance' | null;
+type Sheet = 'photo' | 'focus' | 'suggest' | 'dorm' | 'timelapse' | 'visibility' | 'appearance' | null;
 
 // Your profile: stats on top, then the settings that matter.
 export default function ProfileScreen() {
@@ -173,10 +173,15 @@ export default function ProfileScreen() {
     }
   }
 
-  // "Nearest spot" needs location: ask now, and stay on "Default spot" if it's not allowed
-  async function setSuggest(next: 'default' | 'nearest') {
+  // Lock in suggests: "Nearest spot" (needs location: ask now, and keep the old choice if it's not
+  // allowed), or one spot you pick, which becomes your default spot
+  async function setSuggest(next: string) {
     setSettingError(undefined);
-    if (next === 'default') return updateSettings({ suggest: 'default' });
+    if (next !== NEAREST) {
+      updateSettings({ suggest: 'default' });
+      if (next !== profile?.defaultSpotId) await saveSetting({ defaultSpotId: next });
+      return;
+    }
     if (await getMyLocation('manual')) return updateSettings({ suggest: 'nearest' });
     setSettingError(
       new Error(
@@ -364,8 +369,12 @@ export default function ProfileScreen() {
           {/* Studying */}
           <Section title="Studying">
             <Row icon="time-outline" label="Focus & break length" value={`${profile.focusMinutes} / ${profile.breakMinutes}`} onPress={() => setSheet('focus')} />
-            <Row icon="navigate-outline" label="Lock in suggests" value={labelOf(SUGGEST_OPTIONS, settings.suggest)} onPress={() => setSheet('suggest')} />
-            <Row icon="location-outline" label="Default spot" value={defaultSpot?.shortName ?? 'None'} onPress={() => setSheet('spot')} />
+            <Row
+              icon={settings.suggest === 'nearest' ? 'navigate-outline' : 'location-outline'}
+              label="Lock in suggests"
+              value={settings.suggest === 'nearest' ? 'Nearest spot' : (defaultSpot?.shortName ?? 'Pick on Home')}
+              onPress={() => setSheet('suggest')}
+            />
             <Row icon="bed-outline" label="Dorm" value={houses.data?.find((h) => h.name === dorm)?.shortName ?? 'None'} onPress={() => setSheet('dorm')} />
             <Row icon="camera-outline" label="Timelapse" value={settings.timelapse ? 'On' : 'Off'} onPress={() => setSheet('timelapse')} />
           </Section>
@@ -445,20 +454,12 @@ export default function ProfileScreen() {
           <OptionSheet
             visible={sheet === 'suggest'}
             title="Lock in suggests"
-            options={SUGGEST_OPTIONS}
-            selected={settings.suggest}
-            onSelect={setSuggest}
-            onClose={() => setSheet(null)}
-          />
-          <OptionSheet
-            visible={sheet === 'spot'}
-            title="Default spot"
             options={[
-              { value: null as string | null, label: 'None', sub: 'Choose on Home each time' },
-              ...(spots.data ?? []).map((s) => ({ value: s.id as string | null, label: s.name })),
+              { value: NEAREST, label: 'Nearest spot', sub: 'Uses your location to pick the spot you’re at' },
+              ...(spots.data ?? []).map((s, i) => ({ value: s.id, label: s.name, sub: i === 0 ? 'Or always start on one spot' : undefined })),
             ]}
-            selected={profile.defaultSpotId}
-            onSelect={(defaultSpotId) => saveSetting({ defaultSpotId })}
+            selected={settings.suggest === 'nearest' ? NEAREST : (profile.defaultSpotId ?? '')}
+            onSelect={setSuggest}
             onClose={() => setSheet(null)}
           />
           <OptionSheet

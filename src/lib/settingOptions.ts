@@ -27,12 +27,6 @@ export const TIMELAPSE_OPTIONS: Option<boolean>[] = [
   { value: false, label: 'Off', sub: 'No timelapse. Your session keeps going if you leave dormant.' },
 ];
 
-// Which spot Home's Lock in card starts on
-export const SUGGEST_OPTIONS: Option<'default' | 'nearest'>[] = [
-  { value: 'nearest', label: 'Nearest spot', sub: 'Use your location to pick the spot you’re at' },
-  { value: 'default', label: 'Default spot', sub: 'Always start on the spot you set below' },
-];
-
 export function labelOf<T>(options: Option<T>[], value: T) {
   return options.find((o) => o.value === value)?.label ?? '';
 }

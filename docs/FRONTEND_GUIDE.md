@@ -91,7 +91,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **You:** photo (drag and zoom in a circle before saving), name and username.
 - **Your stats.**
 - **Settings:**
-  - Focus and break length, and your default spot.
+  - Focus and break length, and what Lock in suggests: the nearest spot, or one spot you always start on.
   - **Dorm**: picking one adds "My dorm" as a spot.
   - Who sees where you study.
   - Appearance.
