@@ -3,7 +3,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { Friend } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { View } from 'react-native';
 
 export function GuestChip({ friend, picked, onToggle }: { friend: Friend; picked: boolean; onToggle: () => void }) {

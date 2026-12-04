@@ -15,7 +15,7 @@ import { useLiveMessages, useLiveSessions } from '@/lib/live';
 import { prefetch, useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Conversation, Friend } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';

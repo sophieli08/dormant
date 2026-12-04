@@ -1,5 +1,5 @@
 import { useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { Pressable } from 'react-native';
 import { AppText } from './AppText';
 

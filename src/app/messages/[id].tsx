@@ -21,7 +21,7 @@ import { useSeenAt } from '@/lib/seen';
 import { useTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
 import type { Gif, Message } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, ImageSourcePropType, Pressable, ScrollView, TextInput, View } from 'react-native';

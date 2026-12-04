@@ -4,7 +4,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 

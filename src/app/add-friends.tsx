@@ -24,7 +24,7 @@ import { shareInvite } from '@/lib/invite';
 import { useApi } from '@/lib/useApi';
 import { useDebounce } from '@/lib/useDebounce';
 import type { FriendStatus } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { ComponentRef, Fragment, ReactNode, useRef, useState } from 'react';
 import { ActivityIndicator, ImageSourcePropType, Pressable, TextInput, View } from 'react-native';

@@ -6,7 +6,7 @@ import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
 import { reschedulePlan } from '@/lib/api';
 import { clock, planDay, planStartOnDay, sameDay, startOfDay, timeRange } from '@/lib/plans';
 import type { Plan } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Chip, Row, Section } from './NewPlanSheet';

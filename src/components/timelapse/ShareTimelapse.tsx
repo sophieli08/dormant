@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { FrameSequence } from '@/lib/timelapseMedia';
 import { shareTimelapse } from '@/lib/api';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 

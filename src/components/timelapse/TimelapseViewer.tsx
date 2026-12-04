@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { heroNumber, squircle, useColors } from '@/constants/theme';
 import { formatClock } from '@/lib/format';
 import { updateSettings, useSettings, type TimelapseDimming } from '@/lib/settings';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';

@@ -12,7 +12,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 
 - **Colors** (`src/constants/theme.ts`): a cream background (`#F3EFE5`) with pure white cards, forest green (`#183C30`) for text and buttons, and sage (`#536F40`) for accents. There's a dark mode ("lamp light", a near-black green) that follows the system or a Profile setting.
 - **Type:** Figtree throughout, in regular, medium, semibold and bold. Big numbers (stats, timers) are plain bold, and live timers use same-width digits so they don't wiggle. No all-caps text anywhere. The Dormant wordmark uses its own font, preloaded in `public/index.html`.
-- **Icons:** Ionicons in their iOS styles, plus a few drawn ones (a chair and a plus-in-a-square) in `Icon.tsx`.
+- **Icons:** Ionicons in their iOS styles, plus a few drawn ones (a chair and a plus-in-a-square) in `Icon.tsx`. The app ships only the icons it uses: a 25 KB font instead of the full 380 KB one (`src/components/Ionicons.tsx`). After using a new icon, run `python3 scripts/make_icon_font.py`; until then TypeScript flags the name.
 - **Liquid glass** (`Glass.tsx`): used for the tab bar, round buttons, the running-session bar and switches. It blurs and saturates the page behind it, bends it slightly in Chrome, and adds a tint and bright edges.
 - **Motion:**
   - `Squishy` makes buttons squash when pressed and spring back.

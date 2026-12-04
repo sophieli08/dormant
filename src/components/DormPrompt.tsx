@@ -6,7 +6,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getCollegeHouses, getMyDorm, setMyDorm } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 

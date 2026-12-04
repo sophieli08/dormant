@@ -2,7 +2,7 @@ import type React from 'react';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { View } from 'react-native';
 
 type Props = {

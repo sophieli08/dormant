@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
 import { decodedFrames, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 

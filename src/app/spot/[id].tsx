@@ -14,7 +14,7 @@ import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
 import type { Feature, StudyMode } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { Icon, type IconName } from '@/components/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';

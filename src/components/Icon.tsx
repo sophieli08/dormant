@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import type { ComponentProps } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
 

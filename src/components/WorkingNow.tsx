@@ -10,7 +10,7 @@ import { getFriendsStudying } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';

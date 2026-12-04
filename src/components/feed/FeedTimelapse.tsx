@@ -21,10 +21,12 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
   const loadSharedMedia = useCallback(async (id: string, count: number) => {
     const saved = cache.current;
     if (saved?.id === id && saved.count === count && saved.expiresAt > Date.now()) return saved.media;
+    // the feed already signed this post's video: no need to ask again
+    if (post.video && post.linksUntil > Date.now()) return { video: post.video };
     const media = await getSharedTimelapse(id);
     cache.current = { id, count, media, expiresAt: Date.now() + 50 * 60_000 };
     return media;
-  }, []);
+  }, [post.video, post.linksUntil]);
 
   useEffect(() => {
     if (!media.current || typeof IntersectionObserver === 'undefined') return;

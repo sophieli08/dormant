@@ -35,7 +35,7 @@ import { milesBetween, plural } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { hasTimelapse } from '@/lib/timelapse';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, useWindowDimensions, Vibration, View } from 'react-native';

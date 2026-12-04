@@ -192,6 +192,8 @@ export type FeedPost = {
   session: StudySession;
   author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
   cover: string | null;         // a photo from the middle of the timelapse (a link that works for an hour)
+  video: string | null;         // the shared timelapse video, if it's one (a link that works for an hour)
+  linksUntil: number;           // when cover and video links stop working (ms): load fresh ones after
   comments: number;
   ago: string;                  // "3h ago" (when the session ended)
 };

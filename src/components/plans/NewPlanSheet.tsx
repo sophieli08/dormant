@@ -10,7 +10,7 @@ import { listNames, nextPlanStart, nextSevenDays, planStartOnDay, sameDay } from
 import { withDistances } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { PlanTimeWheels } from './PlanTimeWheels';

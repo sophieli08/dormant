@@ -8,7 +8,7 @@ import { getFriends, inviteToPlan } from '@/lib/api';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
 

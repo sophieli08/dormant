@@ -24,7 +24,7 @@ import { clock, hoursThatDay, isHappening, isOver, planDay, STATUS_LABEL, useNow
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Plan, PlanNote, PlanPerson, PlanStatus, Topic } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, ReactNode, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';

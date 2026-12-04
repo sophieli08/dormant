@@ -8,7 +8,7 @@ import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { formatHours } from '@/lib/format';
 import type { LeaderboardEntry } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ActivityIndicator, View } from 'react-native';
 
 const CARD_RADIUS = 20;

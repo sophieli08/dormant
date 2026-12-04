@@ -12,7 +12,7 @@ import { getPlan, getPlanRecap, repeatPlan } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { plural } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, View } from 'react-native';

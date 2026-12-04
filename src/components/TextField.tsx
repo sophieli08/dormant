@@ -1,5 +1,5 @@
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ComponentRef, Ref, useState } from 'react';
 import { Pressable, TextInput, TextInputProps, View } from 'react-native';
 import { AppText } from './AppText';

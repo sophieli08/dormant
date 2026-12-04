@@ -13,7 +13,7 @@ import {
 } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan, PlanStatus } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';

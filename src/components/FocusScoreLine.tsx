@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { useColors } from '@/constants/theme';
 import { focusLine, getFocusScore, type FocusScore } from '@/lib/focus';
 import type { StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 

@@ -7,7 +7,7 @@ import { createTopic, deleteTopic, getMyTopics, setTopicColor, TOPIC_COLORS } fr
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import type { Topic } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 

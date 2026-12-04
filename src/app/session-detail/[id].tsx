@@ -19,7 +19,7 @@ import { deleteTimelapse } from '@/lib/timelapse';
 import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';

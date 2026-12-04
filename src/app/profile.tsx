@@ -33,7 +33,7 @@ import { useUsernameCheck } from '@/lib/useUsernameCheck';
 import { cleanUsername } from '@/lib/validation';
 import type { Profile, ProfileSettings } from '@/types';
 import { formatHours } from '@/lib/format';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 
 import { Fragment, ReactNode, useState } from 'react';

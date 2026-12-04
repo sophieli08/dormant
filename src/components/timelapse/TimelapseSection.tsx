@@ -10,7 +10,7 @@ import { cameraErrorMessage, cameraLive, startCamera, stopCamera, useCamera } fr
 import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
 import type { StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';

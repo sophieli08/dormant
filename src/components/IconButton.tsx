@@ -1,6 +1,6 @@
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 

@@ -302,34 +302,25 @@ async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | n
   return session;
 }
 
+/** Lock in: starts your session (with its topics) in one request (start_session, 20261203000043). */
 export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open', topicIds: string[] = []): Promise<StudySession> {
-  const insert = () =>
-    supabase
-      .from('study_sessions')
-      .insert({ spot_id: spotId, project: project || null, mode })
-      .select(SESSION_COLUMNS)
-      .single();
-  let { data, error } = await insert();
-  if (error?.code === '23505') {
-    // one is still running: if it's a forgotten one (12+ hours), end it and try again
-    await supabase.rpc('end_my_stale_sessions');
-    ({ data, error } = await insert());
-  }
+  const { data, error } = await supabase
+    .rpc('start_session', { spot_id: spotId, project: project || null, mode, topic_ids: topicIds })
+    .select(SESSION_COLUMNS)
+    .single();
   if (error) {
-    // the database allows only one running session per person
-    if (error.code === '23505') throw new Error('You already have a session running');
+    if (/already have a session running|pick a spot|logged out/i.test(error.message)) throw new Error(error.message);
     throw new Error("Couldn't start your session. Check your connection and try again.");
   }
-  const session = toSession(data as unknown as SessionRow);
-  noteCurrentSession(session);
-  if (topicIds.length === 0) return session;
-  try {
-    await setSessionTopics(session.id, topicIds);
-    return noted(await getSession(session.id));
-  } catch {
-    // The timer is already running, even if saving or reading the topics fails.
-    return session;
-  }
+  return noted(toSession(data as unknown as SessionRow));
+}
+
+// pause_session, resume_session, skip_break, pause_while_away and move_session return the session:
+// read it, with its spot and topics, from that same request (one trip instead of two)
+async function sessionAction(fn: string, args: Record<string, unknown>): Promise<StudySession> {
+  const { data, error } = await supabase.rpc(fn, args).select(SESSION_COLUMNS).single();
+  if (error) throw sessionError(error);
+  return noted(toSession(data as unknown as SessionRow));
 }
 
 // Replaces a session's topics (your own session and topics only; at most 5)
@@ -338,24 +329,18 @@ async function setSessionTopics(sessionId: string, topicIds: string[]) {
   if (error) throw new Error(/at most 5/i.test(error.message) ? 'Pick at most 5 topics' : "Couldn't save your topics. Try again.");
 }
 
-export async function pauseSession(sessionId: string): Promise<StudySession> {
-  const { error } = await supabase.rpc('pause_session', { session_id: sessionId });
-  if (error) throw sessionError(error);
-  return noted(await getSession(sessionId));
+export function pauseSession(sessionId: string): Promise<StudySession> {
+  return sessionAction('pause_session', { session_id: sessionId });
 }
 
-export async function resumeSession(sessionId: string): Promise<StudySession> {
-  const { error } = await supabase.rpc('resume_session', { session_id: sessionId });
-  if (error) throw sessionError(error);
-  return noted(await getSession(sessionId));
+export function resumeSession(sessionId: string): Promise<StudySession> {
+  return sessionAction('resume_session', { session_id: sessionId });
 }
 
 // Focus mode: end the current break now so the next focus block starts. The server
 // checks how much break is actually left, so this can't add study time.
-export async function skipBreak(sessionId: string, secondsLeft: number): Promise<StudySession> {
-  const { error } = await supabase.rpc('skip_break', { session_id: sessionId, seconds_left: Math.round(secondsLeft) });
-  if (error) throw sessionError(error);
-  return noted(await getSession(sessionId));
+export function skipBreak(sessionId: string, secondsLeft: number): Promise<StudySession> {
+  return sessionAction('skip_break', { session_id: sessionId, seconds_left: Math.round(secondsLeft) });
 }
 
 /** Changes a session's topics, notes or (older) project text: the running one or a finished one (your own only). */
@@ -386,17 +371,13 @@ export async function updateSession(
 }
 
 /** Timelapse recording: you left at `since` and you're back, so that time counts as paused (it can only take time off). */
-export async function pauseWhileAway(sessionId: string, since: number): Promise<StudySession> {
-  const { error } = await supabase.rpc('pause_while_away', { session_id: sessionId, away_since: new Date(since).toISOString() });
-  if (error) throw sessionError(error);
-  return noted(await getSession(sessionId));
+export function pauseWhileAway(sessionId: string, since: number): Promise<StudySession> {
+  return sessionAction('pause_while_away', { session_id: sessionId, away_since: new Date(since).toISOString() });
 }
 
 /** Moves your running session to another spot (wrong spot picked, or you moved). The time studied stays the same. */
-export async function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
-  const { error } = await supabase.rpc('move_session', { session_id: sessionId, spot_id: spotId });
-  if (error) throw sessionError(error);
-  return noted(await getSession(sessionId));
+export function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
+  return sessionAction('move_session', { session_id: sessionId, spot_id: spotId });
 }
 
 export async function endSession(sessionId: string): Promise<void> {
@@ -483,9 +464,9 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
     : null;
   if (clip) {
     filename = clip.type === 'video/mp4' ? 'clip.mp4' : 'clip.webm';
-    await upload(filename, clip);
+    // the video and its cover photo upload side by side
+    await Promise.all([upload(filename, clip), upload('0001.jpg', frames[Math.floor(frames.length / 2)])]);
     progress(0.95);
-    await upload('0001.jpg', frames[Math.floor(frames.length / 2)]);
   } else {
     // Browsers without an encoder can still post a bounded, evenly sampled photo sequence.
     count = Math.min(frames.length, 360);
@@ -812,12 +793,12 @@ async function loadFriendsStudying(): Promise<Friend[]> {
 }
 
 export async function getFriendActivity(): Promise<FriendActivity[]> {
-  const ids = await friendIds(await myId());
-  if (ids.length === 0) return [];
+  // one trip: the database only lets you read your own sessions and your friends', so "finished,
+  // and not mine" is exactly your friends' (no need to look up who your friends are first)
   const { data, error } = await supabase
     .from('study_sessions')
     .select(FRIEND_SESSION_COLUMNS)
-    .in('user_id', ids)
+    .neq('user_id', await myId())
     .not('ended_at', 'is', null)
     .order('ended_at', { ascending: false })
     .limit(20);
@@ -1030,7 +1011,7 @@ export async function getMutualFriends(userId: string): Promise<Friend[]> {
 // Friends' shared timelapses on Home, and all of your finished sessions on Sessions.
 // Shared timelapses have comment threads (20261203000028_feed.sql).
 
-type FeedRow = FriendSessionRow & { ended_at: string; comments: { count: number }[] | null };
+type FeedRow = FriendSessionRow & { ended_at: string; timelapse_video: string | null; comments: { count: number }[] | null };
 export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
@@ -1039,7 +1020,7 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
   const me = await myId();
   let query = supabase
     .from('study_sessions')
-    .select(`${FRIEND_SESSION_COLUMNS}, comments:post_comments(count)`)
+    .select(`${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count)`)
     .not('ended_at', 'is', null);
   query = own ? query.eq('user_id', me) : query.neq('user_id', me).gt('timelapse_frames', 0);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
@@ -1047,12 +1028,17 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
   if (error) throw new Error("Couldn't load the feed. Try again.");
   const rows = (data as unknown as FeedRow[]).slice(0, PAGE);
 
-  // Sign only actual timelapse covers, keeping them tied to their sessions.
+  // Sign the covers and the videos in one request, so a post can start playing as soon as it
+  // scrolls into view (before, each one asked for its video link first).
   const covers = rows.flatMap((r) => r.timelapse_frames
     ? [{ id: r.id, path: `${r.user_id}/${r.id}/${String(Math.ceil(r.timelapse_frames / 2)).padStart(4, '0')}.jpg` }]
     : []);
-  const signed = covers.length ? await supabase.storage.from('timelapses').createSignedUrls(covers.map((cover) => cover.path), 60 * 60) : null;
+  const videos = rows.flatMap((r) => r.timelapse_frames && r.timelapse_video ? [{ id: r.id, path: `${r.user_id}/${r.id}/${r.timelapse_video}` }] : []);
+  const paths = [...covers, ...videos].map((x) => x.path);
+  const linksUntil = Date.now() + 55 * 60_000; // signed for an hour
+  const signed = paths.length ? await supabase.storage.from('timelapses').createSignedUrls(paths, 60 * 60) : null;
   const coverById = new Map(covers.map((cover, i) => [cover.id, signed?.data?.[i]?.signedUrl ?? null]));
+  const videoById = new Map(videos.map((video, i) => [video.id, signed?.data?.[covers.length + i]?.signedUrl ?? null]));
 
   const posts = rows.map((r) => ({
     session: toSession(r),
@@ -1063,6 +1049,8 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
       isYou: r.user_id === me,
     },
     cover: coverById.get(r.id) ?? null,
+    video: videoById.get(r.id) ?? null,
+    linksUntil,
     comments: r.comments?.[0]?.count ?? 0,
     ago: timeAgo(r.ended_at),
   }));

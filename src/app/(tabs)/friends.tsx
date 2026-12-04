@@ -26,7 +26,7 @@ import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';

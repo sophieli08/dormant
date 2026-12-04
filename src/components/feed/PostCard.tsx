@@ -6,7 +6,7 @@ import { TopicChips } from '@/components/Topics';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';

@@ -1,5 +1,5 @@
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { useWindowDimensions, View } from 'react-native';
 import { AppText } from './AppText';
 import { Squishy } from './Squishy';

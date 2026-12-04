@@ -3,7 +3,7 @@ import { useColors } from '@/constants/theme';
 import { useTeamRole } from '@/lib/developers';
 import type { TeamRole } from '@/lib/api';
 import type { ComponentProps } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { View } from 'react-native';
 
 type Props = {

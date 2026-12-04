@@ -13,7 +13,7 @@ import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useSettings } from '@/lib/settings';
 import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
 import type { Profile, Spot, StudyMode, Topic } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';

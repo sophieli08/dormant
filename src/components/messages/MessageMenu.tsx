@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { makeStyles, useColors } from '@/constants/theme';
 import type { Message } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ComponentProps, Fragment, useState } from 'react';
 import { Pressable, View } from 'react-native';
 

@@ -5,7 +5,7 @@ import { Squishy } from '@/components/Squishy';
 import { makeStyles, useColors } from '@/constants/theme';
 import { elapsedMs, formatClock } from '@/lib/format';
 import type { StudySession } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';

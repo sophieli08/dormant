@@ -1,7 +1,7 @@
 import { Glass } from '@/components/Glass';
 import { Squishy } from '@/components/Squishy';
 import { glassCorners, makeStyles, radius, squircle, useColors, useDesktopLayout } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { AppText } from './AppText';

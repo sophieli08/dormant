@@ -3,7 +3,7 @@ import { Glass, glassShadow } from '@/components/Glass';
 import { makeStyles, useColors } from '@/constants/theme';
 import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect } from 'react';
 import { Animated, Pressable, View } from 'react-native';

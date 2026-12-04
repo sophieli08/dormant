@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { makeStyles, useColors } from '@/constants/theme';
 import type { Spot } from '@/types';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { Fragment } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 

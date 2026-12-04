@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Ionicons';
 import { ReactNode } from 'react';
 import { View } from 'react-native';
 
