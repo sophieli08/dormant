@@ -6,6 +6,7 @@ import { Screen } from '@/components/Screen';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
+import { WorkingWith } from '@/components/WorkingWith';
 import { useColors } from '@/constants/theme';
 import { getSession, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -13,6 +14,7 @@ import { sessionDuration } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
 import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
+import type { StudySession } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -21,7 +23,9 @@ import { View } from 'react-native';
 export default function SessionRecap() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: session, error, reload } = useApi(() => getSession(id), [id]);
+  const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
+  const [saved, setSaved] = useState<StudySession>(); // after tagging who you were with
+  const session = saved ?? loaded;
   const { sequence, loading, clear } = useLocalTimelapse(id);
   const [deleteError, setDeleteError] = useState<Error>();
 
@@ -65,6 +69,8 @@ export default function SessionRecap() {
         </AppText>
       )}
 
+      {/* a plan's friends are already tagged here; add anyone else before it posts */}
+      {session && <WorkingWith session={session} onChange={setSaved} />}
       {sequence && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
       {sequence && <SaveVideoButton sequence={sequence} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />

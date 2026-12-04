@@ -56,7 +56,11 @@ export type StudySession = {
   sharedFrames?: number | null; // timelapse photos shared with friends (null/missing = not shared)
   focusMinutes?: number;        // focus mode: minutes per focus block (missing = 25)
   breakMinutes?: number;        // focus mode: minutes per break (missing = 5)
+  mates: SessionMate[];         // friends tagged as working with you ("with Shaurya"); [] = nobody
 };
+
+// A friend tagged on a session: you were working together (20261204000055_studying_together.sql)
+export type SessionMate = { id: string; name: string; avatar: ImageSourcePropType; isYou?: boolean };
 
 // One of your topics: a reusable label for what you work on ("CIS 1200", "Lunch", "Dormant")
 export type Topic = { id: string; name: string; color: string };
@@ -226,7 +230,9 @@ export type NotificationKind =
   | 'reaction'        // reacted to your timelapse (emoji)
   | 'friend_request'  // sent you a friend request (still waiting: Accept / Delete)
   | 'now_friends'     // you accepted their request
-  | 'friend_accepted'; // accepted your request
+  | 'friend_accepted' // accepted your request
+  | 'tagged'          // tagged you on their session: you were working together (body = the spot)
+  | 'joined';         // the Dormant team only: someone new signed up (and is auto-friended with you)
 
 export type Notification = {
   id: string;
@@ -239,7 +245,14 @@ export type Notification = {
   ago: string;                  // "20m ago"
   unread: boolean;              // newer than the last time you opened Notifications
   post: { ownerId: string; ownerName: string; isYours: boolean } | null; // whose timelapse it's on (null for friend requests)
+  tagId: string | null;         // 'tagged': the tag, for "Add to my hours" and "Remove"
+  minutes: number | null;       // 'tagged': how long their session was, once it's over
+  claim: TagClaim | null;       // 'tagged': can you add it to your hours? (null = too long ago)
 };
+
+// 'running' = they're still going and you aren't timing; 'can_add' = it's over and you weren't
+// timing: "Add to my hours"; 'counted' = you were timing too, or already added it
+export type TagClaim = 'running' | 'can_add' | 'counted';
 
 export type PlanNote = {
   id: string;

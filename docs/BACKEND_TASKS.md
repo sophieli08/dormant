@@ -2,7 +2,7 @@
 
 Everything Dormant stores or checks on a server runs on **[Supabase](https://supabase.com)**: Postgres with Row Level Security, Auth, Storage and Realtime. The app has no server of its own. The website calls Supabase directly, and the rules that matter (who can see what, how study time is counted) are enforced in the database, so they hold even if someone edits the app's code in their browser.
 
-- **Schema:** all of it is in `supabase/migrations/` (40 files, `20261130000001` to `20261203000040`), applied to the live project. The file names in this doc point to them.
+- **Schema:** all of it is in `supabase/migrations/` (`20261130000001` onward), applied to the live project. The file names in this doc point to them.
 - **App side:** every database call goes through `src/lib/api.ts` (data) and `src/lib/auth.tsx` (accounts). Screens never talk to Supabase directly.
 - **Keys:** the app uses only the public anon key (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env`). The service-role key is not in the app or in git.
 
@@ -164,6 +164,13 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - `mark_notifications_read()` marks everything read when you open the bell. One-by-one read marks (`…049`) were tried and removed in `…050`.
 
 **Comment notifications** (`20261204000045_comment_notifications.sql`, the first version). `my_comment_notifications()` returns the newest comments on your posts, plus comments after yours on other posts, but never your own. Each is marked unread if it's newer than your `comment_reads.read_at`, which `mark_comments_read()` sets when you open the Friends tab. The function runs with your access, so you only hear about posts you can see. The bucket limit for timelapse videos went up to 50 MB on Dec 4 (`…044`), for the sharper videos.
+
+**Studying together** (`20261204000055_studying_together.sql`, `…056`).
+- `session_mates` holds the friends tagged on a session. `set_session_mates()` replaces the list (friends only, at most 10). The owner can untag anyone, and anyone can untag themselves.
+- **Both ways:** tagging a friend who has a session at the same time also tags you on theirs. These mirror rows point to the original with `mirror_of`, so untagging removes both. A friend who locks in after you tagged them picks it up when their session starts.
+- **Plans tag by themselves:** when a session starts or ends, everyone on a plan with you (going or maybe, within the recap's hour either side) who was studying in the same place (same spot or same building) at the same time, and is your friend, is tagged.
+- **Hours stay with your own timer.** A tag never adds time by itself. A friend who was tagged but didn't lock in can choose to add the session to their own hours with `join_tagged_session()`. It copies the session's spot, times and pauses onto a new finished session of theirs. That only works once the session has ended, within 7 days, and if they had no session of their own at that time, so nobody counts twice.
+- **Notifications:** `my_notifications()` gained the `tagged` kind, plus `minutes` and `claim` columns (`running`, `can_add`, `counted`). It also gained `joined` for team accounts (`is_developer`): every account created after theirs. Auto-friendships with the team start out accepted, so before this the team heard nothing about new sign-ups.
 
 ---
 

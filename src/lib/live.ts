@@ -9,7 +9,7 @@ import { supabase } from './supabase';
 //   useLiveSpotCounts: the number of people studying at some spot changed
 //   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab),
 //                      or one was unsent
-//   onLiveNotifications: a comment, like, reaction or friend request for you (see notifications.ts)
+//   onLiveNotifications: a comment, like, reaction, friend request or tag for you (see notifications.ts)
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
 //   - when you come back to the tab (phones cut the live connection while
@@ -60,6 +60,8 @@ function open(kind: Kind) {
               .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reactions' }, notify)
               // friend requests to you, and yours being accepted (RLS: only your own friendships)
               .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, notify)
+              // friends tagging you on their sessions (RLS: tags on sessions you can see, and of you)
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'session_mates' }, notify)
           : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
   let joined = false;
   channels[kind] = channel.subscribe((status) => {

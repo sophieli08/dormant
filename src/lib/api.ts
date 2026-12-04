@@ -5,7 +5,7 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, CollegeHouse, Notification, NotificationKind, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, CollegeHouse, Notification, NotificationKind, TagClaim, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
@@ -256,10 +256,11 @@ type SessionRow = {
   break_minutes: number;
   timelapse_frames: number | null;
   spot: { id: string; name: string; image_url: string | null } | null;
+  mates: { user_id: string; created_at: string; profile: ProfileRow | null }[] | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color))';
+  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -282,6 +283,9 @@ function toSession(row: SessionRow): StudySession {
     focusMinutes: row.focus_minutes ?? 25,
     breakMinutes: row.break_minutes ?? 5,
     sharedFrames: row.timelapse_frames ?? null,
+    mates: [...(row.mates ?? [])]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at)) // in the order they were tagged
+      .map((m) => ({ id: m.user_id, name: m.profile?.full_name || 'A friend', avatar: avatarOf(m.profile) })),
   };
 }
 
@@ -403,6 +407,30 @@ export async function updateSession(
   if (error) throw new Error("Couldn't save your changes. Check your connection and try again.");
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
+}
+
+/** Who you were working with on one of your sessions (running or finished): replaces the list.
+ *  Friends only, at most 10. They're tagged on your post, and you on theirs if they were timing too. */
+export async function setSessionMates(sessionId: string, friendIds: string[]): Promise<StudySession> {
+  const { error } = await supabase.rpc('set_session_mates', { session_id: sessionId, user_ids: friendIds });
+  if (error) throw new Error(/at most 10/i.test(error.message) ? 'Tag at most 10 friends' : "Couldn't save who you're with. Try again.");
+  const session = await getSession(sessionId);
+  return session.endedAt ? session : noted(session);
+}
+
+/** You were tagged on a friend's session but weren't timing yourself: add it to your own hours. */
+export async function joinTaggedSession(tagId: string): Promise<void> {
+  const { error } = await supabase.rpc('join_tagged_session', { tag_id: tagId });
+  if (error) {
+    const known = /tag is gone|once they end|more than a week|already in your hours/i;
+    throw new Error(known.test(error.message) ? error.message : "Couldn't add it to your hours. Try again.");
+  }
+}
+
+/** Takes you off a friend's session (you weren't there). */
+export async function removeMyTag(tagId: string): Promise<void> {
+  const { error } = await supabase.from('session_mates').delete().eq('id', tagId).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't remove the tag. Try again.");
 }
 
 /** Timelapse recording: you left at `since` and you're back, so that time counts as paused (it can only take time off). */
@@ -1132,7 +1160,7 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
   const videoById = new Map(videos.map((video, i) => [video.id, signed?.data?.[covers.length + i]?.signedUrl ?? null]));
 
   return rows.map((r) => ({
-    session: toSession(r),
+    session: withYou(toSession(r), me),
     author: {
       id: r.user_id,
       name: r.user_id === me ? 'You' : r.profile?.full_name || 'A friend',
@@ -1146,6 +1174,11 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
     reactions: toReactions(r.reactions ?? [], me),
     ago: timeAgo(r.ended_at),
   }));
+}
+
+// A friend's post that tagged you says "with you"
+function withYou(session: StudySession, me: string): StudySession {
+  return { ...session, mates: session.mates.map((m) => (m.id === me ? { ...m, name: 'You', isYou: true } : m)) };
 }
 
 type ReactionRow = { user_id: string; emoji: string; created_at: string; profile: ProfileRow | null };
@@ -1247,7 +1280,7 @@ export async function deletePostComment(commentId: string): Promise<void> {
 type NotificationRow = {
   id: string; kind: NotificationKind; session_id: string | null; comment_id: string | null; body: string | null; emoji: string | null;
   created_at: string; unread: boolean; actor_id: string; actor_name: string | null; actor_avatar_url: string | null;
-  post_owner_id: string | null; post_owner_name: string | null;
+  post_owner_id: string | null; post_owner_name: string | null; minutes: number | null; claim: TagClaim | null;
 };
 
 /** Your newest notifications, newest first (the Notifications page and the count on its bell). */
@@ -1271,6 +1304,9 @@ async function loadNotifications(): Promise<Notification[]> {
     ago: timeAgo(r.created_at),
     unread: r.unread,
     post: r.post_owner_id ? { ownerId: r.post_owner_id, ownerName: r.post_owner_name || 'a friend', isYours: r.post_owner_id === me } : null,
+    tagId: r.kind === 'tagged' ? r.id.slice(2) : null, // 'm:' + the tag's id
+    minutes: r.minutes,
+    claim: r.claim,
   }));
 }
 

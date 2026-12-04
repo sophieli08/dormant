@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen';
 import { TimelapseSection } from '@/components/timelapse/TimelapseSection';
 import { TimerRing } from '@/components/TimerRing';
 import { WorkingNow } from '@/components/WorkingNow';
+import { WorkingWith } from '@/components/WorkingWith';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { desktopLayout, heroNumber, makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
@@ -298,6 +299,7 @@ export default function StudySessionScreen() {
         <ErrorMessage error={actionError} />
 
         <TopicCard session={s} onChange={setSession} />
+        <WorkingWith session={s} onChange={setSession} />
 
         {spot && <HereCard friends={friendsHere} total={spot.studyingCount} placeName={placeName} />}
 

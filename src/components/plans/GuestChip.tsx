@@ -6,7 +6,8 @@ import type { Friend } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { View } from 'react-native';
 
-export function GuestChip({ friend, picked, onToggle }: { friend: Friend; picked: boolean; onToggle: () => void }) {
+// label: what a screen reader says ("Invite Ryan" unless given)
+export function GuestChip({ friend, picked, onToggle, label }: { friend: Friend; picked: boolean; onToggle: () => void; label?: string }) {
   const colors = useColors();
   const styles = useStyles();
   const text = picked ? colors.onPrimary : colors.forest;
@@ -19,7 +20,7 @@ export function GuestChip({ friend, picked, onToggle }: { friend: Friend; picked
         squish={0.9}
         accessibilityRole="checkbox"
         aria-checked={picked}
-        accessibilityLabel={`Invite ${friend.name}`}
+        accessibilityLabel={label ?? `Invite ${friend.name}`}
         style={styles.selection}
       >
         <AppText weight="semibold" size={14} color={text}>{friend.name.split(' ')[0]}</AppText>

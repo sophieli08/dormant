@@ -7,6 +7,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
+import { WorkingWith } from '@/components/WorkingWith';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -194,6 +195,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
         </Squishy>
       </View>
       <TopicSheet visible={pickingTopic} selected={session.topics} onDone={chooseTopics} onClose={() => setPickingTopic(false)} />
+      <WorkingWith session={session} onChange={onSaved} />
 
       {sequence && (
         <>

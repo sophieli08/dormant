@@ -44,11 +44,14 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Feed:** friends' timelapses, which autoplay, with comments and reactions.
   - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. You can add several different emojis, up to 20 on one post. There's no "who reacted" line under the chips (like Slack and Discord); your own show with your real photo and id straight away, so they group with the saved ones.
   - **Videos load ahead:** each one starts loading about a screen before it scrolls in and stays loaded (paused) until it's about a screen away again (`FeedTimelapse.tsx`, `NEAR`), so it's ready when you reach it or scroll back. Not further: clips are several MB, and phones only play so many videos at once.
+  - **Studying together:** a post shows "👥 with Shaurya & Ryan" under the name, or "with you" when you were tagged. Each name opens that person's profile.
   - **Comments** work like Instagram's (`CommentsSheet.tsx`): each comment has a heart with a like count, "♥ by Ryan" when the poster liked it, and Reply. Replies sit indented under their comment along a thread line, with "@Ryan" when they answer someone else, and threads longer than two fold up.
 
 ### Notifications (`src/app/notifications.tsx`)
 - **The bell** sits on Home, left of Messages, with a red count of what's new (`NotificationsButton.tsx`). It slides the page in from the right, like Messages.
 - **What's in it:** comments on your timelapses, replies to your comments, likes on your comments, reactions, comments after yours on friends' posts, friend requests (with Accept and Delete right in the row), and accepted requests (`NotificationRow.tsx`).
+- **Tags:** "Sophie tagged you working together at Van Pelt". If you weren't timing yourself, the row has **Add hours** (the session counts for you too) and **Remove** (you weren't there). Otherwise it says "In your hours too", or that you can add it once they're done.
+- **The team** (developers and designers) also sees "Maya joined Dormant" for every new account.
 - **Read, like Instagram:** opening the page marks everything read. The ones that were new sit under "New" while you're there.
 - **Tapping one:**
   - A post notification slides in the post's own page (`src/app/post/[id].tsx`), with the video, reactions and comments, scrolled to the comment and tinted for a moment.
@@ -69,6 +72,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Pause, resume and End.
   - Tap the spot to move the session somewhere else.
   - Pick topics.
+  - **Who you're working with** (`WorkingWith.tsx`): tag friends, with or without a plan. Friends studying at the same spot are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
   - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list).
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
 - **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").

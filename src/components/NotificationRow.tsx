@@ -4,7 +4,8 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName, profileHref } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { acceptFriendRequest, removeFriend } from '@/lib/api';
+import { acceptFriendRequest, joinTaggedSession, removeFriend, removeMyTag } from '@/lib/api';
+import { formatMinutes } from '@/lib/format';
 import { refreshNotifications } from '@/lib/notifications';
 import { slide } from '@/lib/slide';
 import type { Notification } from '@/types';
@@ -25,11 +26,14 @@ function whatHappened(note: Notification) {
     case 'friend_request': return 'sent you a friend request';
     case 'now_friends': return 'is now your friend';
     case 'friend_accepted': return 'accepted your friend request';
+    case 'joined': return 'joined Dormant';
+    case 'tagged': return `tagged you working together${note.body ? ` at ${note.body}` : ''}`;
     default: return `commented on ${where}`;
   }
 }
 
-const isFriendNote = (note: Notification) => note.kind === 'friend_request' || note.kind === 'now_friends' || note.kind === 'friend_accepted';
+const isFriendNote = (note: Notification) =>
+  note.kind === 'friend_request' || note.kind === 'now_friends' || note.kind === 'friend_accepted' || note.kind === 'joined';
 
 /** One notification. A post's opens the post (sliding in, scrolled to the comment); a friend
  *  request has Accept / Delete right there, and opens their profile. */
@@ -40,6 +44,8 @@ export function NotificationRow({ note }: { note: Notification }) {
   const what = whatHappened(note);
   const [answering, setAnswering] = useState<'accept' | 'delete'>();
   const [answered, setAnswered] = useState<'accepted' | 'deleted'>();
+  const [tagAnswer, setTagAnswer] = useState<'adding' | 'removing' | 'added' | 'removed'>();
+  const [tagError, setTagError] = useState<string>();
 
   function open() {
     if (isFriendNote(note) || !note.sessionId) {
@@ -64,8 +70,31 @@ export function NotificationRow({ note }: { note: Notification }) {
     }
   }
 
-  if (answered === 'deleted') return null;
+  // Tagged on a friend's session you weren't timing: add it to your hours, or take yourself off it
+  async function answerTag(add: boolean) {
+    if (!note.tagId) return;
+    setTagAnswer(add ? 'adding' : 'removing');
+    setTagError(undefined);
+    try {
+      if (add) await joinTaggedSession(note.tagId);
+      else await removeMyTag(note.tagId);
+      setTagAnswer(add ? 'added' : 'removed');
+      void refreshNotifications();
+    } catch (e) {
+      setTagAnswer(undefined);
+      setTagError((e as Error).message);
+    }
+  }
+
+  if (answered === 'deleted' || tagAnswer === 'removed') return null;
   const waiting = note.kind === 'friend_request' && !answered;
+  const tagWaiting = note.kind === 'tagged' && note.claim === 'can_add' && tagAnswer !== 'added';
+  // under a tag: how long, and whether it's in your hours
+  const tagLine = note.kind !== 'tagged' ? null
+    : tagAnswer === 'added' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}Added to your hours`
+      : note.claim === 'running' ? `Not timing yourself? You can add it to your hours once ${first}’s done.`
+        : note.claim === 'counted' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}In your hours too`
+          : note.minutes ? `${formatMinutes(note.minutes)}${note.claim === 'can_add' ? ' · not in your hours yet' : ''}` : null;
 
   return (
     <Pressable
@@ -77,9 +106,11 @@ export function NotificationRow({ note }: { note: Notification }) {
       <View>
         <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={44} />
         {/* a small badge on the picture: a heart for likes, the emoji for reactions */}
-        {(note.kind === 'comment_like' || note.kind === 'reaction') && (
+        {(note.kind === 'comment_like' || note.kind === 'reaction' || note.kind === 'tagged') && (
           <View style={styles.kindBadge}>
-            {note.kind === 'comment_like' ? <Ionicons name="heart" size={11} color={colors.error} /> : <AppText size={11}>{note.emoji}</AppText>}
+            {note.kind === 'comment_like' ? <Ionicons name="heart" size={11} color={colors.error} />
+              : note.kind === 'tagged' ? <Ionicons name="people" size={11} color={colors.sage} />
+                : <AppText size={11}>{note.emoji}</AppText>}
           </View>
         )}
       </View>
@@ -89,11 +120,17 @@ export function NotificationRow({ note }: { note: Notification }) {
           {` ${answered === 'accepted' ? 'is now your friend' : what}`}
           <AppText size={13} color={colors.sage}>{`  ${note.ago.replace(' ago', '')}`}</AppText>
         </AppText>
-        {note.body && (
+        {note.body && note.kind !== 'tagged' && (
           <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>
             “{note.body}”
           </AppText>
         )}
+        {tagLine && (
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={2}>
+            {tagLine}
+          </AppText>
+        )}
+        {tagError && <AppText size={13} color={colors.error}>{tagError}</AppText>}
       </View>
       {waiting ? (
         <View style={styles.answers}>
@@ -102,6 +139,15 @@ export function NotificationRow({ note }: { note: Notification }) {
           </Squishy>
           <Squishy onPress={() => answer(false)} disabled={!!answering} squish={0.9} accessibilityRole="button" accessibilityLabel={`Delete ${first}’s request`} style={[styles.button, styles.decline]}>
             <AppText weight="bold" size={13}>{answering === 'delete' ? '…' : 'Delete'}</AppText>
+          </Squishy>
+        </View>
+      ) : tagWaiting ? (
+        <View style={styles.answers}>
+          <Squishy onPress={() => answerTag(true)} disabled={!!tagAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Add ${first}’s session to your hours`} style={[styles.button, styles.accept]}>
+            <AppText weight="bold" size={13} color={colors.onPrimary}>{tagAnswer === 'adding' ? '…' : 'Add hours'}</AppText>
+          </Squishy>
+          <Squishy onPress={() => answerTag(false)} disabled={!!tagAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Remove yourself from ${first}’s session`} style={[styles.button, styles.decline]}>
+            <AppText weight="bold" size={13}>{tagAnswer === 'removing' ? '…' : 'Remove'}</AppText>
           </Squishy>
         </View>
       ) : (

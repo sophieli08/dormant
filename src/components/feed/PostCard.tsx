@@ -6,10 +6,10 @@ import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
-import type { FeedPost } from '@/types';
+import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { CommentsSheet } from './CommentsSheet';
 import { FeedTimelapse } from './FeedTimelapse';
@@ -49,6 +49,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
               <AppText size={13} color={colors.mutedStrong}>
                 {sessionDuration(s)} · {dayLabel(s.startedAt)}, {timeLabel(s.startedAt)}
               </AppText>
+              <MatesLine mates={s.mates} />
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.sage} />
           </Pressable>
@@ -61,6 +62,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
             <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
               {s.spot.name} · {sessionDuration(s)}
             </AppText>
+            <MatesLine mates={s.mates} />
           </View>
           <AppText size={12} color={colors.sage}>{post.ago}</AppText>
         </View>
@@ -88,6 +90,27 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
         </>
       )}
     </View>
+  );
+}
+
+// "with Shaurya & Ryan": the friends they tagged as working with them (each opens their profile)
+function MatesLine({ mates }: { mates: SessionMate[] }) {
+  const colors = useColors();
+  if (mates.length === 0) return null;
+  const shown = mates.length > 3 ? mates.slice(0, 2) : mates;
+  const more = mates.length - shown.length;
+  return (
+    <AppText size={13} color={colors.forest} numberOfLines={1}>
+      <Ionicons name="people" size={13} color={colors.sage} />
+      {' with '}
+      {shown.map((m, i) => (
+        <Fragment key={m.id}>
+          {i > 0 && (i === shown.length - 1 && !more ? ' & ' : ', ')}
+          <PersonName person={m} weight="semibold" size={13}>{m.isYou ? 'you' : m.name.split(' ')[0]}</PersonName>
+        </Fragment>
+      ))}
+      {more > 0 && ` + ${more}`}
+    </AppText>
   );
 }
 
