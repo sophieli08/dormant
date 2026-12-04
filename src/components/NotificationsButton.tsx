@@ -3,8 +3,9 @@ import { GlassButton } from '@/components/GlassButton';
 import Ionicons from '@/components/Ionicons';
 import { makeStyles, useColors } from '@/constants/theme';
 import { useNotifications } from '@/lib/notifications';
-import { slide } from '@/lib/slide';
+import { slide, warmScreen } from '@/lib/slide';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 // Home, top right, left of Messages: a bell that opens Notifications (sliding in, like Messages).
@@ -14,6 +15,11 @@ export function NotificationsButton({ size = 58 }: { size?: number }) {
   const styles = useStyles();
   const { unread } = useNotifications();
   const disc = size - 10;
+  // the page and a post's page (where a notification goes) are ready before the first tap
+  useEffect(() => {
+    const stops = [warmScreen(() => import('@/app/notifications')), warmScreen(() => import('@/app/post/[id]'))];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   return (
     <View>
       <GlassButton onPress={() => slide('forward', () => router.push('/notifications'))} label={unread ? `Notifications, ${unread} new` : 'Notifications'} size={size}>

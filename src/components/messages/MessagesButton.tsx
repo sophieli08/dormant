@@ -1,4 +1,4 @@
-import { slide } from '@/lib/slide';
+import { slide, warmScreen } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { GlassButton } from '@/components/GlassButton';
 import { makeStyles, useColors } from '@/constants/theme';
@@ -26,6 +26,11 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
     }, 800);
     return () => clearTimeout(timer);
   }, [unread]);
+  // the screens' code too, so the first tap slides straight away (Messages, then a chat)
+  useEffect(() => {
+    const stops = [warmScreen(() => import('@/app/messages')), warmScreen(() => import('@/app/messages/[id]'))];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   return (
     <View>
       <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}>

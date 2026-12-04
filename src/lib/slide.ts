@@ -51,16 +51,34 @@ export function useSlideTarget() {
   }, []);
 }
 
-// Back: the screen under it is already there.
-// The router updates on its own schedule: wait for the address to change, then one more frame
-// so the new screen has drawn (gives up after half a second so the page never stays frozen).
+/**
+ * Load a screen's code ahead of time (each screen is its own file the browser downloads the first
+ * time you open it). The slide waits on the frozen old screen until the new one is drawn, so
+ * without this the first tap waited for the download and start-up too. Runs when the phone is idle.
+ *   useEffect(() => warmScreen(() => import('@/app/notifications')), []);
+ */
+export function warmScreen(load: () => Promise<unknown>) {
+  const run = () => void load().catch(() => {}); // offline: it loads on the tap instead
+  if (typeof requestIdleCallback === 'function') {
+    const id = requestIdleCallback(run, { timeout: 2000 });
+    return () => cancelIdleCallback(id);
+  }
+  const timer = setTimeout(run, 1000); // Safari has no requestIdleCallback
+  return () => clearTimeout(timer);
+}
+
+// Back: the screen under it is already there, so this only waits for the router to take the top
+// one away. The address changes after the router has drawn the change, so that's the signal.
+// Polls with timers, not animation frames: browsers hold animation frames while a transition is
+// waiting, so a frame-based wait never ended and the screen froze until the browser gave up (~4 s).
+// Gives up after half a second so the page never stays frozen.
 function newScreenShown(from: string) {
   return new Promise<void>((resolve) => {
     const start = performance.now();
     const check = () => {
-      if (location.pathname !== from || performance.now() - start > 500) requestAnimationFrame(() => resolve());
-      else requestAnimationFrame(check);
+      if (location.pathname !== from || performance.now() - start > 500) resolve();
+      else setTimeout(check, 8);
     };
-    requestAnimationFrame(check);
+    check();
   });
 }

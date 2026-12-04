@@ -20,6 +20,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Sheets slide up from the bottom (`BottomSheet`).
   - Messages slides like an iOS push, using the browser's View Transitions (`src/lib/slide.ts`, `src/constants/interactions.css`).
   - With Reduce Motion on, the Messages slide is skipped.
+  - The old screen stays frozen until the new one is drawn, so that wait has to be short. Waits use timers, not `requestAnimationFrame`: browsers hold animation frames during a View Transition, and a frame-based wait froze going back for ~4 s. The bell and Messages buttons load their screens' code while you're on Home (`warmScreen`), so the first tap doesn't wait for a download.
 - **Feels like an app:** no text selection, no pinch zoom, no blue focus rings, squircle corners, and a cream boot screen.
 
 ---
