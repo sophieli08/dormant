@@ -17,7 +17,7 @@ export default function MyQR() {
   const colors = useColors();
   const styles = useStyles();
   const { user } = useAuth();
-  const me = useApi(() => getMyProfile());
+  const me = useApi(() => getMyProfile(), [], 'my-profile');
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 18 }}>

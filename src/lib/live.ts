@@ -1,4 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { supabase } from './supabase';
@@ -14,6 +15,7 @@ import { supabase } from './supabase';
 //     you're away, and changes made meanwhile aren't sent again)
 //   - when the live connection reconnects after dropping
 //   - every minute while you're looking, so "studying · 12m" keeps counting
+// Screens you can't see right now skip these and reload once when you're back on them.
 
 type Kind = 'sessions' | 'spot-counts' | 'messages';
 
@@ -74,12 +76,29 @@ function useLive(kind: Kind, onChange: () => void) {
     latest.current = onChange;
   });
 
+  // A screen you can't see (another tab, or one under the page you opened) doesn't reload on
+  // every change: it notes that something changed and reloads once when you come back to it.
+  const focused = useIsFocused();
+  const visible = useRef(focused);
+  const missed = useRef(false);
+  useEffect(() => {
+    visible.current = focused;
+    if (focused && missed.current) {
+      missed.current = false;
+      latest.current();
+    }
+  }, [focused]);
+
   useEffect(() => {
     // several changes close together (e.g. a few people locking in at once) → one reload
     let timer: ReturnType<typeof setTimeout> | undefined;
     const listener = () => {
+      if (!visible.current) {
+        missed.current = true;
+        return;
+      }
       clearTimeout(timer);
-      timer = setTimeout(() => latest.current(), 250);
+      timer = setTimeout(() => (visible.current ? latest.current() : (missed.current = true)), 250);
     };
     listeners[kind].add(listener);
     open(kind);

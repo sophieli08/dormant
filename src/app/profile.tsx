@@ -51,15 +51,15 @@ export default function ProfileScreen() {
   const colors = useColors();
   const styles = useStyles();
   const { signOut, user } = useAuth();
-  const { data: loaded, error, reload } = useApi(() => getMyProfile());
-  const stats = useApi(() => getProfileStats());
-  const spots = useApi(() => getSpots());
+  const { data: loaded, error, reload } = useApi(() => getMyProfile(), [], 'my-profile');
+  const stats = useApi(() => getProfileStats(), [], 'profile-stats');
+  const spots = useApi(() => getSpots(), [], 'spots');
   // where you live: becomes your "My dorm" spot, suggested by Lock in when you're home
-  const houses = useApi(() => getCollegeHouses());
-  const dormApi = useApi(() => getMyDorm());
+  const houses = useApi(() => getCollegeHouses(), [], 'college-houses');
+  const dormApi = useApi(() => getMyDorm(), [], 'my-dorm');
   const [dormChange, setDormChange] = useState<string | null>(); // shown right away while it saves
   const dorm = dormChange !== undefined ? dormChange : dormApi.data;
-  const board = useApi(() => getLeaderboard()); // #1 this week wears a crown
+  const board = useApi(() => getLeaderboard(), [], 'leaderboard'); // #1 this week wears a crown
   const settings = useSettings(); // the ones kept on this phone
   const [changes, setChanges] = useState<Partial<Profile>>({}); // saved since the screen opened
   const profile = loaded ? { ...loaded, ...changes } : undefined;

@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './supabase';
+
+// The last answer for each remembered request (useApi's `remember` name + its deps), so a page you
+// open again shows what it showed last time right away while it loads the fresh copy.
+const remembered = new Map<string, unknown>();
+let rememberedFor: string | undefined; // whose answers they are
+supabase.auth.onAuthStateChange((_event, session) => {
+  const id = session?.user.id;
+  if (id !== rememberedFor) remembered.clear(); // logged out, or someone else logged in
+  rememberedFor = id;
+});
 
 // Loads data for a screen: const { data, loading, error, reload } = useApi(() => getSpots(query), [query]);
 // Runs again whenever something in `deps` changes, or when you call reload().
-export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = []) {
+// remember: a name for what it loads (e.g. 'person'): opening it again starts from the last answer.
+export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], remember?: string) {
   const [version, setVersion] = useState(0); // bumped by reload()
   // The last answer, and which request it belongs to
   const [result, setResult] = useState<{ request: string; key: string; data?: T; error?: Error }>();
@@ -10,11 +22,13 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   // One id per request, e.g. '["tan"]#0'. Changes when deps change or you reload.
   const key = JSON.stringify(deps);
   const request = `${key}#${version}`;
+  const memory = remember ? `${remember}:${key}` : undefined;
 
   useEffect(() => {
     let cancelled = false; // set when a newer request starts, so an old slow answer is ignored
     fn()
       .then((data) => {
+        if (memory) remembered.set(memory, data);
         if (!cancelled) setResult({ request, key, data });
       })
       .catch((e) => {
@@ -31,8 +45,9 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   const current = result?.request === request; // is the answer for what we asked last?
+  const data = (result?.key === key ? result.data : undefined) ?? (memory ? (remembered.get(memory) as T | undefined) : undefined);
   return {
-    data: result?.key === key ? result.data : undefined, // retain a refresh, clear a different profile or query
+    data, // retain a refresh, clear a different profile or query (unless remembered)
     loading: !current,
     error: current ? result?.error : undefined,
     reload,

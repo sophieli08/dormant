@@ -45,8 +45,8 @@ export default function Chat() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const person = useApi(() => getPerson(id), [id]);
-  const latest = useApi(() => getMessages(id), [id]);
+  const person = useApi(() => getPerson(id), [id], 'person');
+  const latest = useApi(() => getMessages(id), [id], 'messages');
   const [earlier, setEarlier] = useState<Message[]>([]); // pages loaded with "Show earlier"
   const [hasEarlier, setHasEarlier] = useState(true);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
@@ -64,7 +64,7 @@ export default function Chat() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const stickToBottom = useRef(true); // you're at the newest message: keep it in view as more arrive
 
-  const studying = useApi(getFriendsStudying);
+  const studying = useApi(getFriendsStudying, [], 'friends-studying');
   const [knownIds, setKnownIds] = useState<Set<string> | null>(null); // here on arrival: no slide-in
   const [awayFrom, setAwayFrom] = useState<number | null>(null); // scrolled up: how many messages there were then
 

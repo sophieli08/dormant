@@ -33,8 +33,8 @@ const isStudying = (f: Friend) => f.studyingForMin !== undefined;
 // The pencil (or "Send message" when there are no chats yet) starts a chat with any friend.
 export default function Messages() {
   const colors = useColors();
-  const chats = useApi(getConversations);
-  const friends = useApi(getFriends);
+  const chats = useApi(getConversations, [], 'conversations');
+  const friends = useApi(getFriends, [], 'friends');
   const refresh = usePullToRefresh([chats, friends]);
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState('');

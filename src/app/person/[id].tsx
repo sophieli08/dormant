@@ -43,7 +43,7 @@ export default function PersonPage() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const personApi = useApi(() => getPerson(id), [id]);
+  const personApi = useApi(() => getPerson(id), [id], 'person');
   const person = personApi.data;
   const friends = person?.status === 'friends';
 
@@ -54,16 +54,16 @@ export default function PersonPage() {
     else if (person.status !== 'friends') router.replace({ pathname: '/add-friend/[id]', params: { id } });
   }, [person, id]);
 
-  // loaded once we know you're friends (the database refuses anyone else)
-  const only = <T,>(load: () => Promise<T>) => () => (friends ? load() : Promise.resolve(null));
+  // Everything loads at once, without waiting for getPerson. If you aren't friends the database
+  // refuses these, and the page sends you to Add friend anyway.
   const [range, setRange] = useState<HoursRange>('week');
-  const week = useApi(only(() => getHours('week', id)), [id, friends]);
-  const month = useApi(only(() => getMonthSummary(id)), [id, friends]);
-  const all = useApi(only(() => getAllTimeSummary(id)), [id, friends]);
-  const recent = useApi(only(() => getRecentSessions(id)), [id, friends]);
-  const studying = useApi(only(() => getFriendsStudying()), [id, friends]);
-  const board = useApi(only(() => getLeaderboard()), [id, friends]); // #1 this week wears a crown
-  const mutual = useApi(only(() => getMutualFriends(id)), [id, friends]);
+  const week = useApi(() => getHours('week', id), [id], 'person-week');
+  const month = useApi(() => getMonthSummary(id), [id], 'person-month');
+  const all = useApi(() => getAllTimeSummary(id), [id], 'person-all');
+  const recent = useApi(() => getRecentSessions(id), [id], 'person-recent');
+  const studying = useApi(() => getFriendsStudying(), [], 'friends-studying');
+  const board = useApi(() => getLeaderboard(), [], 'leaderboard'); // #1 this week wears a crown
+  const mutual = useApi(() => getMutualFriends(id), [id], 'person-mutual');
   const current = range === 'week' ? week : range === 'month' ? month : all;
   const refresh = usePullToRefresh([personApi, week, month, all, recent, studying, mutual]);
   // they start or end a session: "Studying now" and their numbers update (quietly, no spinner)

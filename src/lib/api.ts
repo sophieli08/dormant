@@ -40,6 +40,17 @@ type SpotRow = {
 type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
 
 // Spots are listed closest to College Green first; the app then measures from where you are.
+// Several screens ask for the same thing at once (your profile, friends studying, the
+// leaderboard...). While one request is on its way, the others share it instead of sending their own.
+const inFlight = new Map<string, Promise<unknown>>();
+function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const running = inFlight.get(key);
+  if (running) return running as Promise<T>;
+  const request = load().finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+}
+
 const CAMPUS_CENTER = { latitude: 39.9522, longitude: -75.1932 };
 
 function campusMiles(s: { latitude: number | null; longitude: number | null }) {
@@ -131,14 +142,16 @@ export async function addMySpot(spot: {
 }
 
 /** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
-export async function getCollegeHouses(): Promise<CollegeHouse[]> {
+export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
+async function loadCollegeHouses(): Promise<CollegeHouse[]> {
   const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('first_year', { ascending: false }).order('name');
   if (error) throw new Error("Couldn't load the college houses. Try again.");
   return (data as { name: string; short_name: string; first_year: boolean }[]).map((h) => ({ name: h.name, shortName: h.short_name, firstYear: h.first_year }));
 }
 
 /** The house you've set as your dorm, or null. It lives on your "My dorm" spot (only you and friends can read it). */
-export async function getMyDorm(): Promise<string | null> {
+export const getMyDorm = () => shared('my-dorm', loadMyDorm);
+async function loadMyDorm(): Promise<string | null> {
   const { data, error } = await supabase
     .from('spots')
     .select('building')
@@ -156,7 +169,8 @@ export async function setMyDorm(house: string | null): Promise<void> {
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't save your dorm. Try again.");
 }
 
-export async function getSpots(search = ''): Promise<Spot[]> {
+export const getSpots = (search = '') => shared(`spots:${search}`, () => loadSpots(search));
+async function loadSpots(search: string): Promise<Spot[]> {
   // everyone's spots, and your own (friends' own spots can be read, for "Studying at", but aren't listed)
   let query = supabase.from('spots').select('*').eq('archived', false).or(`created_by.is.null,created_by.eq.${await myId()}`);
   // drop characters that have special meaning in Supabase filters
@@ -257,13 +271,15 @@ function sessionError(error: { message: string }) {
     : "Couldn't update your session. Check your connection and try again.");
 }
 
-export async function getActiveSession(signal?: AbortSignal): Promise<StudySession | null> {
+export function getActiveSession(signal?: AbortSignal): Promise<StudySession | null> {
+  return signal ? loadActiveSession(signal) : shared('active-session', () => loadActiveSession());
+}
+
+// One request: your running session. One left running for 12+ hours was forgotten: end it
+// (capped at 12 hours) and say there's none.
+async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | null> {
   const previous = getCurrentSession();
   const me = await myId();
-  if (signal?.aborted) return getCurrentSession();
-  const cleanup = supabase.rpc('end_my_stale_sessions'); // end a session left running for 12+ hours
-  if (signal) cleanup.abortSignal(signal);
-  await cleanup;
   if (signal?.aborted) return getCurrentSession();
 
   const query = supabase
@@ -274,21 +290,31 @@ export async function getActiveSession(signal?: AbortSignal): Promise<StudySessi
   if (signal) query.abortSignal(signal);
   const { data, error } = await query.maybeSingle();
   // A read started before Lock in or End can finish after it. Keep the newer session state.
-  const current = getCurrentSession();
-  if (signal?.aborted || current !== previous) return current;
+  if (signal?.aborted || getCurrentSession() !== previous) return getCurrentSession();
   if (error) throw new Error("Couldn't load your session. Try again.");
-  const session = data ? toSession(data as unknown as SessionRow) : null;
+  let session = data ? toSession(data as unknown as SessionRow) : null;
+  if (session && Date.now() - Date.parse(session.startedAt) > FORGOTTEN_AFTER_MS) {
+    await supabase.rpc('end_my_stale_sessions');
+    session = null;
+    if (getCurrentSession() !== previous) return getCurrentSession();
+  }
   noteCurrentSession(session);
   return session;
 }
 
 export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open', topicIds: string[] = []): Promise<StudySession> {
-  await supabase.rpc('end_my_stale_sessions');
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .insert({ spot_id: spotId, project: project || null, mode })
-    .select(SESSION_COLUMNS)
-    .single();
+  const insert = () =>
+    supabase
+      .from('study_sessions')
+      .insert({ spot_id: spotId, project: project || null, mode })
+      .select(SESSION_COLUMNS)
+      .single();
+  let { data, error } = await insert();
+  if (error?.code === '23505') {
+    // one is still running: if it's a forgotten one (12+ hours), end it and try again
+    await supabase.rpc('end_my_stale_sessions');
+    ({ data, error } = await insert());
+  }
   if (error) {
     // the database allows only one running session per person
     if (error.code === '23505') throw new Error('You already have a session running');
@@ -579,7 +605,8 @@ export const TOPIC_COLORS = [
 const STARTING_COLORS = 8;
 
 /** Your topics, most recently used first (never-used ones after, newest first). */
-export async function getMyTopics(): Promise<Topic[]> {
+export const getMyTopics = () => shared('my-topics', loadMyTopics);
+async function loadMyTopics(): Promise<Topic[]> {
   const { data, error } = await supabase
     .from('topics')
     .select('id, name, color, last_used_at, created_at')
@@ -635,7 +662,8 @@ function topicText(row: SessionRow) {
 
 // ---------- Stats ----------
 
-export async function getHomeStats(): Promise<HomeStats> {
+export const getHomeStats = () => shared('home-stats', loadHomeStats);
+async function loadHomeStats(): Promise<HomeStats> {
   const { data, error } = await supabase.rpc('get_home_stats');
   if (error) throw new Error("Couldn't load your stats. Try again.");
   return { streakDays: data.streak_days, hoursThisWeek: Number(data.hours_this_week) };
@@ -736,7 +764,8 @@ function minutesStudied(row: SessionRow) {
 }
 
 /** Every accepted friend; studyingAt/studyingForMin are set for the ones studying now. */
-export async function getFriends(): Promise<Friend[]> {
+export const getFriends = () => shared('friends', loadFriends);
+async function loadFriends(): Promise<Friend[]> {
   const ids = await friendIds(await myId());
   if (ids.length === 0) return [];
   const [profiles, sessions] = await Promise.all([
@@ -758,7 +787,8 @@ export async function getFriends(): Promise<Friend[]> {
   });
 }
 
-export async function getFriendsStudying(): Promise<Friend[]> {
+export const getFriendsStudying = () => shared('friends-studying', loadFriendsStudying);
+async function loadFriendsStudying(): Promise<Friend[]> {
   // One trip: the database only lets you read your own running session and your friends' (the ones
   // who share where they study), so "running, and not mine" is exactly your friends studying now.
   const { data, error } = await supabase
@@ -840,7 +870,8 @@ async function leaderboardRows(): Promise<LeaderboardRow[]> {
 }
 
 /** You and your friends with study hours this week (Monday–Sunday, like the rest of the app), most first. */
-export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
+export const getLeaderboard = () => shared('leaderboard', loadLeaderboard);
+async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
   return (await leaderboardRows())
     .map((p) => ({
       id: p.id,
@@ -923,7 +954,8 @@ export async function getSentRequests(): Promise<FriendRequest[]> {
 }
 
 /** Requests other people sent you that you haven't accepted yet, newest first. */
-export async function getFriendRequests(): Promise<FriendRequest[]> {
+export const getFriendRequests = () => shared('friend-requests', loadFriendRequests);
+async function loadFriendRequests(): Promise<FriendRequest[]> {
   const { data, error } = await supabase
     .from('friendships')
     .select('created_at, sender:profiles!friendships_user_id_fkey(id, full_name, avatar_url, username)')
@@ -1136,7 +1168,8 @@ function planError(error: { message: string }, fallback: string) {
 }
 
 /** Your plans from the past week (for recaps) and every one ahead, earliest first. Includes ones you said Can't to. */
-export async function getMyPlans(): Promise<Plan[]> {
+export const getMyPlans = () => shared('my-plans', loadMyPlans);
+async function loadMyPlans(): Promise<Plan[]> {
   const me = await myId();
   const { data, error } = await supabase
     .from('plans')
@@ -1325,7 +1358,8 @@ export async function getPlanRecap(planId: string): Promise<PlanRecap> {
 
 // ---------- Profile ----------
 
-export async function getMyProfile(): Promise<Profile> {
+export const getMyProfile = () => shared('my-profile', loadMyProfile);
+async function loadMyProfile(): Promise<Profile> {
   const { data: auth } = await supabase.auth.getSession();
   const user = auth.session?.user;
   if (!user) throw new Error('You need to log in again');
@@ -1361,7 +1395,8 @@ export async function updateMySettings(changes: Partial<ProfileSettings>): Promi
 }
 
 /** Total hours studied, current day streak, and number of friends (top of Profile). */
-export async function getProfileStats(): Promise<ProfileStats> {
+export const getProfileStats = () => shared('profile-stats', loadProfileStats);
+async function loadProfileStats(): Promise<ProfileStats> {
   const me = await myId();
   const [allTime, home, friends] = await Promise.all([
     supabase.rpc('get_all_time_summary'),
@@ -1486,7 +1521,8 @@ function shortAgo(iso: string) {
 }
 
 /** Everyone you've messaged with, newest chat first. */
-export async function getConversations(): Promise<Conversation[]> {
+export const getConversations = () => shared('conversations', loadConversations);
+async function loadConversations(): Promise<Conversation[]> {
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) throw new Error("Couldn't load your messages. Try again.");
   const rows = data as {
@@ -1518,7 +1554,8 @@ export async function getConversations(): Promise<Conversation[]> {
 }
 
 /** How many chats have messages you haven't read (the badge on Friends). */
-export async function getUnreadChats(): Promise<number> {
+export const getUnreadChats = () => shared('unread', loadUnreadChats);
+async function loadUnreadChats(): Promise<number> {
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) return 0;
   return (data as { unread: number }[]).filter((r) => r.unread > 0).length;

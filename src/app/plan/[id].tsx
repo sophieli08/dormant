@@ -34,8 +34,8 @@ export default function PlanPage() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const planApi = useApi(() => getPlan(id), [id]);
-  const notesApi = useApi(() => getPlanNotes(id), [id]);
+  const planApi = useApi(() => getPlan(id), [id], 'plan');
+  const notesApi = useApi(() => getPlanNotes(id), [id], 'plan-notes');
   const plan = planApi.data;
   const usual = useApi(() => (plan ? getUsualCount(plan.spot.id, plan.startsAt) : Promise.resolve(null)), [plan?.spot.id, plan?.startsAt]);
   const refresh = usePullToRefresh([planApi, notesApi]);

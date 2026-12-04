@@ -18,8 +18,8 @@ import { ActivityIndicator, View } from 'react-native';
 export default function AddFriendFromLink() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: person, error, reload } = useApi(() => getPerson(id), [id]);
-  const mutual = useApi(() => getMutualFriends(id), [id]); // helps you tell it's the right person
+  const { data: person, error, reload } = useApi(() => getPerson(id), [id], 'person');
+  const mutual = useApi(() => getMutualFriends(id), [id], 'mutual'); // helps you tell it's the right person
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<Error>();
 

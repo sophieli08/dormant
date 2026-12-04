@@ -28,7 +28,7 @@ import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 export default function SessionDetail() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
+  const { data: loaded, error, reload } = useApi(() => getSession(id), [id], 'session');
   const [saved, setSaved] = useState<StudySession>(); // the latest version after you save edits
   const session = saved ?? loaded;
 

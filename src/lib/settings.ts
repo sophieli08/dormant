@@ -18,7 +18,7 @@ type LocalSettings = {
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, cameraAsked: false, version: 2 };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, cameraAsked: false, version: 3 };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();
@@ -28,10 +28,10 @@ export async function loadSettings() {
   try {
     const saved = await AsyncStorage.getItem(KEY);
     if (saved) current = { ...DEFAULTS, ...JSON.parse(saved) };
-    // Dec 2026: timelapse became on by default. Settings saved before then all say "off" (that was
-    // the old default, saved with everything else), so turn it on once; Profile can turn it off.
-    if (saved && (current.version ?? 1) < 2) {
-      current = { ...current, timelapse: true, version: 2 };
+    // Dec 2026: timelapse is on by default. Settings saved before then could still say "off", so
+    // turn it on once (version 3: once more, for everyone); Profile can turn it off again.
+    if (saved && (current.version ?? 1) < 3) {
+      current = { ...current, timelapse: true, version: 3 };
       AsyncStorage.setItem(KEY, JSON.stringify(current)).catch(() => {});
     }
   } catch {

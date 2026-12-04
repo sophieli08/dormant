@@ -33,7 +33,7 @@ const FEATURES: Record<Feature, { label: string; icon: IconName }> = {
 export default function SpotDetail() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>(); // "tangen" from /spot/tangen
-  const { data: spot, error, reload } = useApi(() => getSpot(id), [id]);
+  const { data: spot, error, reload } = useApi(() => getSpot(id), [id], 'spot');
   useLiveSpotCounts(reload); // "12 studying" stays up to date
   const [starting, setStarting] = useState(false);
   const [mode, setMode] = useState<StudyMode>('open');
@@ -42,7 +42,7 @@ export default function SpotDetail() {
   const [startError, setStartError] = useState<string>();
   // Already studying somewhere? Then offer to go back to that session instead of starting a new one.
   const active = useApi(() => getActiveSession());
-  const me = useApi(() => getMyProfile()); // your focus & break length (set on Profile)
+  const me = useApi(() => getMyProfile(), [], 'my-profile'); // your focus & break length (set on Profile)
   const reloadActive = active.reload;
   useFocusEffect(useCallback(() => reloadActive(), [reloadActive]));
   const running = active.data;

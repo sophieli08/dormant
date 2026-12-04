@@ -13,8 +13,8 @@ import { View } from 'react-native';
 // The full leaderboard: you and all your friends, this week's study hours (from "See all" on Friends).
 export default function Leaderboard() {
   const colors = useColors();
-  const board = useApi(() => getLeaderboard());
-  const me = useApi(() => getMyProfile()); // your real picture for the "You" row
+  const board = useApi(() => getLeaderboard(), [], 'leaderboard');
+  const me = useApi(() => getMyProfile(), [], 'my-profile'); // your real picture for the "You" row
   const refresh = usePullToRefresh([board, me]);
   useLiveSessions(board.reload); // a friend ends a session → hours update by themselves
 
