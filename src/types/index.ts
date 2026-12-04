@@ -217,25 +217,28 @@ export type PostComment = {
 // An emoji someone put on a timelapse post (Slack-style: several each, one of every kind; double tap = ❤️)
 export type PostReaction = { userId: string; name: string; avatar: ImageSourcePropType; emoji: string; isYou: boolean };
 
-// Friends tab, "Notifications"
+// The Notifications page (the bell on Home)
 export type NotificationKind =
-  | 'comment'       // commented on your timelapse
-  | 'reply'         // replied to your comment
-  | 'also'          // also commented on a friend's timelapse after you
-  | 'comment_like'  // liked your comment (body = your comment)
-  | 'reaction';     // reacted to your timelapse (emoji)
+  | 'comment'         // commented on your timelapse
+  | 'reply'           // replied to your comment
+  | 'also'            // also commented on a friend's timelapse after you
+  | 'comment_like'    // liked your comment (body = your comment)
+  | 'reaction'        // reacted to your timelapse (emoji)
+  | 'friend_request'  // sent you a friend request (still waiting: Accept / Delete)
+  | 'now_friends'     // you accepted their request
+  | 'friend_accepted'; // accepted your request
 
 export type Notification = {
   id: string;
   kind: NotificationKind;
-  sessionId: string;            // the post (open its comments with this)
+  sessionId: string | null;     // the post it's about (null for friend requests)
   commentId: string | null;
   author: { id: string; name: string; avatar: ImageSourcePropType }; // who did it
   body: string | null;          // the comment (theirs, or yours they liked)
   emoji: string | null;         // reactions
   ago: string;                  // "20m ago"
-  unread: boolean;              // newer than the last time you opened the Friends tab
-  post: { ownerId: string; ownerName: string; isYours: boolean }; // whose timelapse it's on
+  unread: boolean;              // newer than the last time you opened Notifications
+  post: { ownerId: string; ownerName: string; isYours: boolean } | null; // whose timelapse it's on (null for friend requests)
 };
 
 export type PlanNote = {

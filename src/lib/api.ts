@@ -1084,18 +1084,34 @@ export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
 /** One page of the feed. Pass the last page's `next` to get the following one. */
+const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
+
 export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts: FeedPost[]; next: FeedCursor | null }> {
   const me = await myId();
   let query = supabase
     .from('study_sessions')
-    .select(`${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`)
+    .select(POST_COLUMNS)
     .not('ended_at', 'is', null);
   query = own ? query.eq('user_id', me) : query.neq('user_id', me).gt('timelapse_frames', 0);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
   const { data, error } = await query.order('ended_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE + 1);
   if (error) throw new Error("Couldn't load the feed. Try again.");
   const rows = (data as unknown as FeedRow[]).slice(0, PAGE);
+  const posts = await toPosts(rows, me);
+  const last = rows[rows.length - 1];
+  return { posts, next: data.length > PAGE && last ? { endedAt: last.ended_at, id: last.id } : null };
+}
 
+/** One post, for its own page (opened from a notification). */
+export async function getPost(sessionId: string): Promise<FeedPost> {
+  const me = await myId();
+  const { data, error } = await supabase.from('study_sessions').select(POST_COLUMNS).eq('id', sessionId).maybeSingle();
+  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (!data || !(data as unknown as FeedRow).timelapse_frames) throw new Error('This timelapse was taken down');
+  return (await toPosts([data as unknown as FeedRow], me))[0];
+}
+
+async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
   // Sign the covers and the videos in one request, so a post can start playing as soon as it
   // scrolls into view (before, each one asked for its video link first).
   const covers = rows.flatMap((r) => r.timelapse_frames
@@ -1108,7 +1124,7 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
   const coverById = new Map(covers.map((cover, i) => [cover.id, signed?.data?.[i]?.signedUrl ?? null]));
   const videoById = new Map(videos.map((video, i) => [video.id, signed?.data?.[covers.length + i]?.signedUrl ?? null]));
 
-  const posts = rows.map((r) => ({
+  return rows.map((r) => ({
     session: toSession(r),
     author: {
       id: r.user_id,
@@ -1123,8 +1139,6 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
     reactions: toReactions(r.reactions ?? [], me),
     ago: timeAgo(r.ended_at),
   }));
-  const last = rows[rows.length - 1];
-  return { posts, next: data.length > PAGE && last ? { endedAt: last.ended_at, id: last.id } : null };
 }
 
 type ReactionRow = { user_id: string; emoji: string; created_at: string; profile: ProfileRow | null };
@@ -1220,16 +1234,16 @@ export async function deletePostComment(commentId: string): Promise<void> {
 }
 
 // ---------- Notifications ----------
-// Comments, replies, likes on your comments and reactions to your timelapses
-// (20261204000046_likes_replies_reactions.sql).
+// Comments, replies, likes on your comments, reactions to your timelapses and friend requests
+// (20261204000046_likes_replies_reactions.sql, 20261204000050_notifications_page.sql).
 
 type NotificationRow = {
-  id: string; kind: NotificationKind; session_id: string; comment_id: string | null; body: string | null; emoji: string | null;
+  id: string; kind: NotificationKind; session_id: string | null; comment_id: string | null; body: string | null; emoji: string | null;
   created_at: string; unread: boolean; actor_id: string; actor_name: string | null; actor_avatar_url: string | null;
-  post_owner_id: string; post_owner_name: string | null;
+  post_owner_id: string | null; post_owner_name: string | null;
 };
 
-/** Your newest notifications, newest first (the Friends tab card and the count on its icon). */
+/** Your newest notifications, newest first (the Notifications page and the count on its bell). */
 export const getNotifications = () => shared('notifications', loadNotifications);
 async function loadNotifications(): Promise<Notification[]> {
   const me = await myId();
@@ -1249,14 +1263,16 @@ async function loadNotifications(): Promise<Notification[]> {
     emoji: r.emoji,
     ago: timeAgo(r.created_at),
     unread: r.unread,
-    post: { ownerId: r.post_owner_id, ownerName: r.post_owner_name || 'a friend', isYours: r.post_owner_id === me },
+    post: r.post_owner_id ? { ownerId: r.post_owner_id, ownerName: r.post_owner_name || 'a friend', isYours: r.post_owner_id === me } : null,
   }));
 }
 
-/** You've seen your notifications (the Friends tab was open). */
+/** You opened Notifications: everything in it is read. */
 export async function markNotificationsRead(): Promise<void> {
-  await supabase.rpc('mark_notifications_read');
+  const { error } = await supabase.rpc('mark_notifications_read');
+  if (error) throw new Error("Couldn't mark them read. Try again.");
 }
+
 
 // ---------- Study plans ----------
 // A host picks a spot, a time and friends; friends answer Going / Maybe / Can't. Everyone picks

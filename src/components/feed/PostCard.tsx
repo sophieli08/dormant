@@ -15,7 +15,8 @@ import { CommentsSheet } from './CommentsSheet';
 import { FeedTimelapse } from './FeedTimelapse';
 import { ReactionBar, useReactions } from './Reactions';
 
-export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean }) {
+// commentsBelow: the post's own page, which shows the comments under it (no Comments button or sheet)
+export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean; commentsBelow?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const [commenting, setCommenting] = useState(false);
@@ -75,7 +76,7 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
       <ErrorMessage error={reactions.error} />
       {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}
 
-      {shared && (
+      {shared && !commentsBelow && (
         <>
           <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
             <Ionicons name="chatbubble-outline" size={18} color={colors.forest} />

@@ -1,0 +1,51 @@
+import { AppText } from '@/components/AppText';
+import { GlassButton } from '@/components/GlassButton';
+import Ionicons from '@/components/Ionicons';
+import { makeStyles, useColors } from '@/constants/theme';
+import { useNotifications } from '@/lib/notifications';
+import { slide } from '@/lib/slide';
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+// Home, top right, left of Messages: a bell that opens Notifications (sliding in, like Messages).
+// The same glass ring and disc as the Messages button, with a red count of what's new.
+export function NotificationsButton({ size = 58 }: { size?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { unread } = useNotifications();
+  const disc = size - 10;
+  return (
+    <View>
+      <GlassButton onPress={() => slide('forward', () => router.push('/notifications'))} label={unread ? `Notifications, ${unread} new` : 'Notifications'} size={size}>
+        <View style={[styles.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
+          <Ionicons name="notifications-outline" size={Math.round(disc * 0.5)} color={colors.forest} />
+        </View>
+      </GlassButton>
+      {unread > 0 && (
+        <View style={styles.badge} pointerEvents="none">
+          <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+            {unread > 9 ? '9+' : unread}
+          </AppText>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  disc: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 22,
+    height: 22,
+    paddingHorizontal: 6,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.error,
+    borderWidth: 2,
+    borderColor: colors.cream,
+  },
+}));

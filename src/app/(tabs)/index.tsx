@@ -12,6 +12,7 @@ import { Heading } from '@/components/Heading';
 import { LockInCard, LockInPlaceholder } from '@/components/LockInCard';
 import { LockedInCard } from '@/components/LockedInCard';
 import { MessagesButton } from '@/components/messages/MessagesButton';
+import { NotificationsButton } from '@/components/NotificationsButton';
 import { Screen } from '@/components/Screen';
 import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
@@ -100,7 +101,7 @@ export default function Home() {
       }}
       refreshing={refresh.refreshing}
     >
-      {/* Header: logo, Penn shield, messages, profile */}
+      {/* Header: logo, Penn shield, notifications, messages, profile */}
       <View style={styles.header}>
         {/* "dormant" with the Penn shield right next to it */}
         <View style={styles.logo}>
@@ -110,7 +111,9 @@ export default function Home() {
           <PennShield size={26} />
         </View>
         <View style={styles.headerButtons}>
-          <MessagesButton unread={unread.data ?? 0} />
+          {/* a little smaller than your photo, so three fit next to the logo on small phones */}
+          <NotificationsButton size={52} />
+          <MessagesButton unread={unread.data ?? 0} size={52} />
           {/* your photo in a ring of liquid glass: squishes when tapped */}
           <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
             <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
@@ -215,7 +218,7 @@ export default function Home() {
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
     width: 66,

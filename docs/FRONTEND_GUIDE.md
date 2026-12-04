@@ -44,6 +44,15 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. You can add several different emojis, up to 20 on one post.
   - **Comments** work like Instagram's (`CommentsSheet.tsx`): each comment has a heart with a like count, "♥ by Ryan" when the poster liked it, and Reply. Replies sit indented under their comment along a thread line, with "@Ryan" when they answer someone else, and threads longer than two fold up.
 
+### Notifications (`src/app/notifications.tsx`)
+- **The bell** sits on Home, left of Messages, with a red count of what's new (`NotificationsButton.tsx`). It slides the page in from the right, like Messages.
+- **What's in it:** comments on your timelapses, replies to your comments, likes on your comments, reactions, comments after yours on friends' posts, friend requests (with Accept and Delete right in the row), and accepted requests (`NotificationRow.tsx`).
+- **Read, like Instagram:** opening the page marks everything read. The ones that were new sit under "New" while you're there.
+- **Tapping one:**
+  - A post notification slides in the post's own page (`src/app/post/[id].tsx`), with the video, reactions and comments, scrolled to the comment and tinted for a moment.
+  - A friend notification opens their profile.
+- **Live:** the tab bar listens all the time, so the count updates on any tab (`src/lib/notifications.ts`).
+
 ### Explore (`src/app/(tabs)/explore.tsx`)
 - Search and filter chips (Open now, Quiet, Outlets, Group rooms) that filter instantly.
 - Spots are closest first when location is allowed, and counts update live.
@@ -71,7 +80,6 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Each session's page** (`session-detail/[id].tsx`): edit notes and topics, share or unshare the timelapse, delete.
 
 ### Friends (`src/app/(tabs)/friends.tsx`)
-- **Notifications** (since Dec 4): a card at the top lists comments on your timelapses, replies to your comments, likes on your comments, reactions to your timelapses, and comments after yours on friends' posts. New ones have a red dot, and the Friends icon in the tab bar shows a red count, which clears a moment after you open the tab. Tapping one opens that post's comments, or the timelapse for a reaction. The tab bar keeps the list live (`src/lib/notifications.ts`). The card is hidden when there's nothing.
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
 - **Plans** (`src/components/plans/`):
   - A week strip, and new plans with time wheels that start at the next 15 minutes.
