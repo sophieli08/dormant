@@ -80,7 +80,7 @@ supabase/migrations/    Database schema and policies (SQL)
 
 Most data calls go through `src/lib/api.ts`, including study spots, sessions, and friends. Supabase stores shared data. Unshared timelapse frames stay in the browser's IndexedDB.
 
-Step-by-step guides: [Frontend guide](docs/FRONTEND_GUIDE.md) · [Backend tasks](docs/BACKEND_TASKS.md)
+What's built: [Frontend](docs/FRONTEND_GUIDE.md) · [Backend](docs/BACKEND_TASKS.md)
 
 ## Contributing
 

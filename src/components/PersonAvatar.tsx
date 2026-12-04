@@ -3,6 +3,7 @@ import { Avatar } from '@/components/Avatar';
 import { GlassButton } from '@/components/GlassButton';
 import { PersonLink, profileHref, profileLabel } from '@/components/PersonLink';
 import { useColors } from '@/constants/theme';
+import { useRecording } from '@/lib/recording';
 import { router } from 'expo-router';
 import { Image, ImageSourcePropType, View } from 'react-native';
 
@@ -27,6 +28,7 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
   const photo = size - ring * 2;
   const dot = Math.round(size * 0.24);
   const person = { id, name, isYou };
+  const recording = useRecording(); // a timelapse is recording: stay on the timer
 
   if (plain) {
     return (
@@ -39,6 +41,7 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
   return (
     <View style={{ width: size, height: size }}>
       <GlassButton size={size} label={onPress ? label ?? profileLabel(person) : profileLabel(person)} onPress={() => {
+        if (recording) return;
         if (onPress) return onPress();
         onOpen?.();
         router.push(profileHref(person), { inTransition: true });

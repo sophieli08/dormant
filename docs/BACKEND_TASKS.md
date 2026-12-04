@@ -1,401 +1,188 @@
-# Backend tasks
+# Backend: what's built
 
-Your job is to make the app real. The frontend is built against fake data in two files:
+Everything Dormant stores or checks on a server runs on **[Supabase](https://supabase.com)**: Postgres with Row Level Security, Auth, Storage and Realtime. The app has no server of its own. The website calls Supabase directly, and the rules that matter (who can see what, how study time is counted) are enforced in the database, so they hold even if someone edits the app's code in their browser.
 
-- **`src/lib/api.ts`**: every data function (spots, sessions, stats, friends)
-- **`src/lib/auth.tsx`**: log in, sign up, password reset, log out
+- **Schema:** all of it is in `supabase/migrations/` (40 files, `20261130000001` to `20261203000040`), applied to the live project. The file names in this doc point to them.
+- **App side:** every database call goes through `src/lib/api.ts` (data) and `src/lib/auth.tsx` (accounts). Screens never talk to Supabase directly.
+- **Keys:** the app uses only the public anon key (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `.env`). The service-role key is not in the app or in git.
 
-Replace the insides of those functions with Supabase calls. **Keep each function's name, arguments, and return type** (defined in `src/types/index.ts`), and the screens will just work. If you need to change a type, tell the frontend person first.
-
-Stack: [Supabase](https://supabase.com) (Postgres database, auth, storage, realtime). Docs: https://supabase.com/docs
-
-Work in small branches (`backend/schema`, `backend/auth`, …) and open a PR for each task.
+Times and days are **Philadelphia time** (`America/New_York`) everywhere, and weeks run **Monday to Sunday**.
 
 ---
 
-## Status (Dec 2026)
+## Accounts
 
-Tasks 1–13 and live updates are built: every function in `api.ts` and `auth.tsx` uses Supabase, all SQL is in `supabase/migrations/` (001–021; run any that haven't been run in the dashboard yet), and email sending works (see [Email setup](#email-setup-done)), so anyone with a Penn email can sign up. **What's left:**
+**Penn emails only** (`20261130000003_auth.sql`). A trigger on `auth.users` (`enforce_penn_email`) refuses any email that isn't `@upenn.edu` or a Penn subdomain like `@seas.upenn.edu`, on sign-up and on email change. The app checks too, but the database check is the one that can't be bypassed. Email confirmation is on, so a made-up Penn address can't get in.
 
-| | What | Who |
-|---|---|---|
-| 1 | **Glance at Advisors → Security.** The migrations were checked (Dec 2026) and should raise nothing: every table has RLS, every function has a fixed `search_path`, `spot_status` runs as the invoker, `pgcrypto` is in `extensions`, no bucket allows listing. Expected leftovers: *"RLS enabled, no policy"* on `login_attempts` (on purpose: only `email_for_login` uses it) and auth tips like *leaked password protection* (Pro plan only). Anything else: send a screenshot to the team. | Admin |
-| 2 | **Two-account test** (Final checklist at the bottom) | Anyone with two Penn accounts that are friends |
-| 3 | **Green Open Lounge (Hill)** isn't in `seed.sql` yet (Task 5). Add it with its address, hours, latitude/longitude and a photo in `spot-photos`. | Anyone (SQL Editor + Storage) |
+**Profiles** are made automatically at sign-up (`handle_new_user`), with the name and username from the sign-up form.
 
----
+**Usernames** (`20261201000014_usernames.sql`). You sign up with your Penn email but pick a username, and friends find you by it. Usernames are lowercase, 3 to 20 letters, numbers, `_` or `.`, and unique. `username_available()` works before logging in, so the sign-up form checks as you type. If a username is taken between the check and sign-up, the account is still created and the app asks for a new one (`ChooseUsername`).
 
-## Email setup (done)
+**Log in with a username or email** (`20261201000016_username_login.sql`). Supabase logs in by email only, so `email_for_login(username, password)` returns the email for a username, but only when the password is right. That way nobody can find someone's Penn email from their username. After 10 wrong tries for a username in 15 minutes it answers "Too many attempts" (`login_attempts`, which the app can't read).
 
-Sign-up and password reset send a **6-digit code** by email (not a link: Penn's Outlook scanner opens links before the student does and uses them up). Emails go through **[Brevo](https://www.brevo.com)** (free, about 300 a day), because Supabase's built-in sender only emails people on the Supabase team. Set up Dec 2026. Keep the Brevo login and SMTP key out of the repo and group chats.
+**6-digit codes instead of links.** Sign-up and password reset send a 6-digit code (Penn's Outlook scanner opens links before the student does, which used them up). The app's code box takes exactly 6 digits.
 
-Only an **Owner or Administrator** of the Supabase organization can change these settings (for a Developer, "Enable custom SMTP" is grayed out). Make someone an Administrator: organization name (top left) → **Team** → change their role.
+**Deleting your account** (`delete_my_account`, `20261201000013_profile_settings.sql`) removes the login. Profile, sessions, friendships, messages and plans go with it, and the app deletes your photos and shared timelapses first.
 
-**What's configured:**
+### Email sending (Brevo)
 
-- **Brevo → Settings → Senders:** a verified **Gmail** sender named `Dormant`. Brevo sends from `<that username>@<account number>.brevosend.com` automatically, which passes Gmail's and Outlook's checks. Its "Freemail domain is not recommended" and "DKIM: Default" warnings are expected. **Don't use a `@upenn.edu` sender:** Penn's email rules (DMARC) don't allow Brevo to send as Penn, so codes would land in Junk or never arrive.
-- **Brevo → Settings → SMTP & API → SMTP:** an SMTP key named `Supabase`.
-- **Supabase → Authentication → Emails → SMTP Settings:** custom SMTP on. Host `smtp-relay.brevo.com`, port `587`, username = the Brevo SMTP **Login**, password = the SMTP key, sender name `Dormant`, sender email = the Gmail sender above.
-- **Authentication → Rate Limits:** emails per hour `100` (Supabase's default is very low even with custom SMTP).
-- **Authentication → Sign In / Providers → Email:** Confirm email **on**, Email OTP Length `6`, Email OTP Expiration `3600`. **Keep the length at 6:** the app's code box only takes 6 digits, and newer Supabase projects default to 8, which would lock people out (Dec 2026: a friend got an 8-digit code until this was set).
-- **Authentication → Emails → Templates:**
-  - **Confirm signup:** Subject `Your Dormant code`, Body = `supabase/templates/confirmation.html`
-  - **Reset Password:** Subject `Reset your Dormant password`, Body = `supabase/templates/recovery.html`
-  - `{{ .Token }}` in the templates is where the code goes.
+Supabase's own email sender only reaches people on the Supabase team, so emails go through **[Brevo](https://www.brevo.com)** (free, about 300 a day). Set up Dec 2026; the Brevo login and SMTP key are kept out of the repo.
 
-**In the app:** sign up → `verify.tsx` (type the code; Resend code with a 60 s wait) → logged in. Login offers "Enter your code" if the email isn't confirmed. Forgot password → `reset-password.tsx` (code → new password → log in again).
-
-**If emails stop arriving:**
-- Supabase → **Logs → Auth** shows SMTP errors; Brevo → **Transactional → Logs** shows what Brevo sent.
-- Students should check **Junk**.
-- An SMTP key that was deleted or regenerated in Brevo has to be pasted into Supabase's SMTP Settings again.
-- Brevo's free plan allows about 300 emails a day; Supabase's rate limit is 100 an hour.
-
----
-
-## Task 1 — Set up Supabase
-
-- [x] Create a free Supabase project. Invite your teammate to it (Organization → Team).
-- [x] Install the client: `npx expo install @supabase/supabase-js @react-native-async-storage/async-storage`
-- [x] Create `.env` (not committed) and `.env.example` (committed, blank values):
-  ```
-  EXPO_PUBLIC_SUPABASE_URL=
-  EXPO_PUBLIC_SUPABASE_ANON_KEY=
-  ```
-  Use the project URL and the anon / publishable key from Project Settings → API. **Never** put the `service_role` / secret key in the app.
-- [x] Create `src/lib/supabase.ts`:
-  ```ts
-  import 'react-native-url-polyfill/auto';
-  import AsyncStorage from '@react-native-async-storage/async-storage';
-  import { createClient } from '@supabase/supabase-js';
-
-  export const supabase = createClient(
-    process.env.EXPO_PUBLIC_SUPABASE_URL!,
-    process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!,
-    { auth: { storage: AsyncStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false } },
-  );
-  ```
-  (`npx expo install react-native-url-polyfill` too.)
-- [x] Save every SQL change as a file in `supabase/migrations/` so the schema is in git, not only in the dashboard.
-
-**Done when:** the app starts with your `.env` and `supabase.from('spots').select()` doesn't error.
-
----
-
-## Task 2 — Database tables
-
-Starting point. Adjust as needed.
-
-```sql
-create table public.profiles (
-  id uuid primary key references auth.users on delete cascade,
-  full_name text not null default '',
-  avatar_url text,
-  created_at timestamptz not null default now()
-);
-
-create table public.spots (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  short_name text not null,
-  about text,
-  image_url text,
-  address text,
-  latitude double precision,
-  longitude double precision,
-  opens_at time,
-  closes_at time,
-  features text[] not null default '{}'   -- 'wifi','outlets','open_seating','group_rooms','quiet'
-);
-
-create table public.study_sessions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  spot_id uuid not null references public.spots,
-  project text,                            -- "Dormant"
-  project_tag text,                        -- "Spark Work"
-  notes text,
-  started_at timestamptz not null default now(),
-  ended_at timestamptz,                    -- null = in progress
-  paused_seconds int not null default 0,   -- total of finished pauses
-  paused_at timestamptz                    -- null = running; set while paused
-);
--- a user can only have one session running at a time
-create unique index one_active_session on public.study_sessions (user_id) where ended_at is null;
-
-create table public.friendships (
-  user_id uuid not null references public.profiles on delete cascade,
-  friend_id uuid not null references public.profiles on delete cascade,
-  status text not null default 'pending' check (status in ('pending', 'accepted')),
-  created_at timestamptz not null default now(),
-  primary key (user_id, friend_id)
-);
-```
-
-**Done when:** all tables exist and the SQL is in `supabase/migrations/`.
-
----
-
-## Task 3 — Security rules (RLS)
-
-Without these, anyone with the app could read or change everyone's data. Turn on Row Level Security for every table and add policies:
-
-- [x] `profiles`: logged-in users can read all profiles; users can update only their own.
-- [x] `spots`: logged-in users can read; nobody can write from the app (you add spots from the dashboard).
-- [x] `study_sessions`: users can insert/update only their own; users can read their own **and their accepted friends'** sessions.
-- [x] `friendships`: users can see and create rows where they're `user_id` or `friend_id`; only the `friend_id` side can accept.
-
-Tip: write a helper function `public.are_friends(a uuid, b uuid) returns boolean` and use it in the policies.
-
-**Done when:** logged in as user A, you can't read user B's sessions unless A and B are friends. Test it with two accounts.
-
----
-
-## Task 4 — Auth (Penn emails only)
-
-- [x] **Block non-Penn emails on the server.** The app checks too, but that check can be bypassed. This one can't:
-  ```sql
-  create or replace function public.enforce_penn_email()
-  returns trigger language plpgsql security definer set search_path = '' as $$
-  begin
-    if new.email !~* '@([a-z0-9-]+\.)*upenn\.edu$' then
-      raise exception 'Please sign up with your Penn email (@upenn.edu)';
-    end if;
-    return new;
-  end; $$;
-
-  create trigger enforce_penn_email
-  before insert on auth.users
-  for each row execute function public.enforce_penn_email();
-  ```
-- [x] **Turn on email confirmation** (Authentication → Sign In / Providers → Email → Confirm email). Without it, someone could type a made-up `@upenn.edu` address.
-- [x] **Auto-create a profile** when someone signs up:
-  ```sql
-  create or replace function public.handle_new_user()
-  returns trigger language plpgsql security definer set search_path = '' as $$
-  begin
-    insert into public.profiles (id, full_name)
-    values (new.id, coalesce(new.raw_user_meta_data->>'full_name', ''));
-    return new;
-  end; $$;
-
-  create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
-  ```
-- [x] **Rewrite `src/lib/auth.tsx`** with Supabase:
-  - `signUp` → `supabase.auth.signUp({ email, password, options: { data: { full_name: name } } })`
-  - `signIn` → `supabase.auth.signInWithPassword(...)`
-  - `signOut` → `supabase.auth.signOut()`
-  - `sendPasswordReset` → `supabase.auth.resetPasswordForEmail(email)` (emails a 6-digit code)
-  - Set `user` from `supabase.auth.getSession()` on start and `supabase.auth.onAuthStateChange(...)` after that, so users stay logged in after closing the app.
-  - Throw readable errors. The screens show `error.message` to the user.
-- [x] **6-digit codes instead of links, and custom email sending (Brevo).** See [Email setup](#email-setup-done).
-
-**Done when:**
-- `you@gmail.com` can't sign up (error shows in the app)
-- `you@seas.upenn.edu` gets a confirmation email, can log in after confirming, and stays logged in after restarting the app
-- Password reset works end to end
-
----
-
-## Task 5 — Study spots data
-
-- [x] Create a public Storage bucket `spot-photos` and upload the spot photos (export them from Figma).
-- [x] Add real rows to `spots`: Tangen Hall, Van Pelt-Dietrich Library Center, Biotech Commons, Huntsman Hall, Green Open Lounge (Hill), plus any others you want. Include real addresses, hours, and latitude/longitude. *7 spots are in; **Green Open Lounge (Hill) is still missing.***
-- [x] Save the inserts as `supabase/seed.sql`.
-
-**Different hours on different days** (migration `20261201000018_weekly_hours.sql`): `opens_at` / `closes_at` are a spot's usual hours. For days that differ, set `weekly_hours` (Table Editor or SQL), listing only those days:
-
-```sql
-update public.spots
-   set weekly_hours = '{"fri": ["08:00", "22:00"], "sat": ["10:00", "18:00"], "sun": null}'
- where name = 'Van Pelt-Dietrich Library Center';
-```
-
-- `"sat": ["10:00", "18:00"]` = 10 AM–6 PM on Saturdays. Closing after midnight is fine (`["08:00", "02:00"]`).
-- `"sun": null` = closed on Sundays.
-- Days: `mon tue wed thu fri sat sun`; days left out use the usual hours. Philadelphia time, 24-hour.
-- "Open now" (`spot_is_open`) follows each day's hours, including spots still open from the night before. The spot page shows today's hours and the whole week when you tap **Hours**.
-
-**Done when:** the Explore screen shows real spots with photos.
-
----
-
-## Task 6 — Replace `src/lib/api.ts`, one function at a time
-
-Do them in this order. Each one can be its own PR. Update the "STATUS" comment at the top of `api.ts` as you go.
-
-| Function | What it should do |
+| Where | What's set |
 |---|---|
-| `getSpots(search)` | Select spots, filter with `.ilike('name', `%${search}%`)`. Add `studyingCount` (Task 7). Convert `image_url` → `image: { uri }`. Return `isOpen` (from `opens_at`/`closes_at`) and `features` (including `'quiet'`): the Explore filter chips filter on the phone using these. |
-| `getSpot(id)` | One spot by id, same shape. Compute `isOpen` from `opens_at`/`closes_at`. |
-| `startSession(spotId, project, mode)` | Insert into `study_sessions` with `mode` (`'open'` or `'focus'`; column added in `20261201000007_session_mode.sql`). If one is already running, the unique index will error, so show a clear message. Return `mode` in every session (`getActiveSession`, `getSession`, …). The Pomodoro countdown is worked out on the phone from the elapsed time, so the database only needs the mode. |
-| `getActiveSession()` | The current user's row where `ended_at is null`, joined with the spot. |
-| `pauseSession(id)` | `supabase.rpc('pause_session', { session_id: id })`. Sets `paused_at = now()` if not already paused. Returns the session row. |
-| `resumeSession(id)` | `supabase.rpc('resume_session', { session_id: id })`. Adds the pause to `paused_seconds`, clears `paused_at`. Returns the session row. |
-| `skipBreak(id, secondsLeft)` | `supabase.rpc('skip_break', { session_id, seconds_left })`. Focus mode: moves `started_at` back so the current 5-min break ends now and the next 25-min block starts. The server works out how much break is actually left, so it can't add study time. Returns the session. |
-| `updateSession(id, { project, projectTag, notes })` | Update `project` / `project_tag` / `notes` on the running session **or a finished one** (the user's own only). Return the session. |
-| `endSession(id)` | `supabase.rpc('end_session', { session_id: id })`. Counts any unfinished pause, then sets `ended_at = now()`. |
+| Brevo → Senders | A verified Gmail sender named `Dormant`. Not a `@upenn.edu` sender: Penn's DMARC rules don't allow Brevo to send as Penn. |
+| Brevo → SMTP & API | An SMTP key named `Supabase` |
+| Supabase → Authentication → Emails → SMTP | Custom SMTP on: `smtp-relay.brevo.com`, port `587`, Brevo login + SMTP key, sender `Dormant` |
+| Supabase → Authentication → Rate Limits | 100 emails an hour |
+| Supabase → Sign In / Providers → Email | Confirm email on, OTP length **6**, expiry 3600 s. Newer projects default to 8 digits, which the app can't take. |
+| Supabase → Emails → Templates | Confirm signup: `supabase/templates/confirmation.html`. Reset Password: `supabase/templates/recovery.html`. |
 
-Pause/resume/end are database functions (in `supabase/migrations/`) so times come from the server clock. The app can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` directly, so study hours can't be faked.
-| `getSession(id)` | One of the user's finished sessions, joined with the spot (name + photo). Used by the session detail screen. |
-| `deleteSession(id)` | Deletes one of the user's own finished sessions. |
-| `getRecentSessions()` | The user's last 10 finished sessions with spot name and photo. |
-| `getSessionsOnDay(day)` | The user's sessions that started on `day` (`"2026-11-05"`, `America/New_York`), earliest first. Shown when you tap a day in the Month view. |
-| `getSessionHistory(next?)` | All finished sessions, newest first, 20 per page: `{ sessions, next }`. `next` is the last row's `started_at` (pass it back for the following page), or `null` on the last page. Used by the "All sessions" screen. |
-| `getHomeStats()` | Day streak and hours this week (Task 8). |
-| `getHours('week')` | This week (Mon–Sun, `America/New_York`): total hours, % change vs last week, and one bar per day. `changePct` is `null` when last week had no studying. Only `'week'` is used now. |
-| `getMonthSummary()` | This month: `month` (`"2026-11"`, worked out in the app), `monthLabel` ("November"), `compareLabel` ("vs October"), `totalHours`, `changePct` vs last month (`null` if last month had no studying), `firstWeekday` of the 1st (0 = Monday), `days` (hours per day, `days[0]` = the 1st), `daySpots` (the spot with the most hours each day, `null` if none; shown when you tap a day), and `bySpot` (hours per spot, most first). See the `MonthSummary` type. |
-| `getAllTimeSummary()` | Since the first session: `sinceLabel`, `totalHours`, `sessions` (count), `longestStreakDays`, `longestSessionHours`, `averageSessionHours`, and `favoriteSpot` (most hours: name, photo, hours). See the `AllTimeSummary` type. |
-| `getFriendsStudying()` | Accepted friends with an active session, plus spot name and minutes so far. |
-| `getFriendActivity()` | Friends' recently finished sessions, newest first. Each item: `people` (1–2 friends with `name` + `avatar`; 2 when they studied at the same spot at overlapping times), `action` ("completed a study session"), `detail` ("3.2h @ Biotech Commons · Designing Dormant"), `ago` ("4h ago"). See the `FriendActivity` type. |
-| `getLeaderboard()` | You + your accepted friends with their study hours this week (Monday–Sunday, `America/New_York`, the same week as Home and the Sessions chart), most hours first. Each entry: `id`, `name` (first name; yours is `"You"`), `avatar` (from `profiles.avatar_url`), `hours`, `isYou`. See the `LeaderboardEntry` type. |
-
-Session length = `ended_at - started_at - paused_seconds`.
-
-Map columns to the `StudySession` type: `project_tag` → `projectTag`, `paused_seconds` → `pausedSeconds`, `paused_at` → `pausedAt`, `started_at` → `startedAt`, `ended_at` → `endedAt`. The timer screen computes elapsed time from `startedAt`, `pausedSeconds` and `pausedAt`, so a paused session stays paused after the app restarts.
-
-**Done when:** `src/lib/mock.ts` isn't imported anywhere and can be deleted. ✅ Done: every function in `api.ts` uses Supabase and `mock.ts` is deleted. Month / All-time / leaderboard / skip break are database functions in `20261201000010_focus_month_alltime_leaderboard.sql`.
+Only an Owner or Administrator of the Supabase organization can change SMTP settings. When emails go missing, Supabase → Logs → Auth shows SMTP errors and Brevo → Transactional → Logs shows what was sent.
 
 ---
 
-## Task 7 — "N studying here" counts
+## Security
 
-- [x] `studyingCount` for a spot = number of sessions at that spot where `ended_at is null`. A database view is easiest: *(done as `spot_status`, migrations 008 and 011)*
-  ```sql
-  create view public.spot_counts with (security_invoker = false) as
-  select spot_id, count(*)::int as studying_count
-  from public.study_sessions where ended_at is null group by spot_id;
-  ```
-  (This view only exposes counts, not who is studying, so it's fine for it to bypass RLS.)
-- [x] Auto-end forgotten sessions: if someone leaves a session running for over 12 hours, end it. Either check on app open, or use a scheduled job (Supabase → Integrations → Cron). *(done on app open: `end_my_stale_sessions`, migration 009)*
-- [x] **Live updates** (migration `20261201000017_live_updates.sql`, `src/lib/live.ts`):
-  - **Friends studying now / Friend activity / leaderboard:** `study_sessions` is in the `supabase_realtime` publication; the app listens for changes (`useLiveSessions`). Realtime applies RLS, so you only hear about your own and your friends' sessions, and not a hidden friend's running one.
-  - **"N studying" on spots:** a trigger (`announce_spot_change`) sends `spot_changed` on the public broadcast channel `spot-counts` when a session starts, ends or is deleted. It carries only the spot id, never who. The app reloads the counts (`useLiveSpotCounts`) on Home, Explore and the spot page. If the broadcast ever fails, sessions still save (the trigger ignores its own errors).
-  - Changes close together cause one reload (0.8 s).
+- **Row Level Security is on for every table** (`20261130000002_security.sql` and each later migration). A request with no matching policy sees and changes nothing.
+- **Grants** (`20261201000004_grants.sql` and later) say which columns the app may write at all. For example, it can't write `started_at`, `ended_at`, `paused_at` or `paused_seconds` on a session, so study time can't be faked. Those change only through database functions that use the server's clock.
+- `are_friends(a, b)` is the helper most policies use.
+- Every function has a fixed `search_path`. `spot_status` runs with the caller's permissions (`20261201000011_spot_status_invoker.sql`), which cleared the Security Advisor's only error. `pgcrypto` lives in `extensions`, and no storage bucket allows listing.
+- Expected Advisor leftovers: "RLS enabled, no policy" on `login_attempts` (on purpose) and "leaked password protection" (Pro plan only).
 
 ---
 
-## Task 8 — Stats (streak, weekly hours, chart)
+## Study spots
 
-Write these as Postgres functions and call them with `supabase.rpc('function_name', {...})`. This is faster and simpler than downloading every session to the phone.
+**`spots`** (`20261130000001_tables.sql`, `20261201000008_spots.sql`, `20261203000039_more_spots.sql`) holds every spot's name, short name, photo, address, location, hours and features (`wifi`, `outlets`, `open_seating`, `group_rooms`, `quiet`).
 
-- [x] `get_home_stats()` → `{ streak_days, hours_this_week }`. A streak = consecutive days (ending today or yesterday) with at least one finished session. Use the `America/New_York` timezone when grouping by day.
-- [x] `get_hours(range text)` → total, % change vs. the previous period, and per-bar totals (Mon–Sun for week, weeks for month, months for all).
-Every "this week" in the app is **Monday–Sunday in `America/New_York`**: Home, the Sessions chart and the leaderboard (`20261201000012_week_and_goal_cleanup.sql` moved the leaderboard from Sunday–Saturday). The weekly recap was dropped; the Friends tab works out the friend average from the leaderboard.
+There are **17 public spots**: Amy Gutmann Hall, ARB, Biotech Commons, Fisher Fine Arts Library, the Harnwell, Harrison and Rodin Rooftops, Hill's Study, Closed and Open Lounges, Huntsman, the Singh Center, Stommons (the Starbucks under 1920 Commons), Tangen, Towne, and Van Pelt's Moelis Reading Room and Basement. Some hours are best guesses from Penn's pages; those lines are marked `-- check` in `20261203000039_more_spots.sql`.
 
-**Done when:** after a few test sessions, the Home stats, Sessions chart, and leaderboard match what you'd calculate by hand.
+**Photos** are in the public `spot-photos` bucket. `image_url` holds the file name and the app builds the link. On Dec 3 the four largest were shrunk to 1200 px JPEGs (Tangen's was a 4.7 MB PNG). The originals are kept outside the repo.
+
+**Hours by day** (`20261201000018_weekly_hours.sql`). `opens_at` / `closes_at` are a spot's usual hours, and null for both means open 24 hours. `weekly_hours` lists only the days that differ, for example `{"sat": ["10:00", "18:00"], "sun": null}` for 10 AM to 6 PM Saturdays and closed Sundays. Closing after midnight works. `spot_is_open()` follows each day's hours, including spots still open from the night before.
+
+**"N studying here"** (`spot_status`, `studying_count`). The count at every spot, for everyone, comes from a locked-down function that returns only a number, never who.
+
+**Spots in one building** (`spots.building`). Hill's three lounges share a building, and so do Van Pelt's two spots. When Lock in's nearest spot shares a building with others, the app asks "Where in Hill?".
+
+**Personal spots and pitches** (`20261203000040_personal_spots_and_dorms.sql`).
+- `add_my_spot()` adds a spot only you see in your lists (`created_by` = you, at most 10). It's added inside a building (copying its address, hours and photo) or wherever you are.
+- Your friends can read your personal spots, so "Studying at …" and plans still make sense to them. Nobody else can.
+- If you tick "pitch it", a row goes into `spot_pitches`, which only you and the developers can read. Developers review pitches in the dashboard and add good spots for everyone.
+- Names are unique among public spots, and among each person's own spots.
+
+**Your dorm** (same migration). `college_houses` lists the 13 college houses (8 first-year). `set_my_dorm(house)` makes or moves a personal "My dorm · Hill" spot at that house, using the `dorm.jpg` photo; clearing your dorm archives the spot. Where you live is stored only on that spot, which only you and your friends can read, and not on your profile, which every logged-in user can read.
 
 ---
 
-## Task 9 — Friends
+## Study sessions
 
-The Figma file shows friends but no screen for *adding* friends yet. Agree with the frontend person on a simple one (e.g. search by name or Penn email → "Add", and a list of requests → "Accept").
+**`study_sessions`**: who, which spot, when it started and ended, pauses, mode, topics and timelapse. A unique index allows **one running session per person**.
 
-- [x] Add to `api.ts`: `searchUsers(query)`, `sendFriendRequest(userId)`, `getFriendRequests()`, `acceptFriendRequest(userId)`
-- [x] Only return users who are signed up (and therefore confirmed Penn emails).
+**Starting, pausing, ending** are database functions that use the server's clock: `pause_session`, `resume_session`, `end_session`, `skip_break`, `move_session`. A session's length is `ended_at − started_at − paused_seconds`.
 
-**For the frontend — what's ready in `api.ts`** (types are in `src/types/index.ts`):
+**Focus mode** (`20261201000007_session_mode.sql`, `20261201000010`). `mode` is `open` or `focus` (Pomodoro). Focus and break lengths come from your profile (25 / 5 unless you change them) and are copied onto each session when it starts, so changing the setting mid-session doesn't move the countdown. `skip_break` ends a break early by moving `started_at`. The server works out how much break is left, so skipping can't add study time.
 
-| Function | Returns / does |
+**Moving a session** (`move_session`, `20261202000023`). It changes the spot of your running session; the timer keeps going.
+
+**Forgotten sessions.** A session running over 12 hours counts as forgotten. Counts and "studying now" ignore it, and `end_my_stale_sessions()` ends it, capped at 12 hours. As of Dec 3 the app calls it only when it actually finds a forgotten session, or when starting a session runs into one, rather than on every load.
+
+**Pause while away** (`20261203000027_pause_while_away.sql`). While a timelapse records, leaving Dormant pauses your session, because the camera can't record in the background. Phones freeze a website the moment you leave, so the app remembers when you left and, when you're back, `pause_while_away()` counts that time as paused. It can only take study time away, never add it.
+
+**Topics** (`20261201000020_topics.sql`, `20261201000021_multiple_topics.sql`, `20261203000025_no_orange.sql`). Topics are your own reusable labels ("CIS 1200", "Lunch"), each with a color, up to 5 per session through `session_topics`. `set_session_topics()` checks that the session and topics are yours and keeps "recently used" order. Friends see a session's topics when they can see the session.
+
+**Who sees where you study** (`profiles.share_studying`, `20261201000013`). If you set it to "Only me", friends can't see your running session. Your finished sessions still show in their activity, and spot counts still include you.
+
+---
+
+## Stats
+
+All of these are Postgres functions, so the app gets totals instead of downloading every session. Hours come rounded to 4 decimals so the app can show "2h 54m" (`20261203000029`, `…031`, `…032`).
+
+| Function | Gives |
 |---|---|
-| `searchUsers(query)` | `UserSearchResult[]`: people whose **username** contains the search (2+ characters, `@` optional), exact match first, each with `status`: `'none'` → show "Add", `'requested'` → "Requested", `'incoming'` → "Accept", `'friends'` |
-| `sendFriendRequest(userId)` | Sends a request. If they already sent you one, accepts it instead. |
-| `getFriendRequests()` | `FriendRequest[]`: requests sent to you, newest first (`id`, `name`, `avatar`, `ago`) |
-| `acceptFriendRequest(userId)` | Accepts their request |
-| `removeFriend(userId)` | Declines a request, cancels yours, or unfriends |
-| `getFriends()` | `Friend[]`: all your friends; `studyingAt` / `studyingForMin` set if they're studying now |
-| `getFriendsStudying()` | `Friend[]`: only friends studying now, longest first |
-| `getFriendActivity()` | `FriendActivity[]`: friends' finished sessions (two friends at the same spot at the same time become one item), newest first |
-| `getLeaderboard()` | `LeaderboardEntry[]`: you + friends, hours this week (Mon–Sun), most first |
+| `get_home_stats()` | Day streak and hours this week (Home) |
+| `get_hours('week')` | This week's total, change vs last week (`null` when last week was empty), one bar per day |
+| `get_month_summary()` | This month: total, change vs last month, hours per day, top spot per day, hours per spot |
+| `get_all_time_summary()` | Total hours, sessions, longest streak, longest and average session, favorite spot |
+| `get_topic_hours(range)` | Hours per topic for week / month / all (a session with several topics counts toward each) |
+| `get_leaderboard()` | You and your friends, hours this week, most first |
 
-People without a profile photo get `assets/images/profile.png` as their avatar.
-
-**Developers are everyone's friends** (migration `20261201000019_dev_friends.sql`): when a profile is created at sign-up, `befriend_developers` adds an accepted friendship with every username in `auto_friend_usernames` (`ryan`, `sophie`, `kevin`). Change the list in the SQL Editor (`insert into public.auto_friend_usernames (username) values ('newdev');` / `delete … where username = '…'`). Usernames nobody has are skipped; it never blocks a sign-up.
-
-**Frontend:** the Add friends screen (`src/app/add-friends.tsx`, the person+ button on the Friends tab) uses all of the above.
+**Friends' stats** (`20261203000024_friend_profiles.sql`). The stats functions take an optional `who`, which must be you or a friend (`stats_person`), so a friend's profile shows their own Week / Month / All time.
 
 ---
 
-## Task 10 — Timelapse sharing (done)
+## Friends
 
-Migration `20261201000015_timelapse_sharing.sql`:
+**`friendships`** holds a pending or accepted pair. Through `api.ts` you can search by username, send a request (which accepts instead if they already sent you one), accept, decline, cancel, and unfriend.
 
-- [x] **Private** Storage bucket `timelapses`. Files at `<user_id>/<session_id>/0001.jpg`.
-- [x] Storage policies: you can upload, replace and delete only inside your own `<user_id>/` folder; you and your accepted friends can read it (`can_see_timelapse`, which uses `are_friends`).
-- [x] `study_sessions.timelapse_frames int` (null = not shared).
-- [x] `api.ts`: `shareTimelapse(sessionId, frameUris, onProgress)` uploads up to 240 photos (evenly spaced, 480px wide), `unshareTimelapse(sessionId)`, `getSharedTimelapse(sessionId)` returns signed links (1 hour).
-- [x] Deleting a session or your account deletes its uploaded photos (`deleteSession`, `deleteMyAccount`).
+**Developers are everyone's friends** (`20261201000019_dev_friends.sql`). New accounts are automatically friends with every username in `auto_friend_usernames` (sophie, kevin, ryan). A missing username is skipped and never blocks a sign-up.
 
-Sharing is per session: "Share with friends" on the post-session recap and on session detail. Friends see "Watch timelapse" on that session in Friend activity (`FriendActivity.timelapse`).
+**Team badge** (`20261203000036_developers.sql`, `20261203000037_team_roles.sql`). `profiles.is_developer` and `team_role` (developer, designer, or developer & designer) show a badge by the team's names. They can't be changed from the app; they're set in the SQL editor.
 
-**Done when:** a friend can watch your timelapse from Friend Activity, and someone who isn't your friend gets an error.
+**Mutual friends** (`get_mutual_friends`, `20261203000030`). This lists which of your friends also know this person, and never shows anyone new.
+
+**Invite links and QR codes** open the website's Add friend page for that person (`getPerson`).
 
 ---
 
-## Task 11 — Profile settings (done)
+## Study plans
 
-Migration `20261201000013_profile_settings.sql` (run it before using the app from this branch: the app reads the new columns):
+`20261202000022_study_plans.sql`, `20261202000023`, `20261203000026`.
 
-- `profiles`: `focus_minutes` / `break_minutes` (default 25 / 5), `default_spot_id`, `share_studying` (default true). The app may update these.
-- `study_sessions`: `focus_minutes` / `break_minutes`, copied from your profile by a trigger when a session starts, so changing the setting mid-session doesn't move the countdown. `skip_break` uses them instead of 25/5.
-- **Who sees where I study:** the read policy on `study_sessions` now hides a friend's *running* session unless they share it. Finished sessions (Friend activity) stay visible to friends. Spot counts are unaffected.
-- `delete_my_account()`: deletes your login; profile, sessions and friendships go with it (on delete cascade). The app deletes your avatar files first.
-
-New in `api.ts`: `updateMySettings`, `getProfileStats`, `deleteMyAccount`, `getPerson` (invite links / QR codes). `getMyProfile` also returns `memberSince`, `focusMinutes`, `breakMinutes`, `defaultSpotId`, `shareStudying`.
-
-Kept on the phone instead (`src/lib/settings.ts`): Appearance, Block & break alerts, Timelapse on/off.
+- **`plans`, `plan_guests`, `plan_notes`.** A host picks a spot, a time, a topic and friends. Friends answer Going, Maybe or Can't. Everyone on the plan can leave short notes.
+- **`create_plan()`** checks that everyone invited is your friend. You can see a plan if you host it or were invited.
+- **`invite_to_plan()`.** The host, or anyone going or maybe, can invite more of their own friends, even while the plan is happening.
+- **`reschedule_plan()`.** The host moves the time, and everyone is asked again (`moved_from` shows "was Thu 8 PM").
+- **"Same time next week"** (`repeat_plan`). Plan cards also show "usually quiet at 8 PM" (`spot_usual_count`).
+- **Recap** (`get_plan_recap`). Afterwards it adds up the time each person studied there.
 
 ---
 
-## Task 12 — Usernames (done)
+## Timelapses and the feed
 
-Migration `20261201000014_usernames.sql`. You sign up with your Penn email but pick any free username (not your name); friends search by it.
+**Recording** happens entirely in the browser. Photos go to the browser's IndexedDB and never leave the device unless shared.
 
-- `profiles.username`: lowercase, 3–20 letters / numbers / `_` / `.`, starting with a letter or number. Unique. `null` = not picked yet (accounts from before usernames); the app asks them on Profile and Add friends.
-- `username_available(name)`: callable before logging in, so the sign-up form checks as you type.
-- `handle_new_user` copies `username` from the sign-up form. If it was taken in the meantime, the account is still created without one (sign-up never fails over a username).
-- New in `api.ts`: `usernameAvailable`, `updateMyUsername` (a taken name gives "@x is taken"). `signUp` in `auth.tsx` takes the username.
+**Sharing** (`20261201000015_timelapse_sharing.sql`, `20261203000038_timelapse_video.sql`).
+- Shared timelapses go to the **private** `timelapses` bucket at `<user_id>/<session_id>/…`. Newer ones are a video, with `0001.jpg` kept as the cover.
+- Only you and your accepted friends can open them (`can_see_timelapse`), through signed links that last an hour.
+- `study_sessions.timelapse_frames` is null when a timelapse isn't shared. Deleting a session or your account deletes its files.
 
----
-
-## Task 13 — Log in with a username (done)
-
-Migration `20261201000016_username_login.sql`. The login screen takes a Penn email **or** a username (`@` optional).
-
-- `email_for_login(p_username, p_password)` returns the email for a username **only if the password is right**, so nobody can look up someone's Penn email from their username. The app then logs in with that email as usual (`signIn` in `auth.tsx`).
-- 10 wrong tries for a username in 15 minutes → "Too many attempts" (table `login_attempts`, which the app can't read).
-- Everyone must have a username: sign-up requires one (checked as you type and again before the account is made), and accounts without one (made before usernames) see "Choose your username" right after logging in (`ChooseUsername`, shown from `app/_layout.tsx`).
+**The feed** (`20261203000028_feed.sql`). Every finished session with a timelapse posts automatically to your friends' feed, at the bottom of Home. Taking it down removes the post. `post_comments` holds comments: you can comment on posts you can see and delete your own comments, and the poster can delete any comment on their post.
 
 ---
 
-## Task 14 — Topics (done)
+## Messages
 
-Migrations `20261201000020_topics.sql` and `20261201000021_multiple_topics.sql`. "What are you working on?" is one or more **topics**: your own reusable labels (a class, a project, lunch…) instead of typed text.
+`20261203000033_messages.sql`, `20261203000034_unsend_and_typing.sql`, `20261203000035_seen.sql`.
 
-- `topics` (one per name per person, any capitalization; name 1–30 characters; a color). You and your friends can read them (names show in Friend activity); only you can add, rename, recolor or delete yours.
-- `session_topics` links sessions and topics (up to 5 per session). The app can only read it; `set_session_topics(session_id, topic_ids)` replaces a session's topics, allows only your own session and topics, and sets `last_used_at` so the picker lists the most recently used first. Friends see a session's topics when they can see the session (not a hidden friend's running one). Deleting a topic unlinks it; the sessions stay.
-- `get_topic_hours(range)` ('week' Mon–Sun, 'month', 'all'): your hours per topic, most first, plus time with no topic (`id` null). A session with several topics counts toward each. Shown as **By topic** on the Sessions tab.
-- `api.ts`: `getMyTopics`, `createTopic` (next color from `TOPIC_COLORS`; a name you already have returns that topic), `deleteTopic`, `getTopicHours`; `startSession(…, topicIds)` and `updateSession(id, { topicIds })`.
-- Older sessions keep their typed `project` / `project_tag` text, shown when there are no topics.
+- **One-to-one chats between friends.** A message is text, a GIF (GIPHY links only), or a plan card.
+- **Plan cards** are never sent by the app. The database adds one to the chat whenever someone is invited or asked again, so an invite shows up exactly once.
+- **Only the two people in a chat can read it**, and Realtime uses the same rule.
+- **Swear words are starred out** when a message is sent and again when it's shown (`src/lib/censor.ts`).
+- **Unsend** erases a message's words or GIF and leaves "You unsent a message". **Delete for me** hides a message just for you; the row is removed once both people have deleted it.
+- **Typing…** goes over a private Realtime channel per chat that only the two friends can join. Nothing is stored.
+- **Seen.** `message_reads` keeps each person's read marker, and the friend it's about can see it. `my_conversations()` lists chats with unread counts.
 
 ---
 
-## Stretch goals
+## Live updates
 
-- [x] **Real distances:** spot cards, Explore (closest first) and the spot page show miles from where you are (`useMyLocation` + `withDistances` in `src/lib/spots.ts`). Only when location is already allowed; it never asks just for this. Without it, no distance is shown. Spots need `latitude` / `longitude` (all 7 in `seed.sql` have them).
-- [x] **Profile photos:** frontend done (Profile screen + `getMyProfile` / `updateAvatar` / `removeAvatar` in `api.ts`, already talking to Supabase). `supabase/migrations/20261201000005_avatars.sql` (the public `avatars` bucket; each user can only change files in their own `<user_id>/` folder) has been run. Friends' pictures come from `profiles.avatar_url` everywhere (studying now, activity, leaderboard).
-- [x] **Edit your name:** `updateMyName` in `api.ts` (updates `profiles.full_name` and the login's `full_name`).
-- **Weekly goal: dropped.** `20261201000012_week_and_goal_cleanup.sql` removes `profiles.weekly_goal_hours`.
+`20261201000017_live_updates.sql`, `src/lib/live.ts`.
 
-## Final checklist
+- **Sessions:** `study_sessions` is in the `supabase_realtime` publication. RLS applies, so you hear about your own and your friends' sessions only, and not a hidden friend's running one.
+- **Spot counts:** a trigger (`announce_spot_change`) broadcasts "the count at this spot changed" on the public `spot-counts` channel. It carries only the spot id. If the broadcast fails, the session still saves.
+- **Messages:** inserts and updates on `messages`, plus read markers for "Seen".
+- **On the app side,** changes close together cause one reload. Screens refresh when you come back to the tab and every minute while visible. As of Dec 3, screens you can't see wait and reload once when you return to them.
 
-- [x] Every table has RLS on (checked in the migrations, Dec 2026). *Admin: glance at Advisors → Security now and then (Status item 1).*
-- [x] No secrets in git (`git log -p | grep -i service_role` finds nothing)
-- [x] All SQL is in `supabase/migrations/` and `supabase/seed.sql`
-- [ ] Tested with two real Penn accounts who are friends with each other (A and B), plus one that isn't (C):
-  - A starts a session: B sees A in "Now studying"; C doesn't.
-  - A sets Profile → Who sees where I study → **Only me**: A disappears from B's "Now studying".
-  - A shares a timelapse: B can watch it from Friend activity; C can't.
-  - The leaderboard and Friend activity show the right people and hours.
+---
+
+## Performance (Dec 3)
+
+Database queries are fast: most stats functions take 3 to 16 ms (`pg_stat_statements`). Speed work happened in the app instead:
+
+- **Fewer round trips.** Checking for a running session is one request instead of two, and starting a session no longer runs a cleanup first.
+- **Shared requests.** When several screens ask for the same thing at once (your profile, friends studying, the leaderboard, spots), they share one request.
+- **Remembered pages.** Pages you've opened before show their last data straight away while they refresh (`useApi`'s `remember` option). This memory is cleared when the account changes.
+- **No background reloading.** Hidden screens don't reload on live updates.
+- **Smaller spot photos** (see Study spots).

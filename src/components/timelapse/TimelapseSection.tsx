@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { noteRecording } from '@/lib/recording';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
@@ -174,6 +175,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   }, [recording, live, starting]);
 
   useWakeLock(recording);
+  // profile links don't open while recording: leaving the timer would pause it (recording.ts)
+  useEffect(() => {
+    noteRecording(recording);
+    return () => noteRecording(false);
+  }, [recording]);
 
   function openBig() {
     tile.current?.measureInWindow((x, y, width, height) => {
