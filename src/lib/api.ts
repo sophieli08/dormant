@@ -1104,10 +1104,16 @@ export async function deletePostComment(commentId: string): Promise<void> {
 }
 
 // ---------- Study plans ----------
-// A host picks a spot, a time, a topic and friends; friends answer Going / Maybe / Can't.
-// Rules and functions: 20261202000022_study_plans.sql.
+// A host picks a spot, a time and friends; friends answer Going / Maybe / Can't. Everyone picks
+// their own topics for it. Rules and functions: 20261202000022_study_plans.sql, 20261203000041_plan_topics_per_person.sql.
 
-type PlanGuestRow = { user_id: string; status: PlanStatus; invited_at: string; profile: ProfileRow | null };
+type PlanGuestRow = {
+  user_id: string;
+  status: PlanStatus;
+  invited_at: string;
+  profile: ProfileRow | null;
+  topics: { topic: Topic | null }[] | null;
+};
 type PlanRow = {
   id: string;
   title: string;
@@ -1116,12 +1122,11 @@ type PlanRow = {
   ends_at: string;
   moved_from: string | null;
   spot: SpotRow | null;
-  topic: Topic | null;
   guests: PlanGuestRow[] | null;
 };
 
 const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, moved_from, spot:spots(*), topic:topics(id, name, color), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url))';
+  'id, title, host_id, starts_at, ends_at, moved_from, spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
 
 // host first, then Going, Maybe, not answered yet, Can't
 const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
@@ -1135,6 +1140,7 @@ function toPlan(row: PlanRow, me: string): Plan {
       status: g.status,
       isHost: g.user_id === row.host_id,
       isYou: g.user_id === me,
+      topics: (g.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
     }))
     .sort((a, b) => Number(b.isHost) - Number(a.isHost) || STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name));
   const mine = (row.guests ?? []).find((g) => g.user_id === me);
@@ -1149,10 +1155,10 @@ function toPlan(row: PlanRow, me: string): Plan {
       image: spot?.image ?? { uri: undefined },
       week: spot?.week ?? [],
     },
-    topic: row.topic,
+    myTopics: people.find((p) => p.isYou)?.topics ?? [],
     startsAt: row.starts_at,
     endsAt: row.ends_at,
-    host: people.find((p) => p.isHost) ?? { id: row.host_id, name: 'A friend', avatar: DEFAULT_AVATAR, status: 'going', isHost: true, isYou: false },
+    host: people.find((p) => p.isHost) ?? { id: row.host_id, name: 'A friend', avatar: DEFAULT_AVATAR, status: 'going', isHost: true, isYou: false, topics: [] },
     people,
     myStatus: mine?.status ?? 'invited',
     isHost: row.host_id === me,
@@ -1163,7 +1169,7 @@ function toPlan(row: PlanRow, me: string): Plan {
 
 function planError(error: { message: string }, fallback: string) {
   // the database's own messages are written for people ("You can only invite friends"); others aren't
-  const known = /pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|say going or maybe/i;
+  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|say going or maybe/i;
   return new Error(known.test(error.message) ? error.message : fallback);
 }
 
@@ -1194,7 +1200,7 @@ export async function createPlan(plan: {
   title: string;
   startsAt: Date;
   endsAt: Date;
-  topicId?: string | null;
+  topicIds: string[];
   guestIds: string[];
 }): Promise<string> {
   const title = plan.title.trim().replace(/\s+/g, ' ');
@@ -1205,11 +1211,17 @@ export async function createPlan(plan: {
     title,
     starts_at: plan.startsAt.toISOString(),
     ends_at: plan.endsAt.toISOString(),
-    topic_id: plan.topicId ?? null,
+    topic_ids: plan.topicIds,
     guest_ids: plan.guestIds,
   });
   if (error) throw planError(error, "Couldn't make your plan. Check your connection and try again.");
   return data as string;
+}
+
+/** What you're working on at this plan (replaces your topics for it; [] = none). Up to 5, your own. */
+export async function setMyPlanTopics(planId: string, topicIds: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_my_plan_topics', { plan_id: planId, topic_ids: topicIds });
+  if (error) throw planError(error, "Couldn't save your topics. Try again.");
 }
 
 /** Going / Maybe / Can't ('declined'). */

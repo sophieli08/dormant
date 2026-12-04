@@ -206,7 +206,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
     if (active.data) return router.push('/session', { inTransition: true }); // one session at a time: go to the running one
     setJoining(true);
     try {
-      await startSession(plan.spot.id);
+      await startSession(plan.spot.id, undefined, 'open', plan.myTopics.map((t) => t.id)); // with your topics for the plan
       router.push('/session', { inTransition: true });
     } catch (e) {
       setError(e as Error);

@@ -15,7 +15,8 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
   const media = useRef<HTMLDivElement>(null);
   const cache = useRef<Cache | null>(null);
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
-  const [playing, setPlaying] = useState(() => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Always playing as you scroll: a tap pauses it, and it plays again once you scroll back to it
+  const [playing, setPlaying] = useState(true);
 
   const loadSharedMedia = useCallback(async (id: string, count: number) => {
     const saved = cache.current;
@@ -29,7 +30,11 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
     if (!media.current || typeof IntersectionObserver === 'undefined') return;
     // Watch the actual media so the clip starts once a useful portion is on screen.
     const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.intersectionRatio >= VISIBLE_FRACTION),
+      ([entry]) => {
+        const visible = entry.intersectionRatio >= VISIBLE_FRACTION;
+        setInView(visible);
+        if (visible) setPlaying(true);
+      },
       { threshold: VISIBLE_FRACTION },
     );
     observer.observe(media.current);

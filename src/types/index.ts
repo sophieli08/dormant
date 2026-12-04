@@ -169,13 +169,14 @@ export type PlanPerson = {
   status: PlanStatus;
   isHost: boolean;
   isYou: boolean;
+  topics: Topic[];              // what they're working on at this plan (each person picks their own)
 };
 
 export type Plan = {
   id: string;
   title: string;                // "Midterm grind"
   spot: Pick<Spot, 'id' | 'name' | 'shortName' | 'image' | 'week'>;
-  topic: Topic | null;          // the host's topic: "CIS 1200 midterm"
+  myTopics: Topic[];            // what you're working on at it (everyone picks their own; see PlanPerson.topics)
   startsAt: string;             // ISO
   endsAt: string;
   host: PlanPerson;

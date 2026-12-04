@@ -26,18 +26,39 @@ export function TimelapsePlayer({ media, cover, playback }: Props) {
     if (fill.current) fill.current.style.transform = `scaleX(${value})`;
   }, []);
 
+  // Plays on its own, muted, on a loop. A phone can refuse to start a video by itself (iPhones in
+  // Low Power Mode, or before you've touched the page): that isn't you pausing it, so it tries again
+  // when it can play, on your next tap or key anywhere, and when you come back to the tab.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    let active = true;
-    if (playing) v.play().catch((error) => {
-      if (active && error.name !== 'AbortError') onChange(false);
-    });
-    else v.pause();
-    return () => { active = false; };
-  }, [playing, media, attempt, onChange]);
+    if (!playing) {
+      v.pause();
+      return;
+    }
+    v.muted = true;
+    v.defaultMuted = true;
+    const start = () => {
+      if (v.paused) v.play().catch(() => {});
+    };
+    start();
+    const events = ['pointerdown', 'touchend', 'keydown'] as const;
+    v.addEventListener('canplay', start);
+    events.forEach((e) => window.addEventListener(e, start, true));
+    document.addEventListener('visibilitychange', start);
+    return () => {
+      v.removeEventListener('canplay', start);
+      events.forEach((e) => window.removeEventListener(e, start, true));
+      document.removeEventListener('visibilitychange', start);
+    };
+  }, [playing, media, attempt]);
 
   function tap() {
+    const v = video.current;
+    if (!failed && playing && v?.paused) {
+      v.play().catch(() => {}); // it was meant to be playing but the phone held it: this tap starts it
+      return;
+    }
     if (failed) {
       setFailed(false);
       setAttempt((n) => n + 1);

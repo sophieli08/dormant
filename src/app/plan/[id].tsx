@@ -11,10 +11,11 @@ import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
+import { TopicChips, TopicSheet } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
 import {
   addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getUsualCount,
-  respondToPlan, startSession,
+  respondToPlan, setMyPlanTopics, startSession,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
@@ -22,7 +23,7 @@ import { useLiveSessions } from '@/lib/live';
 import { clock, hoursThatDay, isHappening, isOver, planDay, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { Plan, PlanNote, PlanPerson, PlanStatus } from '@/types';
+import type { Plan, PlanNote, PlanPerson, PlanStatus, Topic } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, ReactNode, useState } from 'react';
@@ -42,7 +43,22 @@ export default function PlanPage() {
   const [error, setError] = useState<Error>();
   const [inviting, setInviting] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
+  const [pickingTopics, setPickingTopics] = useState(false);
+  const [myTopics, setMyTopics] = useState<Topic[]>(); // your new pick, shown while it saves (until the reload)
   const now = useNow();
+
+  async function saveTopics(topics: Topic[]) {
+    if (!plan) return;
+    setMyTopics(topics);
+    setError(undefined);
+    try {
+      await setMyPlanTopics(plan.id, topics.map((t) => t.id));
+      planApi.reload();
+    } catch (e) {
+      setMyTopics(undefined);
+      setError(e as Error);
+    }
+  }
 
 
   async function cancel() {
@@ -77,9 +93,11 @@ export default function PlanPage() {
   const hours = hoursThatDay(plan.spot.week, plan.startsAt);
   // the host and anyone coming can bring more friends, until the plan is over
   const canInvite = !over && (plan.isHost || plan.myStatus === 'going' || plan.myStatus === 'maybe');
-  const eyebrow = [over ? 'Done' : live ? 'Happening now' : planDay(plan.startsAt), plan.topic?.name]
-    .filter(Boolean)
-    .join(' · ');
+  const eyebrow = over ? 'Done' : live ? 'Happening now' : planDay(plan.startsAt);
+  // everyone picks their own topics: you on CIS 1200, your friend on Econ
+  const mine = myTopics ?? plan.myTopics;
+  const people = plan.people.map((p) => (p.isYou ? { ...p, topics: mine } : p));
+  const canPickTopics = plan.myStatus !== 'declined';
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 18 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
@@ -121,10 +139,27 @@ export default function PlanPage() {
           </InfoRow>
         </Pressable>
         <Divider />
+        {canPickTopics && (
+          <>
+            <Pressable onPress={() => setPickingTopics(true)} accessibilityRole="button" accessibilityLabel="What you’re working on. Change.">
+              <InfoRow icon="book-outline" title={mine.length ? 'You’re working on' : 'What are you working on?'} chevron>
+                {mine.length > 0 ? (
+                  <TopicChips topics={mine} size={13} />
+                ) : (
+                  <AppText size={14} color={colors.mutedStrong}>
+                    Pick your topics. Everyone on the plan picks their own.
+                  </AppText>
+                )}
+              </InfoRow>
+            </Pressable>
+            <Divider />
+          </>
+        )}
       </View>
       <ErrorMessage error={error} />
+      <TopicSheet visible={pickingTopics} selected={mine} onDone={saveTopics} onClose={() => setPickingTopics(false)} />
 
-      {live && plan.myStatus !== 'declined' && <AtThePlanNow plan={plan} onJoined={planApi.reload} />}
+      {live && plan.myStatus !== 'declined' && <AtThePlanNow plan={plan} topics={mine} onJoined={planApi.reload} />}
       {over && plan.myStatus !== 'invited' && plan.myStatus !== 'declined' && (
         <Button title="See the recap" icon="trophy-outline" onPress={() => router.push({ pathname: '/plan-recap/[id]', params: { id: plan.id } })} />
       )}
@@ -141,7 +176,7 @@ export default function PlanPage() {
             </AppText>
           )}
         </View>
-        {plan.people.map((p, i) => (
+        {people.map((p, i) => (
           <Fragment key={p.id}>
             {i > 0 && <View style={[styles.divider, { marginLeft: 52 }]} />}
             <PersonRow person={p} />
@@ -174,7 +209,7 @@ export default function PlanPage() {
 
 // During the plan: who's at the spot now, and start your timer there.
 // Someone invited after it started joins whenever they get there: their timer starts then.
-function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) {
+function AtThePlanNow({ plan, topics, onJoined }: { plan: Plan; topics: Topic[]; onJoined: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const presence = useApi(() => getPlanPresence(plan), [plan.id]);
@@ -198,7 +233,7 @@ function AtThePlanNow({ plan, onJoined }: { plan: Plan; onJoined: () => void }) 
         await respondToPlan(plan.id, 'going');
         onJoined();
       }
-      await startSession(plan.spot.id);
+      await startSession(plan.spot.id, undefined, 'open', topics.map((t) => t.id)); // with your topics for the plan
       router.push('/session', { inTransition: true });
     } catch (e) {
       setError(e as Error);
@@ -248,7 +283,10 @@ function PersonRow({ person }: { person: PlanPerson }) {
   return (
     <View style={styles.person}>
       <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />
-      <PersonName person={person} weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1} />
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <PersonName person={person} weight="semibold" size={16} numberOfLines={1} />
+        {person.topics.length > 0 && <TopicChips topics={person.topics} size={12} />}
+      </View>
       <View style={[styles.tag, { backgroundColor: strong ? colors.upBg : colors.ink(0.06) }]}>
         <AppText weight="semibold" size={12} color={strong ? colors.upText : colors.mutedStrong}>
           {label}

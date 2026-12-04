@@ -16,6 +16,7 @@ import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, V
 import { PlanTimeWheels } from './PlanTimeWheels';
 
 const DEFAULT_LENGTH = 60; // minutes
+const MAX_TOPICS = 5;
 
 type Props = {
   visible: boolean;
@@ -40,7 +41,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const [spotId, setSpotId] = useState<string>();
   const [start, setStart] = useState(nextPlanStart);
   const [length, setLength] = useState(DEFAULT_LENGTH);
-  const [topicId, setTopicId] = useState<string | null>(null);
+  const [topicIds, setTopicIds] = useState<string[]>([]); // yours: friends pick their own on the plan
   const [newTopic, setNewTopic] = useState<string>(); // undefined = not typing one
   const [guestIds, setGuestIds] = useState<string[]>([]);
   const [title, setTitle] = useState('');
@@ -55,7 +56,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
       setSpotId(undefined);
       setStart(nextPlanStart());
       setLength(DEFAULT_LENGTH);
-      setTopicId(null);
+      setTopicIds([]);
       setNewTopic(undefined);
       setGuestIds(friendId ? [friendId] : []);
       setTitle('');
@@ -78,10 +79,17 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const startsAt = new Date(start);
 
   const topicList = topics.data ?? [];
-  const chosenTopic = topicList.find((t) => t.id === topicId) ?? null;
+  const chosenTopics = topicIds.map((id) => topicList.find((t) => t.id === id)).filter((t) => !!t);
   const friendList = friends.data ?? [];
   const guestNames = friendList.filter((f) => guestIds.includes(f.id)).map((f) => f.name.split(' ')[0]);
-  const suggestedTitle = chosenTopic ? chosenTopic.name : chosenSpot ? `Study at ${chosenSpot.shortName}` : 'Study plan';
+  const suggestedTitle = chosenTopics.length ? chosenTopics.map((t) => t.name).join(' + ').slice(0, 60) : chosenSpot ? `Study at ${chosenSpot.shortName}` : 'Study plan';
+
+  function toggleTopic(id: string) {
+    setError(undefined);
+    if (topicIds.includes(id)) return setTopicIds(topicIds.filter((x) => x !== id));
+    if (topicIds.length >= MAX_TOPICS) return setError(new Error(`Pick at most ${MAX_TOPICS} topics`));
+    setTopicIds([...topicIds, id]);
+  }
 
   function toggleGuest(id: string) {
     setGuestIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -92,7 +100,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
     setError(undefined);
     try {
       const topic = await createTopic(newTopic);
-      setTopicId(topic.id);
+      setTopicIds((ids) => (ids.includes(topic.id) || ids.length >= MAX_TOPICS ? ids : [...ids, topic.id]));
       setNewTopic(undefined);
       topics.reload();
     } catch (e) {
@@ -112,7 +120,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
         title: title.trim() || suggestedTitle,
         startsAt,
         endsAt,
-        topicId,
+        topicIds,
         guestIds,
       });
       onClose();
@@ -181,17 +189,17 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
               <PlanTimeWheels start={start} length={length} now={now} onStartChange={setStart} onLengthChange={setLength} />
             </Section>
 
-            {/* FOR */}
-            <Section label="For">
+            {/* FOR: your topics (several); everyone invited picks their own on the plan */}
+            <Section label="You’re working on · friends pick their own">
               <Row>
                 {topicList.slice(0, 10).map((t) => {
-                  const picked = t.id === topicId;
+                  const picked = topicIds.includes(t.id);
                   return (
                     <Squishy
                       key={t.id}
-                      onPress={() => setTopicId(picked ? null : t.id)}
+                      onPress={() => toggleTopic(t.id)}
                       squish={0.9}
-                      accessibilityRole="radio"
+                      accessibilityRole="checkbox"
                       aria-checked={picked}
                       style={[styles.chip, { backgroundColor: tint(t.color, picked ? 0.32 : 0.14), borderColor: picked ? t.color : 'transparent' }]}
                     >
