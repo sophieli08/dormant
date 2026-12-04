@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
 import { recordCamera } from '@/lib/webRecorder';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 
 type Props = {
@@ -21,6 +21,8 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
   const styles = useStyles();
   const { stream, live } = useCamera();
   const video = useRef<HTMLVideoElement>(null);
+  const [wide, setWide] = useState(false); // the camera's picture is wider than tall
+  const sideways = ({ currentTarget: v }: { currentTarget: HTMLVideoElement }) => setWide(v.videoWidth > v.videoHeight);
 
   // show the camera in the <video>
   useEffect(() => {
@@ -59,7 +61,10 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
         autoPlay
         playsInline
         muted
-        style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', display: 'block' }}
+        onLoadedMetadata={sideways}
+        onResize={sideways}
+        // a sideways camera shows whole, with black bars, the way it's recorded (webRecorder.ts)
+        style={{ width: '100%', height: '100%', objectFit: wide ? 'contain' : 'cover', transform: 'scaleX(-1)', display: 'block', background: '#000' }}
       />
       {badgeTop !== undefined ? (
         <View pointerEvents="none" style={[styles.badgeTop, { top: badgeTop }]}>

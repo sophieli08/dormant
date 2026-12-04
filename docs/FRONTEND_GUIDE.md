@@ -123,6 +123,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 `src/components/timelapse/`, `src/lib/webCamera.ts`, `webRecorder.ts`, `webFrames.ts`, `video.ts`.
 
 - **On by default.** Starting a session starts the front camera, unless you turned it off on Profile. The setting was switched on once for everyone on Dec 3.
+- **Sideways cameras** (a laptop, a phone turned on its side) are recorded whole with black bars above and below, like Latent, instead of having their sides cropped off (`webRecorder.ts`). The preview shows them the same way. Portrait cameras still fill the frame.
 - **Which camera:** with more than one (a Mac's own and an iPhone through Continuity Camera, or a webcam), the timer shows "Camera: … · Change". The pick is remembered on that device (`settings.cameraId`); if it's gone next time, the usual camera is used.
 - **Camera access:** every lock in asks for the camera if the browser doesn't allow it yet (`startCamera('lock-in')`), so the timelapse records unless you say no. Only the browser can remember a yes for good. Chrome and Android do it themselves. iPhones ask on every visit unless you choose Allow (Safari's aA → Website Settings → Camera, or iPhone Settings → Apps → Safari → Camera for the home-screen app), so after asking, the timer shows that tip. If you say no, the red line under the switch tells you where to allow it.
 - **Quality** (since Dec 4): photos are 720×960 and videos are encoded at 5 Mbps. They were 480×640 at 1.8 Mbps, which looked grainy.

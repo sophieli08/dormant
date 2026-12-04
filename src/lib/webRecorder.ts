@@ -22,9 +22,17 @@ export function recordCamera(sessionId: string, video: HTMLVideoElement, onStora
   let lastVideoTime = -1;
 
   async function capture(time: number) {
-    const scale = Math.max(WIDTH / video.videoWidth, HEIGHT / video.videoHeight);
+    // The whole picture fits in the tall frame: a sideways camera (a laptop, a phone turned on its
+    // side) gets black bars above and below instead of having its sides cut off. A portrait
+    // camera fills the frame (only a sliver is trimmed if its shape is slightly different).
+    const wide = video.videoWidth > video.videoHeight;
+    const scale = (wide ? Math.min : Math.max)(WIDTH / video.videoWidth, HEIGHT / video.videoHeight);
     const w = video.videoWidth * scale;
     const h = video.videoHeight * scale;
+    if (wide) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    }
     ctx.drawImage(video, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
     return blob ? appendFrame(sessionId, time, blob, legacyInterval) : time + CAPTURE_MS;

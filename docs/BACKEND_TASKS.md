@@ -106,7 +106,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 | `get_hours('week')` | This week's total, change vs last week (`null` when last week was empty), one bar per day |
 | `get_month_summary()` | This month: total, change vs last month, hours per day, top spot per day, hours per spot |
 | `get_all_time_summary()` | Total hours, sessions, longest streak, longest and average session, favorite spot |
-| `get_topic_hours(range)` | Hours per topic for week / month / all (a session with several topics counts toward each) |
+| `get_topic_hours(range)` | Hours per topic for week / month / all. A session with several topics is split equally between them (since Dec 4, `20261204000053_split_topic_hours.sql`), so the topics add up to the time studied |
 | `get_leaderboard()` | You and your friends, hours this week, most first |
 
 **Friends' stats** (`20261203000024_friend_profiles.sql`). The stats functions take an optional `who`, which must be you or a friend (`stats_person`), so a friend's profile shows their own Week / Month / All time.
