@@ -53,7 +53,10 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], remember?:
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   const current = result?.request === request; // is the answer for what we asked last?
-  const data = (result?.key === key ? result.data : undefined) ?? (memory ? (remembered.get(memory) as T | undefined) : undefined);
+  // A loaded answer can be null ("no session running", "no dorm"), which screens tell apart from
+  // undefined (still loading): only fall back to the remembered one when there's no answer at all.
+  const fresh = result?.key === key ? result.data : undefined;
+  const data = fresh !== undefined ? fresh : memory && remembered.has(memory) ? (remembered.get(memory) as T) : undefined;
   return {
     data, // retain a refresh, clear a different profile or query (unless remembered)
     loading: !current,
