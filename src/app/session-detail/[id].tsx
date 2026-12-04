@@ -7,7 +7,6 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
-import { FocusScoreLine } from '@/components/FocusScoreLine';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -175,7 +174,8 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           accessibilityLabel={session.topics.length ? `Topics: ${session.topics.map((t) => t.name).join(', ')}. Change them.` : 'Add a topic'}
           style={styles.half}
         >
-          <Ionicons name="book-outline" size={32} color={session.topics[0]?.color ?? colors.forest} />
+          {/* the book stands in until there's a topic; then the chips say it */}
+          {session.topics.length === 0 && <Ionicons name="book-outline" size={32} color={colors.forest} />}
           <View style={{ flex: 1, gap: 2 }}>
             {session.topics.length > 0 ? (
               <TopicChips topics={session.topics} size={14} />
@@ -194,7 +194,6 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
         </Squishy>
       </View>
       <TopicSheet visible={pickingTopic} selected={session.topics} onDone={chooseTopics} onClose={() => setPickingTopic(false)} />
-      <FocusScoreLine session={session} />
 
       {sequence && (
         <>

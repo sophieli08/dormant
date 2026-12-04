@@ -11,7 +11,7 @@ import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import Ionicons from '@/components/Ionicons';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -32,6 +32,11 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
   const reload = friends.reload;
   useLiveSessions(reload);
   const [open, setOpen] = useState(false);
+  // The list only counts toward the pill's width while it's open (or closing): closed, it's taken out
+  // of the layout, so "Tiffany is working" isn't padded out to the width of the list under it.
+  const [listed, setListed] = useState(false);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(closing.current), []);
 
   // opening: the list's height animates from 0 to its real height (measured once it's laid out)
   const listHeight = useSharedValue(0);
@@ -43,6 +48,9 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
   if (list.length === 0) return null;
 
   function toggle() {
+    clearTimeout(closing.current);
+    if (open) closing.current = setTimeout(() => setListed(false), EASE.duration);
+    else setListed(true);
     setOpen(!open);
     shown.set(withTiming(open ? 0 : 1, EASE));
   }
@@ -85,7 +93,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
         </View>
 
         {/* who: grows open under the pill */}
-        <Reanimated.View style={[{ overflow: 'hidden' }, listStyle]} pointerEvents={open ? 'auto' : 'none'} aria-hidden={!open}>
+        <Reanimated.View style={[{ overflow: 'hidden' }, !listed && { position: 'absolute', left: 0, right: 0, top: '100%' }, listStyle]} pointerEvents={open ? 'auto' : 'none'} aria-hidden={!open}>
           <View onLayout={(e: LayoutChangeEvent) => listHeight.set(e.nativeEvent.layout.height)} style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 10 }}>
             <View style={{ height: 1, backgroundColor: onCamera ? 'rgba(255,255,255,0.2)' : colors.line }} />
             {list.slice(0, SHOWN).map((f) => (

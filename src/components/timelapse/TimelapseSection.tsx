@@ -6,7 +6,8 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { formatMinutes } from '@/lib/format';
 import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
-import { cameraErrorMessage, cameraLive, startCamera, stopCamera, useCamera } from '@/lib/webCamera';
+import { browserPermission } from '@/lib/browserPermissions';
+import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, startCamera, stopCamera, useCamera } from '@/lib/webCamera';
 import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
 import type { StudySession } from '@/types';
@@ -44,7 +45,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   const colors = useColors();
   const styles = useStyles();
   const { live, storageFull } = useCamera();
-  const [on, setOn] = useState(false); // off by default: the camera only runs when you ask
+  const [on, setOn] = useState(false); // turns on by itself right after you lock in (unless Profile → Timelapse is off)
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string>(); // red line under the switch
   const [notice, setNotice] = useState<string>(); // green line: "Paused while you were away..."
@@ -78,7 +79,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     }
   }
 
-  async function turnOn(access: 'first-use' | 'resume' | 'manual', cancelled = () => false) {
+  async function turnOn(access: 'lock-in' | 'resume' | 'manual', cancelled = () => false) {
     setProblem(undefined);
     setStarting(true);
     try {
@@ -112,9 +113,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       .catch(() => 0)
       .then(async (saved) => {
         if (cancelled || (saved === 0 && !(startedFresh.current && getSettings().timelapse))) return;
-        const ok = await turnOn(saved > 0 ? 'resume' : 'first-use', () => cancelled);
+        const allowed = (await browserPermission('camera')) === 'granted';
+        const ok = await turnOn(saved > 0 ? 'resume' : 'lock-in', () => cancelled);
         if (cancelled) return;
         if (ok && saved > 0) setNotice('Picked up your timelapse where it left off');
+        else if (ok && !allowed) setNotice(cameraAlwaysAllowTip()); // it had to ask: how to make that the last time
         if (!ok) setProblem((current) => current ?? (saved > 0
           ? 'Your timelapse so far is saved. Turn it back on to keep recording.'
           : 'Turn on Record timelapse to use the camera.'));

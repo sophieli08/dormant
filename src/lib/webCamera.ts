@@ -3,7 +3,6 @@
 // TimelapseSection.tsx turns it on and off; TimelapseCamera.tsx shows it and takes photos.
 import { useSyncExternalStore } from 'react';
 import { browserPermission } from './browserPermissions';
-import { getSettings, updateSettings } from './settings';
 
 let stream: MediaStream | null = null;
 let pending: Promise<boolean> | undefined;
@@ -27,8 +26,13 @@ export function cameraLive() {
   return !!stream && stream.getVideoTracks().some((t) => t.readyState === 'live');
 }
 
-/** The first automatic start can ask once. Automatic restarts require an existing grant. */
-export async function startCamera(access: 'first-use' | 'resume' | 'manual') {
+/**
+ * 'lock-in': right after you lock in (timelapse is on by default). Asks for the camera every time
+ *   it isn't allowed yet, so the timelapse records unless you say no.
+ * 'resume': turning back on by itself (back in the tab, the camera stopped): only if already allowed.
+ * 'manual': you turned on Record timelapse.
+ */
+export async function startCamera(access: 'lock-in' | 'resume' | 'manual') {
   if (cameraLive()) return true;
   if (pending) return pending;
   if (access !== 'manual') {
@@ -37,11 +41,9 @@ export async function startCamera(access: 'first-use' | 'resume' | 'manual') {
     if (generation !== cameraGeneration || document.visibilityState !== 'visible') return false;
     if (cameraLive()) return true;
     if (pending) return pending;
-    if (permission === 'denied') return false;
-    if (permission !== 'granted' && (access === 'resume' || getSettings().cameraAsked)) return false;
+    if (access === 'resume' && permission !== 'granted') return false;
   }
   releaseStream();
-  if (!getSettings().cameraAsked) updateSettings({ cameraAsked: true });
   const request = navigator.mediaDevices.getUserMedia({
     video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
     audio: false,
@@ -95,10 +97,32 @@ export function useCamera() {
 }
 
 /** "Not allowed", "no camera"...: a message for a failed startCamera(). */
+const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
+const homeScreenApp = typeof window !== 'undefined'
+  && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
+
+// Where to say "always allow" for this site: only the browser can remember it for good
+function whereToAllow() {
+  if (isIOS) {
+    return homeScreenApp || /CriOS|FxiOS|EdgiOS/.test(ua)
+      ? 'iPhone Settings → Apps → Safari → Camera → Allow'
+      : 'Safari’s aA button → Website Settings → Camera → Allow';
+  }
+  if (/Android/i.test(ua)) return 'the icon left of the address bar → Permissions → Camera → Allow';
+  return 'the icon left of the address bar → Camera → Allow';
+}
+
+/** After the browser asked (it wasn't allowed yet): how to make it stop asking. iPhones ask again
+ *  every visit unless you say Allow in Safari's settings; other browsers remember a yes by themselves. */
+export function cameraAlwaysAllowTip() {
+  return isIOS ? `So Safari stops asking each time: ${whereToAllow()}.` : undefined;
+}
+
 export function cameraErrorMessage(e: unknown) {
   const name = (e as Error)?.name;
   if (name === 'NotAllowedError' || name === 'SecurityError') {
-    return 'Camera is blocked for this site. Allow it in your browser’s settings, then turn this on again.';
+    return `The camera isn’t allowed, so there’s no timelapse. To allow it: ${whereToAllow()}, then turn this on.`;
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No front camera found on this device.';
   if (name === 'NotReadableError') return 'Another app is using the camera. Close it, then try again.';

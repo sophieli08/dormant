@@ -1,6 +1,6 @@
 // The session running right now (null when none), kept up to date by api.ts whenever it loads,
 // starts, pauses, resumes, moves or ends your session. Things that run outside any one screen
-// read it: the focus score (focus.ts) and the timer in the tab title (useTabTitle.ts).
+// read it, like the timer in the tab title (useTabTitle.ts).
 import type { StudySession } from '@/types';
 import { useSyncExternalStore } from 'react';
 

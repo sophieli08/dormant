@@ -71,7 +71,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
 - **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").
 - **Timelapse:** see [Timelapse](#timelapse) below.
-- **After ending:** a recap with the timelapse, a focus score ("Left 3 times · 92% focused", `src/lib/focus.ts`) and notes.
+- **After ending:** a recap with the timelapse and notes.
 
 ### Sessions (`src/app/(tabs)/sessions.tsx`)
 - **Views:** Week (a bar per day, change vs last week), Month (a calendar heat map; tap a day for its sessions) and All time (totals, longest streak, favorite spot).
@@ -120,6 +120,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 `src/components/timelapse/`, `src/lib/webCamera.ts`, `webRecorder.ts`, `webFrames.ts`, `video.ts`.
 
 - **On by default.** Starting a session starts the front camera, unless you turned it off on Profile. The setting was switched on once for everyone on Dec 3.
+- **Camera access:** every lock in asks for the camera if the browser doesn't allow it yet (`startCamera('lock-in')`), so the timelapse records unless you say no. Only the browser can remember a yes for good. Chrome and Android do it themselves. iPhones ask on every visit unless you choose Allow (Safari's aA → Website Settings → Camera, or iPhone Settings → Apps → Safari → Camera for the home-screen app), so after asking, the timer shows that tip. If you say no, the red line under the switch tells you where to allow it.
 - **Quality** (since Dec 4): photos are 720×960 and videos are encoded at 5 Mbps. They were 480×640 at 1.8 Mbps, which looked grainy.
 - **Where photos go:** into the browser's storage (IndexedDB), never to a server unless shared. The browser is asked to keep them even when the phone runs low on space. If storage fills up, the camera stops and says why.
 - **Full-screen view:** zooms out of the small preview like a FaceTime tile, with stop and pause buttons like the iPhone camera. Dimming options: off, dim but keep the timer, or dim everything.
@@ -143,8 +144,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Pages you open again (a friend, a spot, a chat, Profile, the leaderboard, plans) start from what they showed last time, then refresh quietly (the `remember` option).
 - **Pull to refresh** works on the four tabs, friends' profiles, Messages, plans and the leaderboard (`usePullToRefresh`).
 - **Live updates** (`src/lib/live.ts`) keep "studying now", spot counts and messages current without refreshing. Screens you can't see wait and catch up once you're back.
-- **The running session** is kept app-wide (`src/lib/currentSession.ts`). It drives the session bar, the tab title and the focus score.
-- **Kept on the device** (`src/lib/settings.ts`, `AsyncStorage`): appearance, alerts, timelapse settings, and whether location and camera were already asked for.
+- **The running session** is kept app-wide (`src/lib/currentSession.ts`). It drives the session bar and the tab title.
+- **Kept on the device** (`src/lib/settings.ts`, `AsyncStorage`): appearance, alerts, timelapse settings, and whether location was already asked for.
 
 ---
 

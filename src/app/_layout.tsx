@@ -6,7 +6,6 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { getActiveSession, getMyProfile } from '@/lib/api';
 import { noteCurrentSession } from '@/lib/currentSession';
-import { startFocusTracking } from '@/lib/focus';
 import { useTabTitle } from '@/lib/useTabTitle';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
@@ -109,10 +108,9 @@ function RootStack() {
   // Older accounts don't have one yet: they pick one before anything else.
   const profile = useApi(() => (user ? getMyProfile() : Promise.resolve(null)), [user?.id]);
 
-  // Your running session, for the focus score and (website) the timer in the tab title.
+  // Your running session, for the session bar and (website) the timer in the tab title.
   // Loaded once here; api.ts keeps it up to date after that.
   useEffect(() => {
-    startFocusTracking();
     if (user) getActiveSession().catch(() => {});
     else noteCurrentSession(null);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
