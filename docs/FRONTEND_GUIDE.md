@@ -52,6 +52,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **What's in it:** comments on your timelapses, replies to your comments, likes on your comments, reactions, comments after yours on friends' posts, friend requests (with Accept and Delete right in the row), and accepted requests (`NotificationRow.tsx`).
 - **Tags:** "Sophie tagged you working together at Van Pelt". If you weren't timing yourself, the row has **Add hours** (the session counts for you too) and **Remove** (you weren't there). Otherwise it says "In your hours too", or that you can add it once they're done.
 - **The team** (developers and designers) also sees "Maya joined Dormant" for every new account.
+- **Loads itself:** the page loads and listens for notifications on its own too, so opening it from a link or reloading it works without the tab bar.
 - **Read, like Instagram:** opening the page marks everything read. The ones that were new sit under "New" while you're there.
 - **Tapping one:**
   - A post notification slides in the post's own page (`src/app/post/[id].tsx`), with the video, reactions and comments, scrolled to the comment and tinted for a moment.
@@ -134,6 +135,13 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Where photos go:** into the browser's storage (IndexedDB), never to a server unless shared. The browser is asked to keep them even when the phone runs low on space. If storage fills up, the camera stops and says why.
 - **Full-screen view:** zooms out of the small preview like a FaceTime tile, with stop and pause buttons like the iPhone camera. Dimming options: off, dim but keep the timer, or dim everything.
 - **Leaving Dormant while recording** pauses your session, because phones stop the camera in the background. A wake lock keeps the screen on while recording. Since Dec 3, profile links don't open while recording, so tapping a friend on the timer can't leave the screen and pause it (`src/lib/recording.ts`).
+- **Phone ↔ Mac** (`src/lib/handoff.ts`): lock in and record on your phone, then open the timer on your Mac. The Mac shows what the phone is recording, live, with **Continue here**.
+  - Only the device you locked in on starts its camera by itself (`dormant.lockedInHere`), so opening the timer on the other one right after doesn't start a second, separate timelapse.
+  - Continuing starts the Mac's camera straight away, so there's no gap. The phone stops and turns its timelapse so far into a short video, and the Mac decodes it back into photos ahead of its own. It's one timelapse.
+  - The phone then shows what the Mac is recording, and can take it back the same way.
+  - If anything fails, the device that had the timelapse keeps it and carries on recording.
+  - Ending the session on either device sends the recording one to the recap, which posts it. The other one goes to Sessions.
+  - The live pictures (150×200, every 1.5 s) and the messages go over a private Realtime channel only you can join. The video goes through your own folder in storage and is deleted once it arrives.
 - **Afterwards:**
   - Playback at 60 pictures a second, with blended frames.
   - Save it as a video.

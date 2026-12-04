@@ -351,7 +351,10 @@ export async function startSession(spotId: string, project?: string, mode: Study
     if (/already have a session running|pick a spot|logged out/i.test(error.message)) throw new Error(error.message);
     throw new Error("Couldn't start your session. Check your connection and try again.");
   }
-  return noted(toSession(data as unknown as SessionRow));
+  const session = toSession(data as unknown as SessionRow);
+  // this device locked in: it's the one whose camera starts by itself (TimelapseSection.tsx)
+  try { localStorage.setItem('dormant.lockedInHere', session.id); } catch {}
+  return noted(session);
 }
 
 // pause_session, resume_session, skip_break, pause_while_away and move_session return the session:
@@ -591,6 +594,30 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   if (error) throw new Error("Couldn't finish sharing. Try again.");
   progress(1);
   return count;
+}
+
+// ---------- Moving a running timelapse to another device (handoff.ts) ----------
+// The device giving it up uploads what it has as a short video next to where the post will go;
+// the device taking over downloads it and deletes it. Only you (and friends, by exact name) can open it.
+
+/** Uploads the timelapse so far, for your other device. Returns its path in the bucket. */
+export async function uploadHandoffClip(sessionId: string, clip: Blob): Promise<string> {
+  const me = await myId();
+  const path = `${me}/${sessionId}/handoff.${clip.type === 'video/webm' ? 'webm' : 'mp4'}`;
+  const { error } = await supabase.storage.from('timelapses').upload(path, clip, { contentType: clip.type || 'video/mp4', upsert: true });
+  if (error) throw new Error("Couldn't send your timelapse over. Check your connection.");
+  return path;
+}
+
+export async function downloadHandoffClip(path: string): Promise<Blob> {
+  if (!path.startsWith(`${await myId()}/`)) throw new Error('That isn’t your timelapse');
+  const { data, error } = await supabase.storage.from('timelapses').download(path);
+  if (error || !data) throw new Error("Couldn't get your timelapse. Check your connection.");
+  return data;
+}
+
+export async function removeHandoffClip(path: string): Promise<void> {
+  await supabase.storage.from('timelapses').remove([path]);
 }
 
 /** Stops sharing: deletes the uploaded photos (the ones on your phone stay). */

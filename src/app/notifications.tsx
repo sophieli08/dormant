@@ -5,7 +5,7 @@ import Ionicons from '@/components/Ionicons';
 import { NotificationRow } from '@/components/NotificationRow';
 import { Screen } from '@/components/Screen';
 import { makeStyles, useColors } from '@/constants/theme';
-import { markAllNotificationsRead, refreshNotifications, useNotifications } from '@/lib/notifications';
+import { markAllNotificationsRead, refreshNotifications, useNotifications, useWatchNotifications } from '@/lib/notifications';
 import { slide, useSlideTarget } from '@/lib/slide';
 import { router } from 'expo-router';
 import { Fragment, useEffect, useState } from 'react';
@@ -20,6 +20,9 @@ export default function Notifications() {
   const colors = useColors();
   const styles = useStyles();
   const { notes, error } = useNotifications();
+  // Load (and listen) here too: opened straight from a link or a reload, there's no tab bar doing it,
+  // and the page used to spin forever. With the tab bar there, the requests are shared.
+  useWatchNotifications();
   const [refreshing, setRefreshing] = useState(false);
 
   // Unread when you got here (or arriving while you're here): "New". Remembered for this visit,

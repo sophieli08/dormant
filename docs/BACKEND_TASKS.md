@@ -149,6 +149,8 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - Only you and your accepted friends can open them (`can_see_timelapse`), through signed links that last an hour.
 - `study_sessions.timelapse_frames` is null when a timelapse isn't shared. Deleting a session or your account deletes its files.
 
+**Moving a running timelapse between your devices** (`20261204000057_timelapse_handoff.sql`). Your devices talk over a private Realtime broadcast channel, `timelapse:<your id>`, which only you can join. Nothing is stored in it. The device giving up the timelapse uploads it as `<you>/<session>/handoff.mp4` in the `timelapses` bucket, using the existing storage rules, and the device taking over deletes it once the frames are in.
+
 **The feed** (`20261203000028_feed.sql`). Every finished session with a timelapse posts automatically to your friends' feed, at the bottom of Home. Taking it down removes the post. `post_comments` holds comments: you can comment on posts you can see and delete your own comments, and the poster can delete any comment on their post.
 
 **Likes, replies and reactions** (`…046`, `…047`, `…048`):

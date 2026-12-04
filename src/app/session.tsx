@@ -35,6 +35,7 @@ import { getSettings, useSettings } from '@/lib/settings';
 import { milesBetween, plural } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { hasTimelapse } from '@/lib/timelapse';
+import { stopCamera } from '@/lib/webCamera';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
@@ -104,6 +105,25 @@ export default function StudySessionScreen() {
     };
   }, [spotId, spotName, hereVersion]);
 
+  // Ended on your other device (phone ↔ Mac): leave the timer the way that device did. If the
+  // timelapse is here (this one was recording), this device shows the recap and posts it.
+  const endingHere = useRef(false);
+  const sessionIdNow = session?.id;
+  useEffect(() => {
+    if (!sessionIdNow || hereVersion === 0) return; // the first load already checked
+    const request = new AbortController();
+    getActiveSession(request.signal)
+      .then(async (active) => {
+        if (request.signal.aborted || endingHere.current || active?.id === sessionIdNow) return;
+        stopCamera();
+        syncPhaseAlerts(null);
+        if (await hasTimelapse(sessionIdNow)) router.replace(`/session-recap/${sessionIdNow}`);
+        else router.dismissTo('/sessions');
+      })
+      .catch(() => {}); // offline: the next change checks again
+    return () => request.abort();
+  }, [hereVersion, sessionIdNow]);
+
   const paused = !!session?.pausedAt;
 
   // Tick once a second while running. The time is always computed from the clock (below),
@@ -171,6 +191,7 @@ export default function StudySessionScreen() {
     const minutes = Math.floor(elapsedMs / 60000);
     const ok = await confirm('End this session?', `You studied ${formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
     if (!ok) return;
+    endingHere.current = true;
     setEnding(true);
     setActionError(undefined);
     try {
@@ -183,6 +204,7 @@ export default function StudySessionScreen() {
       }
     } catch (e) {
       setActionError(e as Error);
+      endingHere.current = false;
       setEnding(false);
     }
   }

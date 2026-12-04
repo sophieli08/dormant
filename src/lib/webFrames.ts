@@ -117,3 +117,81 @@ export async function deleteFrames(sessionId: string) {
 export function keepStorage() {
   navigator.storage?.persist?.().catch(() => {});
 }
+
+// ---------- Moving a timelapse between devices (handoff.ts) ----------
+
+/** The newest photo's capture time and cadence, and how many there are: what another device needs to carry on. */
+export async function frameInfo(sessionId: string): Promise<{ count: number; lastTime: number; interval: number; fps: number } | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  const store = (await db()).transaction(STORE).objectStore(STORE);
+  const [last, count] = await Promise.all([
+    new Promise<Frame | undefined>((resolve, reject) => {
+      const req = store.openCursor(range(sessionId), 'prev');
+      req.onsuccess = () => resolve(req.result?.value as Frame | undefined);
+      req.onerror = () => reject(req.error);
+    }),
+    new Promise<number>((resolve, reject) => {
+      const req = store.count(range(sessionId));
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }),
+  ]);
+  if (!last) return null;
+  return { count, lastTime: last.time, interval: last.interval ?? CAPTURE_MS, fps: last.fps ?? LEGACY_FPS };
+}
+
+/** Before bringing photos over: drops any here from up to `end` (left from an earlier handoff, or
+ *  the second this device's camera overlapped the other's), so the two parts don't interleave. */
+export async function dropFramesUpTo(sessionId: string, end: number) {
+  const tx = (await db()).transaction(STORE, 'readwrite');
+  tx.objectStore(STORE).delete(IDBKeyRange.bound([sessionId, 0], [sessionId, end]));
+  await done(tx);
+}
+
+/** Writes photos brought over from another device (a few at a time, so they're never all in memory). */
+export async function writeImportedFrames(sessionId: string, rows: { time: number; blob: Blob }[], interval: number, fps: number) {
+  const buffers = await Promise.all(rows.map((r) => r.blob.arrayBuffer()));
+  const tx = (await db()).transaction(STORE, 'readwrite');
+  const store = tx.objectStore(STORE);
+  rows.forEach((r, i) => store.put({ sessionId, time: r.time, blob: buffers[i], interval, fps } satisfies Frame));
+  await done(tx);
+}
+
+/** After the other device's photos are in: one continuous timelapse. The photos this device took
+ *  meanwhile are thinned to the other device's cadence, the whole thing is halved while it's over
+ *  the limit (like appendFrame), and the newest photo carries the count and cadence from now on. */
+export async function settleImport(sessionId: string, importedEnd: number, importedInterval: number, fps: number) {
+  const tx = (await db()).transaction(STORE, 'readwrite');
+  const store = tx.objectStore(STORE);
+  const req = store.getAllKeys(range(sessionId));
+  req.onsuccess = () => {
+    let keys = req.result as [string, number][];
+    let interval = importedInterval;
+    // this device's own photos since: keep one per `interval`, as if the other device had carried on
+    let lastKept = importedEnd;
+    keys = keys.filter((key) => {
+      const time = key[1];
+      if (time <= importedEnd) return true;
+      if (time >= lastKept + interval - 4) {
+        lastKept = time;
+        return true;
+      }
+      store.delete(key);
+      return false;
+    });
+    while (keys.length > MAX_FRAMES) {
+      keys = keys.filter((key, index) => {
+        if (index % 2) store.delete(key);
+        return !(index % 2);
+      });
+      interval *= 2;
+    }
+    const newest = keys[keys.length - 1];
+    if (!newest) return;
+    const last = store.get(newest);
+    last.onsuccess = () => {
+      if (last.result) store.put({ ...(last.result as Frame), count: keys.length, interval, fps });
+    };
+  };
+  await done(tx);
+}

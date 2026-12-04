@@ -11,10 +11,11 @@ import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, currentCameraId, 
 import { OptionSheet } from '@/components/OptionSheet';
 import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
+import { useHandoff } from '@/lib/handoff';
 import type { StudySession } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 
@@ -103,9 +104,20 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     setNotice(undefined);
   }
 
+  // Your other device (phone ↔ Mac): see what it's recording, and continue the timelapse here
+  // (lib/handoff.ts). While this one records, it shows the other device what it's recording.
+  const handoff = useHandoff(sessionId, {
+    recording,
+    startRecording: () => turnOn('manual'),
+    stopRecording: turnOff,
+    resumeRecording: () => turnOn('resume'),
+  });
+
   // When the timer opens: start by itself right after you lock in (Profile → Timelapse "On"),
   // or pick the timelapse back up if this session already has photos (the tab was closed or reloaded).
-  const startedFresh = useRef(elapsedMs < 60_000);
+  // Only on the device you locked in on: opening the timer on your other device (phone ↔ Mac) right
+  // after shouldn't start a second, separate timelapse (that one shows "Continue here" instead).
+  const startedFresh = useRef(elapsedMs < 60_000 && lockedInHere(sessionId));
   useEffect(() => {
     if (!timelapseSupported) return;
     let cancelled = false;
@@ -230,13 +242,27 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           <GlassSwitch
             value={recording}
             onValueChange={(v) => {
-              if (v) turnOn('manual');
+              if (v && handoff.remote) void handoff.takeOver();
+              else if (v) turnOn('manual');
               else turnOff();
             }}
             disabled={starting}
             accessibilityLabel="Record timelapse"
           />
         </View>
+        {handoff.error && (
+          <AppText size={13} color={colors.error}>{handoff.error}</AppText>
+        )}
+        {handoff.status ? (
+          <View style={styles.inlineStart}>
+            <ActivityIndicator size="small" color={colors.sage} />
+            <AppText size={13} color={colors.sage} style={{ flexShrink: 1 }}>
+              {handoff.status.text}{handoff.status.percent !== undefined ? ` ${handoff.status.percent}%` : ''}
+            </AppText>
+          </View>
+        ) : handoff.notice && !problem ? (
+          <AppText size={13} color={colors.sage}>{handoff.notice}</AppText>
+        ) : null}
         {problem || (on && storageFull) ? (
           <AppText size={13} color={colors.error}>
             {problem ?? 'This browser is out of room for photos, so the timelapse stopped. What’s recorded so far is saved.'}
@@ -263,6 +289,28 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           onClose={() => setChoosingCamera(false)}
         />
       </View>
+      {!recording && handoff.remote && (
+        // recording on your other device: its live picture, and "Continue here"
+        <View style={styles.previewRow}>
+          <View style={styles.remoteTile}>
+            <Image source={{ uri: handoff.remote.image }} style={{ width: '100%', height: '100%' }} accessibilityLabel={`What your ${handoff.remote.name} is recording`} />
+            <View style={styles.liveBadge}>
+              <View style={styles.liveDot} />
+              <AppText weight="semibold" size={12} color={colors.white}>{handoff.remote.name}</AppText>
+            </View>
+          </View>
+          <View style={{ gap: 8, flexShrink: 1 }}>
+            <AppText weight="semibold" size={15}>Recording on your {handoff.remote.name}</AppText>
+            <AppText size={13} color={colors.mutedStrong}>
+              Continue here and this {deviceNoun()} takes over. Your {handoff.remote.name} stops, and its part comes with it.
+            </AppText>
+            <Squishy onPress={() => void handoff.takeOver()} disabled={starting} style={styles.full} accessibilityRole="button" accessibilityLabel={`Continue the timelapse on this ${deviceNoun()}`}>
+              <Ionicons name="videocam-outline" size={18} color={colors.forest} />
+              <AppText weight="semibold" size={15}>Continue here</AppText>
+            </Squishy>
+          </View>
+        </View>
+      )}
       {recording && (
         <View style={styles.previewRow}>
           <Pressable ref={tile} onPress={openBig} accessibilityRole="button" accessibilityLabel="See the camera full screen">
@@ -297,6 +345,18 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       )}
     </View>
   );
+}
+
+function lockedInHere(sessionId: string) {
+  try { return localStorage.getItem('dormant.lockedInHere') === sessionId; } catch { return true; }
+}
+
+// "this phone", "this computer": for the Continue here card
+function deviceNoun() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
+  if (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'tablet';
+  return 'computer';
 }
 
 // Best-effort heads-up when you leave the tab mid-recording. Browsers only show it if notifications
@@ -341,5 +401,9 @@ const useStyles = makeStyles((colors) => ({
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   full: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, alignSelf: 'flex-start', backgroundColor: colors.surface, ...squircle(19) },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  inlineStart: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  remoteTile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: '#000' },
+  liveBadge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.5)' },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },
   tilePlaceholder: { width: 96, height: 128, borderRadius: 12, backgroundColor: colors.pine },
 }));

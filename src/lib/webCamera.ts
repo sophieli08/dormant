@@ -93,6 +93,11 @@ export async function listCameras(): Promise<CameraChoice[]> {
   }
 }
 
+/** The live camera stream, or null (handoff.ts takes small preview pictures from it). */
+export function cameraStream() {
+  return cameraLive() ? stream : null;
+}
+
 /** The camera that's on now. */
 export function currentCameraId() {
   return stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null;
