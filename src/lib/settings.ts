@@ -16,10 +16,11 @@ type LocalSettings = {
   locationAsked: boolean; // the browser has already received an access request
   locationAllowed: boolean;  // you've said yes before (home-screen apps on iPhone can forget, so it asks again)
   locationDeclined: boolean; // you said no: don't ask again unless you turn it on in Profile
+  cameraId: string | null; // the timelapse camera you picked (a laptop's own or an iPhone's); null = the browser's choice
 };
 
 const KEY = 'dormant.settings';
-const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, locationAllowed: false, locationDeclined: false, version: 3 };
+const DEFAULTS: LocalSettings = { appearance: 'system', alerts: true, timelapse: true, timelapseDimming: 'timer', suggest: 'nearest', locationAsked: false, locationAllowed: false, locationDeclined: false, cameraId: null, version: 3 };
 
 let current: LocalSettings = DEFAULTS;
 const listeners = new Set<() => void>();

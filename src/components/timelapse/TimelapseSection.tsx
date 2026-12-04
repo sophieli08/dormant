@@ -7,7 +7,8 @@ import { formatMinutes } from '@/lib/format';
 import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { browserPermission } from '@/lib/browserPermissions';
-import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, startCamera, stopCamera, useCamera } from '@/lib/webCamera';
+import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, currentCameraId, listCameras, startCamera, stopCamera, switchCamera, useCamera, type CameraChoice } from '@/lib/webCamera';
+import { OptionSheet } from '@/components/OptionSheet';
 import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
 import type { StudySession } from '@/types';
@@ -177,6 +178,32 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     return () => clearTimeout(retry);
   }, [recording, live, starting]);
 
+  // More than one camera (a laptop's own and an iPhone through Continuity Camera, or a webcam):
+  // say which one is recording and let you pick. The pick is remembered on this device.
+  const [cameras, setCameras] = useState<CameraChoice[]>([]);
+  const [choosingCamera, setChoosingCamera] = useState(false);
+  useEffect(() => {
+    if (!live) return;
+    let stopped = false;
+    const load = () => listCameras().then((list) => { if (!stopped) setCameras(list); });
+    load();
+    navigator.mediaDevices?.addEventListener?.('devicechange', load);
+    return () => {
+      stopped = true;
+      navigator.mediaDevices?.removeEventListener?.('devicechange', load);
+    };
+  }, [live]);
+  const cameraNow = live ? currentCameraId() : null;
+  const cameraName = cameras.find((c) => c.id === cameraNow)?.label;
+  async function chooseCamera(id: string) {
+    setProblem(undefined);
+    try {
+      await switchCamera(id);
+    } catch (e) {
+      setProblem(cameraErrorMessage(e));
+    }
+  }
+
   useWakeLock(recording);
   // profile links don't open while recording: leaving the timer would pause it (recording.ts)
   useEffect(() => {
@@ -219,6 +246,22 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
             {notice ?? 'Keep this tab open and on screen to record. Tap the preview for full screen.'}
           </AppText>
         ) : null}
+        {recording && cameras.length > 1 && (
+          <Pressable onPress={() => setChoosingCamera(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Camera: ${cameraName ?? 'unknown'}. Change camera.`} style={{ alignSelf: 'flex-start' }}>
+            <AppText size={13} color={colors.mutedStrong}>
+              {`Camera: ${cameraName ?? 'this one'} · `}
+              <AppText size={13} weight="semibold" color={colors.forest}>Change</AppText>
+            </AppText>
+          </Pressable>
+        )}
+        <OptionSheet
+          visible={choosingCamera}
+          title="Camera"
+          options={cameras.map((c) => ({ value: c.id, label: c.label }))}
+          selected={cameraNow ?? ''}
+          onSelect={(id) => void chooseCamera(id)}
+          onClose={() => setChoosingCamera(false)}
+        />
       </View>
       {recording && (
         <View style={styles.previewRow}>

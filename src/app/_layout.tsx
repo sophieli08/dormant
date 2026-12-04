@@ -28,6 +28,8 @@ export default function RootLayout() {
   useEffect(() => {
     document.documentElement.style.setProperty('--field-focus', colors.sage);
     document.documentElement.style.setProperty('--field-error', colors.error);
+    document.documentElement.style.setProperty('--field-bg', colors.surface);
+    document.documentElement.style.setProperty('--field-text', colors.forest);
   }, [colors]);
 
   useEffect(() => {

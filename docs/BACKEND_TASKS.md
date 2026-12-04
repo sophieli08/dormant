@@ -70,6 +70,7 @@ There are **17 public spots**: Amy Gutmann Hall, ARB, Biotech Commons, Fisher Fi
 - Your friends can read your personal spots, so "Studying at …" and plans still make sense to them. Nobody else can.
 - If you tick "pitch it", a row goes into `spot_pitches`, which only you and the developers can read. Developers review pitches in the dashboard and add good spots for everyone.
 - Names are unique among public spots, and among each person's own spots.
+- `remove_my_spot()` takes one of your own spots (not your dorm) off your list. It deletes it if nothing points to it; with past sessions, plans or a pitch it's archived instead, so those keep working. Adding one with the same name brings it back, and archived ones don't count toward the 10 (`20261204000052_hill_atrium_remove_spots_carol_friends.sql`).
 
 **Your dorm** (same migration). `college_houses` lists the 13 college houses (8 first-year). `set_my_dorm(house)` makes or moves a personal "My dorm · Hill" spot at that house, using the `dorm.jpg` photo; clearing your dorm archives the spot. Where you live is stored only on that spot, which only you and your friends can read, and not on your profile, which every logged-in user can read.
 
@@ -116,7 +117,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 **`friendships`** holds a pending or accepted pair. Through `api.ts` you can search by username, send a request (which accepts instead if they already sent you one), accept, decline, cancel, and unfriend.
 
-**Developers are everyone's friends** (`20261201000019_dev_friends.sql`). New accounts are automatically friends with every username in `auto_friend_usernames` (sophie, kevin, ryan). A missing username is skipped and never blocks a sign-up.
+**Developers are everyone's friends** (`20261201000019_dev_friends.sql`). New accounts are automatically friends with every username in `auto_friend_usernames` (sophie, kevin, ryan, and since Dec 4 carolli, who was also made friends with everyone already signed up). A missing username is skipped and never blocks a sign-up.
 
 **Team badge** (`20261203000036_developers.sql`, `20261203000037_team_roles.sql`). `profiles.is_developer` and `team_role` (developer, designer, or developer & designer) show a badge by the team's names. They can't be changed from the app; they're set in the SQL editor.
 

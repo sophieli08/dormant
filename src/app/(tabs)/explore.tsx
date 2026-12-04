@@ -9,6 +9,7 @@ import { size, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
+import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
@@ -35,6 +36,7 @@ export default function Explore() {
   const { data: allSpots, error, reload } = spotsApi;
   const refresh = usePullToRefresh([spotsApi]); // pull down: fresh "N studying" counts
   useLiveSpotCounts(reload); // ...and they update by themselves when someone locks in or ends
+  useRefreshOnReturn(reload); // back from a spot you removed: it's gone
   const here = useMyLocation(); // for "0.3 mi" and closest-first
   const spots = allSpots && withDistances(allSpots, here).filter((s) => matchesFilters(s, filters) &&
     (s.name.toLowerCase().includes(query) || s.shortName.toLowerCase().includes(query))); // instant: no waiting for the network

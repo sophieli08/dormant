@@ -4,10 +4,12 @@ import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { reactToPost, removeReaction } from '@/lib/api';
+import { getMyProfile, reactToPost, removeReaction } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { useApi } from '@/lib/useApi';
 import type { PostReaction } from '@/types';
 import { Fragment, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 const YOUR_AVATAR = require('@/assets/images/profile.png');
 
@@ -31,6 +33,9 @@ function firstEmoji(text: string) {
  * Changes show straight away and are undone if saving fails.
  */
 export function useReactions(sessionId: string, initial: PostReaction[]) {
+  // yours show with your real id and photo straight away, so they group with the ones already saved
+  const { user } = useAuth();
+  const me = useApi(() => getMyProfile(), [], 'my-profile');
   const [list, setList] = useState(initial);
   const [error, setError] = useState<Error>();
   // a fresh feed (pull to refresh) brings everyone's latest
@@ -46,7 +51,7 @@ export function useReactions(sessionId: string, initial: PostReaction[]) {
     const before = list;
     setError(undefined);
     setList(on
-      ? [{ userId: 'you', name: 'You', avatar: YOUR_AVATAR, emoji, isYou: true }, ...list]
+      ? [{ userId: user?.id ?? 'you', name: 'You', avatar: me.data?.avatarUrl ? { uri: me.data.avatarUrl } : YOUR_AVATAR, emoji, isYou: true }, ...list]
       : list.filter((r) => !(r.isYou && r.emoji === emoji)));
     try {
       if (on) await reactToPost(sessionId, emoji);
@@ -81,8 +86,8 @@ function grouped(list: PostReaction[]): Group[] {
   return [...groups.values()];
 }
 
-/** The chips under a timelapse: "❤️ 3  🔥 1  [😊+]". Tap a chip to add or take back yours,
- *  hold one to see who reacted, and the last button picks any emoji. */
+/** The chips under a timelapse, like Slack and Discord: "❤️ 3  🔥 1  [😊+]". Tap a chip to add or
+ *  take back yours, hold one to see who reacted, and the last button picks any emoji. */
 export function ReactionBar({ reactions }: { reactions: ReturnType<typeof useReactions> }) {
   const colors = useColors();
   const styles = useStyles();
@@ -113,25 +118,10 @@ export function ReactionBar({ reactions }: { reactions: ReturnType<typeof useRea
         <Ionicons name="happy-outline" size={17} color={colors.forest} />
         <Ionicons name="add" size={13} color={colors.forest} style={{ marginLeft: -3 }} />
       </Squishy>
-      {groups.length > 0 && (
-        <Pressable onPress={() => setShowing(true)} hitSlop={6} accessibilityRole="button" style={{ justifyContent: 'center' }}>
-          <AppText size={12} color={colors.mutedStrong} numberOfLines={1}>
-            {whoLine(reactions.list)}
-          </AppText>
-        </Pressable>
-      )}
       <EmojiSheet visible={picking} mine={reactions.mine} onPick={(emoji) => reactions.toggle(emoji)} onClose={() => setPicking(false)} />
       <WhoReactedSheet visible={showing} list={reactions.list} onClose={() => setShowing(false)} />
     </View>
   );
-}
-
-// "Ryan reacted", "Ryan & Carol reacted", "Ryan + 3 others"
-function whoLine(list: PostReaction[]) {
-  const people = [...new Map(list.map((r) => [r.userId, r.isYou ? 'You' : r.name.split(' ')[0]])).values()];
-  if (people.length === 1) return `${people[0]} reacted`;
-  if (people.length === 2) return `${people[0]} & ${people[1]}`;
-  return `${people[0]} + ${people.length - 1} others`;
 }
 
 function EmojiSheet({ visible, mine, onPick, onClose }: {

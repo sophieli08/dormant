@@ -7,7 +7,8 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { getActiveSession, getMyProfile, getSpot, startSession } from '@/lib/api';
+import { getActiveSession, getMyProfile, getSpot, removeMySpot, startSession } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta, withDistances } from '@/lib/spots';
 import { useLiveSpotCounts } from '@/lib/live';
@@ -59,6 +60,25 @@ export default function SpotDetail() {
       reloadActive(); // maybe one was started on another device: then offer to go to it
     } finally {
       setStarting(false);
+    }
+  }
+
+  // A spot you added yourself (not your dorm: that's Profile → Dorm) can be taken off your list
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<Error>();
+  async function handleRemove() {
+    if (!spot) return;
+    const ok = await confirm(`Remove ${spot.name}?`, 'It comes off your spot list. Sessions you had there stay in your history.', 'Remove');
+    if (!ok) return;
+    setRemoving(true);
+    setRemoveError(undefined);
+    try {
+      await removeMySpot(spot.id);
+      if (router.canGoBack()) router.back();
+      else router.replace('/explore');
+    } catch (e) {
+      setRemoveError(e as Error);
+      setRemoving(false);
     }
   }
 
@@ -200,6 +220,13 @@ export default function SpotDetail() {
                 </AppText>
               )}
             </>
+          )}
+
+          {spot.mine && !spot.isDorm && (
+            <View style={{ gap: 8, marginTop: 8 }}>
+              <Button outline title="Remove this spot" icon="trash-outline" onPress={handleRemove} loading={removing} />
+              <ErrorMessage error={removeError} />
+            </View>
           )}
         </>
       )}

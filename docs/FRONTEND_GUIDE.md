@@ -42,7 +42,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.**
 - **Messages button** with an unread count.
 - **Feed:** friends' timelapses, which autoplay, with comments and reactions.
-  - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. You can add several different emojis, up to 20 on one post.
+  - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. You can add several different emojis, up to 20 on one post. There's no "who reacted" line under the chips (like Slack and Discord); your own show with your real photo and id straight away, so they group with the saved ones.
+  - **Videos load ahead:** each one starts loading about a screen before it scrolls in and stays loaded (paused) until it's about a screen away again (`FeedTimelapse.tsx`, `NEAR`), so it's ready when you reach it or scroll back. Not further: clips are several MB, and phones only play so many videos at once.
   - **Comments** work like Instagram's (`CommentsSheet.tsx`): each comment has a heart with a like count, "♥ by Ryan" when the poster liked it, and Reply. Replies sit indented under their comment along a thread line, with "@Ryan" when they answer someone else, and threads longer than two fold up.
 
 ### Notifications (`src/app/notifications.tsx`)
@@ -104,6 +105,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Your stats.**
 - **Settings:**
   - Focus and break length, and what Lock in suggests: the nearest spot, or one spot you always start on.
+  - **Your own spots** have "Remove this spot" at the bottom of their page (`remove_my_spot`). Your dorm is changed on Profile instead.
   - **Dorm**: picking one adds "My dorm" as a spot. Its card says "Your own spot", or, when friends are studying in their own dorm in the same house, "Ryan's studying in Hill too" (since Dec 4).
   - Who sees where you study.
   - Appearance.
@@ -121,6 +123,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 `src/components/timelapse/`, `src/lib/webCamera.ts`, `webRecorder.ts`, `webFrames.ts`, `video.ts`.
 
 - **On by default.** Starting a session starts the front camera, unless you turned it off on Profile. The setting was switched on once for everyone on Dec 3.
+- **Which camera:** with more than one (a Mac's own and an iPhone through Continuity Camera, or a webcam), the timer shows "Camera: … · Change". The pick is remembered on that device (`settings.cameraId`); if it's gone next time, the usual camera is used.
 - **Camera access:** every lock in asks for the camera if the browser doesn't allow it yet (`startCamera('lock-in')`), so the timelapse records unless you say no. Only the browser can remember a yes for good. Chrome and Android do it themselves. iPhones ask on every visit unless you choose Allow (Safari's aA → Website Settings → Camera, or iPhone Settings → Apps → Safari → Camera for the home-screen app), so after asking, the timer shows that tip. If you say no, the red line under the switch tells you where to allow it.
 - **Quality** (since Dec 4): photos are 720×960 and videos are encoded at 5 Mbps. They were 480×640 at 1.8 Mbps, which looked grainy.
 - **Where photos go:** into the browser's storage (IndexedDB), never to a server unless shared. The browser is asked to keep them even when the phone runs low on space. If storage fills up, the camera stops and says why.

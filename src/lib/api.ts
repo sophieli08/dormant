@@ -143,6 +143,13 @@ export async function addMySpot(spot: {
   return data as string;
 }
 
+/** Removes a spot you added from your list (20261204000052_...remove_spots...sql). One with past
+ *  sessions or plans is only put away, so those still show where they were. Not for your dorm. */
+export async function removeMySpot(spotId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_my_spot', { spot: spotId });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't remove that spot. Try again.");
+}
+
 /** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
 export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
 async function loadCollegeHouses(): Promise<CollegeHouse[]> {

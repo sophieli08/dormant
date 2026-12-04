@@ -10,11 +10,12 @@ type Props = {
   cover?: string | null;
   playback?: { playing: boolean; onChange: (playing: boolean) => void };
   onDoubleTap?: () => void; // the feed: double tap reacts ❤️ (a single tap then waits a moment to be sure)
+  held?: boolean; // the feed: loaded ahead but off screen, so paused without the play button
 };
 const DOUBLE_TAP_MS = 280;
 const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
-export function TimelapsePlayer({ media, cover, playback, onDoubleTap }: Props) {
+export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = false }: Props) {
   const styles = useStyles();
   const fill = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -34,7 +35,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap }: Props) 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (!playing) {
+    if (!playing || held) {
       v.pause();
       return;
     }
@@ -53,7 +54,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap }: Props) 
       events.forEach((e) => window.removeEventListener(e, start, true));
       document.removeEventListener('visibilitychange', start);
     };
-  }, [playing, media, attempt]);
+  }, [playing, held, media, attempt]);
 
   // With a double tap: the first tap waits; a second one in time is the double tap, otherwise it's a tap
   const pendingTap = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -93,7 +94,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap }: Props) 
       ) : (
         <>
           {cover && <img alt="" src={cover} style={{ ...surface, position: 'absolute' }} />}
-          <SequenceCanvas key={attempt} sequence={media} playing={playing} progress={progress} onError={onError} />
+          <SequenceCanvas key={attempt} sequence={media} playing={playing && !held} progress={progress} onError={onError} />
         </>
       )}
       {(!playing || failed) && (

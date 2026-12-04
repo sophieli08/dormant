@@ -3,6 +3,7 @@
 // TimelapseSection.tsx turns it on and off; TimelapseCamera.tsx shows it and takes photos.
 import { useSyncExternalStore } from 'react';
 import { browserPermission } from './browserPermissions';
+import { getSettings, updateSettings } from './settings';
 
 let stream: MediaStream | null = null;
 let pending: Promise<boolean> | undefined;
@@ -44,9 +45,16 @@ export async function startCamera(access: 'lock-in' | 'resume' | 'manual') {
     if (access === 'resume' && permission !== 'granted') return false;
   }
   releaseStream();
-  const request = navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+  const size = { width: { ideal: 1280 }, height: { ideal: 960 } };
+  const chosen = getSettings().cameraId;
+  const open = (id: string | null) => navigator.mediaDevices.getUserMedia({
+    video: id ? { deviceId: { exact: id }, ...size } : { facingMode: 'user', ...size },
     audio: false,
+  });
+  const request = open(chosen).catch((e: Error) => {
+    // the camera you picked isn't here now (the iPhone went away): the usual one instead
+    if (!chosen || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e.name)) throw e;
+    return open(null);
   }).then((next) => {
     if (pending !== request) {
       next.getTracks().forEach((track) => track.stop());
@@ -68,6 +76,35 @@ export async function startCamera(access: 'lock-in' | 'resume' | 'manual') {
   } finally {
     if (pending === request) pending = undefined;
   }
+}
+
+export type CameraChoice = { id: string; label: string };
+
+/** The cameras this device has (a laptop's own, an iPhone through Continuity Camera, a webcam).
+ *  Names only show once the camera is allowed. */
+export async function listCameras(): Promise<CameraChoice[]> {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices
+      .filter((d) => d.kind === 'videoinput' && d.deviceId)
+      .map((d, i) => ({ id: d.deviceId, label: d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '') || `Camera ${i + 1}` }));
+  } catch {
+    return [];
+  }
+}
+
+/** The camera that's on now. */
+export function currentCameraId() {
+  return stream?.getVideoTracks()[0]?.getSettings().deviceId ?? null;
+}
+
+/** Use this camera from now on (remembered on this device), switching over now if one is on. */
+export async function switchCamera(id: string) {
+  updateSettings({ cameraId: id });
+  if (!stream && !pending) return false;
+  releaseStream();
+  pending = undefined;
+  return startCamera('manual');
 }
 
 export function stopCamera() {

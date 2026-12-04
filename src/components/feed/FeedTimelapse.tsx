@@ -10,11 +10,25 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-nat
 
 type Cache = { id: string; count: number; media: TimelapseMedia; expiresAt: number };
 const VISIBLE_FRACTION = 0.25;
+// The video loads about a screen before it scrolls into view and stays loaded (paused) until it's
+// about a screen away again, so it's ready when you reach it and when you scroll back to it.
+// (Not further: a 30-second clip is several megabytes, and phones only play so many videos at once.)
+const NEAR = '100% 0px';
+
+// The box that scrolls (Home's list is its own scroll box, not the page): "near" is measured in it
+function scrollBox(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if (overflowY === 'auto' || overflowY === 'scroll') return p;
+  }
+  return null;
+}
 
 export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; active: boolean; onDoubleTap?: () => void }) {
   const media = useRef<HTMLDivElement>(null);
   const cache = useRef<Cache | null>(null);
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
   // Always playing as you scroll: a tap pauses it, and it plays again once you scroll back to it
   const [playing, setPlaying] = useState(true);
 
@@ -40,17 +54,23 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
       { threshold: VISIBLE_FRACTION },
     );
     observer.observe(media.current);
-    return () => observer.disconnect();
+    const nearby = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: scrollBox(media.current), rootMargin: NEAR });
+    nearby.observe(media.current);
+    return () => {
+      observer.disconnect();
+      nearby.disconnect();
+    };
   }, []);
 
   return (
     <div ref={media} style={{ width: '100%' }}>
-      {active && inView ? (
+      {near || (active && inView) ? (
         <VisibleTimelapse
           key={post.session.sharedFrames ?? 'local'}
           post={post}
           loadSharedMedia={loadSharedMedia}
           playing={playing}
+          held={!(active && inView)}
           onPlayingChange={setPlaying}
           onDoubleTap={onDoubleTap}
         />
@@ -61,8 +81,10 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
   );
 }
 
-function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange, onDoubleTap }: {
+// held: loaded but not playing (just off screen, or the feed is covered): no play button over it
+function VisibleTimelapse({ post, loadSharedMedia, playing, held, onPlayingChange, onDoubleTap }: {
   post: FeedPost;
+  held: boolean;
   onDoubleTap?: () => void;
   loadSharedMedia: (id: string, count: number) => Promise<TimelapseMedia>;
   playing: boolean;
@@ -100,7 +122,7 @@ function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange, onD
   }, [attempt, loadSharedMedia, id, own, sharedFrames]);
 
   if (result && 'media' in result) {
-    return <TimelapsePlayer media={result.media} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} onDoubleTap={onDoubleTap} />;
+    return <TimelapsePlayer media={result.media} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} held={held} onDoubleTap={onDoubleTap} />;
   }
 
   return (
