@@ -312,7 +312,7 @@ export default function Chat() {
             typing(t);
           }}
           placeholder={first ? `Message ${first}` : 'Message'}
-          placeholderTextColor={colors.sage}
+          placeholderTextColor={colors.placeholder}
           maxLength={1000}
           returnKeyType="send"
           submitBehavior="submit"

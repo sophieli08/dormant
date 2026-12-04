@@ -150,7 +150,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
           value={name}
           onChangeText={setName}
           placeholder="New topic: a class, a project, lunch…"
-          placeholderTextColor={colors.sage}
+          placeholderTextColor={colors.placeholder}
           maxLength={30}
           returnKeyType="done"
           onSubmitEditing={add}

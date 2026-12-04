@@ -168,7 +168,7 @@ function EmojiSheet({ visible, mine, onPick, onClose }: {
           else setTyped(text);
         }}
         placeholder="Or type any emoji"
-        placeholderTextColor={colors.sage}
+        placeholderTextColor={colors.placeholder}
         style={styles.input}
         accessibilityLabel="Type any emoji"
       />

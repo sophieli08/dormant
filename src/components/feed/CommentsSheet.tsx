@@ -196,7 +196,7 @@ export function CommentsSheet({ post, visible, onClose, onChanged }: Props) {
           value={text}
           onChangeText={setText}
           placeholder={replyingTo ? `Reply to ${replyingTo.isYou ? 'yourself' : replyingTo.author.name}` : 'Add a comment'}
-          placeholderTextColor={colors.sage}
+          placeholderTextColor={colors.placeholder}
           maxLength={280}
           returnKeyType="send"
           onSubmitEditing={send}

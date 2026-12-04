@@ -363,7 +363,7 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
           value={text}
           onChangeText={setText}
           placeholder="Add a note"
-          placeholderTextColor={colors.sage}
+          placeholderTextColor={colors.placeholder}
           maxLength={280}
           returnKeyType="send"
           onSubmitEditing={post}

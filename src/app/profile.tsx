@@ -311,7 +311,7 @@ export default function ProfileScreen() {
                 value={nameDraft}
                 onChangeText={setNameDraft}
                 placeholder="Your name"
-                placeholderTextColor={colors.sage}
+                placeholderTextColor={colors.placeholder}
                 autoCapitalize="words"
                 autoComplete="name"
                 returnKeyType="next"
@@ -330,7 +330,7 @@ export default function ProfileScreen() {
                   value={usernameDraft}
                   onChangeText={(t) => setUsernameDraft(t.replace(/\s/g, ''))}
                   placeholder="username"
-                  placeholderTextColor={colors.sage}
+                  placeholderTextColor={colors.placeholder}
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="username-new"

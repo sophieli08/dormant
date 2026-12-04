@@ -218,7 +218,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                     value={newTopic}
                     onChangeText={setNewTopic}
                     placeholder="A class or project: CIS 1200 midterm"
-                    placeholderTextColor={colors.sage}
+                    placeholderTextColor={colors.placeholder}
                     maxLength={30}
                     autoFocus
                     returnKeyType="done"
@@ -253,7 +253,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
                 value={title}
                 onChangeText={setTitle}
                 placeholder={suggestedTitle}
-                placeholderTextColor={colors.sage}
+                placeholderTextColor={colors.placeholder}
                 maxLength={60}
                 returnKeyType="done"
                 style={styles.input}

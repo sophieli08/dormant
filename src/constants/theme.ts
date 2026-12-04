@@ -22,6 +22,7 @@ const light = {
   surface: '#FFFFFF',   // cards
   muted: '#53695B',       // second lines of text
   mutedStrong: '#425B4C',
+  placeholder: 'rgba(24,60,48,0.42)', // hint text in empty text boxes: faded ink, not the green accent
   field: '#E6EBDF',   // search bar: a soft green, like the other tints
   notes: 'rgba(0,0,0,0.07)',         // session notes box
   barPale: '#CFD8C6',                // week bars that aren't highlighted
@@ -56,6 +57,7 @@ const dark: typeof light = {
   surface: '#17241F',   // cards
   muted: 'rgba(232,237,230,0.6)',
   mutedStrong: 'rgba(232,237,230,0.72)',
+  placeholder: 'rgba(232,237,230,0.4)',
   field: 'rgba(157,187,128,0.16)',
   notes: 'rgba(232,237,230,0.06)',
   barPale: 'rgba(157,187,128,0.22)',

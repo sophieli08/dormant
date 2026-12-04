@@ -22,7 +22,7 @@ export function CodeField({ value, onChangeText, onDone, error }: Props) {
         if (code.length === 6) onDone?.(code);
       }}
       placeholder="_ _ _ _ _ _"
-      placeholderTextColor={colors.sage}
+      placeholderTextColor={colors.placeholder}
       keyboardType="number-pad"
       inputMode="numeric"
       autoComplete="one-time-code"

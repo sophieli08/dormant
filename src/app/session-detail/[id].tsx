@@ -218,7 +218,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
             value={notes}
             onChangeText={setNotes}
             placeholder="What did you get done? What's next?"
-            placeholderTextColor={colors.sage}
+            placeholderTextColor={colors.placeholder}
             multiline
             autoFocus
             style={[styles.input, { flex: 1, textAlignVertical: 'top' }]}
