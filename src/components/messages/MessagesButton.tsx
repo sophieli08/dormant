@@ -2,7 +2,10 @@ import { slide } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { GlassButton } from '@/components/GlassButton';
 import { makeStyles, useColors } from '@/constants/theme';
+import { getConversations, getFriends } from '@/lib/api';
+import { prefetch } from '@/lib/useApi';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -13,6 +16,16 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
   const colors = useColors();
   const styles = useStyles();
   const disc = size - 10; // the profile photo's size inside its ring
+
+  // Messages opens with your chats and friends already there: load them while you're on Home,
+  // shortly after it opens, and again when a new message comes in (the unread count changes)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      prefetch('conversations', [], getConversations);
+      prefetch('friends', [], getFriends);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [unread]);
   return (
     <View>
       <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}>

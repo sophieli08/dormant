@@ -1,5 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
-import { slide } from '@/lib/slide';
+import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
@@ -42,6 +42,7 @@ const THEIR_AVATAR = 28; // their photo beside the last message of each of their
 //   - type and the send button pops up; GIF is on the left
 // Dots show while they're typing. Hold a message (or hover it and click ⋯) to copy, unsend or delete it.
 export default function Chat() {
+  useSlideTarget();
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();

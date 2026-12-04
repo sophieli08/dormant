@@ -11,6 +11,14 @@ supabase.auth.onAuthStateChange((_event, session) => {
   rememberedFor = id;
 });
 
+// Load something ahead of time (e.g. Messages while you're on Home), so the page it's for opens with it.
+// Same name and deps as that page's useApi(..., remember).
+export function prefetch<T>(remember: string, deps: unknown[], fn: () => Promise<T>) {
+  fn()
+    .then((data) => remembered.set(`${remember}:${JSON.stringify(deps)}`, data))
+    .catch(() => {});
+}
+
 // Loads data for a screen: const { data, loading, error, reload } = useApi(() => getSpots(query), [query]);
 // Runs again whenever something in `deps` changes, or when you call reload().
 // remember: a name for what it loads (e.g. 'person'): opening it again starts from the last answer.

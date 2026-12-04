@@ -1,4 +1,4 @@
-import { slide } from '@/lib/slide';
+import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
@@ -10,14 +10,14 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { makeStyles, screenPadding, size, squircle, useColors } from '@/constants/theme';
-import { getConversations, getFriends } from '@/lib/api';
+import { getConversations, getFriends, getMessages, getPerson } from '@/lib/api';
 import { useLiveMessages, useLiveSessions } from '@/lib/live';
-import { useApi } from '@/lib/useApi';
+import { prefetch, useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Conversation, Friend } from '@/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const openChat = (friendId: string) => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id: friendId } }));
@@ -32,6 +32,7 @@ const isStudying = (f: Friend) => f.studyingForMin !== undefined;
 //     photo for their profile, anywhere else on the row for the chat.
 // The pencil (or "Send message" when there are no chats yet) starts a chat with any friend.
 export default function Messages() {
+  useSlideTarget();
   const colors = useColors();
   const chats = useApi(getConversations, [], 'conversations');
   const friends = useApi(getFriends, [], 'friends');
@@ -40,6 +41,16 @@ export default function Messages() {
   const [search, setSearch] = useState('');
   useLiveMessages(chats.reload);
   useLiveSessions(friends.reload);
+
+  // your most recent chats open straight away: load them now (same names as the chat screen's)
+  const recent = (chats.data ?? []).slice(0, 4).map((c) => c.friend.id).join(',');
+  useEffect(() => {
+    if (!recent) return;
+    for (const id of recent.split(',')) {
+      prefetch('person', [id], () => getPerson(id));
+      prefetch('messages', [id], () => getMessages(id));
+    }
+  }, [recent]);
 
   const q = search.trim().toLowerCase();
   const matches = (friends.data ?? []).filter(

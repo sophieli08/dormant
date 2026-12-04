@@ -746,18 +746,6 @@ async function friendIds(me: string): Promise<string[]> {
 type FriendSessionRow = SessionRow & { profile: ProfileRow | null };
 const FRIEND_SESSION_COLUMNS = `${SESSION_COLUMNS}, profile:profiles(id, full_name, avatar_url, username)`;
 
-async function friendsActiveSessions(ids: string[]): Promise<FriendSessionRow[]> {
-  if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .select(FRIEND_SESSION_COLUMNS)
-    .in('user_id', ids)
-    .is('ended_at', null)
-    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
-  if (error) throw new Error("Couldn't load your friends. Try again.");
-  return data as unknown as FriendSessionRow[];
-}
-
 function minutesStudied(row: SessionRow) {
   const end = row.paused_at ? new Date(row.paused_at).getTime() : Date.now();
   return Math.max(0, Math.floor((end - new Date(row.started_at).getTime()) / 60000 - row.paused_seconds / 60));
@@ -766,25 +754,39 @@ function minutesStudied(row: SessionRow) {
 /** Every accepted friend; studyingAt/studyingForMin are set for the ones studying now. */
 export const getFriends = () => shared('friends', loadFriends);
 async function loadFriends(): Promise<Friend[]> {
-  const ids = await friendIds(await myId());
-  if (ids.length === 0) return [];
-  const [profiles, sessions] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, avatar_url, username').in('id', ids).order('full_name'),
-    friendsActiveSessions(ids),
+  // One round trip: your friendships with both people's profiles, and the running sessions you can
+  // see that aren't yours (exactly your friends studying now, see loadFriendsStudying), side by side.
+  const me = await myId();
+  const [friendships, sessions] = await Promise.all([
+    supabase
+      .from('friendships')
+      .select('user_id, friend_id, user:profiles!friendships_user_id_fkey(id, full_name, avatar_url, username), friend:profiles!friendships_friend_id_fkey(id, full_name, avatar_url, username)')
+      .eq('status', 'accepted'),
+    supabase
+      .from('study_sessions')
+      .select(FRIEND_SESSION_COLUMNS)
+      .neq('user_id', me)
+      .is('ended_at', null)
+      .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString()),
   ]);
-  if (profiles.error) throw new Error("Couldn't load your friends. Try again.");
-  const active = new Map(sessions.map((s) => [s.user_id, s]));
-  return (profiles.data as ProfileRow[]).map((p) => {
-    const s = active.get(p.id);
-    return {
-      id: p.id,
-      name: p.full_name,
-      username: p.username ?? null,
-      avatar: avatarOf(p),
-      studyingAt: s?.spot?.name,
-      studyingForMin: s ? minutesStudied(s) : undefined,
-    };
-  });
+  if (friendships.error || sessions.error) throw new Error("Couldn't load your friends. Try again.");
+  const rows = friendships.data as unknown as { user_id: string; user: ProfileRow | null; friend: ProfileRow | null }[];
+  const active = new Map((sessions.data as unknown as FriendSessionRow[]).map((s) => [s.user_id, s]));
+  return rows
+    .map((f) => (f.user_id === me ? f.friend : f.user))
+    .filter((p): p is ProfileRow => !!p)
+    .sort((a, b) => a.full_name.localeCompare(b.full_name))
+    .map((p) => {
+      const s = active.get(p.id);
+      return {
+        id: p.id,
+        name: p.full_name,
+        username: p.username ?? null,
+        avatar: avatarOf(p),
+        studyingAt: s?.spot?.name,
+        studyingForMin: s ? minutesStudied(s) : undefined,
+      };
+    });
 }
 
 export const getFriendsStudying = () => shared('friends-studying', loadFriendsStudying);
@@ -1535,20 +1537,15 @@ function shortAgo(iso: string) {
 /** Everyone you've messaged with, newest chat first. */
 export const getConversations = () => shared('conversations', loadConversations);
 async function loadConversations(): Promise<Conversation[]> {
+  // one request: the chats with each friend's name and photo (20261203000042_conversations_with_names.sql)
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) throw new Error("Couldn't load your messages. Try again.");
   const rows = data as {
     friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number; last_unsent: boolean;
+    friend_name: string | null; friend_username: string | null; friend_avatar_url: string | null;
   }[];
-  if (rows.length === 0) return [];
-  const { data: people, error: peopleError } = await supabase
-    .from('profiles')
-    .select('id, full_name, avatar_url, username')
-    .in('id', rows.map((r) => r.friend_id));
-  if (peopleError) throw new Error("Couldn't load your messages. Try again.");
-  const byId = new Map((people as ProfileRow[]).map((p) => [p.id, p]));
   return rows.map((r) => {
-    const p = byId.get(r.friend_id);
+    const p: ProfileRow | null = r.friend_name == null ? null : { id: r.friend_id, full_name: r.friend_name, avatar_url: r.friend_avatar_url, username: r.friend_username };
     const first = p?.full_name.split(' ')[0] || 'They';
     const what =
       r.last_unsent ? (r.last_from_me ? 'You unsent a message' : `${first} unsent a message`)
