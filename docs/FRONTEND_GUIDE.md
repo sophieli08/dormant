@@ -40,7 +40,9 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **While a session runs,** a Locked in card replaces Lock in, with pause and resume.
 - **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.**
 - **Messages button** with an unread count.
-- **Feed:** friends' timelapses, which autoplay, with comments.
+- **Feed:** friends' timelapses, which autoplay, with comments and reactions.
+  - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. You can add several different emojis, up to 20 on one post.
+  - **Comments** work like Instagram's (`CommentsSheet.tsx`): each comment has a heart with a like count, "♥ by Ryan" when the poster liked it, and Reply. Replies sit indented under their comment along a thread line, with "@Ryan" when they answer someone else, and threads longer than two fold up.
 
 ### Explore (`src/app/(tabs)/explore.tsx`)
 - Search and filter chips (Open now, Quiet, Outlets, Group rooms) that filter instantly.
@@ -69,7 +71,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Each session's page** (`session-detail/[id].tsx`): edit notes and topics, share or unshare the timelapse, delete.
 
 ### Friends (`src/app/(tabs)/friends.tsx`)
-- **Comments** (since Dec 4): a card at the top lists comments on your timelapses, and comments after yours on friends' posts. New ones have a red dot, and the Friends icon in the tab bar shows a red count, which clears a moment after you open the tab. Tapping a comment opens that post's comments. The tab bar keeps the list live (`src/lib/commentNotes.ts`). The card is hidden when there are no comments.
+- **Notifications** (since Dec 4): a card at the top lists comments on your timelapses, replies to your comments, likes on your comments, reactions to your timelapses, and comments after yours on friends' posts. New ones have a red dot, and the Friends icon in the tab bar shows a red count, which clears a moment after you open the tab. Tapping one opens that post's comments, or the timelapse for a reaction. The tab bar keeps the list live (`src/lib/notifications.ts`). The card is hidden when there's nothing.
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
 - **Plans** (`src/components/plans/`):
   - A week strip, and new plans with time wheels that start at the next 15 minutes.

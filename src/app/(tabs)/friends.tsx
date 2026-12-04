@@ -21,20 +21,20 @@ import {
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
-import { markCommentNotesSeen, refreshCommentNotes, useCommentNotes } from '@/lib/commentNotes';
+import { markNotificationsSeen, refreshNotifications, useNotifications } from '@/lib/notifications';
 import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { CommentNote, Friend, FriendActivity } from '@/types';
+import type { Friend, FriendActivity, Notification } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useIsFocused } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 const PREVIEW = 3; // friends (and comments) shown before "See all"
-const refreshComments = { reload: () => void refreshCommentNotes(), loading: false };
+const refreshNotes = { reload: () => void refreshNotifications(), loading: false };
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
@@ -54,7 +54,7 @@ export default function Friends() {
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const plansApi = useApi(() => getMyPlans());
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, refreshComments]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, refreshNotes]);
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
   useLiveSessions(
     useCallback(() => {
@@ -162,8 +162,8 @@ export default function Friends() {
         onClose={() => setChoosing(false)}
       />
 
-      {/* Comments on your timelapses, and replies after yours on friends' */}
-      <CommentsCard />
+      {/* Comments, replies, likes and reactions for you */}
+      <NotificationsCard />
 
       {/* Study plans: invites, what's happening now, what's coming up */}
       <PlansSection plans={plansApi.data} error={plansApi.error} reload={reloadPlans} />
@@ -267,32 +267,43 @@ function Card({ title, action, children }: { title: ReactNode; action?: ReactNod
   );
 }
 
-// Comments for you, newest first. The count on the Friends icon clears once you've been here a
-// moment; the dots on new ones stay until the list next reloads. Tap one to open that post's comments.
-function CommentsCard() {
+// Notifications, newest first: comments, replies, likes on your comments and reactions to your
+// timelapses. The count on the Friends icon clears once you've been here a moment; the dots on new
+// ones stay until the list next reloads. A comment, reply or like opens that post's comments; a
+// reaction opens the timelapse.
+function NotificationsCard() {
   const colors = useColors();
   const styles = useStyles();
-  const { notes, error, unread } = useCommentNotes();
+  const { notes, error, unread } = useNotifications();
   const [showAll, setShowAll] = useState(false);
-  const [open, setOpen] = useState<CommentNote>(); // the post whose comments are showing (kept while the sheet slides away)
+  const [open, setOpen] = useState<Notification>(); // the post whose comments are showing (kept while the sheet slides away)
   const [showing, setShowing] = useState(false);
   const focused = useIsFocused();
 
   useEffect(() => {
     if (!focused || !unread) return;
-    const timer = setTimeout(markCommentNotesSeen, 1200);
+    const timer = setTimeout(markNotificationsSeen, 1200);
     return () => clearTimeout(timer);
   }, [focused, unread]);
 
-  if (!notes?.length) return error ? <ErrorMessage error={error} onRetry={refreshCommentNotes} /> : null;
+  if (!notes?.length) return error ? <ErrorMessage error={error} onRetry={refreshNotifications} /> : null;
   const shown = showAll ? notes : notes.slice(0, PREVIEW);
   const fresh = notes.filter((n) => n.unread).length;
+
+  function press(n: Notification) {
+    if (n.kind === 'reaction') {
+      router.push({ pathname: '/timelapse/[id]', params: { id: n.sessionId, name: n.post.isYours ? 'You' : n.post.ownerName } });
+      return;
+    }
+    setOpen(n);
+    setShowing(true);
+  }
 
   return (
     <Card
       title={
         <AppText weight="bold" size={18}>
-          Comments
+          Notifications
           {fresh > 0 && (
             <AppText weight="bold" size={18} color={colors.sage}>
               {' '}· {fresh} new
@@ -313,7 +324,7 @@ function CommentsCard() {
       {shown.map((n, i) => (
         <Fragment key={n.id}>
           {i > 0 && <View style={[styles.divider, { marginLeft: 54 }]} />}
-          <CommentRow note={n} onPress={() => { setOpen(n); setShowing(true); }} />
+          <NotificationRow note={n} onPress={() => press(n)} />
         </Fragment>
       ))}
       {open && (
@@ -324,39 +335,57 @@ function CommentsCard() {
             author: { id: open.post.ownerId, name: open.post.ownerName, isYou: open.post.isYours },
           }}
           onClose={() => setShowing(false)}
-          onChanged={refreshCommentNotes}
+          onChanged={refreshNotifications}
         />
       )}
     </Card>
   );
 }
 
-function CommentRow({ note, onPress }: { note: CommentNote; onPress: () => void }) {
+// What happened, after the name: "commented on your timelapse", "reacted 🔥 to your timelapse"...
+function whatHappened(note: Notification) {
+  const theirs = note.post.ownerId === note.author.id;
+  const where = note.post.isYours ? 'your timelapse' : theirs ? 'their timelapse' : `${note.post.ownerName.split(' ')[0]}’s timelapse`;
+  switch (note.kind) {
+    case 'reply': return 'replied to your comment';
+    case 'comment_like': return 'liked your comment';
+    case 'reaction': return `reacted ${note.emoji ?? ''} to ${where}`;
+    case 'also': return theirs ? `replied on ${where}` : `also commented on ${where}`;
+    default: return `commented on ${where}`;
+  }
+}
+
+function NotificationRow({ note, onPress }: { note: Notification; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const first = note.author.name.split(' ')[0];
-  const theirs = note.post.ownerId === note.author.id; // they answered on their own post, after you
-  const [verb, where] = note.post.isYours
-    ? ['commented on', 'your timelapse']
-    : theirs
-      ? ['replied on', 'their timelapse']
-      : ['also commented on', `${note.post.ownerName.split(' ')[0]}’s timelapse`];
+  const what = whatHappened(note);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${first} ${verb} ${where}: ${note.body}. Open comments`}
+      accessibilityLabel={`${first} ${what}${note.body ? `: ${note.body}` : ''}. ${note.kind === 'reaction' ? 'Open timelapse' : 'Open comments'}`}
       style={({ pressed }) => [styles.row, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}
     >
-      <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={40} />
+      <View>
+        <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={40} />
+        {/* a small badge on the picture: a heart for likes, the emoji for reactions */}
+        {(note.kind === 'comment_like' || note.kind === 'reaction') && (
+          <View style={styles.kindBadge}>
+            {note.kind === 'comment_like' ? <Ionicons name="heart" size={11} color={colors.error} /> : <AppText size={11}>{note.emoji}</AppText>}
+          </View>
+        )}
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <AppText size={14}>
           <PersonName person={note.author} weight="bold" size={14}>{first}</PersonName>
-          {` ${verb} ${where}`}
+          {` ${what}`}
         </AppText>
-        <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>
-          “{note.body}”
-        </AppText>
+        {note.body && (
+          <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>
+            “{note.body}”
+          </AppText>
+        )}
       </View>
       <View style={{ alignItems: 'flex-end', gap: 6 }}>
         <AppText size={12} color={colors.sage}>
@@ -486,4 +515,17 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
   newDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.error },
+  kindBadge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+  },
 }));

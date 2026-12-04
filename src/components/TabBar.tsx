@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { Glass, glassShadow } from '@/components/Glass';
 import { PostingPill } from '@/components/PostingPill';
 import { makeStyles, useColors } from '@/constants/theme';
-import { useCommentNotes, useWatchCommentNotes } from '@/lib/commentNotes';
+import { useNotifications, useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@/components/Ionicons';
@@ -43,9 +43,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
   const ignoreClick = useSharedValue(false); // a drag ends with a stray click on the tab it started on
   const active = useCurrentSession(); // the running session, shown as a bar above the tabs
-  // new comments for you: a red count on Friends (where the Comments card is)
-  useWatchCommentNotes();
-  const { unread: newComments } = useCommentNotes();
+  // new notifications: a red count on Friends (where the Notifications card is)
+  useWatchNotifications();
+  const { unread: newNotes } = useNotifications();
 
   // When the selected tab changes (tap, or switching in code), slide the highlight there with a wobble
   useEffect(() => {
@@ -124,7 +124,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
                     icon={focused ? activeIcon : inactiveIcon}
                     focused={focused}
                     label={descriptors[route.key].options.title ?? route.name}
-                    badge={route.name === 'friends' ? newComments : 0}
+                    badge={route.name === 'friends' ? newNotes : 0}
                     onPress={() => {
                       if (!ignoreClick.get()) selectTab(index);
                       ignoreClick.set(false);
@@ -169,7 +169,7 @@ function Tab({
     <Pressable
       onPress={onPress}
       accessibilityRole="tab"
-      accessibilityLabel={badge ? `${label}, ${badge} new ${badge === 1 ? 'comment' : 'comments'}` : label}
+      accessibilityLabel={badge ? `${label}, ${badge} new ${badge === 1 ? 'notification' : 'notifications'}` : label}
       accessibilityState={{ selected: focused }}
       style={styles.tab}
     >

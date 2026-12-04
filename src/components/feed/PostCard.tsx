@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
@@ -8,10 +9,11 @@ import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { CommentsSheet } from './CommentsSheet';
 import { FeedTimelapse } from './FeedTimelapse';
+import { ReactionBar, useReactions } from './Reactions';
 
 export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean }) {
   const colors = useColors();
@@ -21,6 +23,14 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
   const comments = edited?.original === post.comments ? edited.count : post.comments;
   const s = post.session;
   const shared = !!s.sharedFrames;
+  const reactions = useReactions(s.id, post.reactions);
+  const [burst, setBurst] = useState(0); // bumps on each double tap: the ❤️ pops over the video
+
+  function doubleTap() {
+    if (!shared) return;
+    void reactions.add('❤️');
+    setBurst((n) => n + 1);
+  }
 
   return (
     <View style={styles.card}>
@@ -55,7 +65,14 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
         </View>
       )}
 
-      {(shared || localTimelapse) && <FeedTimelapse post={post} active={feedActive && !commenting} />}
+      {(shared || localTimelapse) && (
+        <View>
+          <FeedTimelapse post={post} active={feedActive && !commenting} onDoubleTap={shared ? doubleTap : undefined} />
+          {burst > 0 && <Burst key={burst} />}
+        </View>
+      )}
+      {shared && <ReactionBar reactions={reactions} />}
+      <ErrorMessage error={reactions.error} />
       {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}
 
       {shared && (
@@ -69,6 +86,30 @@ export function PostCard({ post, localTimelapse, feedActive }: { post: FeedPost;
           <CommentsSheet post={post} visible={commenting} onClose={() => setCommenting(false)} onChanged={(count) => setEdited({ count, original: post.comments })} />
         </>
       )}
+    </View>
+  );
+}
+
+// A big ❤️ that pops up over the video and fades (double tap)
+function Burst() {
+  const [t] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(t, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 14 }),
+      Animated.timing(t, { toValue: 2, duration: 350, delay: 250, useNativeDriver: true }),
+    ]).start();
+  }, [t]);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+      <Animated.Text
+        style={{
+          fontSize: 96,
+          opacity: t.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
+          transform: [{ scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.15] }) }],
+        }}
+      >
+        ❤️
+      </Animated.Text>
     </View>
   );
 }

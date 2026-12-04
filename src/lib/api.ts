@@ -5,7 +5,7 @@
  * Errors are thrown with messages the screens can show as-is.
  */
 import type {
-  AllTimeSummary, CollegeHouse, CommentNote, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
+  AllTimeSummary, CollegeHouse, Notification, NotificationKind, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
@@ -1079,7 +1079,7 @@ export async function getMutualFriends(userId: string): Promise<Friend[]> {
 // Friends' shared timelapses on Home, and all of your finished sessions on Sessions.
 // Shared timelapses have comment threads (20261203000028_feed.sql).
 
-type FeedRow = FriendSessionRow & { ended_at: string; timelapse_video: string | null; comments: { count: number }[] | null };
+type FeedRow = FriendSessionRow & { ended_at: string; timelapse_video: string | null; comments: { count: number }[] | null; reactions: ReactionRow[] | null };
 export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
@@ -1088,7 +1088,7 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
   const me = await myId();
   let query = supabase
     .from('study_sessions')
-    .select(`${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count)`)
+    .select(`${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`)
     .not('ended_at', 'is', null);
   query = own ? query.eq('user_id', me) : query.neq('user_id', me).gt('timelapse_frames', 0);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
@@ -1120,39 +1120,97 @@ export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts:
     video: videoById.get(r.id) ?? null,
     linksUntil,
     comments: r.comments?.[0]?.count ?? 0,
+    reactions: toReactions(r.reactions ?? [], me),
     ago: timeAgo(r.ended_at),
   }));
   const last = rows[rows.length - 1];
   return { posts, next: data.length > PAGE && last ? { endedAt: last.ended_at, id: last.id } : null };
 }
 
-type CommentRow = { id: string; user_id: string; body: string; created_at: string; profile: ProfileRow | null };
+type ReactionRow = { user_id: string; emoji: string; created_at: string; profile: ProfileRow | null };
 
-/** A post's comments, oldest first. postOwnerId: who posted it (they can delete any comment on it). */
+function toReactions(rows: ReactionRow[], me: string): PostReaction[] {
+  return [...rows]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map((r) => ({
+      userId: r.user_id,
+      name: r.user_id === me ? 'You' : r.profile?.full_name || 'A friend',
+      avatar: avatarOf(r.profile),
+      emoji: r.emoji,
+      isYou: r.user_id === me,
+    }));
+}
+
+/** Adds your reaction with this emoji to a post (Slack-style: you can add several different ones).
+ *  Double tap sends ❤️. (20261204000047_slack_style_reactions.sql) */
+export async function reactToPost(sessionId: string, emoji: string): Promise<void> {
+  const { error } = await supabase.from('post_reactions').insert({ session_id: sessionId, emoji });
+  if (error && error.code !== '23505') { // 23505: you'd already reacted with it
+    throw new Error(error.message.includes('a lot of reactions') ? 'That’s the most reactions you can add' : "Couldn't react. Try again.");
+  }
+}
+
+/** Takes back your reaction with this emoji. */
+export async function removeReaction(sessionId: string, emoji: string): Promise<void> {
+  const { error } = await supabase.from('post_reactions').delete().eq('session_id', sessionId).eq('user_id', await myId()).eq('emoji', emoji);
+  if (error) throw new Error("Couldn't remove your reaction. Try again.");
+}
+
+type CommentRow = {
+  id: string; user_id: string; body: string; created_at: string; parent_id: string | null; reply_to_id: string | null;
+  profile: ProfileRow | null; likes: { user_id: string }[] | null;
+};
+
+/** A post's comments: top-level oldest first, each followed by its replies (oldest first).
+ *  postOwnerId: who posted it (they can delete any comment on it, and their likes show as "♥ by"). */
 export async function getPostComments(sessionId: string, postOwnerId: string): Promise<PostComment[]> {
   const me = await myId();
   const { data, error } = await supabase
     .from('post_comments')
-    .select('id, user_id, body, created_at, profile:profiles(id, full_name, avatar_url)')
+    .select('id, user_id, body, created_at, parent_id, reply_to_id, profile:profiles(id, full_name, avatar_url), likes:comment_likes(user_id)')
     .eq('session_id', sessionId)
     .order('created_at', { ascending: true });
   if (error) throw new Error("Couldn't load comments. Try again.");
-  return (data as unknown as CommentRow[]).map((c) => ({
-    id: c.id,
-    author: { id: c.user_id, name: c.user_id === me ? 'You' : (c.profile?.full_name || 'A friend').split(' ')[0], avatar: avatarOf(c.profile) },
-    body: c.body,
-    ago: timeAgo(c.created_at).replace(' ago', ''),
-    isYou: c.user_id === me,
-    canDelete: c.user_id === me || postOwnerId === me,
-  }));
+  const rows = data as unknown as CommentRow[];
+  const byId = new Map(rows.map((c) => [c.id, c]));
+  const firstName = (c: CommentRow) => (c.user_id === me ? 'You' : (c.profile?.full_name || 'A friend').split(' ')[0]);
+  const toComment = (c: CommentRow): PostComment => {
+    const answered = c.reply_to_id ? byId.get(c.reply_to_id) : undefined;
+    const likes = c.likes ?? [];
+    return {
+      id: c.id,
+      author: { id: c.user_id, name: firstName(c), avatar: avatarOf(c.profile) },
+      body: c.body,
+      ago: timeAgo(c.created_at).replace(' ago', ''),
+      isYou: c.user_id === me,
+      canDelete: c.user_id === me || postOwnerId === me,
+      parentId: c.parent_id,
+      // "@Ryan" unless it answers their own comment (or one that's been deleted)
+      replyTo: answered && answered.user_id !== c.user_id ? firstName(answered) : null,
+      likes: likes.length,
+      likedByMe: likes.some((l) => l.user_id === me),
+      likedByCreator: likes.some((l) => l.user_id === postOwnerId),
+    };
+  };
+  const top = rows.filter((c) => !c.parent_id || !byId.has(c.parent_id));
+  return top.flatMap((c) => [toComment(c), ...rows.filter((r) => r.parent_id === c.id).map(toComment)]);
 }
 
-export async function addPostComment(sessionId: string, body: string): Promise<void> {
+/** Adds a comment, or a reply (replyTo: the comment it answers; it joins that comment's thread). */
+export async function addPostComment(sessionId: string, body: string, replyTo?: string): Promise<void> {
   const clean = body.trim();
   if (!clean) return;
   if (clean.length > 280) throw new Error('Comments are at most 280 characters');
-  const { error } = await supabase.from('post_comments').insert({ session_id: sessionId, body: clean });
-  if (error) throw new Error("Couldn't post your comment. Try again.");
+  const { error } = await supabase.from('post_comments').insert({ session_id: sessionId, body: clean, reply_to_id: replyTo ?? null });
+  if (error) throw new Error(error.message === 'That comment is gone' ? 'That comment was deleted' : "Couldn't post your comment. Try again.");
+}
+
+/** Hearts a comment (or takes the heart back). */
+export async function likeComment(commentId: string, like: boolean): Promise<void> {
+  const { error } = like
+    ? await supabase.from('comment_likes').insert({ comment_id: commentId })
+    : await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', await myId());
+  if (error && error.code !== '23505') throw new Error("Couldn't like that comment. Try again."); // 23505: already liked
 }
 
 export async function deletePostComment(commentId: string): Promise<void> {
@@ -1161,39 +1219,43 @@ export async function deletePostComment(commentId: string): Promise<void> {
   if (data.length === 0) throw new Error('You can only delete your own comments');
 }
 
-// ---------- Comment notifications ----------
-// Comments on your posts, and after yours on friends' posts (20261204000045_comment_notifications.sql).
+// ---------- Notifications ----------
+// Comments, replies, likes on your comments and reactions to your timelapses
+// (20261204000046_likes_replies_reactions.sql).
 
-type CommentNoteRow = {
-  id: string; session_id: string; body: string; created_at: string; unread: boolean;
-  commenter_id: string; commenter_name: string | null; commenter_avatar_url: string | null;
+type NotificationRow = {
+  id: string; kind: NotificationKind; session_id: string; comment_id: string | null; body: string | null; emoji: string | null;
+  created_at: string; unread: boolean; actor_id: string; actor_name: string | null; actor_avatar_url: string | null;
   post_owner_id: string; post_owner_name: string | null;
 };
 
-/** The newest comments for you, newest first (the Friends tab card and the count on its icon). */
-export const getCommentNotes = () => shared('comment-notes', loadCommentNotes);
-async function loadCommentNotes(): Promise<CommentNote[]> {
+/** Your newest notifications, newest first (the Friends tab card and the count on its icon). */
+export const getNotifications = () => shared('notifications', loadNotifications);
+async function loadNotifications(): Promise<Notification[]> {
   const me = await myId();
-  const { data, error } = await supabase.rpc('my_comment_notifications', { max_rows: 30 });
-  if (error) throw new Error("Couldn't load comments. Try again.");
-  return (data as CommentNoteRow[]).map((r) => ({
+  const { data, error } = await supabase.rpc('my_notifications', { max_rows: 40 });
+  if (error) throw new Error("Couldn't load notifications. Try again.");
+  return (data as NotificationRow[]).map((r) => ({
     id: r.id,
+    kind: r.kind,
     sessionId: r.session_id,
+    commentId: r.comment_id,
     author: {
-      id: r.commenter_id,
-      name: r.commenter_name || 'A friend',
-      avatar: avatarOf({ id: r.commenter_id, full_name: r.commenter_name ?? '', avatar_url: r.commenter_avatar_url }),
+      id: r.actor_id,
+      name: r.actor_name || 'A friend',
+      avatar: avatarOf({ id: r.actor_id, full_name: r.actor_name ?? '', avatar_url: r.actor_avatar_url }),
     },
     body: r.body,
+    emoji: r.emoji,
     ago: timeAgo(r.created_at),
     unread: r.unread,
     post: { ownerId: r.post_owner_id, ownerName: r.post_owner_name || 'a friend', isYours: r.post_owner_id === me },
   }));
 }
 
-/** You've seen your comment notifications (the Friends tab was open). */
-export async function markCommentsRead(): Promise<void> {
-  await supabase.rpc('mark_comments_read');
+/** You've seen your notifications (the Friends tab was open). */
+export async function markNotificationsRead(): Promise<void> {
+  await supabase.rpc('mark_notifications_read');
 }
 
 // ---------- Study plans ----------

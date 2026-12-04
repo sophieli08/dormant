@@ -150,7 +150,16 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 **The feed** (`20261203000028_feed.sql`). Every finished session with a timelapse posts automatically to your friends' feed, at the bottom of Home. Taking it down removes the post. `post_comments` holds comments: you can comment on posts you can see and delete your own comments, and the poster can delete any comment on their post.
 
-**Comment notifications** (`20261204000045_comment_notifications.sql`). `my_comment_notifications()` returns the newest comments on your posts, plus comments after yours on other posts, but never your own. Each is marked unread if it's newer than your `comment_reads.read_at`, which `mark_comments_read()` sets when you open the Friends tab. The function runs with your access, so you only hear about posts you can see. The bucket limit for timelapse videos went up to 50 MB on Dec 4 (`…044`), for the sharper videos.
+**Likes, replies and reactions** (`…046`, `…047`, `…048`):
+- `post_comments.parent_id` and `reply_to_id` hold replies. Threads are one level deep: a trigger puts a reply under the top-level comment.
+- `comment_likes` holds one heart per person per comment.
+- `post_reactions` holds emojis on a post, Slack-style: several per person, one of each emoji, up to 20.
+- Both follow the post's visibility.
+- Both have their own `id` primary key on purpose. A primary key made only of foreign keys to two tables makes PostgREST treat the table as a many-to-many link, which made `profile:profiles(...)` on sessions and comments ambiguous and broke them for about half an hour on Dec 4.
+
+**Notifications:** `my_notifications()` returns comments, replies, comment likes and reactions in one list, and `mark_notifications_read()` marks them read.
+
+**Comment notifications** (`20261204000045_comment_notifications.sql`, the first version). `my_comment_notifications()` returns the newest comments on your posts, plus comments after yours on other posts, but never your own. Each is marked unread if it's newer than your `comment_reads.read_at`, which `mark_comments_read()` sets when you open the Friends tab. The function runs with your access, so you only hear about posts you can see. The bucket limit for timelapse videos went up to 50 MB on Dec 4 (`…044`), for the sharper videos.
 
 ---
 
@@ -175,7 +184,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **Sessions:** `study_sessions` is in the `supabase_realtime` publication. RLS applies, so you hear about your own and your friends' sessions only, and not a hidden friend's running one.
 - **Spot counts:** a trigger (`announce_spot_change`) broadcasts "the count at this spot changed" on the public `spot-counts` channel. It carries only the spot id. If the broadcast fails, the session still saves.
 - **Messages:** inserts and updates on `messages`, plus read markers for "Seen".
-- **Comments:** inserts on `post_comments`. The tab bar listens all the time, so the count on Friends updates on any tab (`onLiveComments`).
+- **Notifications:** inserts on `post_comments` and `comment_likes`, and every change on `post_reactions`. The tab bar listens all the time, so the count on Friends updates on any tab (`onLiveNotifications`).
 - **On the app side,** changes close together cause one reload. Screens refresh when you come back to the tab and every minute while visible. As of Dec 3, screens you can't see wait and reload once when you return to them.
 
 ---

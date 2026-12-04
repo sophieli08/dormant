@@ -9,10 +9,12 @@ type Props = {
   media: TimelapseMedia;
   cover?: string | null;
   playback?: { playing: boolean; onChange: (playing: boolean) => void };
+  onDoubleTap?: () => void; // the feed: double tap reacts ❤️ (a single tap then waits a moment to be sure)
 };
+const DOUBLE_TAP_MS = 280;
 const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
-export function TimelapsePlayer({ media, cover, playback }: Props) {
+export function TimelapsePlayer({ media, cover, playback, onDoubleTap }: Props) {
   const styles = useStyles();
   const fill = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -53,6 +55,23 @@ export function TimelapsePlayer({ media, cover, playback }: Props) {
     };
   }, [playing, media, attempt]);
 
+  // With a double tap: the first tap waits; a second one in time is the double tap, otherwise it's a tap
+  const pendingTap = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(pendingTap.current), []);
+  function press() {
+    if (!onDoubleTap) return tap();
+    if (pendingTap.current) {
+      clearTimeout(pendingTap.current);
+      pendingTap.current = undefined;
+      onDoubleTap();
+      return;
+    }
+    pendingTap.current = setTimeout(() => {
+      pendingTap.current = undefined;
+      tap();
+    }, DOUBLE_TAP_MS);
+  }
+
   function tap() {
     const v = video.current;
     if (!failed && playing && v?.paused) {
@@ -67,7 +86,7 @@ export function TimelapsePlayer({ media, cover, playback }: Props) {
   }
 
   return (
-    <Pressable onPress={tap} style={styles.frame} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
+    <Pressable onPress={press} style={styles.frame} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
       {'video' in media ? (
         <video key={attempt} ref={video} src={media.video} poster={cover ?? undefined} style={surface} loop muted playsInline preload={playing ? 'auto' : 'metadata'}
           onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />

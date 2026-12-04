@@ -11,7 +11,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-nat
 type Cache = { id: string; count: number; media: TimelapseMedia; expiresAt: number };
 const VISIBLE_FRACTION = 0.25;
 
-export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolean }) {
+export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; active: boolean; onDoubleTap?: () => void }) {
   const media = useRef<HTMLDivElement>(null);
   const cache = useRef<Cache | null>(null);
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -52,6 +52,7 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
           loadSharedMedia={loadSharedMedia}
           playing={playing}
           onPlayingChange={setPlaying}
+          onDoubleTap={onDoubleTap}
         />
       ) : (
         <Cover cover={post.cover} />
@@ -60,8 +61,9 @@ export function FeedTimelapse({ post, active }: { post: FeedPost; active: boolea
   );
 }
 
-function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange }: {
+function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange, onDoubleTap }: {
   post: FeedPost;
+  onDoubleTap?: () => void;
   loadSharedMedia: (id: string, count: number) => Promise<TimelapseMedia>;
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
@@ -98,7 +100,7 @@ function VisibleTimelapse({ post, loadSharedMedia, playing, onPlayingChange }: {
   }, [attempt, loadSharedMedia, id, own, sharedFrames]);
 
   if (result && 'media' in result) {
-    return <TimelapsePlayer media={result.media} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} />;
+    return <TimelapsePlayer media={result.media} cover={post.cover} playback={{ playing, onChange: onPlayingChange }} onDoubleTap={onDoubleTap} />;
   }
 
   return (

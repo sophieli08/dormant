@@ -9,7 +9,7 @@ import { supabase } from './supabase';
 //   useLiveSpotCounts: the number of people studying at some spot changed
 //   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab),
 //                      or one was unsent
-//   onLiveComments:    someone commented on a post you can see (comment notifications, see commentNotes.ts)
+//   onLiveNotifications: a comment, comment like or reaction on a post you can see (see notifications.ts)
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
 //   - when you come back to the tab (phones cut the live connection while
@@ -18,9 +18,9 @@ import { supabase } from './supabase';
 //   - every minute while you're looking, so "studying · 12m" keeps counting
 // Screens you can't see right now skip these and reload once when you're back on them.
 
-type Kind = 'sessions' | 'spot-counts' | 'messages' | 'comments';
+type Kind = 'sessions' | 'spot-counts' | 'messages' | 'notifications';
 
-const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set(), messages: new Set(), comments: new Set() };
+const listeners: Record<Kind, Set<() => void>> = { sessions: new Set(), 'spot-counts': new Set(), messages: new Set(), notifications: new Set() };
 const notifyAll = (kind: Kind) => listeners[kind].forEach((l) => l());
 const channels: Partial<Record<Kind, RealtimeChannel>> = {};
 // A channel being removed stays registered in the client until the server confirms, and
@@ -51,11 +51,13 @@ function open(kind: Kind) {
             // RLS: only messages you sent or received (20261203000033_messages.sql). Updates are unsends.
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, notify)
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, notify)
-        : kind === 'comments'
+        : kind === 'notifications'
           ? supabase
-              .channel(`live-comments-${++opened}`)
-              // RLS: comments on posts you can see (20261203000028_feed.sql)
+              .channel(`live-notifications-${++opened}`)
+              // RLS: comments, likes and reactions on posts you can see (20261204000046)
               .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, notify)
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comment_likes' }, notify)
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'post_reactions' }, notify)
           : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
   let joined = false;
   channels[kind] = channel.subscribe((status) => {
@@ -123,7 +125,7 @@ let watching = false;
 function watchComingBack() {
   if (watching) return;
   watching = true;
-  const refreshAll = () => (['sessions', 'spot-counts', 'messages', 'comments'] as Kind[]).forEach(notifyAll);
+  const refreshAll = () => (['sessions', 'spot-counts', 'messages', 'notifications'] as Kind[]).forEach(notifyAll);
   AppState.addEventListener('change', (state) => state === 'active' && refreshAll());
   setInterval(() => AppState.currentState === 'active' && notifyAll('sessions'), EVERY_MINUTE);
 }
@@ -132,20 +134,20 @@ export const useLiveSessions = (onChange: () => void) => useLive('sessions', onC
 export const useLiveSpotCounts = (onChange: () => void) => useLive('spot-counts', onChange);
 export const useLiveMessages = (onChange: () => void) => useLive('messages', onChange);
 
-// Comments, for something that's always on screen (the tab bar's count): no screen focus to wait
-// for, so it hears every new comment, and coming back to the app. Returns a stop function.
-export function onLiveComments(onChange: () => void) {
+// Notifications, for something that's always on screen (the tab bar's count): no screen focus to
+// wait for, so it hears every new one, and coming back to the app. Returns a stop function.
+export function onLiveNotifications(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listener = () => {
     clearTimeout(timer);
     timer = setTimeout(onChange, 250);
   };
-  listeners.comments.add(listener);
-  open('comments');
+  listeners.notifications.add(listener);
+  open('notifications');
   watchComingBack();
   return () => {
     clearTimeout(timer);
-    listeners.comments.delete(listener);
-    close('comments');
+    listeners.notifications.delete(listener);
+    close('notifications');
   };
 }
