@@ -55,6 +55,7 @@ export function Button({ title, onPress, icon, renderIcon, iconSize, big = false
     <Squishy
       onPress={onPress}
       disabled={inactive}
+      glass={outline}
       squish={big ? 0.95 : 0.94} // wide buttons squash a little less, or they look like they're collapsing
       accessibilityRole="button"
       accessibilityLabel={title}

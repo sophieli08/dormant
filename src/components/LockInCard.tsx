@@ -164,7 +164,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
         style={styles.where}
       >
         <View style={styles.pin}>
-          <Ionicons name="book-outline" size={24} color={topics[0]?.color ?? colors.forest} />
+          <Ionicons name="book-outline" size={24} color={colors.forest} />
         </View>
         <View style={{ flex: 1 }}>
           {topics.length > 0 ? (

@@ -2,6 +2,7 @@ import { ActiveSessionBar } from '@/components/ActiveSessionBar';
 import { Glass, glassShadow } from '@/components/Glass';
 import { PostingPill } from '@/components/PostingPill';
 import { makeStyles, useColors } from '@/constants/theme';
+import { AppText } from '@/components/AppText';
 import { useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
@@ -22,8 +23,8 @@ const icons = {
 } as const;
 
 // Layout of the pill (in points)
-const TAB_W = 64; // width of one tab
-const TAB_H = 48;
+const TAB_W = 72; // width of one tab
+const TAB_H = 56; // icon with its name under it
 const GAP = 4;
 const PAD = 6; // space between the pill's edge and the tabs
 const STEP = TAB_W + GAP; // distance from one tab to the next
@@ -137,7 +138,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   );
 }
 
-// One tab. Its icon grows as the highlight passes over it.
+// One tab: its icon with its name under it. The icon grows as the highlight passes over it.
 function Tab({
   index,
   x,
@@ -169,8 +170,12 @@ function Tab({
       style={styles.tab}
     >
       <Reanimated.View style={iconStyle}>
-        <Ionicons name={icon} size={26} color={colors.forest} />
+        <Ionicons name={icon} size={24} color={focused ? colors.forest : colors.mutedStrong} />
       </Reanimated.View>
+      {/* the name under the icon, so it's clear what each one is (like BeReal) */}
+      <AppText weight={focused ? 'bold' : 'medium'} size={11} color={focused ? colors.forest : colors.mutedStrong} numberOfLines={1} style={styles.label}>
+        {label}
+      </AppText>
     </Pressable>
   );
 }
@@ -194,5 +199,6 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: TAB_H / 2,
     backgroundColor: colors.glassHighlight,
   },
-  tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center' },
+  tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  label: { lineHeight: 13 },
 }));

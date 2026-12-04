@@ -29,6 +29,7 @@ export function ActiveSessionBar({ session, width }: { session: StudySession; wi
 
   return (
     <Squishy
+      glass
       onPress={() => router.push('/session', { inTransition: true })}
       accessibilityRole="button"
       accessibilityLabel={`${paused ? 'Paused' : 'Studying'} at ${session.spot.name}. Open the timer.`}

@@ -6,7 +6,7 @@ export const tabBarCompact = new Animated.Value(0);
 
 // Space to leave at the bottom of tab screens so the last item can scroll above the floating bar
 // (and the "Studying at …" bar above it while a session runs: 44 + 8 gap)
-export const TAB_BAR_SPACE = 172;
+export const TAB_BAR_SPACE = 180; // the bar got 8pt taller with names under the icons
 
 let lastY = 0;
 let compact = false;

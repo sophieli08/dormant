@@ -33,18 +33,19 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
   }, []);
   return (
     <View>
-      <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}>
+      <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}
+        badge={unread > 0 && (
+          <View style={styles.badge} pointerEvents="none">
+            <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+              {unread > 9 ? '9+' : unread}
+            </AppText>
+          </View>
+        )}
+      >
         <View style={[styles.disc, { width: disc, height: disc, borderRadius: disc / 2 }]}>
           <ChatBubble size={Math.round(disc * 0.54)} color={colors.forest} />
         </View>
       </GlassButton>
-      {unread > 0 && (
-        <View style={styles.badge} pointerEvents="none">
-          <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
-            {unread > 9 ? '9+' : unread}
-          </AppText>
-        </View>
-      )}
     </View>
   );
 }

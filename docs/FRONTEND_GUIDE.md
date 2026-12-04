@@ -15,8 +15,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Icons:** Ionicons in their iOS styles, plus a few drawn ones (a chair and a plus-in-a-square) in `Icon.tsx`. The app ships only the icons it uses: a 25 KB font instead of the full 380 KB one (`src/components/Ionicons.tsx`). After using a new icon, run `python3 scripts/make_icon_font.py`; until then TypeScript flags the name.
 - **Liquid glass** (`Glass.tsx`): used for the tab bar, round buttons, the running-session bar and switches. It blurs and saturates the page behind it, bends it slightly in Chrome, and adds a tint and bright edges.
 - **Motion:**
-  - `Squishy` makes buttons squash when pressed and spring back.
-  - The tab bar's highlight follows your finger and snaps to a tab (`TabBar.tsx`).
+  - `Squishy` makes buttons squash when pressed and spring back. Glass buttons use `<Squishy glass>` instead, like iOS's liquid glass: they swell under your finger (about 10% for round ones, a few points for wide ones), light up where you touch, lean and stretch toward a drag like jelly, and wobble back when let go.
+  - The tab bar's highlight follows your finger and snaps to a tab (`TabBar.tsx`). Each tab has its name under the icon, like BeReal.
   - Sheets slide up from the bottom (`BottomSheet`).
   - Messages slides like an iOS push, using the browser's View Transitions (`src/lib/slide.ts`, `src/constants/interactions.css`).
   - With Reduce Motion on, the Messages slide is skipped.

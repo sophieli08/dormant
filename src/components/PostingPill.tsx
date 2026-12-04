@@ -22,6 +22,7 @@ export function PostingPill() {
 
   return (
     <Squishy
+      glass
       onPress={() => router.push({ pathname: '/session-detail/[id]', params: { id: posting.sessionId } })}
       accessibilityRole="button"
       accessibilityLabel={posting.failed ? 'Your timelapse didn’t post. Open it to try again.' : `Posting your timelapse, ${percent}%`}
