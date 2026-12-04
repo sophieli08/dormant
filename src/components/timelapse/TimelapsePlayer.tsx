@@ -97,10 +97,12 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
           <SequenceCanvas key={attempt} sequence={media} playing={playing && !held} progress={progress} onError={onError} />
         </>
       )}
-      {(!playing || failed) && (
+      {failed ? (
         <View style={styles.center}>
-          {failed ? <AppText weight="bold" color="#FFFFFF">Tap to retry timelapse</AppText> : <Ionicons name="play" size={56} color="#FFFFFF" style={styles.play} />}
+          <AppText weight="bold" color="#FFFFFF">Tap to retry timelapse</AppText>
         </View>
+      ) : (
+        <PauseGlass paused={!playing && !held} />
       )}
       <View style={styles.track} pointerEvents="none">
         <div ref={fill} style={{ height: '100%', background: 'white', transformOrigin: 'left', transform: 'scaleX(0)' }} />
@@ -108,6 +110,51 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
     </Pressable>
   );
 }
+
+// Paused: the picture dims a touch and a round glass ▶ springs in, like iOS. Playing again: the ▶
+// turns into ⏸ and floats up and away. Touches go through it to the video.
+function PauseGlass({ paused }: { paused: boolean }) {
+  const [phase, setPhase] = useState<'hidden' | 'shown' | 'leaving'>(paused ? 'shown' : 'hidden');
+  const [was, setWas] = useState(paused);
+  if (was !== paused) {
+    setWas(paused);
+    setPhase(paused ? 'shown' : 'leaving');
+  }
+  useEffect(() => {
+    if (phase !== 'leaving') return;
+    const t = setTimeout(() => setPhase('hidden'), 320);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  // in: a keyframe animation as it appears (springs up from small); out: a transition, then it goes
+  const glass = phase === 'leaving'
+    ? { opacity: 0, transform: 'scale(1.25)', transition: 'opacity 260ms ease-out, transform 300ms cubic-bezier(0.3, 0, 0.4, 1)' }
+    : { opacity: 1, transform: 'scale(1)', animation: 'dormant-pause-in 480ms cubic-bezier(0.2, 1.45, 0.35, 1) backwards' };
+  return (
+    <div aria-hidden style={{
+      position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+      backgroundColor: paused ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0)', transition: 'background-color 280ms ease',
+    }}>
+      <style>{PAUSE_CSS}</style>
+      {phase !== 'hidden' && (
+        <div style={{
+          width: 76, height: 76, borderRadius: 38, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          backgroundColor: 'rgba(24,28,26,0.32)', backdropFilter: 'blur(18px) saturate(180%)', WebkitBackdropFilter: 'blur(18px) saturate(180%)',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.3), inset 0 0 0 0.5px rgba(255,255,255,0.22), 0 10px 28px rgba(0,0,0,0.2)',
+          ...glass,
+        }}>
+          {/* ▶ sits a little right of center so it looks centered */}
+          <Ionicons name={paused ? 'play' : 'pause'} size={34} color="#FFFFFF" style={{ marginLeft: paused ? 4 : 0 }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const PAUSE_CSS = `
+@keyframes dormant-pause-in { from { opacity: 0; transform: scale(0.55); } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { @keyframes dormant-pause-in { from { opacity: 0; } } }
+`;
 
 function SequenceCanvas({ sequence, playing, progress, onError }: {
   sequence: FrameSequence; playing: boolean; progress: (value: number) => void; onError: () => void;
@@ -158,6 +205,5 @@ function SequenceCanvas({ sequence, playing, progress, onError }: {
 const useStyles = makeStyles((colors) => ({
   frame: { width: '100%', aspectRatio: 3 / 4, ...squircle(16), overflow: 'hidden', backgroundColor: colors.pine },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-  play: { textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   track: { position: 'absolute', left: 12, right: 12, bottom: 12, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.3)' },
 }));
