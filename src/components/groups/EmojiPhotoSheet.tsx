@@ -3,32 +3,44 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
-import { makeStyles, useColors } from '@/constants/theme';
+import { fonts, makeStyles, useColors } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ViewStyle } from 'react-native';
 
-// iMessage's group photo backgrounds: soft top-to-bottom gradients, lighter at the top.
+// iMessage's group photo backgrounds: soft top-to-bottom gradients, lighter at the top, one for
+// each of iPhone's system colors, in the same order as its color pickers.
 export const EMOJI_BACKGROUNDS = {
-  orange: ['#F7D3A4', '#EBAA6E'],
-  blue: ['#B9DCF6', '#78AFE2'],
-  purple: ['#D3C6FA', '#A48DEA'],
-  gray: ['#BBBFC7', '#8D929C'],
-  green: ['#D3F2C6', '#9DD98D'],
-  rose: ['#E2C3BE', '#C49590'],
-  pink: ['#F5B8D3', '#E384B0'],
-  coral: ['#F2C1A6', '#DD9372'],
+  red: ['#F7A8A3', '#E86A63'],
+  orange: ['#F9CB98', '#EFA25A'],
+  yellow: ['#F9E39A', '#EEC64F'],
+  green: ['#B9EBB0', '#7ACF72'],
+  mint: ['#A9EEE0', '#5DD3BE'],
+  teal: ['#A8E0EA', '#5FBCCB'],
+  cyan: ['#AEE2F8', '#63C3EC'],
+  blue: ['#AECDF7', '#6EA2EA'],
+  indigo: ['#BDBCF4', '#8582E2'],
+  purple: ['#D8B9F2', '#B07FE0'],
+  pink: ['#F7B4CB', '#E97598'],
+  brown: ['#D9C4AC', '#B59776'],
+  gray: ['#C9CDD4', '#979CA6'],
 } as const;
 type Background = keyof typeof EMOJI_BACKGROUNDS;
 const BACKGROUNDS = Object.keys(EMOJI_BACKGROUNDS) as Background[];
 
 // Ready-made ones to tap, each on its own color, like iMessage's grid
 const SUGGESTIONS: [string, Background][] = [
-  ['😀', 'orange'], ['🏝️', 'blue'], ['⚽', 'purple'], ['🌶️', 'gray'], ['🍩', 'orange'], ['📚', 'green'],
-  ['🥾', 'purple'], ['🌭', 'green'], ['🚀', 'blue'], ['🍣', 'coral'], ['🏆', 'rose'], ['😍', 'purple'],
-  ['🐬', 'orange'], ['⛵', 'coral'], ['🦄', 'green'], ['🏄', 'orange'], ['🛵', 'rose'], ['🎁', 'orange'],
-  ['🤩', 'coral'], ['☕', 'rose'], ['🤙', 'rose'], ['🏕️', 'pink'], ['🎩', 'rose'], ['🧸', 'gray'],
-  ['🧠', 'pink'], ['✏️', 'blue'], ['🎓', 'gray'], ['💡', 'orange'], ['🔥', 'coral'], ['🌙', 'purple'],
+  ['😀', 'yellow'], ['🏝️', 'cyan'], ['⚽', 'green'], ['🌶️', 'red'],
+  ['🍩', 'pink'], ['📚', 'orange'], ['🥾', 'brown'], ['🚀', 'indigo'],
+  ['🍣', 'teal'], ['🏆', 'yellow'], ['😍', 'purple'], ['🐬', 'blue'],
+  ['⛵', 'cyan'], ['🦄', 'purple'], ['🏄', 'teal'], ['🛵', 'mint'],
+  ['🎁', 'red'], ['🤩', 'orange'], ['☕', 'brown'], ['🤙', 'blue'],
+  ['🏕️', 'green'], ['🎩', 'gray'], ['🧸', 'orange'], ['🧠', 'pink'],
+  ['✏️', 'yellow'], ['🎓', 'indigo'], ['💡', 'mint'], ['🔥', 'red'],
+  ['🌙', 'blue'], ['🍕', 'orange'], ['🎧', 'gray'], ['🌸', 'pink'],
 ];
+
+// how much of the circle the emoji fills (iMessage's are big: about two thirds)
+const EMOJI_SHARE = 0.62;
 
 const gradient = (bg: Background) => `linear-gradient(180deg, ${EMOJI_BACKGROUNDS[bg][0]} 0%, ${EMOJI_BACKGROUNDS[bg][1]} 100%)`;
 
@@ -53,10 +65,10 @@ async function renderEmojiPhoto(emoji: string, bg: Background): Promise<Blob> {
   fill.addColorStop(1, EMOJI_BACKGROUNDS[bg][1]);
   ctx.fillStyle = fill;
   ctx.fillRect(0, 0, size, size);
-  ctx.font = `${Math.round(size * 0.56)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.font = `${Math.round(size * EMOJI_SHARE)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(emoji, size / 2, size * 0.54); // emoji sit a little high on their baseline
+  ctx.fillText(emoji, size / 2, size * 0.535); // emoji sit a little high on their baseline
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Couldn’t make the picture. Try again.'))), 'image/jpeg', 0.92),
   );
@@ -65,7 +77,7 @@ async function renderEmojiPhoto(emoji: string, bg: Background): Promise<Blob> {
 function EmojiCircle({ emoji, bg, size }: { emoji: string; bg: Background; size: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundImage: gradient(bg) } as ViewStyle}>
-      <AppText size={Math.round(size * 0.56)} style={{ lineHeight: Math.round(size * 0.7) }}>
+      <AppText size={Math.round(size * EMOJI_SHARE)} style={{ lineHeight: Math.round(size * 0.8) }}>
         {emoji}
       </AppText>
     </View>
@@ -78,7 +90,7 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
   const colors = useColors();
   const styles = useStyles();
   const [emoji, setEmoji] = useState('😀');
-  const [bg, setBg] = useState<Background>('orange');
+  const [bg, setBg] = useState<Background>('yellow');
   const [typing, setTyping] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
@@ -99,10 +111,17 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
     <BottomSheet visible={visible} title="Emoji" onClose={onClose}>
       <View style={{ gap: 16 }}>
         <View style={{ alignItems: 'center' }}>
-          <EmojiCircle emoji={emoji} bg={bg} size={120} />
+          <EmojiCircle emoji={emoji} bg={bg} size={168} />
         </View>
 
-        <View style={styles.swatches} accessibilityRole="radiogroup" accessibilityLabel="Background color">
+        {/* every color in one row you can swipe, like iMessage's */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.swatches}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Background color"
+        >
           {BACKGROUNDS.map((b) => (
             <Pressable
               key={b}
@@ -115,13 +134,13 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
               <View style={[styles.swatch, { backgroundImage: gradient(b) } as ViewStyle]} />
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
 
         {typing && (
           <TextInput
             autoFocus
             placeholder="Type an emoji"
-            placeholderTextColor={colors.mutedStrong}
+            placeholderTextColor={colors.placeholder}
             onChangeText={(text) => {
               const e = firstEmoji(text);
               if (e) {
@@ -133,24 +152,28 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
           />
         )}
 
-        <ScrollView style={{ maxHeight: 280 }} contentContainerStyle={styles.grid}>
-          <Pressable onPress={() => setTyping(true)} accessibilityRole="button" accessibilityLabel="Type any emoji" style={({ pressed }) => [styles.plus, pressed && { opacity: 0.7 }]}>
-            <Ionicons name="add" size={30} color="#0A84FF" />
-          </Pressable>
-          {SUGGESTIONS.map(([e, b]) => (
-            <Pressable
-              key={e}
-              onPress={() => {
-                setEmoji(e);
-                setBg(b);
-                setTyping(false);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={e}
-              style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
-            >
-              <EmojiCircle emoji={e} bg={b} size={52} />
+        {/* four big circles a row, like iMessage: the first one types any emoji */}
+        <ScrollView style={{ maxHeight: 330 }} contentContainerStyle={styles.grid}>
+          <View style={styles.cell}>
+            <Pressable onPress={() => setTyping(true)} accessibilityRole="button" accessibilityLabel="Type any emoji" style={({ pressed }) => [styles.typeAny, pressed && { transform: [{ scale: 0.92 }] }]}>
+              <Ionicons name="happy-outline" size={34} color={colors.mutedStrong} />
             </Pressable>
+          </View>
+          {SUGGESTIONS.map(([e, b]) => (
+            <View key={e} style={styles.cell}>
+              <Pressable
+                onPress={() => {
+                  setEmoji(e);
+                  setBg(b);
+                  setTyping(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={e}
+                style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
+              >
+                <EmojiCircle emoji={e} bg={b} size={CELL} />
+              </Pressable>
+            </View>
           ))}
         </ScrollView>
 
@@ -164,20 +187,22 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
   );
 }
 
+const CELL = 68; // a suggestion's circle
+
 const useStyles = makeStyles((colors) => ({
-  swatches: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 6 },
-  swatchRing: { padding: 3, borderRadius: 999, borderWidth: 2, borderColor: 'transparent' },
-  swatch: { width: 30, height: 30, borderRadius: 15 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', paddingVertical: 4 },
-  plus: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(10,132,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(10,132,255,0.35)',
+  swatches: { gap: 4, paddingHorizontal: 2 },
+  swatchRing: { padding: 3, borderRadius: 999, borderWidth: 2.5, borderColor: 'transparent' },
+  swatch: { width: 34, height: 34, borderRadius: 17 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, paddingVertical: 4 },
+  cell: { width: '25%', alignItems: 'center' },
+  typeAny: { width: CELL, height: CELL, borderRadius: CELL / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.07) },
+  input: {
+    height: 48,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: colors.ink(0.06),
+    color: colors.forest,
+    fontFamily: fonts.regular,
+    fontSize: 17,
   },
-  input: { height: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.ink(0.06), color: colors.forest, fontSize: 17 },
 }));
