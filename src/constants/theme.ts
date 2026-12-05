@@ -29,7 +29,7 @@ const light = {
   heat0: 'rgba(24,60,48,0.05)', heat0Text: 'rgba(24,60,48,0.4)', // calendar: no studying
   heat1: '#E3E8DC', heat2: '#C5D0B9', heat3: '#6C874F', heat4: '#183C30', // calendar: more hours = stronger
   heatTextSoft: '#183C30', heatTextStrong: '#FFFFFF', // numbers on light / strong calendar days
-  spot3: '#A9B99A', spot4: '#D6C9A8', // 3rd and 4th spot colors in "where the time went"
+  spot3: '#A9B99A', spot4: '#C6D6AE', // 3rd and 4th spot colors in "where the time went"
   downBg: 'rgba(192,57,43,0.12)', downText: '#C0392B', // "↓ 13%"
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
   breakBg: '#CFDEC3', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',

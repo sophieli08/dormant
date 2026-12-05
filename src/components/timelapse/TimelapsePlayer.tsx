@@ -3,7 +3,7 @@ import { makeStyles, squircle } from '@/constants/theme';
 import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
 import Ionicons from '@/components/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type GestureResponderEvent, Pressable, View } from 'react-native';
+import { Pressable, View, type ViewStyle } from 'react-native';
 
 type Props = {
   media: TimelapseMedia;
@@ -12,7 +12,7 @@ type Props = {
   onDoubleTap?: (at: TapPoint) => void; // the feed: double tap reacts ❤️, with a heart where you tapped (a single tap then waits a moment to be sure)
   held?: boolean; // the feed: loaded ahead but off screen, so paused without the play button
 };
-const DOUBLE_TAP_MS = 280;
+const DOUBLE_TAP_MS = 260;
 export type TapPoint = { pageX: number; pageY: number };
 const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
@@ -57,17 +57,33 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
     };
   }, [playing, held, media, attempt]);
 
-  // With a double tap: the first tap waits; a second one in time is the double tap, otherwise it's a tap
+  // With a double tap: the second touch counts the moment your finger comes down (not when it
+  // lifts), so the heart shows right away. A single tap waits a moment to make sure it's single.
   const pendingTap = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastDown = useRef<{ at: number; x: number; y: number }>(undefined);
+  const skipPress = useRef(false); // the double tap already happened on touch down
   useEffect(() => () => clearTimeout(pendingTap.current), []);
-  function press(e: GestureResponderEvent) {
-    if (!onDoubleTap) return tap();
-    if (pendingTap.current) {
+  function down(e: { nativeEvent: { pageX: number; pageY: number } }) {
+    if (!onDoubleTap) return;
+    const { pageX, pageY } = e.nativeEvent;
+    const last = lastDown.current;
+    if (last && Date.now() - last.at < DOUBLE_TAP_MS && Math.hypot(pageX - last.x, pageY - last.y) < 40) {
       clearTimeout(pendingTap.current);
       pendingTap.current = undefined;
-      onDoubleTap({ pageX: e.nativeEvent.pageX, pageY: e.nativeEvent.pageY });
+      lastDown.current = undefined;
+      skipPress.current = true;
+      onDoubleTap({ pageX, pageY });
       return;
     }
+    lastDown.current = { at: Date.now(), x: pageX, y: pageY };
+  }
+  function press() {
+    if (!onDoubleTap) return tap();
+    if (skipPress.current) {
+      skipPress.current = false;
+      return;
+    }
+    clearTimeout(pendingTap.current);
     pendingTap.current = setTimeout(() => {
       pendingTap.current = undefined;
       tap();
@@ -88,7 +104,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   }
 
   return (
-    <Pressable onPress={press} style={styles.frame} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
+    <Pressable onPress={press} onPressIn={down} style={[styles.frame, { touchAction: 'manipulation' } as ViewStyle]} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
       {'video' in media ? (
         <video key={attempt} ref={video} src={media.video} poster={cover ?? undefined} style={surface} loop muted playsInline preload={playing ? 'auto' : 'metadata'}
           onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />

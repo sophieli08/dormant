@@ -1,5 +1,5 @@
 """Draws the dormant icons for the website: the house from src/components/DormantMark.tsx (a house with
-an arched window, a crescent moon in it and a sill), in dark green on a cream square.
+an arched window, a crescent moon in it and a sill), in dark green on a light green square (the app's background), with a white moon and sill.
   public/icons/          home screen icons (iPhone, Android, installed app)
   assets/images/favicon  browser tab
 
@@ -14,7 +14,8 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
 
-CREAM = "#F3EFE5"  # the square, and the moon and sill cut out of the house
+GREEN = "#DFE8D7"  # the square: the app's background
+WHITE = "#FFFFFF"  # the moon and the sill
 FOREST = "#183C30"  # the house
 SAGE = "#536F40"  # the window
 
@@ -56,17 +57,17 @@ def house(img, left, top, size):
     d.ellipse(box(30, 38, 70, 78), fill=SAGE)
     d.rectangle(box(30, 58, 70, 84), fill=SAGE)
     # the crescent: a full moon with a window-colored circle over its top right
-    d.ellipse(box(40, 52, 60, 72), fill=CREAM)
+    d.ellipse(box(40, 52, 60, 72), fill=WHITE)
     d.ellipse(box(47, 48.5, 64, 65.5), fill=SAGE)
     # the sill
-    d.rounded_rectangle(box(24, 82, 76, 89), radius=3.5 * s, fill=CREAM)
+    d.rounded_rectangle(box(24, 82, 76, 89), radius=3.5 * s, fill=WHITE)
 
 
 def icon(house_share, corner=0.0):
     """The square icon. house_share: how much of the width the house takes.
     corner: how round the square's corners are (0: square, for phones that round it themselves)."""
     img = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    ImageDraw.Draw(img).rounded_rectangle([0, 0, BIG - 1, BIG - 1], radius=corner * BIG, fill=CREAM)
+    ImageDraw.Draw(img).rounded_rectangle([0, 0, BIG - 1, BIG - 1], radius=corner * BIG, fill=GREEN)
     size = BIG * house_share
     # a touch above the middle, since the roof is lighter than the walls
     house(img, (BIG - size) / 2, (BIG - size) / 2 - BIG * 0.01, size)
