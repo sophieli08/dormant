@@ -23,7 +23,9 @@ type ItunesTrack = {
 export async function searchSongs(query: string, signal?: AbortSignal): Promise<Song[]> {
   const term = query.trim();
   if (!term) return [];
-  const url = `https://itunes.apple.com/search?${new URLSearchParams({ term, media: 'music', entity: 'song', limit: '15' })}`;
+  // No media=music: with it, Apple answers iPhones with a redirect to the Music app (musics://...)
+  // instead of results, which a web page can't follow, so the search failed on every iPhone.
+  const url = `https://itunes.apple.com/search?${new URLSearchParams({ term, entity: 'song', limit: '15' })}`;
   let response: Response;
   try {
     response = await fetch(url, { signal });

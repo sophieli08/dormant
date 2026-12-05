@@ -74,6 +74,8 @@ export async function readFrames(sessionId: string): Promise<FrameSequence> {
   const store = (await db()).transaction(STORE).objectStore(STORE);
   const frames: Blob[] = [];
   let fps = LEGACY_FPS;
+  let first: number | undefined;
+  let lastTime = 0;
   const pageSize = 64;
   // Keep one consistent read transaction. Only a page of raw JPEG buffers crosses into JS at once.
   return new Promise((resolve, reject) => {
@@ -85,8 +87,10 @@ export async function readFrames(sessionId: string): Promise<FrameSequence> {
         for (const row of rows) {
           frames.push(row.blob instanceof Blob ? row.blob : new Blob([row.blob], { type: 'image/jpeg' }));
           fps = row.fps ?? LEGACY_FPS;
+          first ??= row.time;
+          lastTime = row.time;
         }
-        if (rows.length < pageSize) return resolve({ frames, fps });
+        if (rows.length < pageSize) return resolve({ frames, fps, spanMs: first === undefined ? 0 : lastTime - first });
         const last = rows[rows.length - 1].time;
         read(IDBKeyRange.bound([sessionId, last], [sessionId, Number.MAX_SAFE_INTEGER], true));
       };

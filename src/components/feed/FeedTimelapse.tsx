@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { TimelapsePlayer, type TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle } from '@/constants/theme';
 import { getSharedTimelapse } from '@/lib/api';
-import type { TimelapseMedia } from '@/lib/timelapseMedia';
+import { forPlayback, type TimelapseMedia } from '@/lib/timelapseMedia';
 import { readFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -109,7 +109,7 @@ function VisibleTimelapse({ post, loadSharedMedia, playing, held, onPlayingChang
       }
       if (own && !cancelled) {
         const sequence = await readFrames(id);
-        if (sequence.frames.length) return sequence;
+        if (sequence.frames.length) return forPlayback(sequence);
       }
       throw new Error('No timelapse available.');
     }

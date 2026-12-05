@@ -22,9 +22,13 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** True while the camera is actually sending pictures (iPhones stop it when you leave the tab). */
+let allowedThisPage = false; // the camera was on earlier in this page: turning it back on won't need a new yes
+
+/** True while the camera is actually sending pictures. iPhones stop it when you leave the tab, and
+ *  after the phone locks (iPhone Mirroring locks it) the camera can come back "muted": still there,
+ *  sending nothing, and it never unmutes. That counts as off, so it gets turned on again. */
 export function cameraLive() {
-  return !!stream && stream.getVideoTracks().some((t) => t.readyState === 'live');
+  return !!stream && stream.getVideoTracks().some((t) => t.readyState === 'live' && !t.muted);
 }
 
 /**
@@ -42,7 +46,8 @@ export async function startCamera(access: 'lock-in' | 'resume' | 'manual') {
     if (generation !== cameraGeneration || document.visibilityState !== 'visible') return false;
     if (cameraLive()) return true;
     if (pending) return pending;
-    if (access === 'resume' && permission !== 'granted') return false;
+    // iPhones say "ask" (not "allowed") unless Safari's settings say Allow, even right after you said yes
+    if (access === 'resume' && permission !== 'granted' && !(allowedThisPage && permission !== 'denied')) return false;
   }
   releaseStream();
   const size = { width: { ideal: 1280 }, height: { ideal: 960 } };
@@ -66,6 +71,7 @@ export async function startCamera(access: 'lock-in' | 'resume' | 'manual') {
       t.addEventListener('unmute', changed);
     });
     stream = next;
+    allowedThisPage = true;
     storageFull = false;
     changed();
     return true;

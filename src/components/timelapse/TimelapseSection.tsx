@@ -158,6 +158,9 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         return;
       }
       queueMicrotask(settleAway);
+      // give the phone a moment to hand the camera back (it unmutes by itself when it can)
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (document.visibilityState !== 'visible') return;
       if (!cameraLive()) {
         try {
           if (await startCamera('resume')) return;

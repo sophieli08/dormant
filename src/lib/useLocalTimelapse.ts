@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { FrameSequence, TimelapseMedia } from './timelapseMedia';
+import { forPlayback, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { getSharedTimelapse } from './api';
 import { readFrames } from './webFrames';
 
@@ -8,7 +8,8 @@ export function useLocalTimelapse(id: string) {
   useEffect(() => {
     let active = true;
     readFrames(id).then((sequence) => {
-      if (active) setResult({ id, sequence: sequence.frames.length ? sequence : undefined });
+      // shortened once here, so playing, posting and saving all use the same (shorter) video
+      if (active) setResult({ id, sequence: sequence.frames.length ? forPlayback(sequence) : undefined });
     }, () => { if (active) setResult({ id }); });
     return () => { active = false; };
   }, [id]);

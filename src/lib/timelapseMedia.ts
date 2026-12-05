@@ -9,7 +9,27 @@ export const MAX_FRAMES = 1800;
 export const FRAME_WIDTH = 720;
 export const FRAME_HEIGHT = 960;
 
-export type FrameSequence = { frames: Blob[] | string[]; fps: number };
+// spanMs: how long the camera was recording, first photo to last (photos in this browser only)
+export type FrameSequence = { frames: Blob[] | string[]; fps: number; spanMs?: number };
+
+// How long a timelapse plays: shorter sessions make shorter videos, so a 20-minute session isn't
+// the same 30 seconds as a 3-hour one. About 9 s for 5 minutes, 15 s for 30 minutes, 19 s for an
+// hour, 25 s for 2 hours and 30 s from 3 hours on.
+const LONGEST_MS = 3 * 60 * 60 * 1000;
+export function playbackSeconds(spanMs: number) {
+  return 5 + 25 * Math.sqrt(Math.min(spanMs, LONGEST_MS) / LONGEST_MS);
+}
+
+/** The photos to play (and to make the video from): evenly picked, so the video lasts
+ *  playbackSeconds. First and last photos always kept. Every photo stays saved. */
+export function forPlayback(sequence: FrameSequence): FrameSequence {
+  const n = sequence.frames.length;
+  if (!sequence.spanMs || n < 2) return sequence;
+  const want = Math.max(2, Math.round(playbackSeconds(sequence.spanMs) * sequence.fps));
+  if (n <= want) return sequence;
+  const picked = Array.from({ length: want }, (_, i) => sequence.frames[Math.round((i * (n - 1)) / (want - 1))]);
+  return { ...sequence, frames: picked as Blob[] | string[] };
+}
 export type TimelapseMedia = FrameSequence | { video: string };
 
 // size: decode straight to this size (making a video: older, smaller photos come out the video's size

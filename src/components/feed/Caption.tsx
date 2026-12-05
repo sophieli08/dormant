@@ -25,6 +25,7 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
   const [text, setText] = useState(caption ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
+  const [inputHeight, setInputHeight] = useState(0);
   const [justSaved, setJustSaved] = useState(false);
   const open = form || editing;
   const changed = text.trim() !== (caption ?? '');
@@ -80,8 +81,12 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
           accessibilityLabel="Caption"
           maxLength={CAPTION_MAX}
           multiline
+          // one line to start, growing as you type (a browser's text box starts two lines tall,
+          // which left an empty line under a short caption)
+          rows={1}
+          onContentSizeChange={(e) => setInputHeight(e.nativeEvent.contentSize.height)}
           autoFocus={editing}
-          style={styles.input}
+          style={[styles.input, { height: Math.max(LINE, inputHeight) }]}
         />
       </View>
       <View style={styles.row}>
@@ -105,10 +110,12 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
   );
 }
 
+const LINE = 22; // one line of the caption box
+
 const useStyles = makeStyles((colors) => ({
   add: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   box: { paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.notes, ...squircle(14) },
-  input: { minHeight: 44, fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest, textAlignVertical: 'top' },
+  input: { fontFamily: fonts.regular, fontSize: textSize(16), lineHeight: LINE, color: colors.forest, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
   button: { paddingHorizontal: 14, height: 32, alignItems: 'center', justifyContent: 'center', ...squircle(16) },
   save: { backgroundColor: colors.forest },
