@@ -14,16 +14,17 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
 import {
-  addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getUsualCount,
-  respondToPlan, setMyPlanTopics, startSession,
+  addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getSpots, getUsualCount,
+  movePlan, renamePlan, respondToPlan, setMyPlanTopics, startSession,
 } from '@/lib/api';
+import { OptionSheet } from '@/components/OptionSheet';
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
-import { clock, hoursThatDay, isHappening, isOver, planDay, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
+import { clock, EARLY_START_MS, hoursThatDay, isHappening, isOver, planDay, relative, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { Plan, PlanNote, PlanPerson, PlanStatus, Topic } from '@/types';
+import type { Plan, PlanNote, PlanPerson, PlanPresence, PlanStatus, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, ReactNode, useState } from 'react';
@@ -46,6 +47,44 @@ export default function PlanPage() {
   const [pickingTopics, setPickingTopics] = useState(false);
   const [myTopics, setMyTopics] = useState<Topic[]>(); // your new pick, shown while it saves (until the reload)
   const now = useNow();
+  // who from the plan has a timer running there: only they're "studying" (the plan is a suggestion)
+  const near = !!plan && !isOver(plan, now) && new Date(plan.startsAt).getTime() - now <= EARLY_START_MS;
+  const presence = useApi(() => (plan && near ? getPlanPresence(plan) : Promise.resolve([] as PlanPresence[])), [plan?.id, plan?.spot.id, near]);
+  const reloadPresence = presence.reload;
+  useLiveSessions(reloadPresence);
+
+  // the host renames it (any time) or moves it to another spot (until it starts)
+  const [naming, setNaming] = useState<string | null>(null); // the draft while renaming
+  const [savingName, setSavingName] = useState(false);
+  const [movingSpot, setMovingSpot] = useState(false);
+  const spots = useApi(() => (movingSpot ? getSpots() : Promise.resolve(undefined)), [movingSpot], 'spots');
+
+  async function saveName() {
+    if (!plan || naming === null || savingName) return;
+    if (naming.trim() === plan.title) return setNaming(null);
+    setSavingName(true);
+    setError(undefined);
+    try {
+      await renamePlan(plan.id, naming);
+      setNaming(null);
+      planApi.reload();
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setSavingName(false);
+    }
+  }
+
+  async function moveTo(spotId: string) {
+    if (!plan || spotId === plan.spot.id) return;
+    setError(undefined);
+    try {
+      await movePlan(plan.id, spotId);
+      planApi.reload();
+    } catch (e) {
+      setError(e as Error);
+    }
+  }
 
   async function saveTopics(topics: Topic[]) {
     if (!plan) return;
@@ -93,10 +132,17 @@ export default function PlanPage() {
   const hours = hoursThatDay(plan.spot.week, plan.startsAt);
   // the host and anyone coming can bring more friends, until the plan is over
   const canInvite = !over && (plan.isHost || plan.myStatus === 'going' || plan.myStatus === 'maybe');
-  const eyebrow = over ? 'Done' : live ? 'Happening now' : planDay(plan.startsAt);
+  const startsIn = new Date(plan.startsAt).getTime() - now;
+  const soon = !over && !live && startsIn <= EARLY_START_MS; // "Start early" is open
+  const there = presence.data ?? [];
+  const studying = new Set(there.map((p) => p.id));
+  // "Happening now" only once someone from the plan is actually there: the time alone isn't enough
+  const eyebrow = over ? 'Done' : live ? (there.length ? 'Happening now' : 'Plan time · nobody’s started yet') : soon && there.length ? `${planDay(plan.startsAt)} · started early` : planDay(plan.startsAt);
+  const notStarted = !over && startsIn > 0;
   // everyone picks their own topics: you on CIS 1200, your friend on Econ
   const mine = myTopics ?? plan.myTopics;
   const people = plan.people.map((p) => (p.isYou ? { ...p, topics: mine } : p));
+  const spotOptions = (spots.data ?? []).filter((s) => !s.isDorm || s.id === plan.spot.id).map((s) => ({ value: s.id, label: s.name, sub: s.mine ? 'Just you · your friends on the plan can see it' : undefined }));
   const canPickTopics = plan.myStatus !== 'declined';
 
   return (
@@ -109,12 +155,42 @@ export default function PlanPage() {
       <SquircleImage source={plan.spot.image} style={{ width: '100%', height: 190 }} />
 
       <View style={{ gap: 4 }}>
-        <AppText weight="bold" size={12} color={live ? colors.flame : colors.sage}>
+        <AppText weight="bold" size={12} color={(live || soon) && there.length ? colors.flame : colors.sage}>
           {eyebrow}
         </AppText>
-        <Heading mobileSize={30}>
-          {plan.title}
-        </Heading>
+        {naming === null ? (
+          <Pressable
+            onPress={plan.isHost ? () => setNaming(plan.title) : undefined}
+            disabled={!plan.isHost}
+            accessibilityRole={plan.isHost ? 'button' : undefined}
+            accessibilityLabel={plan.isHost ? `${plan.title}. Rename plan.` : undefined}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+          >
+            <Heading mobileSize={30} style={{ flexShrink: 1 }}>
+              {plan.title}
+            </Heading>
+            {plan.isHost && <Ionicons name="create-outline" size={20} color={colors.sage} />}
+          </Pressable>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TextInput
+              value={naming}
+              onChangeText={setNaming}
+              autoFocus
+              maxLength={60}
+              returnKeyType="done"
+              onSubmitEditing={saveName}
+              accessibilityLabel="Plan name"
+              style={[styles.input, { flex: 1, fontFamily: fonts.bold, fontSize: textSize(20) }]}
+            />
+            <Squishy onPress={saveName} disabled={savingName} squish={0.9} accessibilityRole="button" style={styles.action}>
+              {savingName ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Save</AppText>}
+            </Squishy>
+            <Squishy onPress={() => setNaming(null)} squish={0.9} accessibilityRole="button" accessibilityLabel="Cancel renaming" hitSlop={6}>
+              <Ionicons name="close" size={22} color={colors.mutedStrong} />
+            </Squishy>
+          </View>
+        )}
       </View>
 
       <View>
@@ -132,10 +208,20 @@ export default function PlanPage() {
         </InfoRow>
         <Divider />
         <Pressable onPress={() => router.push({ pathname: '/spot/[id]', params: { id: plan.spot.id } })} accessibilityRole="link">
-          <InfoRow icon="location-outline" title={plan.spot.name} chevron>
+          <InfoRow
+            icon="location-outline"
+            title={plan.spot.name}
+            chevron
+            action={plan.isHost && notStarted ? { label: 'Change spot', onPress: () => setMovingSpot(true) } : undefined}
+          >
             <AppText size={14} color={colors.mutedStrong}>
               {[usual.data != null ? usualLabel(usual.data, plan.startsAt) : null, hours].filter(Boolean).join(' · ') || ' '}
             </AppText>
+            {plan.movedFromSpot && notStarted && (
+              <AppText size={14} color={colors.mutedStrong}>
+                Moved from {plan.movedFromSpot}
+              </AppText>
+            )}
           </InfoRow>
         </Pressable>
         <Divider />
@@ -159,7 +245,19 @@ export default function PlanPage() {
       <ErrorMessage error={error} />
       <TopicSheet visible={pickingTopics} selected={mine} onDone={saveTopics} onClose={() => setPickingTopics(false)} />
 
-      {live && plan.myStatus !== 'declined' && <AtThePlanNow plan={plan} topics={mine} onJoined={planApi.reload} />}
+      {(live || soon) && plan.myStatus !== 'declined' && (
+        <AtThePlanNow plan={plan} topics={mine} there={there} early={soon} onJoined={planApi.reload} />
+      )}
+      {plan.isHost && notStarted && (
+        <OptionSheet
+          visible={movingSpot}
+          title="Move the plan to…"
+          options={spotOptions.length ? spotOptions : [{ value: plan.spot.id, label: plan.spot.name }]}
+          selected={plan.spot.id}
+          onSelect={moveTo}
+          onClose={() => setMovingSpot(false)}
+        />
+      )}
       {over && plan.myStatus !== 'invited' && plan.myStatus !== 'declined' && (
         <Button title="See the recap" icon="trophy-outline" onPress={() => router.push({ pathname: '/plan-recap/[id]', params: { id: plan.id } })} />
       )}
@@ -179,7 +277,7 @@ export default function PlanPage() {
         {people.map((p, i) => (
           <Fragment key={p.id}>
             {i > 0 && <View style={[styles.divider, { marginLeft: 52 }]} />}
-            <PersonRow person={p} />
+            <PersonRow person={p} studying={studying.has(p.id)} during={live || soon} />
           </Fragment>
         ))}
         {canInvite && (
@@ -209,17 +307,14 @@ export default function PlanPage() {
 
 // During the plan: who's at the spot now, and start your timer there.
 // Someone invited after it started joins whenever they get there: their timer starts then.
-function AtThePlanNow({ plan, topics, onJoined }: { plan: Plan; topics: Topic[]; onJoined: () => void }) {
+// Before it (from 2 hours ahead): the same, as "Start early". The plan's time is a suggestion:
+// start before it, stay after it, it all counts toward the plan.
+function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; topics: Topic[]; there: PlanPresence[]; early: boolean; onJoined: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const presence = useApi(() => getPlanPresence(plan), [plan.id]);
   const active = useApi(() => getActiveSession());
-  const reloadPresence = presence.reload;
   const reloadActive = active.reload;
-  useLiveSessions(() => {
-    reloadPresence();
-    reloadActive();
-  });
+  useLiveSessions(reloadActive);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<Error>();
 
@@ -242,15 +337,14 @@ function AtThePlanNow({ plan, topics, onJoined }: { plan: Plan; topics: Topic[];
     }
   }
 
-  const there = presence.data ?? [];
   return (
     <View style={styles.live}>
       <AppText weight="bold" size={16}>
-        At {plan.spot.shortName} now
+        {early ? `Starts ${relative(plan.startsAt)} · there early?` : `At ${plan.spot.shortName} now`}
       </AppText>
       {there.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong}>
-          {presence.data ? 'Nobody from the plan has started a timer yet.' : ' '}
+          {early ? 'The time’s just a suggestion: start whenever you get there, stay as long as you like.' : 'Nobody from the plan has started a timer yet.'}
         </AppText>
       ) : (
         there.map((p) => (
@@ -264,7 +358,7 @@ function AtThePlanNow({ plan, topics, onJoined }: { plan: Plan; topics: Topic[];
         ))
       )}
       <Button
-        title={active.data ? 'Go to your session' : plan.myStatus === 'invited' ? 'I’m here · join and start timer' : 'I’m here · start timer'}
+        title={active.data ? 'Go to your session' : early ? 'Start early' : plan.myStatus === 'invited' ? 'I’m here · join and start timer' : 'I’m here · start timer'}
         icon={active.data ? 'arrow-forward' : 'play'}
         height={START_BUTTON_H - 8}
         loading={starting}
@@ -275,11 +369,14 @@ function AtThePlanNow({ plan, topics, onJoined }: { plan: Plan; topics: Topic[];
   );
 }
 
-function PersonRow({ person }: { person: PlanPerson }) {
+// During the plan (or once someone starts early), "Studying" is for people whose timer is running
+// there; everyone else keeps their answer, the host included.
+function PersonRow({ person, studying, during }: { person: PlanPerson; studying: boolean; during: boolean }) {
   const colors = useColors();
   const styles = useStyles();
-  const label = person.isHost ? (person.isYou ? 'You host' : 'Host') : STATUS_LABEL[person.status];
-  const strong = person.isHost || person.status === 'going';
+  const answer = person.isHost ? (person.isYou ? 'You host' : 'Host') : STATUS_LABEL[person.status];
+  const label = studying ? 'Studying' : during && person.isHost ? `${answer} · not here yet` : answer;
+  const strong = studying || (!during && (person.isHost || person.status === 'going')) || (during && !person.isHost && person.status === 'going');
   return (
     <View style={styles.person}>
       <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />

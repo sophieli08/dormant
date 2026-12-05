@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  deleteMyAccount, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
+  amDeveloper, deleteMyAccount, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
@@ -36,7 +36,8 @@ import { formatHours } from '@/lib/format';
 import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 
-import { Fragment, ReactNode, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { Children, Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 const PHOTO = 76;
@@ -61,6 +62,10 @@ export default function ProfileScreen() {
   const dorm = dormChange !== undefined ? dormChange : dormApi.data;
   const board = useApi(() => getLeaderboard(), [], 'leaderboard'); // #1 this week wears a crown
   const settings = useSettings(); // the ones kept on this phone
+  // the Dormant team: how many spot pitches wait for a decision (null for everyone else)
+  const pitchCount = useApi(() => amDeveloper().then((dev) => (dev ? getSpotPitches().then((p) => p.length) : null)), []);
+  const reloadPitches = pitchCount.reload;
+  useFocusEffect(useCallback(() => reloadPitches(), [reloadPitches]));
   const [changes, setChanges] = useState<Partial<Profile>>({}); // saved since the screen opened
   const profile = loaded ? { ...loaded, ...changes } : undefined;
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -379,6 +384,18 @@ export default function ProfileScreen() {
             <Row icon="camera-outline" label="Timelapse" value={settings.timelapse ? 'On' : 'Off'} onPress={() => setSheet('timelapse')} />
           </Section>
 
+          {/* The Dormant team only: spots people pitched, to add for everyone */}
+          {pitchCount.data != null && (
+            <Section title="Dormant team">
+              <Row
+                icon="add-circle-outline"
+                label="Spot pitches"
+                value={pitchCount.data ? `${pitchCount.data} to review` : 'None'}
+                onPress={() => router.push('/spot-pitches')}
+              />
+            </Section>
+          )}
+
           {/* Privacy & alerts */}
           <Section title="Privacy & alerts">
             <Row
@@ -519,7 +536,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 // "STUDYING" + a white card of rows with dividers between them
-function Section({ title, children }: { title: string; children: ReactNode[] }) {
+function Section({ title, children }: { title: string; children: ReactNode | ReactNode[] }) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -528,7 +545,7 @@ function Section({ title, children }: { title: string; children: ReactNode[] }) 
         {title}
       </AppText>
       <View style={styles.card}>
-        {children.map((child, i) => (
+        {Children.toArray(children).map((child, i) => (
           <Fragment key={i}>
             {i > 0 && <View style={styles.divider} />}
             {child}

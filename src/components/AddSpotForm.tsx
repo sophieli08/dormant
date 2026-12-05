@@ -9,15 +9,15 @@ import { useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
 
 type Props = {
-  building?: string | null; // adding inside a building (copies its address, hours and photo)
-  here?: LatLng | null;     // otherwise the spot goes where you are now
+  here?: LatLng | null; // the spot goes where you are now, on its own (not inside a nearby building)
   placeholder?: string;
   onAdded: (spotId: string) => void;
 };
 
 // "Have a study spot that isn't here?": add it just for yourself (only you see it), and pitch it to
-// the Dormant team to add for everyone. Used in "Where in Hill?" and the Lock in spot list.
-export function AddSpotForm({ building, here, placeholder = 'Name it, e.g. 3rd floor lounge', onAdded }: Props) {
+// the Dormant team to add for everyone. Used in "Where in Hill?" and the Lock in spot list. It's
+// placed where you are, so Lock in suggests it the next time you're there.
+export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor lounge', onAdded }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [name, setName] = useState('');
@@ -32,7 +32,7 @@ export function AddSpotForm({ building, here, placeholder = 'Name it, e.g. 3rd f
     setAdding(true);
     setError(undefined);
     try {
-      const id = await addMySpot({ name, building, here, pitch, note });
+      const id = await addMySpot({ name, here, pitch, note });
       setPitched(pitch);
       setName('');
       setNote('');
@@ -52,6 +52,7 @@ export function AddSpotForm({ building, here, placeholder = 'Name it, e.g. 3rd f
         </AppText>
         <AppText size={13} color={colors.mutedStrong}>
           Add it just for yourself, and pitch it to us to add to everyone’s list!
+          {here ? ' It goes right where you are, so we’ll suggest it next time you’re here.' : ' Turn on location and we’ll suggest it whenever you’re here.'}
         </AppText>
       </View>
 

@@ -8,7 +8,8 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout } from '@/constants/theme';
-import { startSession } from '@/lib/api';
+import { placeMySpot, removeMySpot, startSession } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useSettings } from '@/lib/settings';
 import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
@@ -23,7 +24,7 @@ type Props = {
   profile: Profile | undefined; // default spot and focus lengths
   here: LatLng | null | undefined;
   onStarted?: () => void; // a session started (Home reloads)
-  onSpotsChanged?: () => void; // a spot was added in a building (Home reloads the list)
+  onSpotsChanged?: () => void; // a spot was added, removed or placed (Home reloads the list)
 };
 
 // Reserve the form's footprint while Home checks for an existing session.
@@ -98,7 +99,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
     .map((s) => {
       const d = distanceTo(s);
       const tags = [s.isDorm ? 'Your dorm' : s.mine ? 'Just you' : null, d !== null ? `${round(d)} mi away` : null, s.id === profile?.defaultSpotId ? 'Default spot' : null];
-      return { value: s.id, label: s.name, sub: tags.filter(Boolean).join(' · ') || undefined };
+      return { value: s.id, label: s.name, sub: tags.filter(Boolean).join(' · ') || undefined, removable: s.mine && !s.isDorm };
     });
 
   const pending = useRef(false);
@@ -112,7 +113,28 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
     await start(spot.id);
   }
 
+  // Remove a spot you added (the trash in the lists). It's also on the spot's own page.
+  const [removeError, setRemoveError] = useState<Error>();
+  async function remove(spotId?: string) {
+    if (!spotId) return;
+    const s = spots?.find((x) => x.id === spotId);
+    if (!s || !(await confirm(`Remove ${s.name}?`, 'It comes off your spot list. Sessions you had there stay in your history.', 'Remove'))) return;
+    setRemoveError(undefined);
+    try {
+      await removeMySpot(spotId);
+      if (pickedId === spotId) setPickedId(undefined);
+      onSpotsChanged?.();
+    } catch (e) {
+      setRemoveError(e as Error);
+    }
+  }
+
   async function start(spotId: string) {
+    // a spot of yours with no location yet takes this one, so next time Lock in suggests it here
+    const chosen = spots?.find((s) => s.id === spotId);
+    if (chosen?.mine && !chosen.isDorm && chosen.latitude == null && here) {
+      placeMySpot(spotId, here).then(() => onSpotsChanged?.(), () => {});
+    }
     pending.current = true;
     setStarting(true);
     setStartError(undefined);
@@ -193,6 +215,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
         <Button big height={START_BUTTON_H} title="Lock in" icon="play" iconSize={28} onPress={lockIn} loading={starting} />
       </View>
       <ErrorMessage error={startError} />
+      <ErrorMessage error={removeError} />
 
       <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
       <BuildingSheet
@@ -204,6 +227,8 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
           if (startAfterPick.current) start(id);
         }}
         onAdded={onSpotsChanged}
+        onRemove={(s) => remove(s.id)}
+        here={here}
         onClose={() => {
           setPickingIn(null);
           startAfterPick.current = false;
@@ -216,6 +241,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
         selected={spot?.id}
         onSelect={setPickedId}
         onClose={() => setChoosing(false)}
+        onRemove={remove}
         footer={
           <AddSpotForm
             here={here}

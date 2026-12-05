@@ -7,7 +7,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { getActiveSession, getMyProfile, getSpot, removeMySpot, startSession } from '@/lib/api';
+import { getActiveSession, getMyProfile, getSpot, placeMySpot, removeMySpot, startSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta, withDistances } from '@/lib/spots';
@@ -79,6 +79,24 @@ export default function SpotDetail() {
     } catch (e) {
       setRemoveError(e as Error);
       setRemoving(false);
+    }
+  }
+
+  // ...or moved to where you are, so Lock in suggests it when you're here
+  const [placing, setPlacing] = useState(false);
+  const [placed, setPlaced] = useState(false);
+  async function handlePlace() {
+    if (!spot || !here) return;
+    setPlacing(true);
+    setRemoveError(undefined);
+    try {
+      await placeMySpot(spot.id, here);
+      setPlaced(true);
+      reload();
+    } catch (e) {
+      setRemoveError(e as Error);
+    } finally {
+      setPlacing(false);
     }
   }
 
@@ -224,6 +242,16 @@ export default function SpotDetail() {
 
           {spot.mine && !spot.isDorm && (
             <View style={{ gap: 8, marginTop: 8 }}>
+              {here && (
+                <Button
+                  outline
+                  title={placed ? 'Moved to where you are' : spot.latitude == null ? 'Set its location to where I am' : 'Move it to where I am'}
+                  icon={placed ? 'checkmark' : 'navigate-outline'}
+                  onPress={handlePlace}
+                  loading={placing}
+                  disabled={placed}
+                />
+              )}
               <Button outline title="Remove this spot" icon="trash-outline" onPress={handleRemove} loading={removing} />
               <ErrorMessage error={removeError} />
             </View>

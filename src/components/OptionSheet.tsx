@@ -6,7 +6,8 @@ import { Fragment, ReactNode, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 // heading: a small label above this option that starts a new group ("Or always start at")
-export type Option<T> = { value: T; label: string; sub?: string; heading?: string };
+// removable: shows a trash button on the row (onRemove)
+export type Option<T> = { value: T; label: string; sub?: string; heading?: string; removable?: boolean };
 
 type Props<T> = {
   visible: boolean;
@@ -16,11 +17,12 @@ type Props<T> = {
   onSelect: (value: T) => void; // the sheet closes itself after a pick
   onClose: () => void;
   footer?: ReactNode; // under the list, in the same scroll (e.g. Lock in's "add your own spot")
+  onRemove?: (value: T) => void; // the trash on a removable option (e.g. a spot you added)
 };
 
 // A bottom sheet with a list of choices; the current one has a check.
 // Used by Profile settings, the Friends tab banner and the Lock in spot picker.
-export function OptionSheet<T>({ visible, title, options, selected, onSelect, onClose, footer }: Props<T>) {
+export function OptionSheet<T>({ visible, title, options, selected, onSelect, onClose, footer, onRemove }: Props<T>) {
   const colors = useColors();
   const styles = useStyles();
   const [picked, setPicked] = useState<T>(selected); // shows the new check right away, while closing
@@ -66,6 +68,11 @@ export function OptionSheet<T>({ visible, title, options, selected, onSelect, on
                   )}
                 </View>
                 {on && <Ionicons name="checkmark" size={22} color={colors.sage} />}
+                {o.removable && onRemove && (
+                  <Pressable onPress={() => onRemove(o.value)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${o.label}`} style={({ pressed }) => [{ padding: 6 }, pressed && { opacity: 0.5 }]}>
+                    <Ionicons name="trash-outline" size={20} color={colors.mutedStrong} />
+                  </Pressable>
+                )}
               </Pressable>
             </Fragment>
           );

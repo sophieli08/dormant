@@ -120,27 +120,160 @@ function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
   };
 }
 
-/** Adds a spot just for you (20261203000040_personal_spots_and_dorms.sql). In a building, it copies
- *  the building's address, hours and photo; otherwise it's placed where you are (`here`).
- *  pitch: also send it to the Dormant team to consider for everyone's list. Gives back its id. */
+/** Adds a spot just for you, where you are (`here`), on its own: never inside the nearest building
+ *  (20261204000060). pitch: also send it to the Dormant team to consider for everyone's list. */
 export async function addMySpot(spot: {
   name: string;
-  building?: string | null;
   here?: { latitude: number; longitude: number } | null;
   pitch: boolean;
   note?: string;
 }): Promise<string> {
   const { data, error } = await supabase.rpc('add_my_spot', {
     spot_name: spot.name,
-    building_name: spot.building ?? null,
-    lat: spot.building ? null : (spot.here?.latitude ?? null),
-    lng: spot.building ? null : (spot.here?.longitude ?? null),
+    lat: spot.here?.latitude ?? null,
+    lng: spot.here?.longitude ?? null,
     pitch: spot.pitch,
     note: spot.note ?? null,
   });
   // P0001: one of the function's own messages ("Give the spot a name", ...), written for people
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't add that spot. Try again.");
   return data as string;
+}
+
+/** Moves one of your own spots to where you are, so Lock in suggests it when you're there. */
+export async function placeMySpot(spotId: string, here: { latitude: number; longitude: number }): Promise<void> {
+  const { error } = await supabase.rpc('place_my_spot', { spot: spotId, lat: here.latitude, lng: here.longitude });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't move that spot. Try again.");
+}
+
+// ---------- Reviewing spot pitches (developers, 20261204000060) ----------
+
+export type SpotHours = { opens: string; closes: string } | 'open24' | 'closed';
+export type SpotPitch = {
+  id: string;
+  note: string | null;
+  pitchedAt: string;
+  by: { id: string; name: string; username: string | null; avatar: import('react-native').ImageSourcePropType };
+  spotId: string;
+  name: string;
+  shortName: string;
+  about: string;
+  building: string | null;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  photo: string | null;   // the file in spot-photos it has now (or a full URL)
+  photoUrl: string | undefined;
+  week: SpotHours[];      // Mon → Sun
+  features: Feature[];
+};
+type PitchRow = {
+  pitch_id: string; note: string | null; pitched_at: string;
+  pitcher_id: string; pitcher_name: string | null; pitcher_username: string | null; pitcher_avatar: string | null;
+  spot_id: string; name: string; short_name: string; about: string | null; building: string | null; address: string | null;
+  latitude: number | null; longitude: number | null; image_url: string | null;
+  opens_at: string | null; closes_at: string | null; weekly_hours: SpotRow['weekly_hours']; features: string[];
+};
+
+/** Is this account on the Dormant team? (decides whether Profile shows "Spot pitches") */
+export async function amDeveloper(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('am_developer');
+  return !error && data === true;
+}
+
+/** The pitches waiting for a decision, oldest first. */
+export async function getSpotPitches(): Promise<SpotPitch[]> {
+  const { data, error } = await supabase.rpc('spot_pitches_to_review');
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't load the pitches. Try again.");
+  const hhmm = (t: string) => t.slice(0, 5);
+  return (data as PitchRow[]).map((r) => {
+    const usual: SpotHours = r.opens_at && r.closes_at ? { opens: hhmm(r.opens_at), closes: hhmm(r.closes_at) } : 'open24';
+    const week = DAY_KEYS.map((key): SpotHours => {
+      if (r.weekly_hours && key in r.weekly_hours) {
+        const d = r.weekly_hours[key];
+        return d ? { opens: hhmm(d[0]), closes: hhmm(d[1]) } : 'closed';
+      }
+      return usual;
+    });
+    return {
+      id: r.pitch_id,
+      note: r.note,
+      pitchedAt: r.pitched_at,
+      by: { id: r.pitcher_id, name: r.pitcher_name ?? r.pitcher_username ?? 'Someone', username: r.pitcher_username, avatar: r.pitcher_avatar ? { uri: r.pitcher_avatar } : DEFAULT_AVATAR },
+      spotId: r.spot_id,
+      name: r.name,
+      shortName: r.short_name,
+      about: r.about ?? '',
+      building: r.building,
+      address: r.address ?? '',
+      latitude: r.latitude,
+      longitude: r.longitude,
+      photo: r.image_url,
+      photoUrl: spotImage(r.image_url).uri,
+      week,
+      features: r.features as Feature[],
+    };
+  });
+}
+
+/** Mon → Sun hours as the spots table keeps them: the most common day is the usual hours (both
+ *  null = open 24 hours), and weekly_hours lists the days that differ. Open-24 days other than the
+ *  usual become 00:00-23:59. */
+export function toStoredHours(week: SpotHours[]) {
+  const key = (h: SpotHours) => (typeof h === 'string' ? h : `${h.opens}-${h.closes}`);
+  const counts = new Map<string, number>();
+  week.forEach((h) => h !== 'closed' && counts.set(key(h), (counts.get(key(h)) ?? 0) + 1));
+  const usualKey = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!usualKey) throw new Error('A spot has to be open at least one day');
+  const usual = week.find((h) => key(h) === usualKey)!;
+  const weekly: Record<string, [string, string] | null> = {};
+  week.forEach((h, i) => {
+    if (key(h) === usualKey) return;
+    weekly[DAY_KEYS[i]] = h === 'closed' ? null : h === 'open24' ? ['00:00', '23:59'] : [h.opens, h.closes];
+  });
+  return {
+    opens_at: typeof usual === 'string' ? null : usual.opens,
+    closes_at: typeof usual === 'string' ? null : usual.closes,
+    weekly_hours: Object.keys(weekly).length ? weekly : null,
+  };
+}
+
+/** Uploads a spot photo (already a JPEG) to the public spot-photos bucket; gives back its file name. */
+export async function uploadSpotPhoto(spotId: string, photo: Blob): Promise<string> {
+  const name = `${spotId}-${Date.now()}.jpg`;
+  const { error } = await supabase.storage.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
+  if (error) throw new Error("Couldn't upload the photo. Try again.");
+  return name;
+}
+
+/** Approve: the pitched spot goes on everyone's list with these details. */
+export async function approveSpotPitch(pitch: {
+  id: string; name: string; shortName: string; about: string; address: string; building: string | null;
+  latitude: number | null; longitude: number | null; week: SpotHours[]; features: Feature[]; photo: string | null;
+}): Promise<void> {
+  const hours = toStoredHours(pitch.week);
+  const { error } = await supabase.rpc('approve_spot_pitch', {
+    pitch: pitch.id,
+    spot_name: pitch.name,
+    short_name: pitch.shortName,
+    about: pitch.about,
+    address: pitch.address,
+    lat: pitch.latitude,
+    lng: pitch.longitude,
+    opens_at: hours.opens_at,
+    closes_at: hours.closes_at,
+    weekly_hours: hours.weekly_hours,
+    features: pitch.features,
+    image_url: pitch.photo,
+    building: pitch.building,
+  });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't add that spot. Try again.");
+}
+
+/** Decline: the spot stays the pitcher's own. */
+export async function declineSpotPitch(pitchId: string): Promise<void> {
+  const { error } = await supabase.rpc('decline_spot_pitch', { pitch: pitchId });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't decline that pitch. Try again.");
 }
 
 /** Removes a spot you added from your list (20261204000052_...remove_spots...sql). One with past
@@ -1451,12 +1584,13 @@ type PlanRow = {
   starts_at: string;
   ends_at: string;
   moved_from: string | null;
+  moved_from_spot: string | null;
   spot: SpotRow | null;
   guests: PlanGuestRow[] | null;
 };
 
 const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, moved_from, spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
+  'id, title, host_id, starts_at, ends_at, moved_from, moved_from_spot, spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
 
 // host first, then Going, Maybe, not answered yet, Can't
 const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
@@ -1494,12 +1628,13 @@ function toPlan(row: PlanRow, me: string): Plan {
     isHost: row.host_id === me,
     invitedAt: mine?.invited_at ?? row.starts_at,
     movedFrom: row.moved_from,
+    movedFromSpot: row.moved_from_spot ?? null,
   };
 }
 
 function planError(error: { message: string }, fallback: string) {
   // the database's own messages are written for people ("You can only invite friends"); others aren't
-  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|say going or maybe/i;
+  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|already started|say going or maybe|give the plan/i;
   return new Error(known.test(error.message) ? error.message : fallback);
 }
 
@@ -1572,6 +1707,23 @@ export async function inviteToPlan(planId: string, guestIds: string[]): Promise<
 export async function reschedulePlan(planId: string, startsAt: Date, endsAt: Date): Promise<void> {
   const { error } = await supabase.rpc('reschedule_plan', { plan_id: planId, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString() });
   if (error) throw planError(error, "Couldn't change the time. Try again.");
+}
+
+/** Hosts only: renames the plan (any time). */
+export async function renamePlan(planId: string, title: string): Promise<string> {
+  const clean = title.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Give the plan a name');
+  if (clean.length > 60) throw new Error('Plan names are at most 60 characters');
+  const { data, error } = await supabase.from('plans').update({ title: clean }).eq('id', planId).eq('host_id', await myId()).select('id');
+  if (error) throw new Error("Couldn't rename this plan. Try again.");
+  if (data.length === 0) throw new Error('Only the host can rename this plan');
+  return clean;
+}
+
+/** Hosts only, before it starts: moves the plan to another spot. Answers stay (same time). */
+export async function movePlan(planId: string, spotId: string): Promise<void> {
+  const { error } = await supabase.rpc('move_plan', { plan_id: planId, spot_id: spotId });
+  if (error) throw planError(error, "Couldn't change the spot. Try again.");
 }
 
 /** Hosts only: calls the plan off for everyone (its notes go with it). */

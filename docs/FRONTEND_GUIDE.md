@@ -37,7 +37,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Stats:** day streak and hours this week.
 - **Lock in card** (`LockInCard.tsx`). It suggests a spot (the nearest one if location is allowed, or your default spot), lets you pick Open or Focus, and starts the session right there.
   - If the spot shares a building with others, it asks "Where in Hill?" (`BuildingSheet.tsx`), with your dorm first.
-  - "Have a study spot that isn't here?" adds one just for you, and you can pitch it to the team (`AddSpotForm.tsx`).
+  - "Have a study spot that isn't here?" adds one just for you, where you are (never inside the building), and you can pitch it to the team (`AddSpotForm.tsx`). Spots you added have a trash button in both lists. Locking in at one of yours with no location gives it yours.
+  - Developers review pitches at Profile → Spot pitches (`src/app/spot-pitches.tsx`): photo (shrunk to 1200 px, `lib/spotPhoto.ts`), name, about, address, location, building, hours for each day and features, then "Add for everyone" or Decline.
 - **While a session runs,** a Locked in card replaces Lock in, with pause and resume.
 - **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.**
 - **Messages button** with an unread count.
@@ -92,6 +93,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - A week strip, and new plans with time wheels that start at the next 15 minutes.
   - Inviting, "Going / Maybe / Can't", notes, and rescheduling.
   - "Same time next week", and a recap afterwards (`plan/[id].tsx`, `plan-recap/[id].tsx`).
+  - The host renames a plan (tap its title) any time, and changes its spot ("Change spot") until it starts.
+  - The time is a suggestion: from 2 hours before, the plan page and the Friends tab offer "Start early". "Happening now" and "Studying" show only for people whose timer is running there; a host who hasn't started says "Host · not here yet", and a plan nobody's started says "Plan time · nobody's started yet".
 - **Add friends** (`add-friends.tsx`): search by username, requests in and out, your QR code (`my-qr.tsx`) and invite link (`add-friend/[id].tsx`).
 
 ### A friend's profile (`src/app/person/[id].tsx`)

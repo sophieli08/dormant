@@ -66,9 +66,11 @@ There are **17 public spots**: Amy Gutmann Hall, ARB, Biotech Commons, Fisher Fi
 **Spots in one building** (`spots.building`). Hill's three lounges share a building, and so do Van Pelt's two spots. When Lock in's nearest spot shares a building with others, the app asks "Where in Hill?".
 
 **Personal spots and pitches** (`20261203000040_personal_spots_and_dorms.sql`).
-- `add_my_spot()` adds a spot only you see in your lists (`created_by` = you, at most 10). It's added inside a building (copying its address, hours and photo) or wherever you are.
+- `add_my_spot()` adds a spot only you see in your lists (`created_by` = you, at most 10). It goes where you are, on its own, never inside a nearby building (`20261204000060_spots_where_you_are_and_pitch_review.sql`; before that, adding one from "Where in Van Pelt?" copied Van Pelt's address, hours, photo and location). `building_name` is still accepted from older apps and ignored.
+- `place_my_spot()` moves one of your own spots to where you are. The app calls it when you lock in at one of yours that has no location yet, and from the spot's page ("Move it to where I am").
 - Your friends can read your personal spots, so "Studying at …" and plans still make sense to them. Nobody else can.
-- If you tick "pitch it", a row goes into `spot_pitches`, which only you and the developers can read. Developers review pitches in the dashboard and add good spots for everyone.
+- If you tick "pitch it", a row goes into `spot_pitches`, which only you and the developers can read.
+- **Developers review pitches in the app** (Profile → Spot pitches, `20261204000060`). `spot_pitches_to_review()` lists the pending ones. `approve_spot_pitch()` puts the pitched spot itself on everyone's list (`created_by` = null) with the name, photo, hours, address, location, features and building given, so the pitcher's sessions and plans stay with it. `decline_spot_pitch()` leaves it theirs. `spot_pitches.status` is pending, approved or declined, with `reviewed_at` / `reviewed_by`. Developers (`am_developer()`) can upload to the `spot-photos` bucket.
 - Names are unique among public spots, and among each person's own spots.
 - `remove_my_spot()` takes one of your own spots (not your dorm) off your list. It deletes it if nothing points to it; with past sessions, plans or a pitch it's archived instead, so those keep working. Adding one with the same name brings it back, and archived ones don't count toward the 10 (`20261204000052_hill_atrium_remove_spots_carol_friends.sql`).
 
@@ -135,6 +137,8 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **`create_plan()`** checks that everyone invited is your friend. You can see a plan if you host it or were invited.
 - **`invite_to_plan()`.** The host, or anyone going or maybe, can invite more of their own friends, even while the plan is happening.
 - **`reschedule_plan()`.** The host moves the time, and everyone is asked again (`moved_from` shows "was Thu 8 PM").
+- **Renaming and moving** (`20261204000061_flexible_plans.sql`). The host renames a plan any time (a plain update of `title`). `move_plan()` changes the spot until the plan starts; answers stay, and `moved_from_spot` keeps the old spot's short name (text, not a link: a second link to `spots` would make the app's `spot:spots(*)` lookups ambiguous).
+- **The time is a suggestion.** Sessions up to 2 hours before or after a plan (was 1) count in its recap and tag plan mates, so starting early or staying late still counts.
 - **"Same time next week"** (`repeat_plan`). Plan cards also show "usually quiet at 8 PM" (`spot_usual_count`).
 - **Recap** (`get_plan_recap`). Afterwards it adds up the time each person studied there.
 

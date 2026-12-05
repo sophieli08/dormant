@@ -85,6 +85,14 @@ export function timeRange(startIso: string, endIso: string) {
   return `${clock(a, !samePeriod)}-${clock(b)}`;
 }
 
+// "Start early" opens this long before a plan (the recap and tags count sessions up to 2 hours
+// either side of the plan: 20261204000061_flexible_plans.sql)
+export const EARLY_START_MS = 2 * 60 * 60 * 1000;
+export const startsSoon = (p: Pick<Plan, 'startsAt'>, now = Date.now()) => {
+  const until = new Date(p.startsAt).getTime() - now;
+  return until > 0 && until <= EARLY_START_MS;
+};
+
 export const isHappening = (p: Pick<Plan, 'startsAt' | 'endsAt'>, now = Date.now()) =>
   new Date(p.startsAt).getTime() <= now && now < new Date(p.endsAt).getTime();
 export const isOver = (p: Pick<Plan, 'endsAt'>, now = Date.now()) => new Date(p.endsAt).getTime() <= now;

@@ -2,6 +2,7 @@ import { AddSpotForm } from '@/components/AddSpotForm';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { makeStyles, useColors } from '@/constants/theme';
+import type { LatLng } from '@/lib/spots';
 import type { Spot } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { Fragment } from 'react';
@@ -12,14 +13,17 @@ type Props = {
   spots: Spot[];           // the spots in it (everyone's, and yours)
   selected?: string;
   onPick: (spotId: string) => void;   // a spot, or one you just added
-  onAdded?: () => void;               // you added a spot: reload the list
+  onAdded?: () => void;               // you added or removed a spot: reload the list
+  onRemove?: (spot: Spot) => void;    // remove one you added (the trash on its row)
+  here?: LatLng | null;               // where you are: a spot you add goes here, on its own
   onClose: () => void;
 };
 
 // "Where in Hill College House?": when the nearest spot shares its building with others,
 // pick which one you're in. Your dorm comes first; spots you added yourself say "Just you".
-// Not listed? Add it just for yourself (and pitch it to the team).
-export function BuildingSheet({ building, spots, selected, onPick, onAdded, onClose }: Props) {
+// Not listed? Add it just for yourself (and pitch it to the team): it goes where you are, on its
+// own, not inside this building. Spots you added have a trash button.
+export function BuildingSheet({ building, spots, selected, onPick, onAdded, onRemove, here, onClose }: Props) {
   const colors = useColors();
   const styles = useStyles();
 
@@ -56,6 +60,11 @@ export function BuildingSheet({ building, spots, selected, onPick, onAdded, onCl
                   </AppText>
                 </View>
                 {on && <Ionicons name="checkmark" size={22} color={colors.sage} />}
+                {s.mine && !s.isDorm && onRemove && (
+                  <Pressable onPress={() => onRemove(s)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${s.name}`} style={({ pressed }) => [{ padding: 6 }, pressed && { opacity: 0.5 }]}>
+                    <Ionicons name="trash-outline" size={20} color={colors.mutedStrong} />
+                  </Pressable>
+                )}
               </Pressable>
             </Fragment>
           );
@@ -63,8 +72,8 @@ export function BuildingSheet({ building, spots, selected, onPick, onAdded, onCl
 
         <View style={styles.add}>
           <AddSpotForm
-            building={building}
-            placeholder={building?.startsWith('Hill') ? 'e.g. Hill 3 Green' : 'e.g. 3rd floor lounge'}
+            here={here}
+            placeholder={building?.startsWith('Hill') ? 'e.g. Hill 3 Green' : 'e.g. the café next door'}
             onAdded={(id) => {
               onAdded?.();
               pick(id);

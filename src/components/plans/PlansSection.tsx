@@ -9,7 +9,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import {
-  clock, dayHeader, nextSevenDays, isHappening, isOver, planDay, relative, sameDay, startOfDay, timeRange, useNow,
+  clock, dayHeader, nextSevenDays, isHappening, isOver, planDay, relative, sameDay, startOfDay, startsSoon, timeRange, useNow,
 } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan, PlanStatus } from '@/types';
@@ -36,9 +36,10 @@ export function PlansSection({ plans, error, reload }: Props) {
 
   const now = useNow();
   const mine = (plans ?? []).filter((p) => p.myStatus !== 'declined');
-  const happening = mine.filter((p) => p.myStatus !== 'invited' && isHappening(p, now));
+  // happening, or starting within 2 hours (so you can start early: the time is a suggestion)
+  const happening = mine.filter((p) => p.myStatus !== 'invited' && (isHappening(p, now) || startsSoon(p, now)));
   const invites = mine.filter((p) => p.myStatus === 'invited' && !isOver(p, now));
-  const upcoming = mine.filter((p) => p.myStatus !== 'invited' && !isOver(p, now) && !isHappening(p, now));
+  const upcoming = mine.filter((p) => p.myStatus !== 'invited' && !isOver(p, now) && !isHappening(p, now) && !startsSoon(p, now));
   const recent = mine
     .filter((p) => p.myStatus !== 'invited' && isOver(p, now))
     .sort((a, b) => new Date(b.endsAt).getTime() - new Date(a.endsAt).getTime());
@@ -184,10 +185,12 @@ function WeekStrip({ plans, selected, onSelect }: { plans: Plan[]; selected: Dat
   );
 }
 
-// The plan going on right now: who's there, and one tap to join them
+// The plan going on right now (or starting within 2 hours): who's there, and one tap to join them
+// or start early. It says "Happening now" only once someone from the plan has a timer running.
 function HappeningNow({ plan }: { plan: Plan }) {
   const colors = useColors();
   const styles = useStyles();
+  const early = startsSoon(plan);
   const presence = useApi(() => getPlanPresence(plan), [plan.id]);
   const active = useApi(() => getActiveSession());
   const reloadPresence = presence.reload;
@@ -200,6 +203,9 @@ function HappeningNow({ plan }: { plan: Plan }) {
   const [error, setError] = useState<Error>();
 
   const there = (presence.data ?? []).filter((p) => !p.isYou);
+  const anyone = (presence.data ?? []).length > 0;
+  const pill = early ? `Starts ${relative(plan.startsAt)}` : anyone ? 'Happening now' : 'Plan time';
+  const aside = early ? (anyone ? 'started early' : 'start whenever') : anyone ? `since ${clock(new Date(plan.startsAt))}` : 'nobody’s started yet';
 
   async function join() {
     setError(undefined);
@@ -219,15 +225,19 @@ function HappeningNow({ plan }: { plan: Plan }) {
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.now} accessibilityRole="button">
       <View style={styles.nowTop}>
         <View style={styles.livePill}>
-          <Breathe>
-            <View style={styles.liveDot} />
-          </Breathe>
+          {anyone ? (
+            <Breathe>
+              <View style={styles.liveDot} />
+            </Breathe>
+          ) : (
+            <View style={[styles.liveDot, { backgroundColor: 'rgba(255,255,255,0.5)' }]} />
+          )}
           <AppText weight="bold" size={11} color={colors.white}>
-            Happening now
+            {pill}
           </AppText>
         </View>
         <AppText size={12} color="rgba(255,255,255,0.75)">
-          started {relative(plan.startsAt)}
+          {aside}
         </AppText>
       </View>
       <AppText weight="bold" size={20} color={colors.white} numberOfLines={1}>
@@ -253,7 +263,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
           <>
             <Ionicons name={active.data ? 'arrow-forward' : 'play'} size={16} color="#183C30" />
             <AppText weight="bold" size={15} color="#183C30">
-              {active.data ? 'Go to your session' : there.length ? 'Join them · start timer' : 'Start timer here'}
+              {active.data ? 'Go to your session' : there.length ? 'Join them · start timer' : early ? 'Start early' : 'Start timer here'}
             </AppText>
           </>
         )}
