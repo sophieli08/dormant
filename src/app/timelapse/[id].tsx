@@ -6,23 +6,27 @@ import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { desktopLayout, makeStyles, squircle, useColors, useDesktopLayout } from '@/constants/theme';
-import { getSession, getSharedTimelapse } from '@/lib/api';
+import { getSession, getSharedTimelapse, getSharedTimelapseInfo } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fullDayLabel, sessionDuration } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
-// A friend's shared timelapse, opened from Friend activity ("Watch").
+// A friend's shared timelapse, opened from Friend activity ("Watch"), or one shared into a group
+// chat by someone in the group who isn't your friend (their session itself stays friends-only, so
+// what's shown about it comes from the shared timelapse: 20261205000069).
 export default function WatchTimelapse() {
   const colors = useColors();
   const desktop = useDesktopLayout();
   const styles = useStyles();
   const { user } = useAuth();
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
-  const session = useApi(() => getSession(id), [id]);
+  const session = useApi(() => getSession(id).catch(() => null), [id]);
+  const shared = useApi(() => (session.data === null ? getSharedTimelapseInfo(id) : Promise.resolve(null)), [id, session.data === null]);
   const links = useApi(() => getSharedTimelapse(id), [id]);
   const s = session.data;
+  const other = shared.data; // not a friend's: what the group can see
 
   return (
     <Screen scroll desktopWidth="form" style={{ paddingTop: 8, gap: 16 }}>
@@ -51,6 +55,13 @@ export default function WatchTimelapse() {
           <AppText weight="medium" size={16} color={colors.mutedStrong}>
             {sessionDuration(s)} at {s.spot.name} · {fullDayLabel(s.startedAt)}
             {s.topics.length ? ` · ${s.topics.map((t) => t.name).join(', ')}` : s.project ? ` · ${s.project}` : ''}
+          </AppText>
+        )}
+        {!s && other && (
+          <AppText weight="medium" size={16} color={colors.mutedStrong}>
+            {other.duration ? `${other.duration} at ` : ''}
+            {other.spot} · {fullDayLabel(other.startedAt)}
+            {other.topics.length ? ` · ${other.topics.map((t) => t.name).join(', ')}` : ''}
           </AppText>
         )}
       </View>

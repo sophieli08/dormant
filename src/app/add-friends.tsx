@@ -305,14 +305,16 @@ function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
   );
 }
 
-// "Friends with Bryan", "Friends with Bryan & Evan", "Friends with Bryan, Evan + 3"; or @username
+// "In bome with you" (people in your groups come first), "Friends with Bryan", "Friends with
+// Bryan & Evan", "Friends with Bryan, Evan + 3"; or @username
 function toRow(p: PersonToAdd): Person {
   const [a, b] = p.mutualNames;
+  const together = p.groupNames.length ? `In ${p.groupNames.join(' & ')} with you` : '';
   const mutual = p.mutuals === 0 ? ''
     : p.mutuals === 1 ? `Friends with ${a}`
     : p.mutuals === 2 ? `Friends with ${a} & ${b}`
     : `Friends with ${a}, ${b} + ${p.mutuals - 2}`;
-  return { ...p, detail: mutual || (p.username ? `@${p.username}` : '') };
+  return { ...p, detail: together || mutual || (p.username ? `@${p.username}` : '') };
 }
 
 // People at Penn: a page at a time, the next one loading as you scroll near the end. Rows you

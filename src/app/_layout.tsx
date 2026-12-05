@@ -152,6 +152,9 @@ function RootStack() {
         <Stack.Screen name="plan-recap/[id]" />
         <Stack.Screen name="messages/index" />
         <Stack.Screen name="messages/[id]" />
+        <Stack.Screen name="messages/group/[id]" />
+        <Stack.Screen name="group/[id]" />
+        <Stack.Screen name="join/[code]" />
       </Stack.Protected>
     </Stack>
   );

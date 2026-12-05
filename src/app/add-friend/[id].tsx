@@ -5,6 +5,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { MutualFriends } from '@/components/MutualFriends';
+import { SharedGroups } from '@/components/groups/SharedGroups';
 import { Screen } from '@/components/Screen';
 import { useColors } from '@/constants/theme';
 import { acceptFriendRequest, getMutualFriends, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
@@ -99,7 +100,8 @@ export default function AddFriendFromLink() {
           )}
           <ErrorMessage error={actionError} />
           {!person.isYou && (
-            <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
+            <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 16 }}>
+              <SharedGroups userId={id} center />
               <MutualFriends friends={mutual.data} />
             </View>
           )}

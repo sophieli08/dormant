@@ -61,7 +61,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
   async function send() {
     if (sending || picked.length === 0) return;
     const g = group.data;
-    const alsoToGroup = !!g && outsideGroup.length > 0
+    const alsoToGroup = !!g && g.canInvite && outsideGroup.length > 0
       && await confirm(
         `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${g.name} too?`,
         'They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.',

@@ -4,13 +4,14 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { GuestChip } from '@/components/plans/GuestChip';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { createGroup, getFriends, inviteToGroup } from '@/lib/api';
+import { createGroup, getFriends, getMyGroups, inviteToGroup, shareToGroups } from '@/lib/api';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Group } from '@/types';
+import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 const NAME_MAX = 40;
 
@@ -195,7 +196,108 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
   );
 }
 
+// "Send to a group": your timelapse as a card in group chats you pick. Everyone in them can watch
+// it, friends or not.
+export function ShareToGroupsSheet({ sessionId, visible, onClose }: { sessionId: string; visible: boolean; onClose: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { height } = useWindowDimensions();
+  const groups = useApi(() => (visible ? getMyGroups() : Promise.resolve(null)), [visible]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [error, setError] = useState<Error>();
+
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setPicked([]);
+      setSent(null);
+      setError(undefined);
+    }
+  }
+
+  const mine = (groups.data ?? []).filter((g) => g.myStatus === 'member');
+  const names = mine.filter((g) => picked.includes(g.id)).map((g) => g.name);
+  const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  async function send() {
+    if (sending || picked.length === 0) return;
+    setSending(true);
+    setError(undefined);
+    try {
+      await shareToGroups(sessionId, picked);
+      setSent(listNames(names));
+      setPicked([]);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <BottomSheet visible={visible} title="Send to a group" onClose={onClose}>
+      {!groups.data ? (
+        groups.error ? (
+          <ErrorMessage error={groups.error} onRetry={groups.reload} />
+        ) : (
+          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+        )
+      ) : mine.length === 0 ? (
+        <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
+          You’re not in any groups yet. Make one from Friends.
+        </AppText>
+      ) : (
+        <>
+          <ScrollView style={{ maxHeight: height * 0.5 }} showsVerticalScrollIndicator={false}>
+            {mine.map((g) => {
+              const on = picked.includes(g.id);
+              return (
+                <Pressable
+                  key={g.id}
+                  onPress={() => toggle(g.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={g.name}
+                  style={({ pressed }) => [styles.groupRow, pressed && { opacity: 0.6 }]}
+                >
+                  <GroupAvatar group={g} size={44} />
+                  <AppText weight="semibold" size={16} numberOfLines={1} style={{ flex: 1 }}>
+                    {g.name}
+                  </AppText>
+                  <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? colors.primary : colors.mutedStrong} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          {sent && (
+            <AppText size={14} weight="semibold" color={colors.primary}>
+              Sent to {sent}
+            </AppText>
+          )}
+          <ErrorMessage error={error} />
+          <Squishy onPress={send} disabled={sending || picked.length === 0} squish={0.95} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
+            {sending ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <>
+                <Ionicons name="paper-plane" size={20} color={colors.onPrimary} />
+                <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {names.length ? `Send to ${listNames(names)}` : 'Pick groups'}
+                </AppText>
+              </>
+            )}
+          </Squishy>
+        </>
+      )}
+    </BottomSheet>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
   input: {
     height: 48,

@@ -63,7 +63,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
             );
           })}
           <AppText size={12} color={colors.muted} style={{ marginTop: 2 }}>
-            A session with several topics counts toward each one.
+            A session with several topics is split evenly between them.
           </AppText>
         </>
       )}

@@ -159,7 +159,11 @@ export type UserSearchResult = {
 };
 
 // Add friends → People at Penn: someone you could add, and how many friends you share
-export type PersonToAdd = UserSearchResult & { mutuals: number; mutualNames: string[] }; // mutualNames: the first 2 ("Bryan", "Evan")
+export type PersonToAdd = UserSearchResult & {
+  mutuals: number;
+  mutualNames: string[];         // the first 2 ("Bryan", "Evan")
+  groupNames: string[];          // groups you're both in, the first 2 ("bome")
+};
 
 export type FriendRequest = {
   id: string;                   // the user who sent it; pass to acceptFriendRequest / removeFriend
@@ -241,7 +245,8 @@ export type NotificationKind =
   | 'friend_accepted' // accepted your request
   | 'tagged'          // tagged you on their session: you were working together (body = the spot)
   | 'joined'          // the Dormant team only: someone new signed up (and is auto-friended with you)
-  | 'group_invite';   // invited you to a group (body = the group's name; Join / Decline)
+  | 'group_invite'    // invited you to a group (body = the group's name; Join / Decline)
+  | 'group_request';  // asked to join your group with its link (body = the group's name; Let in / No)
 
 export type Notification = {
   id: string;
@@ -257,7 +262,7 @@ export type Notification = {
   tagId: string | null;         // 'tagged': the tag, for "Add to my hours" and "Remove"
   minutes: number | null;       // 'tagged': how long their session was, once it's over
   claim: TagClaim | null;       // 'tagged': can you add it to your hours? (null = too long ago)
-  groupId: string | null;       // 'group_invite': the group
+  groupId: string | null;       // 'group_invite', 'group_request': the group
 };
 
 // 'running' = they're still going and you aren't timing; 'can_add' = it's over and you weren't
@@ -299,11 +304,12 @@ export type Conversation = {
 export type Message = {
   id: string;
   fromMe: boolean;
-  kind: 'text' | 'gif' | 'plan' | 'post' | 'event'; // 'event': group chats only ("Ryan joined")
+  // group chats only: 'event' ("Ryan joined"), 'activity' ("Ryan locked in at Van Pelt"), 'recap' (Monday's)
+  kind: 'text' | 'gif' | 'plan' | 'post' | 'event' | 'activity' | 'recap';
   body: string | null;          // text, swear words already starred out
   gif: Gif | null;
   planId: string | null;        // a plan card; null once the plan is cancelled
-  sessionId: string | null;     // a 'post' card: the timelapse you were tagged in (or tagged them in)
+  sessionId: string | null;     // a 'post' card: the timelapse you were tagged in (or tagged them in, or shared into a group)
   at: string;                   // ISO
   unsent: boolean;              // the sender took it back: body and gif are gone
 };
@@ -317,17 +323,26 @@ export type GroupMember = {
   name: string;
   username: string | null;
   avatar: ImageSourcePropType;
-  status: 'member' | 'invited';  // invited = hasn't joined yet
+  status: 'member' | 'invited' | 'requested'; // invited = hasn't joined yet; requested = asked with the link
   isYou: boolean;
   isOwner: boolean;
   invitedByYou: boolean;         // you can take back an invite you sent
+  friend: 'friends' | 'sent' | 'received' | 'none' | null; // you and them (null = you); 'sent' = you asked them
+  askedAgo: string | null;       // requested: "2h ago"
 };
+
+export type GroupJoinMode = 'open' | 'approve'; // the link: join straight away, or ask and wait for a yes
 
 export type Group = {
   id: string;
   name: string;                  // "bome"
-  myStatus: 'member' | 'invited';
-  isOwner: boolean;              // you can remove people
+  photo: string | null;          // the group photo (a link); null = two of the people in it
+  myStatus: 'member' | 'invited' | 'requested';
+  isOwner: boolean;              // you can remove people, change settings, hand it on, delete it
+  canInvite: boolean;            // you can invite, share the link and let people in
+  joinMode: GroupJoinMode;
+  ownerOnlyInvites: boolean;
+  muteActivity: boolean;         // you hid "Ryan locked in" lines in its chat
   invitedBy: { id: string; name: string } | null; // who invited you (invites)
   invitedAt: string;
   members: GroupMember[];        // members first (longest in first), then invites
@@ -354,5 +369,37 @@ export type GroupSession = {
   canWatch: boolean;             // yours or a friend's: timelapses stay friends-only
 };
 
+// What an invite link shows before you join (/join/<code>)
+export type GroupPreview = {
+  id: string;
+  name: string;
+  photo: string | null;
+  joinMode: GroupJoinMode;
+  memberCount: number;
+  members: { id: string; name: string; avatar: ImageSourcePropType }[]; // a few, your friends first
+  friendNames: string[];         // your friends in it ("Ryan", "Carol")
+  myStatus: 'member' | 'invited' | 'requested' | null;
+};
+
+// An emoji on a group chat message: one per person
+export type MessageReaction = { userId: string; name: string; emoji: string; isYou: boolean };
+
+// A timelapse you can watch: yours, a friend's, or one shared into one of your groups
+export type SharedTimelapse = {
+  sessionId: string;
+  author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  spot: string;
+  duration: string;
+  startedAt: string;
+  topics: Topic[];
+  friend: boolean;               // yours or a friend's: the full post (comments, reactions) opens
+  cover: string | null;          // a photo from the middle (a link)
+};
+
 // A group chat message: who sent it, for the name and photo beside theirs
-export type GroupMessage = Message & { sender: { id: string; name: string; avatar: ImageSourcePropType } };
+// (null sender: Monday's recap), what it replies to, and its reactions.
+export type GroupMessage = Message & {
+  sender: { id: string; name: string; avatar: ImageSourcePropType } | null;
+  replyTo: { id: string; senderName: string; preview: string } | null;
+  reactions: MessageReaction[];
+};

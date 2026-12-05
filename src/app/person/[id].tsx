@@ -17,6 +17,7 @@ import { MonthView } from '@/components/sessions/MonthView';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { WeekView } from '@/components/sessions/WeekView';
 import { MutualFriends } from '@/components/MutualFriends';
+import { SharedGroups } from '@/components/groups/SharedGroups';
 import { ChatBubble } from '@/components/messages/MessagesButton';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson } from '@/lib/api';
@@ -126,7 +127,8 @@ export default function PersonPage() {
         onPress={() => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id } }))}
       />
 
-      {/* the friends you have in common */}
+      {/* the groups and friends you have in common */}
+      <SharedGroups userId={id} />
       <MutualFriends friends={mutual.data} />
 
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />

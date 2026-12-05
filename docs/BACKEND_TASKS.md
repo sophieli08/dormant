@@ -167,6 +167,22 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **Notifications:** `my_notifications()` gained `group_invite` (body = the group's name, id = `g:` + its id).
 - **Live:** `group_messages` and `group_members` are in the Realtime publication.
 
+`20261205000069_group_links_and_life.sql` (Dec 5; `…070` fixes sharing a timelapse into a group chat):
+
+- **Invite links.** `group_link(group_id)` hands out the group's code (made the first time) to people who can invite; the code column isn't readable directly (`groups` is granted column by column). `reset_group_link` (owner). `group_by_code(code)` is what `/join/<code>` shows; `join_group_by_code(code)` joins straight away when `groups.join_mode = 'open'` (or you were invited anyway), otherwise adds you as `group_members.status = 'requested'`. `answer_join_request(group_id, user_id, accept)`. Asking someone who requested in `invite_to_group` lets them in.
+- **Who can invite:** `can_invite_to_group(g)`: a member, and the owner when `groups.owner_only_invites`. Invites, the link and letting people in all check it.
+- **Owner:** `update_group_settings(group_id, join_mode, owner_only_invites)`, `transfer_group(group_id, user_id)`, `delete_group(group_id)` (plans stay, without the group).
+- **Group photo:** `groups.photo_url`, the public `group-photos` bucket at `<group id>/<timestamp>.jpg`, which members can write (`can_edit_group_folder`), and `set_group_photo(group_id, url)` (must be in the group's folder; null removes it).
+- **Chat:** `group_messages.reply_to_id` (same group: `group_message_in`), `group_message_reactions` (one per person per message; members only; in Realtime), `group_reads` readable by members ("Seen by"). New kinds: `post` (`share_post_to_groups(session_id, group_ids)`, your own posted timelapse, once per chat), `activity` and `recap` (with no sender). Embedding the sender needs the hint `profiles!group_messages_sender_id_fkey`, because the reactions table also links messages to people; the reply embed uses `group_messages!reply_to_id`.
+- **Watching a shared timelapse:** `can_watch_session` (yours, a friend's, or shared into one of your groups), a storage policy for those files (`can_watch_group_timelapse_file`), and `shared_timelapse(session_id)` for the card and the player. Taking a timelapse off the feed takes its group cards out too.
+- **Activity lines** (trigger `group_session_activity` on `study_sessions`): "locked in at <spot>" when a session starts (only with "Who sees where I study" on; a spot someone added for themselves isn't named), "finished 2h 10m" for sessions of 10+ minutes (a shorter one takes its "locked in" back). `group_members.mute_activity` (`mute_group_activity`) hides them for one person. They don't count as unread.
+- **Live for everyone in the group:** the same trigger, and one on `group_reads`, call `realtime.send` on the private topic `group-live:<group id>` (events `session` and `read`). Only members can hear it (`can_hear_group_topic`, which also covers typing).
+- **Weekly recap:** `post_weekly_recaps()`, run by pg_cron (`group-weekly-recaps`, Mondays 13:00 UTC), posts once a week in groups of 2+ that studied: total, the winner with 👑, the biggest riser (+30 min or more) and the streak. `group_streak(group_id)` gives the streak for the page.
+- **Group plans tag the group:** `tag_plan_mates` also tags people in the plan's group who aren't friends. The tagged-timelapse DM card (`send_post_cards`) goes to friends only, since others can't open the post.
+- **People at Penn and profiles:** `people_to_add` puts people in your groups first (`group_names`). `shared_groups(user_id)`.
+- **Notifications:** `group_request` for the owner (id `q:<group>:<user>`).
+- **`my_groups()`** adds the photo, settings, `can_invite`, `mute_activity`, requests (`asked_at`) and each person's friendship with you (`friend`: friends, sent, received, none).
+
 ---
 
 ## Timelapses and the feed

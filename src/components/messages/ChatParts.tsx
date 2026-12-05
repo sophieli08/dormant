@@ -2,13 +2,14 @@ import Svg, { Path } from 'react-native-svg';
 import { AppText } from '@/components/AppText';
 import { GlassButton } from '@/components/GlassButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { GroupPostCard } from '@/components/messages/GroupPostCard';
 import { PlanCard } from '@/components/messages/PlanCard';
 import { TaggedPostCard } from '@/components/messages/TaggedPostCard';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, squircle, textSize, useColors, useDesktopLayout } from '@/constants/theme';
 import { gifsEnabled } from '@/lib/giphy';
 import { clock, planDay } from '@/lib/plans';
-import type { Message } from '@/types';
+import type { Message, MessageReaction } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentRef, RefObject, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, ImageSourcePropType, Pressable, TextInput, View } from 'react-native';
@@ -24,11 +25,11 @@ export const THEIR_AVATAR = 28; // their photo beside the last message of each o
 const BUBBLE_RADIUS = 18;
 
 type Sender = { id: string; name: string; avatar?: ImageSourcePropType };
-type Sent = Pick<Message, 'fromMe' | 'kind' | 'at'> & { sender?: { id: string } };
+type Sent = Pick<Message, 'fromMe' | 'kind' | 'at'> & { sender?: { id: string } | null };
 
 export const gap = (a: Pick<Message, 'at'>, b: Pick<Message, 'at'>) => new Date(b.at).getTime() - new Date(a.at).getTime();
 // cards and group events stand alone; texts and GIFs from the same person close together stack
-const standsAlone = (m: Sent) => m.kind === 'plan' || m.kind === 'post' || m.kind === 'event';
+const standsAlone = (m: Sent) => m.kind !== 'text' && m.kind !== 'gif';
 export const sameGroup = (a: Sent, b: Sent) =>
   a.fromMe === b.fromMe && a.sender?.id === b.sender?.id && !standsAlone(a) && !standsAlone(b) && gap(a, b) <= GROUP_WITHIN;
 
@@ -90,11 +91,13 @@ type BubbleProps = {
   joinsAfter: boolean;
   slideIn: boolean; // arrived while you're here: slide up into place
   onMenu: () => void;
+  replyTo?: { senderName: string; preview: string } | null; // group chats: the message it answers
+  reactions?: MessageReaction[]; // group chats: one emoji per person
 };
 
 // One message, and its ⋯ button: hidden until you hover the message (or tab to it); on a phone, hold
 // the message instead. Their messages get their photo beside the last one in a group.
-export function Bubble({ message: m, sender, showName = false, group = false, joinsBefore, joinsAfter, slideIn, onMenu }: BubbleProps) {
+export function Bubble({ message: m, sender, showName = false, group = false, joinsBefore, joinsAfter, slideIn, onMenu, replyTo, reactions = [] }: BubbleProps) {
   const colors = useColors();
   const styles = useChatStyles();
   const desktop = useDesktopLayout();
@@ -106,7 +109,7 @@ export function Bubble({ message: m, sender, showName = false, group = false, jo
 
   return (
     <View {...{ dataSet: { motion: arriving ? 'appear' : undefined } }} style={[styles.row, m.fromMe ? styles.rowMine : styles.rowTheirs, { marginTop: joinsBefore ? 2 : 10 }]}>
-      {showName && !m.fromMe && !joinsBefore && first && (
+      {showName && !m.fromMe && (!joinsBefore || !!replyTo) && first && (
         <AppText size={12} color={colors.mutedStrong} style={{ marginLeft: THEIR_AVATAR + 4 + 12, marginBottom: 2 }} numberOfLines={1}>
           {first}
         </AppText>
@@ -126,7 +129,9 @@ export function Bubble({ message: m, sender, showName = false, group = false, jo
           </View>
         )}
         <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start', marginLeft: m.fromMe ? 0 : 4 }}>
-          <Content message={m} senderFirst={first} group={group} selectable={desktop} joinsAfter={joinsAfter} />
+          {replyTo && <ReplyQuote reply={replyTo} mine={m.fromMe} />}
+          <Content message={m} senderFirst={first} group={group} selectable={desktop} joinsAfter={joinsAfter && reactions.length === 0} />
+          {reactions.length > 0 && <Reactions reactions={reactions} mine={m.fromMe} onPress={onMenu} />}
         </View>
         <Pressable
           onPress={onMenu}
@@ -172,6 +177,16 @@ function Content({ message: m, senderFirst, group, selectable, joinsAfter }: Con
       </>
     );
   }
+  if (m.kind === 'post' && group) {
+    return (
+      <>
+        <AppText size={12} color={colors.mutedStrong} style={{ marginBottom: 4 }}>
+          {m.fromMe ? 'You shared your timelapse' : `${senderFirst || 'Someone'} shared a timelapse`}
+        </AppText>
+        <GroupPostCard sessionId={m.sessionId} />
+      </>
+    );
+  }
   if (m.kind === 'post') {
     return (
       <>
@@ -203,6 +218,47 @@ function Content({ message: m, senderFirst, group, selectable, joinsAfter }: Con
   );
 }
 
+// Above a reply: the message it answers, small ("Ryan: see you there")
+function ReplyQuote({ reply, mine }: { reply: { senderName: string; preview: string }; mine: boolean }) {
+  const colors = useColors();
+  const styles = useChatStyles();
+  return (
+    <View style={[styles.quote, { alignSelf: mine ? 'flex-end' : 'flex-start' }]} accessibilityLabel={`Replying to ${reply.senderName}: ${reply.preview}`}>
+      <Ionicons name="return-down-forward" size={13} color={colors.mutedStrong} aria-hidden />
+      <AppText size={13} color={colors.mutedStrong} numberOfLines={2} style={{ flexShrink: 1 }}>
+        <AppText weight="semibold" size={13} color={colors.mutedStrong}>
+          {reply.senderName}
+        </AppText>
+        : {reply.preview}
+      </AppText>
+    </View>
+  );
+}
+
+// Under a message: its reactions, each emoji once with how many ("❤️ 2 😂"). Tap to react too.
+function Reactions({ reactions, mine, onPress }: { reactions: MessageReaction[]; mine: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useChatStyles();
+  const counts = new Map<string, number>();
+  reactions.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
+  const label = reactions.map((r) => `${r.name} ${r.emoji}`).join(', ');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Reactions: ${label}. React.`}
+      style={({ pressed }) => [styles.reactions, mine ? { alignSelf: 'flex-end', marginRight: 6 } : { alignSelf: 'flex-start', marginLeft: 6 }, pressed && { opacity: 0.6 }]}
+    >
+      {[...counts].map(([emoji, n]) => (
+        <AppText key={emoji} size={13} color={colors.forest}>
+          {emoji}
+          {n > 1 ? ` ${n}` : ''}
+        </AppText>
+      ))}
+    </Pressable>
+  );
+}
+
 // The little curl at the bottom corner of a bubble, pointing at whoever sent it (like iMessage).
 // It fills the bubble's bottom corner and sticks out 6pt past its edge, curving down to a point.
 function BubbleTail({ mine, color }: { mine: boolean; color: string }) {
@@ -227,49 +283,68 @@ type ComposerProps = {
   sending: boolean;
   placeholder: string;
   onGif: () => void;
+  replyingTo?: { senderName: string; preview: string } | null; // group chats: what you're answering
+  onCancelReply?: () => void;
 };
 
 // One rounded box: GIF on the left, the text, and a round send button that pops up once there's
 // something to send. The keyboard stays up after sending, like iMessage.
-export function Composer({ inputRef, value, onChange, onSend, sending, placeholder, onGif }: ComposerProps) {
+export function Composer({ inputRef, value, onChange, onSend, sending, placeholder, onGif, replyingTo, onCancelReply }: ComposerProps) {
   const colors = useColors();
   const styles = useChatStyles();
   return (
-    <View style={styles.composer}>
-      <Squishy
-        onPress={onGif}
-        disabled={!gifsEnabled}
-        squish={0.9}
-        accessibilityRole="button"
-        accessibilityLabel={gifsEnabled ? 'Send a GIF' : 'GIFs aren’t set up yet'}
-        style={[styles.gifButton, !gifsEnabled && { opacity: 0.4 }]}
-      >
-        <AppText weight="bold" size={11}>
-          GIF
-        </AppText>
-      </Squishy>
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={colors.placeholder}
-        maxLength={1000}
-        returnKeyType="send"
-        submitBehavior="submit"
-        onSubmitEditing={() => value.trim() && onSend()}
-        accessibilityLabel="Message"
-        style={[styles.input, { outlineStyle: 'none' } as object]} // no blue focus box: the composer's own border is enough
-      />
-      <SendButton
-        ready={!!value.trim()}
-        sending={sending}
-        onPress={() => {
-          inputRef.current?.focus(); // keep the keyboard up, like iMessage
-          onSend();
-        }}
-      />
-    </View>
+    <>
+      {replyingTo && (
+        <View style={styles.replying}>
+          <Ionicons name="return-down-forward" size={16} color={colors.mutedStrong} aria-hidden />
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={1} style={{ flex: 1 }}>
+            Replying to{' '}
+            <AppText weight="semibold" size={13} color={colors.forest}>
+              {replyingTo.senderName === 'You' ? 'yourself' : replyingTo.senderName}
+            </AppText>
+            : {replyingTo.preview}
+          </AppText>
+          <Pressable onPress={onCancelReply} hitSlop={8} accessibilityRole="button" accessibilityLabel="Don’t reply">
+            <Ionicons name="close" size={18} color={colors.mutedStrong} />
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.composer}>
+        <Squishy
+          onPress={onGif}
+          disabled={!gifsEnabled}
+          squish={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={gifsEnabled ? 'Send a GIF' : 'GIFs aren’t set up yet'}
+          style={[styles.gifButton, !gifsEnabled && { opacity: 0.4 }]}
+        >
+          <AppText weight="bold" size={11}>
+            GIF
+          </AppText>
+        </Squishy>
+        <TextInput
+          ref={inputRef}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={colors.placeholder}
+          maxLength={1000}
+          returnKeyType="send"
+          submitBehavior="submit"
+          onSubmitEditing={() => value.trim() && onSend()}
+          accessibilityLabel="Message"
+          style={[styles.input, { outlineStyle: 'none' } as object]} // no blue focus box: the composer's own border is enough
+        />
+        <SendButton
+          ready={!!value.trim()}
+          sending={sending}
+          onPress={() => {
+            inputRef.current?.focus(); // keep the keyboard up, like iMessage
+            onSend();
+          }}
+        />
+      </View>
+    </>
   );
 }
 
@@ -336,6 +411,21 @@ export const useChatStyles = makeStyles((colors) => ({
   theirs: { backgroundColor: colors.surface },
   unsent: { borderWidth: 1, borderColor: colors.line },
   gif: { backgroundColor: colors.ink(0.06) },
+  quote: { flexDirection: 'row', alignItems: 'flex-start', gap: 4, maxWidth: 260, marginBottom: 3, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.ink(0.05) },
+  reactions: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: -6,
+    paddingHorizontal: 7,
+    height: 24,
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  replying: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingTop: 8 },
+  recap: { alignSelf: 'center', alignItems: 'center', gap: 4, maxWidth: 320, marginTop: 14, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: colors.surface, ...squircle(16) },
   composer: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -4,7 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName, profileHref } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { acceptFriendRequest, joinTaggedSession, removeFriend, removeMyTag, respondToGroup } from '@/lib/api';
+import { acceptFriendRequest, answerJoinRequest, joinTaggedSession, removeFriend, removeMyTag, respondToGroup } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { refreshNotifications } from '@/lib/notifications';
 import { slide } from '@/lib/slide';
@@ -29,6 +29,7 @@ function whatHappened(note: Notification) {
     case 'joined': return 'joined Dormant';
     case 'tagged': return `tagged you working together${note.body ? ` at ${note.body}` : ''}`;
     case 'group_invite': return `invited you to ${note.body ?? 'a group'}`;
+    case 'group_request': return `asked to join ${note.body ?? 'your group'}`;
     default: return `commented on ${where}`;
   }
 }
@@ -50,7 +51,7 @@ export function NotificationRow({ note }: { note: Notification }) {
   const [groupAnswer, setGroupAnswer] = useState<'joining' | 'declining' | 'joined' | 'declined'>();
 
   function open() {
-    if (note.kind === 'group_invite' && note.groupId) {
+    if ((note.kind === 'group_invite' || note.kind === 'group_request') && note.groupId) {
       router.push({ pathname: '/group/[id]', params: { id: note.groupId } });
       return;
     }
@@ -92,11 +93,17 @@ export function NotificationRow({ note }: { note: Notification }) {
     }
   }
 
-  // Invited to a group: join (then open it) or decline
+  // Invited to a group: join (then open it) or decline. Someone asked to join yours: let them in, or not.
   async function answerGroup(join: boolean) {
     if (!note.groupId) return;
     setGroupAnswer(join ? 'joining' : 'declining');
     try {
+      if (note.kind === 'group_request') {
+        await answerJoinRequest(note.groupId, note.author.id, join);
+        setGroupAnswer(join ? 'joined' : 'declined');
+        void refreshNotifications();
+        return;
+      }
       await respondToGroup(note.groupId, join);
       setGroupAnswer(join ? 'joined' : 'declined');
       void refreshNotifications();
@@ -107,7 +114,8 @@ export function NotificationRow({ note }: { note: Notification }) {
   }
 
   if (answered === 'deleted' || tagAnswer === 'removed' || groupAnswer === 'declined') return null;
-  const groupWaiting = note.kind === 'group_invite' && groupAnswer !== 'joined';
+  const request = note.kind === 'group_request';
+  const groupWaiting = (note.kind === 'group_invite' || request) && groupAnswer !== 'joined';
   const waiting = note.kind === 'friend_request' && !answered;
   const tagWaiting = note.kind === 'tagged' && note.claim === 'can_add' && tagAnswer !== 'added';
   // under a tag: how long, and whether it's in your hours
@@ -128,10 +136,10 @@ export function NotificationRow({ note }: { note: Notification }) {
       <View>
         <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={44} />
         {/* a small badge on the picture: a heart for likes, the emoji for reactions */}
-        {(note.kind === 'comment_like' || note.kind === 'reaction' || note.kind === 'tagged' || note.kind === 'group_invite') && (
+        {(note.kind === 'comment_like' || note.kind === 'reaction' || note.kind === 'tagged' || note.kind === 'group_invite' || request) && (
           <View style={styles.kindBadge}>
             {note.kind === 'comment_like' ? <Ionicons name="heart" size={11} color={colors.error} />
-              : note.kind === 'tagged' || note.kind === 'group_invite' ? <Ionicons name="people" size={11} color={colors.sage} />
+              : note.kind === 'tagged' || note.kind === 'group_invite' || request ? <Ionicons name="people" size={11} color={colors.sage} />
                 : <AppText size={11}>{note.emoji}</AppText>}
           </View>
         )}
@@ -139,10 +147,10 @@ export function NotificationRow({ note }: { note: Notification }) {
       <View style={{ flex: 1, gap: 2 }}>
         <AppText size={14}>
           <PersonName person={note.author} weight="bold" size={14}>{first}</PersonName>
-          {` ${answered === 'accepted' ? 'is now your friend' : what}${groupAnswer === 'joined' ? ' · Joined' : ''}`}
+          {` ${answered === 'accepted' ? 'is now your friend' : what}${groupAnswer === 'joined' ? (request ? ' · Let in' : ' · Joined') : ''}`}
           <AppText size={13} color={colors.sage}>{`  ${note.ago.replace(' ago', '')}`}</AppText>
         </AppText>
-        {note.body && note.kind !== 'tagged' && note.kind !== 'group_invite' && (
+        {note.body && note.kind !== 'tagged' && note.kind !== 'group_invite' && !request && (
           <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>
             “{note.body}”
           </AppText>
@@ -165,11 +173,11 @@ export function NotificationRow({ note }: { note: Notification }) {
         </View>
       ) : groupWaiting ? (
         <View style={styles.answers}>
-          <Squishy onPress={() => answerGroup(true)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Join ${note.body ?? 'the group'}`} style={[styles.button, styles.accept]}>
-            <AppText weight="bold" size={13} color={colors.onPrimary}>{groupAnswer === 'joining' ? '…' : 'Join'}</AppText>
+          <Squishy onPress={() => answerGroup(true)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={request ? `Let ${first} into ${note.body ?? 'the group'}` : `Join ${note.body ?? 'the group'}`} style={[styles.button, styles.accept]}>
+            <AppText weight="bold" size={13} color={colors.onPrimary}>{groupAnswer === 'joining' ? '…' : request ? 'Let in' : 'Join'}</AppText>
           </Squishy>
-          <Squishy onPress={() => answerGroup(false)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Decline ${note.body ?? 'the group'}`} style={[styles.button, styles.decline]}>
-            <AppText weight="bold" size={13}>{groupAnswer === 'declining' ? '…' : 'Decline'}</AppText>
+          <Squishy onPress={() => answerGroup(false)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={request ? `Don’t let ${first} in` : `Decline ${note.body ?? 'the group'}`} style={[styles.button, styles.decline]}>
+            <AppText weight="bold" size={13}>{groupAnswer === 'declining' ? '…' : request ? 'No' : 'Decline'}</AppText>
           </Squishy>
         </View>
       ) : tagWaiting ? (

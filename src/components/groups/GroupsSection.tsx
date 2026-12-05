@@ -111,7 +111,9 @@ function GroupRow({ group: g }: { group: Group }) {
   );
 }
 
-function InviteRow({ group: g, onAnswered }: { group: Group; onAnswered: () => void }) {
+// An invite to a group: who, which group, Join / Decline. Also in Messages, where people look for
+// group chats. afterJoin: where joining takes you (the group's page, unless said otherwise).
+export function InviteRow({ group: g, onAnswered, afterJoin = openGroup }: { group: Group; onAnswered: () => void; afterJoin?: (id: string) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [answering, setAnswering] = useState<'join' | 'decline'>();
@@ -124,7 +126,7 @@ function InviteRow({ group: g, onAnswered }: { group: Group; onAnswered: () => v
     try {
       await respondToGroup(g.id, join);
       onAnswered();
-      if (join) openGroup(g.id);
+      if (join) afterJoin(g.id);
     } catch (e) {
       setError(e as Error);
     } finally {

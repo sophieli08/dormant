@@ -16,12 +16,14 @@ import { CommentsSheet } from './CommentsSheet';
 import { FeedTimelapse } from './FeedTimelapse';
 import type { TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { ReactionBar, useReactions } from './Reactions';
+import { ShareToGroupsSheet } from '@/components/groups/GroupSheets';
 
 // commentsBelow: the post's own page, which shows the comments under it (no Comments button or sheet)
 export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean; commentsBelow?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const [commenting, setCommenting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [edited, setEdited] = useState<{ count: number; original: number }>();
   const comments = edited?.original === post.comments ? edited.count : post.comments;
   const s = post.session;
@@ -92,16 +94,32 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
       <ErrorMessage error={reactions.error} />
       {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}
 
-      {shared && !commentsBelow && (
-        <>
-          <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
-            <Ionicons name="chatbubble-outline" size={18} color={colors.forest} />
-            <AppText weight="semibold" size={14}>
-              {comments === 0 ? 'Add a comment' : comments === 1 ? '1 comment' : `${comments} comments`}
-            </AppText>
-          </Squishy>
-          <CommentsSheet post={post} visible={commenting} onClose={() => setCommenting(false)} onChanged={(count) => setEdited({ count, original: post.comments })} />
-        </>
+      {shared && (!commentsBelow || post.author.isYou) && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+          {!commentsBelow && (
+            <>
+              <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
+                <Ionicons name="chatbubble-outline" size={18} color={colors.forest} />
+                <AppText weight="semibold" size={14}>
+                  {comments === 0 ? 'Add a comment' : comments === 1 ? '1 comment' : `${comments} comments`}
+                </AppText>
+              </Squishy>
+              <CommentsSheet post={post} visible={commenting} onClose={() => setCommenting(false)} onChanged={(count) => setEdited({ count, original: post.comments })} />
+            </>
+          )}
+          {/* your own: send it into your group chats */}
+          {post.author.isYou && s.endedAt && (
+            <>
+              <Squishy onPress={() => setSharing(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
+                <Ionicons name="paper-plane-outline" size={18} color={colors.forest} />
+                <AppText weight="semibold" size={14}>
+                  Send to a group
+                </AppText>
+              </Squishy>
+              <ShareToGroupsSheet sessionId={s.id} visible={sharing} onClose={() => setSharing(false)} />
+            </>
+          )}
+        </View>
       )}
     </View>
   );

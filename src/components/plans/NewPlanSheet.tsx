@@ -157,7 +157,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
     if (!chosenSpot) return setError(new Error('Pick a spot'));
     const endsAt = new Date(start + length * 60_000);
     // friends you invited who aren't in the plan's group: add them to the group too?
-    const alsoToGroup = chosenGroup && outsideGroup.length > 0
+    const alsoToGroup = chosenGroup && chosenGroup.canInvite && outsideGroup.length > 0
       && await confirm(
         `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${chosenGroup.name} too?`,
         `They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.`,

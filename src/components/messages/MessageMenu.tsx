@@ -6,6 +6,8 @@ import Ionicons from '@/components/Ionicons';
 import { ComponentProps, Fragment, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '👍', '😮', '😢'];
+
 type Props = {
   message: Message | null; // null = closed
   friendFirst: string;
@@ -13,15 +15,20 @@ type Props = {
   onUnsend: (m: Message) => void;
   onDelete?: (m: Message) => void; // one-to-one chats only: group chats have no "Delete for me"
   group?: boolean; // a group chat: unsending removes it for everyone
+  onReply?: (m: Message) => void; // group chats: answer this one message
+  onReact?: (m: Message, emoji: string | null) => void; // group chats: your emoji on it (null = take it back)
+  myReaction?: string | null;
 };
 
 type Action = { key: string; icon: ComponentProps<typeof Ionicons>['name']; label: string; sub?: string; danger?: boolean; run: () => void };
 
 // What you can do with one message (hold it, or ⋯ on desktop):
+//   ❤️ 😂 🔥 …     group chats: react (one emoji each; tap yours again to take it back)
+//   Reply          group chats: answer this one message
 //   Copy           a text
 //   Unsend         your own text or GIF: gone for both of you, "You unsent a message" stays
 //   Delete for me  any message, from your side only (one-to-one chats)
-export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete, group = false }: Props) {
+export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete, group = false, onReply, onReact, myReaction = null }: Props) {
   const colors = useColors();
   const styles = useStyles();
   // keep showing the last message's actions while the sheet slides away
@@ -32,6 +39,7 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
 
   const actions: Action[] = [];
   if (m) {
+    if (onReply && !m.unsent) actions.push({ key: 'reply', icon: 'return-down-forward', label: 'Reply', run: () => onReply(m) });
     if (m.kind === 'text' && !m.unsent && m.body) {
       const body = m.body;
       actions.push({ key: 'copy', icon: 'copy-outline', label: 'Copy', run: () => navigator.clipboard?.writeText(body).catch(() => {}) });
@@ -49,10 +57,42 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
     });
   }
 
-  const title = !m ? 'Message' : m.kind === 'plan' ? 'Plan invite' : m.kind === 'post' ? 'Tagged timelapse' : m.kind === 'gif' && !m.unsent ? 'GIF' : 'Message';
+  const title = !m
+    ? 'Message'
+    : m.kind === 'plan'
+      ? 'Plan invite'
+      : m.kind === 'post'
+        ? group ? 'Timelapse' : 'Tagged timelapse'
+        : m.kind === 'recap'
+          ? 'Weekly recap'
+          : m.kind === 'gif' && !m.unsent
+            ? 'GIF'
+            : 'Message';
 
   return (
     <BottomSheet visible={!!message} title={title} onClose={onClose}>
+      {m && onReact && !m.unsent && (
+        <View style={styles.emojis}>
+          {QUICK_REACTIONS.map((emoji) => {
+            const mine = myReaction === emoji;
+            return (
+              <Pressable
+                key={emoji}
+                onPress={() => {
+                  onClose();
+                  onReact(m, mine ? null : emoji);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={mine ? `Take back your ${emoji}` : `React with ${emoji}`}
+                accessibilityState={{ selected: mine }}
+                style={({ pressed }) => [styles.emoji, mine && { backgroundColor: colors.sageTint }, pressed && { transform: [{ scale: 0.88 }] }]}
+              >
+                <AppText size={26}>{emoji}</AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
       {actions.map((a, i) => (
         <Fragment key={a.key}>
           {i > 0 && <View style={styles.divider} />}
@@ -86,4 +126,6 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
   divider: { height: 1, backgroundColor: colors.line },
+  emojis: { flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 8 },
+  emoji: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
 }));

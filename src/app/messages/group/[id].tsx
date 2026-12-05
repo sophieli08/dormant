@@ -11,23 +11,30 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
-import { getGroup, getGroupMessages, getMyProfile, markGroupRead, MESSAGE_PAGE, sendGroupGif, sendGroupMessage, unsendGroupMessage } from '@/lib/api';
+import {
+  getGroup, getGroupMessages, getGroupReads, getMyProfile, markGroupRead, MESSAGE_PAGE, reactToGroupMessage, removeGroupReaction, sendGroupGif,
+  sendGroupMessage, unsendGroupMessage,
+} from '@/lib/api';
+import { useGroupLive } from '@/lib/groupLive';
 import { useLiveMessages, useLiveNotifications } from '@/lib/live';
 import { listNames } from '@/lib/plans';
 import { useGroupTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
-import type { Gif, Group, GroupMessage } from '@/types';
+import type { Gif, Group, GroupMessage, MessageReaction } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Ionicons from '@/components/Ionicons';
 
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
 
 // A group chat: the same bubbles as a one-to-one chat (components/messages/ChatParts.tsx), with
 // everyone's first name over their messages and their photo by the last one, small lines for what
 // happened in the group ("Ryan joined", "Sophie named the group “bome”"), and plan cards for the
-// group's plans, answered right here. The header opens the group's page.
-// Hold your own message (or hover it and click ⋯) to unsend it for everyone.
+// group's plans, answered right here, timelapses people shared, "Ryan locked in at Van Pelt" lines
+// (unless you muted them on the group's page), and Monday's recap. The header opens the group's page.
+// Hold a message (or hover it and click ⋯) to react, reply to it, copy it, or unsend your own.
+// Under your last message: "Seen by Ryan, Carol".
 export default function GroupChat() {
   useSlideTarget();
   const colors = useColors();
@@ -46,6 +53,9 @@ export default function GroupChat() {
   const [pickingGif, setPickingGif] = useState(false);
   const [menuFor, setMenuFor] = useState<GroupMessage | null>(null);
   const [unsent, setUnsent] = useState<Set<string>>(new Set()); // shown right away; the reload confirms it
+  const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
+  const [myReactions, setMyReactions] = useState<Map<string, string | null>>(new Map()); // yours, shown right away
+  const reads = useApi(() => getGroupReads(id), [id]);
   const { typers, typing } = useGroupTyping(id, me.data?.name.split(' ')[0] ?? '');
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -53,21 +63,30 @@ export default function GroupChat() {
   const [knownIds, setKnownIds] = useState<Set<string> | null>(null);
   const [awayFrom, setAwayFrom] = useState<number | null>(null);
 
-  useLiveMessages(latest.reload);
+  useLiveMessages(latest.reload); // new messages, unsends and reactions
   useLiveNotifications(group.reload); // someone joined or left: names and the header
+  useGroupLive(id, { onRead: reads.reload }); // someone read the chat: "Seen by"
 
+  // You've read up to the newest message. Only when there's a newer one: everyone hears about each
+  // read ("Seen by"), and hearing about one shouldn't make you read again.
+  const newestId = latest.data?.[latest.data.length - 1]?.id;
+  const markedId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (latest.data) markGroupRead(id).catch(() => {});
-  }, [latest.data, id]);
+    if (!newestId || markedId.current === newestId) return;
+    markedId.current = newestId;
+    markGroupRead(id).catch(() => {});
+  }, [newestId, id]);
 
   const loaded = latest.data ?? [];
   const loadedIds = new Set([...earlier, ...loaded].map((m) => m.id));
+  const g = group.data;
   const messages = [...earlier, ...loaded, ...sent.filter((m) => !loadedIds.has(m.id))]
-    .map((m) => (unsent.has(m.id) ? { ...m, unsent: true, body: null, gif: null } : m));
+    .filter((m) => !(m.kind === 'activity' && g?.muteActivity))
+    .map((m) => (unsent.has(m.id) ? { ...m, unsent: true, body: null, gif: null, reactions: [] } : m))
+    .map((m) => (myReactions.has(m.id) ? { ...m, reactions: withMine(m.reactions, myReactions.get(m.id) ?? null) } : m));
   if (latest.data && knownIds === null) setKnownIds(new Set(latest.data.map((m) => m.id)));
   const newSinceAway = awayFrom === null ? 0 : messages.filter((m, i) => i >= awayFrom && !m.fromMe).length;
   const atStart = !hasEarlier || loaded.length + earlier.length < MESSAGE_PAGE;
-  const g = group.data;
 
   function toLatest() {
     stickToBottom.current = true;
@@ -99,8 +118,10 @@ export default function GroupChat() {
     stickToBottom.current = true;
     if ('text' in what) typing('');
     try {
-      const message = 'gif' in what ? await sendGroupGif(id, what.gif) : await sendGroupMessage(id, what.text);
+      const answering = replyTo?.id;
+      const message = 'gif' in what ? await sendGroupGif(id, what.gif, answering) : await sendGroupMessage(id, what.text, answering);
       setSent((s) => [...s, message]);
+      setReplyTo(null);
       if ('text' in what) setText('');
     } catch (e) {
       setError(e as Error);
@@ -124,8 +145,44 @@ export default function GroupChat() {
     }
   }
 
-  // hold a message: copy a text, or unsend your own (nothing to do on others' GIFs and cards)
-  const hasMenu = (m: GroupMessage) => !m.unsent && (m.kind === 'text' || (m.fromMe && m.kind === 'gif'));
+  // your emoji on a message (null: take it back), shown right away
+  async function react(m: GroupMessage, emoji: string | null) {
+    setMyReactions((r) => new Map(r).set(m.id, emoji));
+    setError(undefined);
+    try {
+      if (emoji) await reactToGroupMessage(id, m.id, emoji);
+      else await removeGroupReaction(m.id);
+      latest.reload();
+    } catch (e) {
+      setMyReactions((r) => {
+        const next = new Map(r);
+        next.delete(m.id);
+        return next;
+      });
+      setError(e as Error);
+    }
+  }
+
+  function startReply(m: GroupMessage) {
+    setReplyTo(m);
+    input.current?.focus();
+  }
+
+  // hold a message: react, reply, copy a text, or unsend your own
+  const hasMenu = (m: GroupMessage) => !m.unsent && m.kind !== 'event' && m.kind !== 'activity';
+  const quote = (m: GroupMessage) => ({ senderName: m.fromMe ? 'You' : (m.sender?.name ?? 'Someone').split(' ')[0], preview: oneLine(m) });
+
+  // "Seen by Ryan, Carol" under your last message: everyone else who's read the chat since
+  const lastMine = [...messages].reverse().find((m) => m.fromMe && m.kind !== 'event' && m.kind !== 'activity');
+  const seenBy =
+    lastMine && g
+      ? (reads.data ?? [])
+          .filter((r) => r.userId !== lastMine.sender?.id && new Date(r.readAt).getTime() >= new Date(lastMine.at).getTime())
+          .map((r) => g.members.find((m) => m.id === r.userId && m.status === 'member'))
+          .filter((m) => !!m && !m.isYou)
+          .map((m) => m!.name.split(' ')[0])
+      : [];
+  const everyoneSaw = !!g && g.memberCount > 1 && seenBy.length >= g.memberCount - 1;
 
   if (group.error && !g) {
     return (
@@ -196,11 +253,19 @@ export default function GroupChat() {
                 const before = messages[i - 1];
                 const after = messages[i + 1];
                 const showTime = !before || gap(before, m) > GAP_FOR_TIME;
-                if (m.kind === 'event') {
+                if (m.kind === 'event' || m.kind === 'activity') {
                   return (
                     <Fragment key={m.id}>
                       {showTime && <TimePill at={m.at} />}
                       <EventLine message={m} />
+                    </Fragment>
+                  );
+                }
+                if (m.kind === 'recap') {
+                  return (
+                    <Fragment key={m.id}>
+                      {showTime && <TimePill at={m.at} />}
+                      <RecapCard message={m} onMenu={() => setMenuFor(m)} />
                     </Fragment>
                   );
                 }
@@ -211,14 +276,24 @@ export default function GroupChat() {
                     {showTime && <TimePill at={m.at} />}
                     <Bubble
                       message={m}
-                      sender={m.sender}
+                      sender={m.sender ?? undefined}
                       showName
                       group
                       joinsBefore={joinsBefore}
                       joinsAfter={joinsAfter}
                       slideIn={knownIds !== null && !knownIds.has(m.id)}
                       onMenu={() => hasMenu(m) && setMenuFor(m)}
+                      replyTo={m.replyTo}
+                      reactions={m.reactions}
                     />
+                    {m === lastMine && (seenBy.length > 0 || i === messages.length - 1) && (
+                      <View style={styles.seen} accessibilityRole="text">
+                        {seenBy.length > 0 && <Ionicons name="checkmark-done" size={15} color={colors.primary} aria-hidden />}
+                        <AppText size={12} weight={seenBy.length ? 'semibold' : 'regular'} color={seenBy.length ? colors.primary : colors.mutedStrong}>
+                          {everyoneSaw ? 'Seen by everyone' : seenBy.length ? `Seen by ${listNames(seenBy)}` : 'Sent'}
+                        </AppText>
+                      </View>
+                    )}
                   </Fragment>
                 );
               })}
@@ -246,9 +321,20 @@ export default function GroupChat() {
         sending={sending}
         placeholder={g ? `Message ${g.name}` : 'Message'}
         onGif={() => setPickingGif(true)}
+        replyingTo={replyTo ? quote(replyTo) : null}
+        onCancelReply={() => setReplyTo(null)}
       />
 
-      <MessageMenu message={menuFor} friendFirst="" group onClose={() => setMenuFor(null)} onUnsend={(m) => unsend(m as GroupMessage)} />
+      <MessageMenu
+        message={menuFor}
+        friendFirst=""
+        group
+        onClose={() => setMenuFor(null)}
+        onUnsend={(m) => unsend(m as GroupMessage)}
+        onReply={(m) => startReply(m as GroupMessage)}
+        onReact={(m, emoji) => react(m as GroupMessage, emoji)}
+        myReaction={menuFor?.reactions.find((r) => r.isYou)?.emoji ?? null}
+      />
       <GifSheet
         visible={pickingGif}
         onClose={() => setPickingGif(false)}
@@ -261,14 +347,59 @@ export default function GroupChat() {
   );
 }
 
-// "Ryan joined", "You named the group “bome”": small, centered, between messages
+// your reaction swapped in (or taken out) before the reload confirms it
+function withMine(reactions: MessageReaction[], emoji: string | null): MessageReaction[] {
+  const others = reactions.filter((r) => !r.isYou);
+  return emoji ? [...others, { userId: 'you', name: 'You', emoji, isYou: true }] : others;
+}
+
+// a message in a line, for "Replying to Ryan: …"
+function oneLine(m: GroupMessage): string {
+  if (m.unsent) return 'Unsent message';
+  switch (m.kind) {
+    case 'gif': return 'GIF';
+    case 'plan': return 'Plan invite';
+    case 'post': return 'Timelapse';
+    case 'recap': return 'Weekly recap';
+    default: return m.body ?? '';
+  }
+}
+
+// "Ryan joined", "You named the group “bome”", "Carol locked in at Van Pelt": small, centered,
+// between messages. Study updates have a little dot or flag.
 function EventLine({ message: m }: { message: GroupMessage }) {
   const colors = useColors();
-  const who = m.fromMe ? 'You' : m.sender.name.split(' ')[0];
+  const who = m.fromMe ? 'You' : (m.sender?.name ?? 'Someone').split(' ')[0];
+  const activity = m.kind === 'activity';
+  const finished = activity && m.body?.startsWith('finished');
   return (
     <AppText size={12} color={colors.mutedStrong} style={{ alignSelf: 'center', textAlign: 'center', marginTop: 10, maxWidth: '86%' }}>
-      {who} {m.body}
+      {activity ? (finished ? '✅ ' : '🟢 ') : ''}
+      {activity ? <AppText weight="semibold" size={12} color={colors.mutedStrong}>{who}</AppText> : who} {m.body}
     </AppText>
+  );
+}
+
+// Monday's recap: "Last week: 41h together. Ryan won with 9h 20m 👑, Carol’s up 3h."
+function RecapCard({ message: m, onMenu }: { message: GroupMessage; onMenu: () => void }) {
+  const colors = useColors();
+  const styles = useChatStyles();
+  const counts = new Map<string, number>();
+  m.reactions.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
+  return (
+    <Pressable onLongPress={onMenu} onPress={onMenu} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`Weekly recap. ${m.body}. React.`} style={styles.recap}>
+      <AppText weight="bold" size={12} color={colors.sage}>
+        WEEKLY RECAP
+      </AppText>
+      <AppText size={15} style={{ textAlign: 'center' }}>
+        {m.body}
+      </AppText>
+      {counts.size > 0 && (
+        <AppText size={13} color={colors.mutedStrong}>
+          {[...counts].map(([emoji, n]) => `${emoji}${n > 1 ? ` ${n}` : ''}`).join('  ')}
+        </AppText>
+      )}
+    </Pressable>
   );
 }
 

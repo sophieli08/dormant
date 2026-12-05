@@ -12,6 +12,7 @@ import { SearchBar } from '@/components/SearchBar';
 import { makeStyles, screenPadding, size, squircle, useColors } from '@/constants/theme';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { NewGroupSheet } from '@/components/groups/GroupSheets';
+import { InviteRow } from '@/components/groups/GroupsSection';
 import { getConversations, getFriends, getMessages, getMyGroups, getPerson } from '@/lib/api';
 import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { prefetch, useApi } from '@/lib/useApi';
@@ -65,6 +66,7 @@ export default function Messages() {
     (f) => f.name.toLowerCase().includes(q) || f.username?.toLowerCase().includes(q),
   );
   const groupChats = (groups.data ?? []).filter((g) => g.myStatus === 'member');
+  const groupInvites = (groups.data ?? []).filter((g) => g.myStatus === 'invited');
   const groupMatches = groupChats.filter((g) => g.name.toLowerCase().includes(q));
   // one list, newest first: chats with friends and group chats
   const inbox: ({ kind: 'dm'; chat: Conversation; at: string } | { kind: 'group'; group: Group; at: string })[] = [
@@ -102,6 +104,18 @@ export default function Messages() {
       ) : (
         <>
           {strip.length > 0 && <FriendStrip friends={strip} />}
+
+          {/* group invites: join here, and the chat opens */}
+          {groupInvites.length > 0 && (
+            <View>
+              <AppText weight="bold" size={16} style={{ marginBottom: 2 }}>
+                Group invites
+              </AppText>
+              {groupInvites.map((g) => (
+                <InviteRow key={g.id} group={g} onAnswered={groups.reload} afterJoin={openGroupChat} />
+              ))}
+            </View>
+          )}
 
           {chats.error ? (
             <ErrorMessage error={chats.error} onRetry={chats.reload} />

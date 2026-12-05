@@ -8,7 +8,7 @@ import type {
   AllTimeSummary, CollegeHouse, Notification, NotificationKind, TagClaim, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
-  Group, GroupMember, GroupMessage, GroupSession, GroupStudying,
+  Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
 import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
@@ -896,12 +896,11 @@ export async function unshareTimelapse(sessionId: string): Promise<void> {
 
 /** Sign the shared video, or the ordered photos of a legacy post, for one hour. */
 export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMedia> {
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .select('user_id, timelapse_frames, timelapse_video')
-    .eq('id', sessionId)
-    .maybeSingle();
+  // through the database (20261205000069): a friend's, or one shared into one of your groups
+  const { data: info, error } = await supabase.rpc('shared_timelapse', { session_id: sessionId });
   if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  const row = info as { user_id: string; frames: number | null; video: string | null } | null;
+  const data = row && { user_id: row.user_id, timelapse_frames: row.frames, timelapse_video: row.video };
   if (!data?.timelapse_frames) throw new Error('This timelapse isn’t shared');
   if (data.timelapse_video) {
     const signed = await supabase.storage.from('timelapses')
@@ -1309,7 +1308,7 @@ export const PEOPLE_PAGE = 30;
 export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[]; total: number }> {
   const { data, error } = await supabase.rpc('people_to_add', { page_offset: offset, page_size: PEOPLE_PAGE });
   if (error) throw new Error("Couldn't load people. Try again.");
-  const result = data as { total: number; people: (ProfileRow & { mutuals: number; mutual_names: string[] })[] };
+  const result = data as { total: number; people: (ProfileRow & { mutuals: number; mutual_names: string[]; group_names?: string[] })[] };
   return {
     total: result.total,
     people: result.people.map((p) => ({
@@ -1320,6 +1319,7 @@ export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[
       status: 'none',
       mutuals: p.mutuals,
       mutualNames: p.mutual_names.map((n) => n.split(' ')[0]),
+      groupNames: (p.group_names ?? []).map(censor),
     })),
   };
 }
@@ -1683,7 +1683,8 @@ async function loadNotifications(): Promise<Notification[]> {
     tagId: r.kind === 'tagged' ? r.id.slice(2) : null, // 'm:' + the tag's id
     minutes: r.minutes,
     claim: r.claim,
-    groupId: r.kind === 'group_invite' ? r.id.slice(2) : null, // 'g:' + the group's id
+    // 'g:' + the group's id (an invite), 'q:' + the group's id + ':' + theirs (a request)
+    groupId: r.kind === 'group_invite' || r.kind === 'group_request' ? r.id.split(':')[1] : null,
   }));
 }
 
@@ -2270,10 +2271,11 @@ export async function getTeam(): Promise<Map<string, TeamRole>> {
 
 type GroupMemberJson = {
   id: string; full_name: string | null; username: string | null; avatar_url: string | null;
-  status: 'member' | 'invited'; invited_by: string | null;
+  status: GroupMember['status']; invited_by: string | null; asked_at: string | null; friend: GroupMember['friend'];
 };
 type GroupJson = {
-  id: string; name: string; owner_id: string | null; status: 'member' | 'invited';
+  id: string; name: string; owner_id: string | null; status: Group['myStatus'];
+  photo_url: string | null; join_mode: GroupJoinMode; owner_only_invites: boolean; can_invite: boolean; mute_activity: boolean;
   invited_at: string; invited_by: string | null; invited_by_name: string | null;
   members: GroupMemberJson[] | null;
   last: { kind: Message['kind']; body: string | null; sender_id: string; sender_name: string | null; at: string; unsent: boolean } | null;
@@ -2282,7 +2284,7 @@ type GroupJson = {
 
 function groupError(error: { message: string }, fallback: string) {
   // the database's own messages are written for people ("Give your group a name"); others aren't
-  const known = /give your group|at most|only invite|join the group|invite is gone|only the group|leave the group instead|not in that group|logged out/i;
+  const known = /give your group|at most|only invite|join the group|invite is gone|only the group|leave the group instead|not in that group|logged out|invite link|group is full|request is gone|have to be in the group|photo isn|only share your own/i;
   return new Error(known.test(error.message) ? error.message : fallback);
 }
 
@@ -2292,9 +2294,12 @@ function groupPreview(last: GroupJson['last'], me: string): string | null {
   const who = last.sender_id === me ? 'You' : (last.sender_name || 'Someone').split(' ')[0];
   if (last.unsent) return `${who} unsent a message`;
   switch (last.kind) {
-    case 'event': return `${who} ${last.body ?? ''}`;
+    case 'event':
+    case 'activity': return `${who} ${last.body ?? ''}`;
+    case 'recap': return last.body ?? 'Last week’s recap';
     case 'gif': return `${who} sent a GIF`;
     case 'plan': return `${who} made a plan`;
+    case 'post': return `${who} shared a timelapse`;
     default: return `${who}: ${censor(last.body ?? '')}`;
   }
 }
@@ -2309,12 +2314,19 @@ function toGroup(g: GroupJson, me: string): Group {
     isYou: m.id === me,
     isOwner: m.id === g.owner_id,
     invitedByYou: m.status === 'invited' && m.invited_by === me,
+    friend: m.id === me ? null : m.friend ?? 'none',
+    askedAgo: m.asked_at ? timeAgo(m.asked_at) : null,
   }));
   return {
     id: g.id,
     name: censor(g.name),
+    photo: g.photo_url,
     myStatus: g.status,
     isOwner: g.owner_id === me,
+    canInvite: !!g.can_invite,
+    joinMode: g.join_mode ?? 'approve',
+    ownerOnlyInvites: !!g.owner_only_invites,
+    muteActivity: !!g.mute_activity,
     invitedBy: g.invited_by && g.invited_by !== me ? { id: g.invited_by, name: g.invited_by_name || 'A friend' } : null,
     invitedAt: g.invited_at,
     members,
@@ -2455,17 +2467,52 @@ export async function getGroupHistory(groupId: string, before?: string): Promise
   return { sessions, next: rows.length === GROUP_HISTORY_PAGE ? rows[rows.length - 1].ended_at : null };
 }
 
-type GroupMessageRow = MessageRow & { sender: ProfileRow | null };
-const GROUP_MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at, unsent_at, sender:profiles(id, full_name, avatar_url)';
+type GroupMessageRow = Omit<MessageRow, 'sender_id'> & {
+  sender_id: string | null;
+  sender: ProfileRow | null;
+  reply: { id: string; kind: Message['kind']; body: string | null; unsent_at: string | null; sender_id: string | null; sender: { full_name: string | null } | null } | null;
+  reactions: { user_id: string; emoji: string; created_at: string; profile: { full_name: string | null } | null }[] | null;
+};
+// sender: hinted, because the reactions table also links messages to people
+const GROUP_MESSAGE_COLUMNS =
+  'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at, ' +
+  'sender:profiles!group_messages_sender_id_fkey(id, full_name, avatar_url), ' +
+  'reply:group_messages!reply_to_id(id, kind, body, unsent_at, sender_id, sender:profiles!group_messages_sender_id_fkey(full_name)), ' +
+  'reactions:group_message_reactions(user_id, emoji, created_at, profile:profiles(full_name))';
+
+// "see you there", "GIF", "Plan", "Timelapse": a message in one line, for replies
+function oneLine(m: { kind: Message['kind']; body: string | null; unsent: boolean }): string {
+  if (m.unsent) return 'Unsent message';
+  switch (m.kind) {
+    case 'gif': return 'GIF';
+    case 'plan': return 'Plan invite';
+    case 'post': return 'Timelapse';
+    default: return censor(m.body ?? '');
+  }
+}
 
 function toGroupMessage(row: GroupMessageRow, me: string): GroupMessage {
+  const reply = row.reply;
   return {
-    ...toMessage({ ...row, session_id: null }, me),
-    sender: {
-      id: row.sender_id,
-      name: row.sender_id === me ? 'You' : row.sender?.full_name || 'Someone',
-      avatar: avatarOf(row.sender),
-    },
+    ...toMessage({ ...row, sender_id: row.sender_id ?? '' }, me),
+    sender: row.sender_id
+      ? { id: row.sender_id, name: row.sender_id === me ? 'You' : row.sender?.full_name || 'Someone', avatar: avatarOf(row.sender) }
+      : null,
+    replyTo: reply
+      ? {
+          id: reply.id,
+          senderName: reply.sender_id === me ? 'You' : (reply.sender?.full_name || 'Someone').split(' ')[0],
+          preview: oneLine({ kind: reply.kind, body: reply.body, unsent: reply.unsent_at !== null }),
+        }
+      : null,
+    reactions: [...(row.reactions ?? [])]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((r) => ({
+        userId: r.user_id,
+        name: r.user_id === me ? 'You' : (r.profile?.full_name || 'Someone').split(' ')[0],
+        emoji: r.emoji,
+        isYou: r.user_id === me,
+      })),
   };
 }
 
@@ -2484,18 +2531,19 @@ export async function getGroupMessages(groupId: string, before?: string): Promis
   return (data as unknown as GroupMessageRow[]).map((r) => toGroupMessage(r, me)).reverse();
 }
 
-export async function sendGroupMessage(groupId: string, text: string): Promise<GroupMessage> {
+/** replyTo: the message it answers (one in the same chat). */
+export async function sendGroupMessage(groupId: string, text: string, replyTo?: string): Promise<GroupMessage> {
   const body = censor(text.trim());
   if (!body) throw new Error('Type a message first');
   if (body.length > 1000) throw new Error('Messages are at most 1000 characters');
-  return insertGroupMessage({ group_id: groupId, kind: 'text', body });
+  return insertGroupMessage({ group_id: groupId, kind: 'text', body, ...(replyTo ? { reply_to_id: replyTo } : {}) });
 }
 
-export async function sendGroupGif(groupId: string, gif: Gif): Promise<GroupMessage> {
-  return insertGroupMessage({ group_id: groupId, kind: 'gif', gif });
+export async function sendGroupGif(groupId: string, gif: Gif, replyTo?: string): Promise<GroupMessage> {
+  return insertGroupMessage({ group_id: groupId, kind: 'gif', gif, ...(replyTo ? { reply_to_id: replyTo } : {}) });
 }
 
-async function insertGroupMessage(row: { group_id: string; kind: 'text' | 'gif'; body?: string; gif?: Gif }): Promise<GroupMessage> {
+async function insertGroupMessage(row: { group_id: string; kind: 'text' | 'gif'; body?: string; gif?: Gif; reply_to_id?: string }): Promise<GroupMessage> {
   const me = await myId();
   const { data, error } = await supabase.from('group_messages').insert(row).select(GROUP_MESSAGE_COLUMNS).single();
   if (error) {
@@ -2515,4 +2563,186 @@ export async function unsendGroupMessage(id: string): Promise<void> {
 /** You've seen everything in this group chat up to now. */
 export async function markGroupRead(groupId: string): Promise<void> {
   await supabase.from('group_reads').upsert({ group_id: groupId, user_id: await myId(), read_at: new Date().toISOString() });
+}
+
+/** When everyone in the group last read its chat, for "Seen by Ryan, Carol". */
+export async function getGroupReads(groupId: string): Promise<{ userId: string; readAt: string }[]> {
+  const { data, error } = await supabase.from('group_reads').select('user_id, read_at').eq('group_id', groupId);
+  if (error) throw new Error("Couldn't see who's read the chat.");
+  return (data as { user_id: string; read_at: string }[]).map((r) => ({ userId: r.user_id, readAt: r.read_at }));
+}
+
+/** Your reaction on a group chat message: one per message, so this replaces the one you had. */
+export async function reactToGroupMessage(groupId: string, messageId: string, emoji: string): Promise<void> {
+  const { error } = await supabase
+    .from('group_message_reactions')
+    .upsert({ group_id: groupId, message_id: messageId, user_id: await myId(), emoji, created_at: new Date().toISOString() });
+  if (error) throw new Error("Couldn't react. Try again.");
+}
+
+export async function removeGroupReaction(messageId: string): Promise<void> {
+  const { error } = await supabase.from('group_message_reactions').delete().eq('message_id', messageId).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't remove your reaction. Try again.");
+}
+
+/** Shares your posted timelapse into group chats. Returns how many it went to (0: already there). */
+export async function shareToGroups(sessionId: string, groupIds: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('share_post_to_groups', { session_id: sessionId, group_ids: groupIds });
+  if (error) throw groupError(error, "Couldn't share it. Try again.");
+  return Number(data ?? 0);
+}
+
+// ---------- invite links, requests, owner controls, photo, streak ----------
+
+/** The group's invite link code (for people who can invite). */
+export async function getGroupLink(groupId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('group_link', { group_id: groupId });
+  if (error) throw groupError(error, "Couldn't get the invite link. Try again.");
+  return data as string;
+}
+
+/** The owner makes a new link; the old one stops working. */
+export async function resetGroupLink(groupId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('reset_group_link', { group_id: groupId });
+  if (error) throw groupError(error, "Couldn't reset the link. Try again.");
+  return data as string;
+}
+
+/** What an invite link shows before you join. null: the link doesn't work. */
+export async function getGroupByCode(code: string): Promise<GroupPreview | null> {
+  const { data, error } = await supabase.rpc('group_by_code', { code });
+  if (error) throw new Error("Couldn't open this invite. Try again.");
+  if (!data) return null;
+  type Row = {
+    id: string; name: string; photo_url: string | null; join_mode: GroupJoinMode; member_count: number;
+    members: { id: string; full_name: string | null; avatar_url: string | null }[];
+    friend_names: string[]; my_status: GroupPreview['myStatus'];
+  };
+  const g = data as Row;
+  return {
+    id: g.id,
+    name: censor(g.name),
+    photo: g.photo_url,
+    joinMode: g.join_mode,
+    memberCount: Number(g.member_count),
+    members: g.members.map((m) => ({ id: m.id, name: m.full_name || 'Someone', avatar: avatarOf({ id: m.id, full_name: m.full_name ?? '', avatar_url: m.avatar_url }) })),
+    friendNames: g.friend_names,
+    myStatus: g.my_status,
+  };
+}
+
+/** Join with an invite link: you're in ('member'), or you asked and wait for a yes ('requested'). */
+export async function joinGroupByCode(code: string): Promise<{ groupId: string; status: 'member' | 'requested' }> {
+  const { data, error } = await supabase.rpc('join_group_by_code', { code });
+  if (error) throw groupError(error, "Couldn't join. Try again.");
+  const r = data as { group_id: string; status: 'member' | 'requested' };
+  return { groupId: r.group_id, status: r.status };
+}
+
+/** Let someone who asked to join in, or say no. */
+export async function answerJoinRequest(groupId: string, userId: string, accept: boolean): Promise<void> {
+  const { error } = await supabase.rpc('answer_join_request', { group_id: groupId, user_id: userId, accept });
+  if (error) throw groupError(error, "Couldn't answer. Try again.");
+}
+
+/** The owner's settings (leave one out to keep it). */
+export async function updateGroupSettings(groupId: string, settings: { joinMode?: GroupJoinMode; ownerOnlyInvites?: boolean }): Promise<void> {
+  const { error } = await supabase.rpc('update_group_settings', {
+    group_id: groupId,
+    join_mode: settings.joinMode ?? null,
+    owner_only_invites: settings.ownerOnlyInvites ?? null,
+  });
+  if (error) throw groupError(error, "Couldn't save that. Try again.");
+}
+
+/** "Make Ryan the owner" */
+export async function transferGroup(groupId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('transfer_group', { group_id: groupId, user_id: userId });
+  if (error) throw groupError(error, "Couldn't hand the group on. Try again.");
+}
+
+/** The owner deletes the group, its chat and its photo. */
+export async function deleteGroup(groupId: string): Promise<void> {
+  const { data } = await supabase.storage.from('group-photos').list(groupId);
+  const { error } = await supabase.rpc('delete_group', { group_id: groupId });
+  if (error) throw groupError(error, "Couldn't delete the group. Try again.");
+  const files = (data ?? []).map((f) => `${groupId}/${f.name}`);
+  if (files.length) supabase.storage.from('group-photos').remove(files).catch(() => {});
+}
+
+/** Hide (or show) "Ryan locked in" lines in this group's chat, for you. */
+export async function muteGroupActivity(groupId: string, mute: boolean): Promise<void> {
+  const { error } = await supabase.rpc('mute_group_activity', { group_id: groupId, mute });
+  if (error) throw new Error("Couldn't save that. Try again.");
+}
+
+/** A new group photo (already cropped square). Returns its link. */
+export async function setGroupPhoto(groupId: string, photo: Blob): Promise<string> {
+  const path = `${groupId}/${Date.now()}.jpg`;
+  const upload = await supabase.storage.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
+  if (upload.error) throw new Error("Couldn't upload the photo. Try again.");
+  const url = supabase.storage.from('group-photos').getPublicUrl(path).data.publicUrl;
+  const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url });
+  if (error) throw groupError(error, "Couldn't save the photo. Try again.");
+  deleteGroupPhotos(groupId, path).catch(() => {});
+  return url;
+}
+
+export async function removeGroupPhoto(groupId: string): Promise<void> {
+  const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url: null });
+  if (error) throw groupError(error, "Couldn't remove the photo. Try again.");
+  deleteGroupPhotos(groupId).catch(() => {});
+}
+
+// every photo in the group's folder except `keep`
+async function deleteGroupPhotos(groupId: string, keep?: string) {
+  const { data } = await supabase.storage.from('group-photos').list(groupId);
+  const old = (data ?? []).map((f) => `${groupId}/${f.name}`).filter((p) => p !== keep);
+  if (old.length) await supabase.storage.from('group-photos').remove(old);
+}
+
+/** Days in a row someone in the group studied (today: someone has today already). */
+export async function getGroupStreak(groupId: string): Promise<{ days: number; today: boolean }> {
+  const { data, error } = await supabase.rpc('group_streak', { group_id: groupId });
+  if (error) throw groupError(error, "Couldn't load the streak.");
+  return data as { days: number; today: boolean };
+}
+
+/** Groups you and they are both in ("In bome with you"). */
+export async function getSharedGroups(userId: string): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.rpc('shared_groups', { user_id: userId });
+  if (error) return [];
+  return ((data ?? []) as { id: string; name: string }[]).map((g) => ({ id: g.id, name: censor(g.name) }));
+}
+
+/** A timelapse you can watch (yours, a friend's, or shared into one of your groups). null: you can't. */
+export async function getSharedTimelapseInfo(sessionId: string): Promise<SharedTimelapse | null> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('shared_timelapse', { session_id: sessionId });
+  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (!data) return null;
+  type Row = {
+    session_id: string; user_id: string; full_name: string | null; avatar_url: string | null; spot_name: string | null;
+    started_at: string; ended_at: string | null; paused_seconds: number; topics: Topic[] | null; friend: boolean;
+    frames: number | null;
+  };
+  const r = data as Row;
+  const cover = r.frames
+    ? (await signTimelapseLinks([`${r.user_id}/${r.session_id}/${String(Math.ceil(r.frames / 2)).padStart(4, '0')}.jpg`])).urls[0]
+    : null;
+  return {
+    cover,
+    sessionId: r.session_id,
+    author: {
+      id: r.user_id,
+      name: r.user_id === me ? 'You' : r.full_name || 'Someone',
+      avatar: avatarOf({ id: r.user_id, full_name: r.full_name ?? '', avatar_url: r.avatar_url }),
+      isYou: r.user_id === me,
+    },
+    spot: r.spot_name ?? 'Somewhere',
+    duration: r.ended_at ? sessionDuration({ startedAt: r.started_at, endedAt: r.ended_at, pausedSeconds: r.paused_seconds }) : '',
+    startedAt: r.started_at,
+    topics: r.topics ?? [],
+    friend: r.friend,
+  };
 }
