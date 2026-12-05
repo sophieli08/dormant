@@ -30,9 +30,10 @@ type Props = {
 
 export function DormantMark({ size = 28, tile = false }: Props) {
   const colors = useColors();
-  // the house in the text color; the window green; the moon and the sill cut out in the background color
+  // the house in the text color, the window green, the moon and the sill white
   const house = tile ? colors.cream : colors.forest;
-  const cutout = tile ? colors.forest : colors.cream;
+  const moon = tile ? colors.forest : colors.dark ? colors.cream : '#FFFFFF'; // dark mode: the house is light, so they're dark
+  const sill = moon;
   const window = colors.sage;
 
   const art = (
@@ -40,9 +41,9 @@ export function DormantMark({ size = 28, tile = false }: Props) {
       <Path d={HOUSE} fill={house} />
       <Path d={WINDOW} fill={window} />
       {/* the crescent: a full moon with a window-colored circle over its top right */}
-      <Circle cx={50} cy={62} r={10} fill={cutout} />
+      <Circle cx={50} cy={62} r={10} fill={moon} />
       <Circle cx={55.5} cy={57} r={8.5} fill={window} />
-      <Rect x={24} y={82} width={52} height={7} rx={3.5} fill={cutout} />
+      <Rect x={24} y={82} width={52} height={7} rx={3.5} fill={sill} />
     </>
   );
 

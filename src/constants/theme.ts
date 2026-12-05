@@ -5,7 +5,7 @@ import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle }
 // and switches instantly (see useColors and makeStyles at the bottom).
 // Dark = the same greens as light mode on a near-black green background (no amber).
 const light = {
-  cream: '#F3EFE5',   // app background
+  cream: '#DFE8D7',   // app background: a soft light green (was cream #F3EFE5 until December 5, 2026)
   forest: '#183C30',  // main text, headings, icons
   sage: '#536F40',    // accents: subtitles, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas
@@ -15,7 +15,7 @@ const light = {
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
-  sageTint: '#DCE6D5', // see-through accent for tinted surfaces
+  sageTint: '#C8D8BA', // tinted surfaces: a step greener than the background
 
   primary: '#183C30',   // buttons, selected chips, highlighted bar
   onPrimary: '#FFFFFF', // text and icons on primary
@@ -23,7 +23,7 @@ const light = {
   muted: '#53695B',       // second lines of text
   mutedStrong: '#425B4C',
   placeholder: 'rgba(24,60,48,0.42)', // hint text in empty text boxes: faded ink, not the green accent
-  field: '#E6EBDF',   // search bar: a soft green, like the other tints
+  field: 'rgba(255,255,255,0.6)', // search bar: lighter than the green background
   notes: 'rgba(0,0,0,0.07)',         // session notes box
   barPale: '#CFD8C6',                // week bars that aren't highlighted
   heat0: 'rgba(24,60,48,0.05)', heat0Text: 'rgba(24,60,48,0.4)', // calendar: no studying
@@ -32,7 +32,7 @@ const light = {
   spot3: '#A9B99A', spot4: '#D6C9A8', // 3rd and 4th spot colors in "where the time went"
   downBg: 'rgba(192,57,43,0.12)', downText: '#C0392B', // "↓ 13%"
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
-  breakBg: '#E3EADB', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
+  breakBg: '#CFDEC3', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
   glassBorder: 'rgba(255,255,255,0.4)',
   glassHighlight: 'rgba(24,60,48,0.12)',

@@ -5,7 +5,7 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <!-- No zooming, like an app: maximum-scale also stops iPhones zooming in when you tap a text box -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no" />
-    <meta name="theme-color" content="#F3EFE5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#DFE8D7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1A16" media="(prefers-color-scheme: dark)" />
     <title>%WEB_TITLE%</title>
     <!-- "Add to Home Screen": the icon, name and full-screen look when opened from the home screen -->
@@ -41,7 +41,7 @@
       }
       body {
         overflow: hidden;
-        background: #f3efe5;
+        background: #dfe8d7;
       }
       /* photos and videos behave like an app's: holding one doesn't open "Save to Photos" / "Open
          image" or start dragging it (the app's images are <img> tags under the hood) */
@@ -98,7 +98,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f3efe5;
+        background: #dfe8d7;
         color: #183c30;
         font: 800 58px/1 'Dormant Wordmark', -apple-system, BlinkMacSystemFont, sans-serif;
         letter-spacing: -2px;
@@ -108,13 +108,13 @@
       #boot .mark { width: 66px; height: 66px; flex: none; }
       #boot .house { fill: #183c30; }
       #boot .win { fill: #536f40; }
-      #boot .cut { fill: #f3efe5; }
+      #boot .moon, #boot .sill { fill: #ffffff; }
       #boot.done { opacity: 0; pointer-events: none; }
       @media (prefers-color-scheme: dark) {
         #boot { background: #0f1a16; color: #e8ede6; }
         #boot .house { fill: #e8ede6; }
         #boot .win { fill: #9dbb80; }
-        #boot .cut { fill: #0f1a16; }
+        #boot .moon, #boot .sill { fill: #0f1a16; }
       }
       @media (prefers-reduced-motion: reduce) {
         #boot { transition: none; }
@@ -124,7 +124,7 @@
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="boot" role="status" aria-label="Loading"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/><path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/><circle class="cut" cx="50" cy="62" r="10"/><circle class="win" cx="55.5" cy="57" r="8.5"/><rect class="cut" x="24" y="82" width="52" height="7" rx="3.5"/></svg><span aria-hidden="true">dormant</span></div>
+    <div id="boot" role="status" aria-label="Loading"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/><path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/><circle class="moon" cx="50" cy="62" r="10"/><circle class="win" cx="55.5" cy="57" r="8.5"/><rect class="sill" x="24" y="82" width="52" height="7" rx="3.5"/></svg><span aria-hidden="true">dormant</span></div>
     <div id="root"></div>
   </body>
 </html>
