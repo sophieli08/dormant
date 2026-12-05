@@ -3,7 +3,7 @@ import { AddToHomeScreen } from '@/components/AddToHomeScreen';
 import { DormPrompt } from '@/components/DormPrompt';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { PennShield } from '@/components/PennShield';
+import { DormantLogo } from '@/components/DormantMark';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
@@ -117,15 +117,9 @@ export default function Home() {
       }}
       refreshing={refresh.refreshing}
     >
-      {/* Header: logo, Penn shield, notifications, messages, profile */}
+      {/* Header: logo, notifications, messages, profile */}
       <View style={styles.header}>
-        {/* "dormant" with the Penn shield right next to it */}
-        <View style={styles.logo}>
-          <AppText weight="bold" size={26}>
-            dormant
-          </AppText>
-          <PennShield size={26} />
-        </View>
+        <DormantLogo size={26} />
         <View style={styles.headerButtons}>
           {/* a little smaller than your photo, so three fit next to the logo on small phones */}
           <NotificationsButton size={52} />
@@ -233,7 +227,6 @@ export default function Home() {
 
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {

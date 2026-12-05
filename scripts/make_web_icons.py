@@ -1,26 +1,31 @@
-"""Draws the home screen icons for the website (public/icons/): the simple Penn shield from
-src/components/PennShield.tsx with "dormant" underneath, on white. Also the browser tab icon
-(assets/images/favicon.png): the shield alone.
+"""Draws the dormant icons for the website: the house from src/components/DormantMark.tsx (a house with
+an arched window, a crescent moon in it and a sill), in cream on a dark green square.
+  public/icons/          home screen icons (iPhone, Android, installed app)
+  assets/images/favicon  browser tab
 
+Same shape as DormantMark.tsx, on its 100 × 100 grid: change one, change the other.
 Run from the project folder:  python3 scripts/make_web_icons.py
 """
+import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
-FONT = ROOT / "node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800ExtraBold.ttf"
 
-BACKGROUND = "#FFFFFF"
-FOREST = "#183C30"
-PENN_RED = "#990000"
-PENN_BLUE = "#011F5B"
+FOREST = "#183C30"  # the square
+CREAM = "#F3EFE5"  # the house
+SAGE = "#536F40"  # the window
 
 BIG = 2048  # drawn large, then shrunk, so the edges come out smooth
 
+# the house: a pentagon with rounded corners (points and each corner's radius, as in DormantMark.tsx)
+HOUSE = [(50, 2), (98, 38), (98, 98), (2, 98), (2, 38)]
+RADII = [7, 8, 6, 6, 8]
 
-def quad(p0, p1, p2, steps=40):
+
+def quad(p0, p1, p2, steps=24):
     return [
         ((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t**2 * p2[0],
          (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t**2 * p2[1])
@@ -28,69 +33,56 @@ def quad(p0, p1, p2, steps=40):
     ]
 
 
-# the shield's outline on PennShield's 60 × 67 grid: M2 2 H58 V33 Q58 52 30 65 Q2 52 2 33 Z
-OUTLINE = [(2, 2), (58, 2), (58, 33)] + quad((58, 33), (58, 52), (30, 65)) + quad((30, 65), (2, 52), (2, 33))
-
-
-def shield(height):
-    """The shield alone, on a clear background, `height` pixels tall."""
-    s = height / 67
-    w = round(60 * s)
-    pts = lambda ps: [(x * s, y * s) for x, y in ps]
-
-    inside = Image.new("RGBA", (w, height), "white")
-    d = ImageDraw.Draw(inside)
-    d.rectangle([0, 0, w, 20 * s], fill=PENN_RED)
-    d.polygon(pts([(30, 23), (62, 55), (62, 71), (30, 39), (-2, 71), (-2, 55)]), fill=PENN_BLUE)
-    for cx, cy in [(30, 31), (17, 45), (43, 45)]:
-        r = 4.2 * s
-        d.ellipse([cx * s - r, cy * s - r, cx * s + r, cy * s + r], fill="white")
-
-    mask = Image.new("L", (w, height), 0)
-    ImageDraw.Draw(mask).polygon(pts(OUTLINE), fill=255)
-    out = Image.new("RGBA", (w, height), (0, 0, 0, 0))
-    out.paste(inside, (0, 0), mask)
-    # the navy outline, with round corners (the line runs past the start so the first corner joins up too)
-    ImageDraw.Draw(out).line(pts(OUTLINE + OUTLINE[:2]), fill=PENN_BLUE, width=round(3 * s), joint="curve")
+def rounded(points, radii):
+    out = []
+    n = len(points)
+    for i, (x, y) in enumerate(points):
+        def toward(a):
+            length = math.hypot(a[0] - x, a[1] - y)
+            return (x + (a[0] - x) / length * radii[i], y + (a[1] - y) / length * radii[i])
+        out += quad(toward(points[i - 1]), (x, y), toward(points[(i + 1) % n]))
     return out
 
 
-def icon(scale=1.0):
-    """The square icon. scale < 1 leaves more room around it (Android crops "maskable" icons to a circle)."""
-    img = Image.new("RGBA", (BIG, BIG), BACKGROUND)
+def house(img, left, top, size):
+    """The house, `size` pixels wide, with its top left corner at (left, top)."""
     d = ImageDraw.Draw(img)
+    s = size / 100
+    p = lambda x, y: (left + x * s, top + y * s)
+    box = lambda x0, y0, x1, y1: [*p(x0, y0), *p(x1, y1)]
 
-    sh = shield(round(BIG * 0.5 * scale))
-    font = ImageFont.truetype(str(FONT), round(BIG * 0.155 * scale))
-    word = "dormant"
-    box = d.textbbox((0, 0), word, font=font)
-    text_w, text_h = box[2] - box[0], box[3] - box[1]
-    gap = BIG * 0.05 * scale
-
-    # shield and word together, centered
-    total = sh.height + gap + text_h
-    top = (BIG - total) / 2
-    sx = (BIG - sh.width) // 2
-    img.paste(sh, (sx, round(top)), sh)
-    d.text(((BIG - text_w) / 2 - box[0], top + sh.height + gap - box[1]), word, font=font, fill=FOREST)
-    return img.convert("RGB")
+    d.polygon([p(x, y) for x, y in rounded(HOUSE, RADII)], fill=CREAM)
+    # the window: a half circle on a rectangle
+    d.ellipse(box(30, 38, 70, 78), fill=SAGE)
+    d.rectangle(box(30, 58, 70, 84), fill=SAGE)
+    # the crescent: a full moon with a window-colored circle over its top right
+    d.ellipse(box(40, 52, 60, 72), fill=FOREST)
+    d.ellipse(box(47, 48.5, 64, 65.5), fill=SAGE)
+    # the sill
+    d.rounded_rectangle(box(24, 82, 76, 89), radius=3.5 * s, fill=FOREST)
 
 
-def save(img, size, name):
-    img.resize((size, size), Image.LANCZOS).save(OUT / name, optimize=True)
+def icon(house_share, corner=0.0):
+    """The square icon. house_share: how much of the width the house takes.
+    corner: how round the square's corners are (0: square, for phones that round it themselves)."""
+    img = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    ImageDraw.Draw(img).rounded_rectangle([0, 0, BIG - 1, BIG - 1], radius=corner * BIG, fill=FOREST)
+    size = BIG * house_share
+    # a touch above the middle, since the roof is lighter than the walls
+    house(img, (BIG - size) / 2, (BIG - size) / 2 - BIG * 0.01, size)
+    return img
+
+
+def save(img, size, path):
+    img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    normal = icon()
-    save(normal, 180, "apple-touch-icon.png")  # iPhone home screen
-    save(normal, 192, "icon-192.png")
-    save(normal, 512, "icon-512.png")
-    save(icon(scale=0.78), 512, "icon-maskable-512.png")  # Android, which may crop it to a circle
-
-    # browser tab: just the shield, centered on a clear square
-    tab = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    sh = shield(round(BIG * 0.94))
-    tab.paste(sh, ((BIG - sh.width) // 2, (BIG - sh.height) // 2), sh)
-    tab.resize((48, 48), Image.LANCZOS).save(ROOT / "assets/images/favicon.png", optimize=True)
+    save(icon(0.58), 180, OUT / "apple-touch-icon.png")  # iPhone rounds the corners itself
+    rounded_tile = icon(0.58, corner=0.24)
+    save(rounded_tile, 192, OUT / "icon-192.png")
+    save(rounded_tile, 512, OUT / "icon-512.png")
+    save(icon(0.46), 512, OUT / "icon-maskable-512.png")  # Android, which may crop it to a circle
+    save(icon(0.62, corner=0.24), 48, ROOT / "assets/images/favicon.png")
     print("Saved icons to", OUT, "and the favicon")

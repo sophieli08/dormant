@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { PennShield } from '@/components/PennShield';
+import { DormantMark } from '@/components/DormantMark';
 import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -45,7 +45,7 @@ export default function Login() {
       <Screen desktopWidth="form" scroll transparent style={{ paddingTop: 60 }}>
         {/* Logo */}
         <View style={{ alignItems: 'center' }}>
-          <PennShield size={72} />
+          <DormantMark size={80} />
           <AppText weight="bold" size={60} style={{ marginTop: 8 }}>
             dormant
           </AppText>

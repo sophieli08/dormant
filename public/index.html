@@ -82,7 +82,7 @@
         }
       }
     </style>
-    <!-- Show the wordmark while the app loads. The root layout dismisses the overlay. -->
+    <!-- Show the logo (the house, as in src/components/DormantMark.tsx, and the wordmark) while the app loads. The root layout dismisses the overlay. -->
     <link rel="preload" href="/fonts/dormant-wordmark.woff" as="font" type="font/woff" crossorigin />
     <style>
       @font-face {
@@ -102,11 +102,19 @@
         color: #183c30;
         font: 800 58px/1 'Dormant Wordmark', -apple-system, BlinkMacSystemFont, sans-serif;
         letter-spacing: -2px;
+        gap: 16px;
         transition: opacity 180ms ease-out;
       }
+      #boot .mark { width: 66px; height: 66px; flex: none; }
+      #boot .house { fill: #183c30; }
+      #boot .win { fill: #536f40; }
+      #boot .cut { fill: #f3efe5; }
       #boot.done { opacity: 0; pointer-events: none; }
       @media (prefers-color-scheme: dark) {
         #boot { background: #0f1a16; color: #e8ede6; }
+        #boot .house { fill: #e8ede6; }
+        #boot .win { fill: #9dbb80; }
+        #boot .cut { fill: #0f1a16; }
       }
       @media (prefers-reduced-motion: reduce) {
         #boot { transition: none; }
@@ -116,7 +124,7 @@
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
-    <div id="boot" role="status" aria-label="Loading"><span aria-hidden="true">dormant</span></div>
+    <div id="boot" role="status" aria-label="Loading"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/><path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/><circle class="cut" cx="50" cy="62" r="10"/><circle class="win" cx="55.5" cy="57" r="8.5"/><rect class="cut" x="24" y="82" width="52" height="7" rx="3.5"/></svg><span aria-hidden="true">dormant</span></div>
     <div id="root"></div>
   </body>
 </html>
