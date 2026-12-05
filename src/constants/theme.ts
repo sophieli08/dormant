@@ -5,7 +5,7 @@ import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle }
 // and switches instantly (see useColors and makeStyles at the bottom).
 // Dark = the same greens as light mode on a near-black green background (no amber).
 const light = {
-  cream: '#E8ECE3',   // app background: "sage mist", a muted light green (was cream #F3EFE5 until December 5, 2026)
+  cream: '#EBEDE0',   // app background: "warm sage", a muted light green with a little yellow in it (was cream #F3EFE5, then the cooler sage mist #E8ECE3, on December 5, 2026)
   forest: '#183C30',  // main text, headings, icons
   sage: '#536F40',    // accents (not text): icons, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas
@@ -15,7 +15,7 @@ const light = {
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
-  sageTint: '#DCE6D5', // tinted surfaces: a step greener than the background
+  sageTint: '#DEE5D1', // tinted surfaces: a step greener than the background
 
   primary: '#183C30',   // buttons, selected chips, highlighted bar
   onPrimary: '#FFFFFF', // text and icons on primary
@@ -25,14 +25,14 @@ const light = {
   placeholder: 'rgba(24,60,48,0.42)', // hint text in empty text boxes: faded ink, not the green accent
   field: 'rgba(255,255,255,0.6)', // search bar: lighter than the green background
   notes: 'rgba(0,0,0,0.07)',         // session notes box
-  barPale: '#CFD8C6',                // week bars that aren't highlighted
+  barPale: '#D1D8C2',                // week bars that aren't highlighted
   heat0: 'rgba(24,60,48,0.05)', heat0Text: 'rgba(24,60,48,0.4)', // calendar: no studying
-  heat1: '#E3E8DC', heat2: '#C5D0B9', heat3: '#6C874F', heat4: '#183C30', // calendar: more hours = stronger
+  heat1: '#E4E8D8', heat2: '#C5D0B9', heat3: '#6C874F', heat4: '#183C30', // calendar: more hours = stronger
   heatTextSoft: '#183C30', heatTextStrong: '#FFFFFF', // numbers on light / strong calendar days
   spot3: '#A9B99A', spot4: '#C6D6AE', // 3rd and 4th spot colors in "where the time went"
   downBg: 'rgba(192,57,43,0.12)', downText: '#C0392B', // "↓ 13%"
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
-  breakBg: '#DAE4D0', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
+  breakBg: '#DCE3CB', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
   glassBorder: 'rgba(255,255,255,0.4)',
   glassHighlight: 'rgba(24,60,48,0.12)',
