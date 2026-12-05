@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { GroupQR } from '@/components/groups/GroupLinkCard';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
@@ -85,11 +86,11 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Squishy onPress={onPress} squish={0.92} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.chip, on && { backgroundColor: colors.primary }]}>
+    <PillButton tone={on ? 'primary' : 'plain'} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={styles.chip}>
       <AppText weight="semibold" size={14} color={on ? colors.onPrimary : colors.forest} numberOfLines={1}>
         {label}
       </AppText>
-    </Squishy>
+    </PillButton>
   );
 }
 
@@ -131,7 +132,7 @@ function GroupCode({ group }: { group: Group }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  chip: { height: 36, maxWidth: 200, justifyContent: 'center', paddingHorizontal: 14, ...squircle(12), backgroundColor: colors.ink(0.06) },
+  chip: { height: 36, maxWidth: 200, justifyContent: 'center', paddingHorizontal: 14 },
   codeCard: { alignItems: 'center', gap: 16, padding: 20, ...squircle(22), backgroundColor: colors.surface },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
   codeBox: { padding: 14, ...squircle(16), backgroundColor: '#FFFFFF' },

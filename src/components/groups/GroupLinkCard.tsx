@@ -1,8 +1,8 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
-import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { PillButton } from '@/components/PillButton';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getGroupLink, resetGroupLink } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { groupInviteLink, shareGroupInvite } from '@/lib/invite';
@@ -54,7 +54,7 @@ export function GroupLinkCard({ group }: { group: Group }) {
   async function reset() {
     const ok = await confirm(
       'Reset the invite link?',
-      'The link and QR code you’ve shared stop working. Anyone who still wants in will need the new one.',
+      'The old link and QR code will stop working.',
       'Reset link',
     );
     if (!ok) return;
@@ -76,15 +76,15 @@ export function GroupLinkCard({ group }: { group: Group }) {
           Invite link
         </AppText>
         {group.isOwner && (
-          <Squishy onPress={reset} disabled={resetting || !current} squish={0.9} hitSlop={8} accessibilityRole="button" style={styles.chip}>
+          <PillButton onPress={reset} disabled={resetting || !current} hitSlop={8} accessibilityRole="button" style={styles.chip}>
             {resetting ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Reset</AppText>}
-          </Squishy>
+          </PillButton>
         )}
       </View>
       <AppText size={13} color={colors.mutedStrong}>
         {group.joinMode === 'open'
-          ? 'Anyone with the link joins straight away, friends or not.'
-          : 'Anyone with the link can ask to join. The owner lets them in.'}
+          ? 'Anyone with the link can join.'
+          : 'Anyone with the link can ask to join.'}
       </AppText>
 
       {link.error && !current ? (
@@ -120,19 +120,19 @@ function LinkButton({ icon, label, onPress }: { icon: ComponentProps<typeof Ioni
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Squishy onPress={onPress} squish={0.92} accessibilityRole="button" style={styles.linkButton}>
+    <PillButton onPress={onPress} accessibilityRole="button" style={styles.linkButton}>
       <Ionicons name={icon} size={18} color={colors.forest} aria-hidden />
       <AppText weight="semibold" size={13}>
         {label}
       </AppText>
-    </Squishy>
+    </PillButton>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
-  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12, ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), backgroundColor: colors.ink(0.06) },
+  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 8 },
   linkButton: {
     flex: 1,
@@ -141,8 +141,6 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.ink(0.06),
-    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)),
   },
   codeBox: { padding: 14, ...squircle(16), backgroundColor: '#FFFFFF' },
 }));

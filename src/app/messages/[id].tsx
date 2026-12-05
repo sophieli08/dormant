@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton } from '@/components/IconButton';
+import { BackButton, goBack } from '@/components/IconButton';
 import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/messages/GifSheet';
 import { MessageMenu } from '@/components/messages/MessageMenu';
@@ -149,7 +149,7 @@ export default function Chat() {
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       {/* who you're talking to: tap their photo or name for their profile */}
       <View style={styles.header}>
-        <BackButton onPress={() => slide('back', () => router.back())} />
+        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
         {person.data && (
           <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={40} />
         )}
@@ -297,7 +297,7 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
       </AppText>
       {username && (
         <AppText size={14} color={colors.mutedStrong}>
-          @{username} · Friends on Dormant
+          @{username} · Friends on dormant
         </AppText>
       )}
       <Squishy onPress={() => openProfile(id)} squish={0.94} accessibilityRole="link" accessibilityLabel={`View ${name}’s profile`} style={styles.viewProfile}>

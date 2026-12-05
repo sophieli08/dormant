@@ -78,7 +78,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     if (away < MIN_PAUSE_MS) return;
     try {
       changed.current?.(await pauseWhileAway(sessionId, since));
-      if (away > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(away)}). Back to it.`);
+      if (away > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(away)}).`);
     } catch {
       // couldn't reach the server: the time just counts as studied
     }
@@ -137,7 +137,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         if (ok && saved > 0) setNotice('Picked up your timelapse where it left off');
         else if (ok && !allowed) setNotice(cameraAlwaysAllowTip()); // it had to ask: how to make that the last time
         if (!ok) setProblem((current) => current ?? (saved > 0
-          ? 'Your timelapse so far is saved. Turn it back on to keep recording.'
+          ? 'Turn it back on to keep recording.'
           : 'Turn on Record timelapse to use the camera.'));
       });
     return () => {
@@ -164,7 +164,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         } catch { /* stop recording when the camera cannot resume */ }
         setOn(false);
         setNotice(undefined);
-        setProblem('The camera turned off while you were away. Your photos so far are saved. Turn it back on to keep recording.');
+        setProblem('The camera turned off while you were away. Turn it back on to keep recording.');
       }
     }
 
@@ -191,7 +191,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         if (await startCamera('resume')) return;
       } catch { /* stop recording when the camera cannot resume */ }
       setOn(false);
-      setProblem('The camera stopped. Your photos so far are saved. Turn it back on to keep recording.');
+      setProblem('The camera stopped. Turn it back on to keep recording.');
     }, 1000);
     return () => clearTimeout(retry);
   }, [recording, live, starting]);
@@ -273,13 +273,13 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         ) : null}
         {problem || (on && storageFull) ? (
           <AppText size={13} color={colors.error}>
-            {problem ?? 'This browser is out of room for photos, so the timelapse stopped. What’s recorded so far is saved.'}
+            {problem ?? 'Out of space, so the timelapse stopped. What you have so far is saved.'}
           </AppText>
         ) : notice || recording ? (
           <AppText size={13} color={colors.sage}>
             {notice ?? (isComputer()
-              ? 'Keeps recording while you use other apps and tabs. Keep this tab open. Tap the preview for full screen.'
-              : 'Keep this tab open and on screen to record. Tap the preview for full screen.')}
+              ? 'Keeps recording in the background as long as this tab stays open.'
+              : 'Keep this tab open and on screen to record.')}
           </AppText>
         ) : null}
         {recording && cameras.length > 1 && (
@@ -381,21 +381,21 @@ function remoteCard(remote: RemoteRecorder) {
   if (remote.where === 'tab') return {
     where: 'your other tab',
     title: 'Recording in your other tab',
-    body: 'This timelapse is recording in another dormant tab in this browser. Record here instead and that tab stops. Same timelapse.',
+    body: 'This timelapse is recording in another tab. You can move it here.',
     button: 'Record here instead',
     label: 'Record the timelapse in this tab instead',
   };
   if (remote.where === 'window') return {
     where: 'your other browser',
     title: 'Recording on this computer',
-    body: 'Your timelapse is recording in another browser on this computer. Record here instead and that one stops. Its part comes with it.',
+    body: 'Your timelapse is recording in another browser. You can move it here.',
     button: 'Record here instead',
     label: 'Record the timelapse in this browser instead',
   };
   return {
     where: `your ${remote.name}`,
     title: `Recording on your ${remote.name}`,
-    body: `Continue here and this ${deviceNoun()} takes over. Your ${remote.name} stops, and its part comes with it.`,
+    body: `Your ${remote.name} is recording it. You can move it to this ${deviceNoun()}.`,
     button: 'Continue here',
     label: `Continue the timelapse on this ${deviceNoun()}`,
   };
@@ -447,5 +447,5 @@ const useStyles = makeStyles((colors) => ({
   remoteTile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: '#000' },
   liveBadge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.5)' },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },
-  tilePlaceholder: { width: 96, height: 128, borderRadius: 12, backgroundColor: colors.pine },
+  tilePlaceholder: { width: 96, height: 128, ...squircle(12), backgroundColor: colors.pine },
 }));

@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GuestChip } from '@/components/plans/GuestChip';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { createGroup, getFriends, getMyGroups, inviteToGroup, shareToGroups } from '@/lib/api';
 import { listNames } from '@/lib/plans';
@@ -91,7 +91,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
             )
           ) : friends.data.length === 0 ? (
             <AppText size={14} color={colors.mutedStrong}>
-              Add friends to invite them. You can still make the group now and invite people later.
+              No friends to invite yet. You can still make the group and invite people later.
             </AppText>
           ) : (
             <ScrollView style={{ maxHeight: height * 0.36 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -103,7 +103,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
         </View>
       </View>
       <ErrorMessage error={error} />
-      <Squishy onPress={create} disabled={sending} squish={0.95} accessibilityRole="button" style={[styles.send, !ready && { opacity: 0.5 }]}>
+      <PillButton tone="primary" onPress={create} disabled={sending} accessibilityRole="button" style={[styles.send, !ready && { opacity: 0.5 }]}>
         {sending ? (
           <ActivityIndicator color={colors.onPrimary} />
         ) : (
@@ -114,7 +114,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
             </AppText>
           </>
         )}
-      </Squishy>
+      </PillButton>
     </BottomSheet>
   );
 }
@@ -178,7 +178,7 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
             ))}
           </ScrollView>
           <ErrorMessage error={error} />
-          <Squishy onPress={send} disabled={sending || picked.length === 0} squish={0.95} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
+          <PillButton tone="primary" onPress={send} disabled={sending || picked.length === 0} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
             {sending ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
@@ -189,7 +189,7 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
                 </AppText>
               </>
             )}
-          </Squishy>
+          </PillButton>
         </>
       )}
     </BottomSheet>
@@ -278,7 +278,7 @@ export function ShareToGroupsSheet({ sessionId, visible, onClose }: { sessionId:
             </AppText>
           )}
           <ErrorMessage error={error} />
-          <Squishy onPress={send} disabled={sending || picked.length === 0} squish={0.95} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
+          <PillButton tone="primary" onPress={send} disabled={sending || picked.length === 0} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
             {sending ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
@@ -289,7 +289,7 @@ export function ShareToGroupsSheet({ sessionId, visible, onClose }: { sessionId:
                 </AppText>
               </>
             )}
-          </Squishy>
+          </PillButton>
         </>
       )}
     </BottomSheet>
@@ -316,7 +316,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    ...squircle(radius.input),
   },
 }));

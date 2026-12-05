@@ -2,8 +2,8 @@ import { AppText } from '@/components/AppText';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName, profileHref } from '@/components/PersonLink';
-import { Squishy } from '@/components/Squishy';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { PillButton } from '@/components/PillButton';
+import { makeStyles, useColors } from '@/constants/theme';
 import { acceptFriendRequest, answerJoinRequest, joinTaggedSession, removeFriend, removeMyTag, respondToGroup } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { refreshNotifications } from '@/lib/notifications';
@@ -26,7 +26,7 @@ function whatHappened(note: Notification) {
     case 'friend_request': return 'sent you a friend request';
     case 'now_friends': return 'is now your friend';
     case 'friend_accepted': return 'accepted your friend request';
-    case 'joined': return 'joined Dormant';
+    case 'joined': return 'joined dormant';
     case 'tagged': return `tagged you working together${note.body ? ` at ${note.body}` : ''}`;
     case 'group_invite': return `invited you to ${note.body ?? 'a group'}`;
     case 'group_request': return `asked to join ${note.body ?? 'your group'}`;
@@ -121,7 +121,7 @@ export function NotificationRow({ note }: { note: Notification }) {
   // under a tag: how long, and whether it's in your hours
   const tagLine = note.kind !== 'tagged' ? null
     : tagAnswer === 'added' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}Added to your hours`
-      : note.claim === 'running' ? `Not timing yourself? You can add it to your hours once ${first}’s done.`
+      : note.claim === 'running' ? `You can add it to your hours once ${first}’s done.`
         : note.claim === 'counted' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}In your hours too`
           : note.claim === 'elsewhere' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}You were timing yourself somewhere else then`
           : note.minutes ? `${formatMinutes(note.minutes)}${note.claim === 'can_add' ? ' · not in your hours yet' : ''}` : null;
@@ -164,30 +164,30 @@ export function NotificationRow({ note }: { note: Notification }) {
       </View>
       {waiting ? (
         <View style={styles.answers}>
-          <Squishy onPress={() => answer(true)} disabled={!!answering} squish={0.9} accessibilityRole="button" accessibilityLabel={`Accept ${first}’s request`} style={[styles.button, styles.accept]}>
+          <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Accept ${first}’s request`} style={styles.button}>
             <AppText weight="bold" size={13} color={colors.onPrimary}>{answering === 'accept' ? '…' : 'Accept'}</AppText>
-          </Squishy>
-          <Squishy onPress={() => answer(false)} disabled={!!answering} squish={0.9} accessibilityRole="button" accessibilityLabel={`Delete ${first}’s request`} style={[styles.button, styles.decline]}>
+          </PillButton>
+          <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Delete ${first}’s request`} style={styles.button}>
             <AppText weight="bold" size={13}>{answering === 'delete' ? '…' : 'Delete'}</AppText>
-          </Squishy>
+          </PillButton>
         </View>
       ) : groupWaiting ? (
         <View style={styles.answers}>
-          <Squishy onPress={() => answerGroup(true)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={request ? `Let ${first} into ${note.body ?? 'the group'}` : `Join ${note.body ?? 'the group'}`} style={[styles.button, styles.accept]}>
+          <PillButton tone="primary" onPress={() => answerGroup(true)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Let ${first} into ${note.body ?? 'the group'}` : `Join ${note.body ?? 'the group'}`} style={styles.button}>
             <AppText weight="bold" size={13} color={colors.onPrimary}>{groupAnswer === 'joining' ? '…' : request ? 'Let in' : 'Join'}</AppText>
-          </Squishy>
-          <Squishy onPress={() => answerGroup(false)} disabled={!!groupAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={request ? `Don’t let ${first} in` : `Decline ${note.body ?? 'the group'}`} style={[styles.button, styles.decline]}>
+          </PillButton>
+          <PillButton onPress={() => answerGroup(false)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Don’t let ${first} in` : `Decline ${note.body ?? 'the group'}`} style={styles.button}>
             <AppText weight="bold" size={13}>{groupAnswer === 'declining' ? '…' : request ? 'No' : 'Decline'}</AppText>
-          </Squishy>
+          </PillButton>
         </View>
       ) : tagWaiting ? (
         <View style={styles.answers}>
-          <Squishy onPress={() => answerTag(true)} disabled={!!tagAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Add ${first}’s session to your hours`} style={[styles.button, styles.accept]}>
+          <PillButton tone="primary" onPress={() => answerTag(true)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Add ${first}’s session to your hours`} style={styles.button}>
             <AppText weight="bold" size={13} color={colors.onPrimary}>{tagAnswer === 'adding' ? '…' : 'Add hours'}</AppText>
-          </Squishy>
-          <Squishy onPress={() => answerTag(false)} disabled={!!tagAnswer} squish={0.9} accessibilityRole="button" accessibilityLabel={`Remove yourself from ${first}’s session`} style={[styles.button, styles.decline]}>
+          </PillButton>
+          <PillButton onPress={() => answerTag(false)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Remove yourself from ${first}’s session`} style={styles.button}>
             <AppText weight="bold" size={13}>{tagAnswer === 'removing' ? '…' : 'Remove'}</AppText>
-          </Squishy>
+          </PillButton>
         </View>
       ) : (
         note.unread && <View style={styles.newDot} />
@@ -211,7 +211,5 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
   },
   answers: { flexDirection: 'row', gap: 6 },
-  button: { height: 32, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', ...squircle(9) },
-  accept: { backgroundColor: colors.primary },
-  decline: { backgroundColor: colors.ink(0.08) },
+  button: { height: 32, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
 }));

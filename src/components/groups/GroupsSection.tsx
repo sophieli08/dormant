@@ -1,9 +1,10 @@
+import Ionicons from '@/components/Ionicons';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { NewGroupSheet } from '@/components/groups/GroupSheets';
-import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { PillButton } from '@/components/PillButton';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { respondToGroup } from '@/lib/api';
 import type { Group } from '@/types';
 import { router } from 'expo-router';
@@ -38,11 +39,12 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
             </AppText>
           )}
         </AppText>
-        <Squishy onPress={() => setCreating(true)} squish={0.88} hitSlop={8} accessibilityRole="button" accessibilityLabel="New group" style={styles.chip}>
-          <AppText weight="semibold" size={13}>
+        <PillButton tone="primary" onPress={() => setCreating(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="New group" style={styles.newButton}>
+          <Ionicons name="add" size={16} color={colors.onPrimary} />
+          <AppText weight="bold" size={13} color={colors.onPrimary}>
             New group
           </AppText>
-        </Squishy>
+        </PillButton>
       </View>
 
       {error ? (
@@ -51,7 +53,7 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
         <ActivityIndicator color={colors.forest} />
       ) : groups.length === 0 ? (
         <AppText color={colors.mutedStrong}>
-          Make a group for your friends, classmates or floor: a leaderboard, everyone’s hours, a group chat, and plans for all of you.
+          Make a group with friends to see each other’s hours and chat.
         </AppText>
       ) : (
         <>
@@ -68,11 +70,11 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
             </Fragment>
           ))}
           {mine.length > PREVIEW && (
-            <Squishy onPress={() => setShowAll(!showAll)} squish={0.92} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
+            <PillButton onPress={() => setShowAll(!showAll)} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
               <AppText weight="semibold" size={13}>
                 {showAll ? 'Show less' : `See all ${mine.length}`}
               </AppText>
-            </Squishy>
+            </PillButton>
           )}
         </>
       )}
@@ -148,12 +150,12 @@ export function InviteRow({ group: g, onAnswered, afterJoin = openGroup }: { gro
         </View>
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Squishy onPress={() => answer(true)} disabled={!!answering} squish={0.94} accessibilityRole="button" accessibilityLabel={`Join ${g.name}`} style={[styles.answer, { backgroundColor: colors.primary }]}>
+        <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Join ${g.name}`} style={styles.answer}>
           {answering === 'join' ? <ActivityIndicator color={colors.onPrimary} /> : <AppText weight="bold" size={14} color={colors.onPrimary}>Join</AppText>}
-        </Squishy>
-        <Squishy onPress={() => answer(false)} disabled={!!answering} squish={0.94} accessibilityRole="button" accessibilityLabel={`Decline ${g.name}`} style={styles.answer}>
+        </PillButton>
+        <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Decline ${g.name}`} style={styles.answer}>
           {answering === 'decline' ? <ActivityIndicator color={colors.forest} /> : <AppText weight="bold" size={14}>Decline</AppText>}
-        </Squishy>
+        </PillButton>
       </View>
       <ErrorMessage error={error} />
     </View>
@@ -163,10 +165,11 @@ export function InviteRow({ group: g, onAnswered, afterJoin = openGroup }: { gro
 const useStyles = makeStyles((colors) => ({
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginBottom: 4 },
-  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12, ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), backgroundColor: colors.ink(0.06) },
+  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
+  newButton: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 9, paddingRight: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   inviteTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  answer: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
+  answer: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line, marginLeft: 58 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
 }));

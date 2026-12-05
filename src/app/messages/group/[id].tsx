@@ -2,7 +2,7 @@ import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
-import { BackButton } from '@/components/IconButton';
+import { BackButton, goBack } from '@/components/IconButton';
 import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/messages/GifSheet';
 import { MessageMenu } from '@/components/messages/MessageMenu';
@@ -187,7 +187,7 @@ export default function GroupChat() {
   if (group.error && !g) {
     return (
       <Screen style={{ paddingTop: 8 }}>
-        <BackButton onPress={() => slide('back', () => router.back())} />
+        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
         <ErrorMessage error={group.error} onRetry={group.reload} />
       </Screen>
     );
@@ -201,7 +201,7 @@ export default function GroupChat() {
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       {/* the group: tap for its page */}
       <View style={styles.header}>
-        <BackButton onPress={() => slide('back', () => router.back())} />
+        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
         {g && (
           <Pressable
             onPress={() => openGroup(id)}

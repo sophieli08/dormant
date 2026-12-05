@@ -74,7 +74,7 @@ export default function JoinGroupFromLink() {
             This invite link doesn’t work anymore
           </AppText>
           <AppText color={colors.mutedStrong} style={{ textAlign: 'center' }}>
-            The group’s owner may have made a new one, or the group was deleted. Ask whoever sent it for a new link.
+            Ask whoever sent it for a new one.
           </AppText>
         </View>
       ) : (
@@ -107,7 +107,7 @@ export default function JoinGroupFromLink() {
             ) : g.myStatus === 'requested' ? (
               <>
                 <AppText weight="semibold" style={{ textAlign: 'center' }}>
-                  Request sent. You’ll be in as soon as the owner lets you in.
+                  Request sent. You’re in once the owner accepts.
                 </AppText>
                 <Button outline title="Cancel request" onPress={cancelRequest} loading={busy} />
               </>
@@ -120,8 +120,8 @@ export default function JoinGroupFromLink() {
                   loading={busy}
                 />
                 <AppText size={13} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
-                  {g.joinMode === 'approve' && g.myStatus !== 'invited' ? 'The owner lets people in. ' : ''}
-                  Everyone in it sees each other’s study hours and sessions, and has a group chat.
+                  {g.joinMode === 'approve' && g.myStatus !== 'invited' ? 'The owner has to accept you. ' : ''}
+                  Everyone in the group can see each other’s study hours.
                 </AppText>
               </>
             )}

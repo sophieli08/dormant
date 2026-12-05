@@ -3,9 +3,10 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { GuestChip } from '@/components/plans/GuestChip';
-import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getFriends, setSessionMates } from '@/lib/api';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
@@ -150,7 +151,7 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
             ))}
           </ScrollView>
           <ErrorMessage error={error} />
-          <Squishy onPress={save} disabled={saving} squish={0.95} accessibilityRole="button" style={styles.save}>
+          <PillButton tone="primary" onPress={save} disabled={saving} accessibilityRole="button" style={styles.save}>
             {saving ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
@@ -158,7 +159,7 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
                 {!changed ? 'Done' : pickedNames.length ? `With ${listNames(pickedNames)}` : 'Working alone'}
               </AppText>
             )}
-          </Squishy>
+          </PillButton>
         </>
       )}
     </BottomSheet>
@@ -192,7 +193,5 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    ...squircle(radius.input),
   },
 }));

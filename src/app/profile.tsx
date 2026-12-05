@@ -191,7 +191,7 @@ export default function ProfileScreen() {
     setSettingError(
       new Error(
         (await locationBlocked())
-          ? 'Location is blocked for Dormant. Allow it in your browser or device settings to use Nearest spot.'
+          ? 'Location is turned off for dormant. Turn it on in your settings to use Nearest spot.'
           : 'Couldn’t find your location. Try again outside or near a window.',
       ),
     );
@@ -210,7 +210,7 @@ export default function ProfileScreen() {
   const [deleteError, setDeleteError] = useState<Error>();
 
   async function handleLogOut() {
-    if (await confirm('Log out of Dormant?', undefined, 'Log out')) {
+    if (await confirm('Log out?', undefined, 'Log out')) {
       syncPhaseAlerts(null);
       signOut();
     }
@@ -219,7 +219,7 @@ export default function ProfileScreen() {
   async function handleDelete() {
     const ok = await confirm(
       'Delete your account?',
-      'Your study history, friends, profile and photo are deleted for good. This can’t be undone.',
+      'Everything you’ve done here is deleted for good. This can’t be undone.',
       'Delete account',
     );
     if (!ok) return;
@@ -386,7 +386,7 @@ export default function ProfileScreen() {
 
           {/* The Dormant team only: spots people pitched, to add for everyone */}
           {pitchCount.data != null && (
-            <Section title="Dormant team">
+            <Section title="dormant team">
               <Row
                 icon="add-circle-outline"
                 label="Spot pitches"

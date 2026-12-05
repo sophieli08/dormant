@@ -66,7 +66,7 @@ export default function AddFriendFromLink() {
           )}
           <AppText color={colors.mutedStrong} style={{ textAlign: 'center', marginBottom: 10 }}>
             {person.isYou
-              ? 'This is your own invite. Share it with a friend so they can add you.'
+              ? 'This is your own link. Send it to a friend so they can add you.'
               : person.status === 'friends'
                 ? `You and ${first} are friends.`
                 : person.status === 'requested'

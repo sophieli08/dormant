@@ -156,7 +156,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: 'rgba(255,255,255,0.14)',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, height: 56 },
-  // the highlighted "You" row sits inside the card: radius 20 − 12 padding = 8
+  // the highlighted "You" row sits inside the card: concentric with its corners
   you: { backgroundColor: 'rgba(255,255,255,0.12)', ...squircle(concentric(CARD_RADIUS, BOARD_PADDING)) },
   rank: { width: 24, fontVariant: ['tabular-nums'] }, // room for 2-digit ranks on the full page
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },

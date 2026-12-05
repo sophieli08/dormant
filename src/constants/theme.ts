@@ -179,8 +179,9 @@ export function glassCorners(r: number): ViewStyle {
 //   inner radius = outer radius − the gap between them
 // so the two curves stay the same distance apart all the way around the corner.
 // (For use with squircle(): the gap is unscaled on screen, so it's counted before squircle's scaling.)
+// Never below 8: with a wide gap the formula gives near-square corners that look like a mistake.
 export function concentric(outerRadius: number, gap: number) {
-  return Math.max(outerRadius - gap / FLAT_ROUNDING, 0);
+  return Math.max(outerRadius - gap / FLAT_ROUNDING, 8);
 }
 export const screenPadding = spacing.section;
 

@@ -104,7 +104,7 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
       {posts?.length === 0 && (
         <AppText color={colors.mutedStrong}>
-          {own ? 'No sessions yet. Lock in!' : userId ? `${name ?? 'They'} hasn’t finished a session yet.` : 'Nothing yet. When a friend finishes a session with a timelapse, it shows up here.'}
+          {own ? 'No sessions yet. Lock in!' : userId ? `${name ?? 'They'} hasn’t finished a session yet.` : 'Nothing yet. Friends’ timelapses show up here.'}
         </AppText>
       )}
       {posts?.map((p) => (

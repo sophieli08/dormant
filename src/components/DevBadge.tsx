@@ -15,9 +15,9 @@ type Props = {
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 const ROLES: Record<TeamRole, { text: string; icon: IconName | { glyph: string } }> = {
-  developer: { text: 'Dormant developer', icon: 'code-slash' },
-  designer: { text: 'Dormant designer', icon: 'color-palette' },
-  'developer & designer': { text: 'Dormant developer & designer', icon: { glyph: '\u1770' } }, // ᝰ
+  developer: { text: 'dormant developer', icon: 'code-slash' },
+  designer: { text: 'dormant designer', icon: 'color-palette' },
+  'developer & designer': { text: 'dormant developer & designer', icon: { glyph: '\u1770' } }, // ᝰ
 };
 
 // An Ionicon, or a text character drawn at the same size

@@ -65,7 +65,7 @@ export default function Notifications() {
             Nothing yet
           </AppText>
           <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
-            Comments, likes, reactions and friend requests show up here.
+            Nothing yet.
           </AppText>
         </View>
       ) : (

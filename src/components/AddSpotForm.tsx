@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GlassSwitch } from '@/components/GlassSwitch';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { addMySpot } from '@/lib/api';
 import type { LatLng } from '@/lib/spots';
@@ -51,8 +51,8 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
           Have a study spot that isn’t here?
         </AppText>
         <AppText size={13} color={colors.mutedStrong}>
-          Add it just for yourself, and pitch it to us to add to everyone’s list!
-          {here ? ' It goes right where you are, so we’ll suggest it next time you’re here.' : ' Turn on location and we’ll suggest it whenever you’re here.'}
+          Add it for yourself, or pitch it to us for everyone.
+          {here ? ' It’s pinned where you are now, so it’ll come up next time you’re here.' : ' Turn on location so it comes up when you’re here.'}
         </AppText>
       </View>
 
@@ -69,10 +69,9 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
           accessibilityLabel="Spot name"
           style={styles.input}
         />
-        <Squishy
+        <PillButton tone="primary"
           onPress={add}
           disabled={adding || !name.trim()}
-          squish={0.88}
           accessibilityRole="button"
           accessibilityLabel="Add spot"
           style={[styles.addButton, !name.trim() && { opacity: 0.5 }]}
@@ -84,7 +83,7 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
               Add
             </AppText>
           )}
-        </Squishy>
+        </PillButton>
       </View>
 
       <View style={styles.pitchRow}>
@@ -127,5 +126,5 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
   },
-  addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+  addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
 }));

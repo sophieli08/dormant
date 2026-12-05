@@ -31,7 +31,7 @@ export default function SessionRecap() {
   const [deleteError, setDeleteError] = useState<Error>();
 
   async function handleDelete() {
-    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
+    if (!(await confirm('Delete this timelapse?', 'It’ll come off your friends’ feed too.', 'Delete'))) return;
     setDeleteError(undefined);
     try {
       await unshareTimelapse(id);

@@ -60,7 +60,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
             <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
           </View>
           <AppText size={12} color={colors.mutedStrong}>
-            You can leave this page: it keeps posting while dormant is open.
+            You can leave this page. It keeps posting in the background.
           </AppText>
         </View>
       ) : shared ? (

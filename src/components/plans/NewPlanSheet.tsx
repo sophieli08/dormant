@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { GuestChip } from './GuestChip';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { tint } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
@@ -160,7 +161,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
     const alsoToGroup = chosenGroup && chosenGroup.canInvite && outsideGroup.length > 0
       && await confirm(
         `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${chosenGroup.name} too?`,
-        `They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.`,
+        `They’re invited to the plan either way.`,
         `Add to ${chosenGroup.name}`,
         'Just the plan',
       );
@@ -279,11 +280,11 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
                     onSubmitEditing={addTopic}
                     style={[styles.input, { flex: 1 }]}
                   />
-                  <Squishy onPress={addTopic} squish={0.9} accessibilityRole="button" style={styles.smallButton}>
+                  <PillButton tone="primary" onPress={addTopic} accessibilityRole="button" style={styles.smallButton}>
                     <AppText weight="bold" size={14} color={colors.onPrimary}>
                       Add
                     </AppText>
-                  </Squishy>
+                  </PillButton>
                 </View>
               )}
             </Section>
@@ -299,7 +300,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
               )}
               {people.length === 0 ? (
                 <AppText size={14} color={colors.mutedStrong}>
-                  Add friends to invite them. You can still make a plan for yourself.
+                  No friends to invite yet. You can still make a plan for yourself.
                 </AppText>
               ) : (
                 <View style={styles.wrap}>
@@ -323,7 +324,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
           </ScrollView>
 
           <ErrorMessage error={error} />
-          <Squishy onPress={send} disabled={sending} squish={0.95} accessibilityRole="button" style={styles.send}>
+          <PillButton tone="primary" onPress={send} disabled={sending} accessibilityRole="button" style={styles.send}>
             {sending ? (
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
@@ -336,7 +337,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
                 </AppText>
               </>
             )}
-          </Squishy>
+          </PillButton>
         </>
       )}
     </BottomSheet>
@@ -437,7 +438,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
   },
-  smallButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+  smallButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   send: {
     height: 56,
     marginTop: 8,
@@ -446,7 +447,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    ...squircle(radius.input),
   },
 }));

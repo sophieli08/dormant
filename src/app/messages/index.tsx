@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
-import { BackButton, IconButton } from '@/components/IconButton';
+import { BackButton, IconButton, goBack } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
@@ -78,7 +78,7 @@ export default function Messages() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <BackButton onPress={() => slide('back', () => router.back())} />
+      <BackButton onPress={() => slide('back', () => goBack())} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Heading mobileSize={size.logo}>Messages</Heading>
         <IconButton icon="create-outline" iconSize={28} label="New message" onPress={() => setPicking(true)} />
@@ -295,7 +295,7 @@ function EmptyInbox({ onStart }: { onStart: () => void }) {
         Your messages
       </AppText>
       <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center', maxWidth: 280 }}>
-        Send a message to a friend. Plan invites show up here too.
+        No messages yet.
       </AppText>
       <View style={{ marginTop: 8, alignSelf: 'stretch', alignItems: 'center' }}>
         <View style={{ minWidth: 200 }}>
@@ -347,7 +347,7 @@ function FriendPicker({ visible, onClose, onNewGroup }: { visible: boolean; onCl
           <ActivityIndicator color={colors.forest} style={{ marginTop: 16 }} />
         ) : friends.data.length === 0 ? (
           <AppText size={14} color={colors.mutedStrong}>
-            Add friends first: you can message anyone you’re friends with.
+            Add some friends to message them.
           </AppText>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false}>

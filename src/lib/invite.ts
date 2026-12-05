@@ -11,7 +11,7 @@ export function inviteLink(userId: string) {
 // Opens the phone's share sheet (Messages, WhatsApp, copy, ...) with your invite link
 export async function shareInvite(userId: string) {
   const url = inviteLink(userId);
-  await Share.share({ message: `Add me on Dormant so we can see when each other are studying: ${url}`, url });
+  await Share.share({ message: `Add me on dormant: ${url}`, url });
 }
 
 // Group invites (like WhatsApp group links): /join/<code> shows the group and a Join button.
@@ -21,5 +21,5 @@ export function groupInviteLink(code: string) {
 
 export async function shareGroupInvite(groupName: string, code: string) {
   const url = groupInviteLink(code);
-  await Share.share({ message: `Join ${groupName} on Dormant: ${url}`, url });
+  await Share.share({ message: `Join ${groupName} on dormant: ${url}`, url });
 }

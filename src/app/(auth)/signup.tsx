@@ -66,7 +66,7 @@ export default function Signup() {
 
   return (
     <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
-      <AuthHeader title="Create Account" subtitle="Get started with Dormant" />
+      <AuthHeader title="Create account" subtitle="Use your Penn email" />
 
       <TextField
         icon="person-outline"

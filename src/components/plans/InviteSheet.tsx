@@ -2,8 +2,8 @@ import { AppText } from '@/components/AppText';
 import { GuestChip } from './GuestChip';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { Squishy } from '@/components/Squishy';
-import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { PillButton } from '@/components/PillButton';
+import { makeStyles, useColors } from '@/constants/theme';
 import { getFriends, getGroup, inviteToGroup, inviteToPlan } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { listNames } from '@/lib/plans';
@@ -64,7 +64,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
     const alsoToGroup = !!g && g.canInvite && outsideGroup.length > 0
       && await confirm(
         `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${g.name} too?`,
-        'They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.',
+        'They’re invited to the plan either way.',
         `Add to ${g.name}`,
         'Just the plan',
       );
@@ -101,10 +101,9 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
             {list.map((f) => <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} />)}
           </ScrollView>
           <ErrorMessage error={error} />
-          <Squishy
+          <PillButton tone="primary"
             onPress={send}
             disabled={sending || picked.length === 0}
-            squish={0.95}
             accessibilityRole="button"
             style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}
           >
@@ -118,7 +117,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
                 </AppText>
               </>
             )}
-          </Squishy>
+          </PillButton>
         </>
       )}
     </BottomSheet>
@@ -135,7 +134,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 10,
     paddingHorizontal: 16,
-    backgroundColor: colors.primary,
-    ...squircle(radius.input),
   },
 }));

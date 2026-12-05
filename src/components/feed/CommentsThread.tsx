@@ -171,7 +171,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
             <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} />
           ) : top.length === 0 ? (
             <AppText size={14} color={colors.mutedStrong}>
-              No comments yet. Say something nice about {post.author.isYou ? 'your' : `${post.author.name.split(' ')[0]}’s`} session.
+              No comments yet. Say something about {post.author.isYou ? 'your' : `${post.author.name.split(' ')[0]}’s`} session.
             </AppText>
           ) : (
             top.map((c) => {

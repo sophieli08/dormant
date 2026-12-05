@@ -68,7 +68,7 @@ export default function SpotDetail() {
   const [removeError, setRemoveError] = useState<Error>();
   async function handleRemove() {
     if (!spot) return;
-    const ok = await confirm(`Remove ${spot.name}?`, 'It comes off your spot list. Sessions you had there stay in your history.', 'Remove');
+    const ok = await confirm(`Remove ${spot.name}?`, 'Your sessions there stay in your history.', 'Remove');
     if (!ok) return;
     setRemoving(true);
     setRemoveError(undefined);

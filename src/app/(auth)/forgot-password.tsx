@@ -33,7 +33,7 @@ export default function ForgotPassword() {
 
   return (
     <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
-      <AuthHeader title="Forgot password?" subtitle="Enter email associated with your Dormant account" />
+      <AuthHeader title="Forgot password?" subtitle="Enter the email you signed up with" />
       <TextField
         icon="mail-outline"
         placeholder="Penn email"
@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         returnKeyType="send"
         onSubmitEditing={send}
       />
-      <Button title="Send Reset Code" onPress={send} loading={loading} />
+      <Button title="Send reset code" onPress={send} loading={loading} />
       <SignUpPrompt />
     </Screen>
   );

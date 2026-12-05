@@ -92,10 +92,10 @@ export function LockedInCard({ session, onChange, shortName }: Props) {
       {elsewhere && (
         <AppText size={13} color={text} style={{ opacity: 0.85 }}>
           {elsewhere.where === 'tab'
-            ? 'Your timelapse is recording in another tab. Open the timer to see it or record here instead.'
+            ? 'Your timelapse is recording in another tab. Open the timer to move it here.'
             : elsewhere.where === 'window'
-              ? 'Your timelapse is recording in another browser on this computer. Open the timer to see it or record here instead.'
-              : `Your ${elsewhere.name} is recording the timelapse. Open the timer to continue it here.`}
+              ? 'Your timelapse is recording in another browser. Open the timer to move it here.'
+              : `Your ${elsewhere.name} is recording the timelapse. Open the timer to move it here.`}
         </AppText>
       )}
       {failed && (

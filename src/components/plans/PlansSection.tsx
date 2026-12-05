@@ -3,6 +3,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
@@ -65,12 +66,12 @@ export function PlansSection({ plans, error, reload }: Props) {
         <AppText weight="bold" size={18}>
           Plans
         </AppText>
-        <Squishy onPress={() => setCreating(true)} squish={0.88} hitSlop={8} accessibilityRole="button" style={styles.newButton}>
+        <PillButton tone="primary" onPress={() => setCreating(true)} hitSlop={8} accessibilityRole="button" style={styles.newButton}>
           <Ionicons name="add" size={16} color={colors.onPrimary} />
           <AppText weight="bold" size={13} color={colors.onPrimary}>
             New plan
           </AppText>
-        </Squishy>
+        </PillButton>
       </View>
 
       <WeekStrip plans={[...invites, ...upcoming, ...happening]} selected={day} onSelect={(d) => setDay(day && sameDay(day, d) ? null : d)} />
@@ -104,7 +105,7 @@ export function PlansSection({ plans, error, reload }: Props) {
 
           {nothing && !day && (
             <AppText color={colors.mutedStrong}>
-              No plans yet. Pick a spot and a time, and invite friends to study with you.
+              No plans yet.
             </AppText>
           )}
 
@@ -416,7 +417,7 @@ export function dayAndTime(plan: Pick<Plan, 'startsAt' | 'endsAt'>) {
 const useStyles = makeStyles((colors) => ({
   card: { gap: 10, padding: 14, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
-  newButton: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, backgroundColor: colors.primary, ...squircle(6) },
+  newButton: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 9, paddingRight: 12 },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDay: { width: 40, paddingVertical: 6, alignItems: 'center', gap: 2, ...squircle(10) },
   today: { backgroundColor: colors.ink(0.06) },

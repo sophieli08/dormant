@@ -62,7 +62,7 @@ export default function StudySessionScreen() {
     const request = new AbortController();
     const timer = setTimeout(() => {
       request.abort();
-      setLoadError(new Error('Loading your session is taking too long. Check your connection and try again.'));
+      setLoadError(new Error('This is taking a while. Check your connection and try again.'));
     }, SESSION_LOAD_TIMEOUT);
     getActiveSession(request.signal)
       .then((active) => {
@@ -253,7 +253,7 @@ export default function StudySessionScreen() {
         <View style={styles.topRow}>
           <BackButton onPress={goBack} />
           <SpotPill session={s} placeName={placeName} onBreak={onBreak} onMoved={setSession} />
-          <View style={{ width: 28 }} />
+          <View style={{ width: 44 }} />{/* as wide as the back arrow, so the pill is centred */}
         </View>
 
         {/* friends studying right now, anywhere: tap to see who */}
@@ -375,7 +375,7 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
     const name = spots?.find((sp) => sp.id === spotId)?.name ?? 'the new spot';
     const ok = await confirm(
       `Move to ${name}?`,
-      `Your whole session, including the time so far, will count at ${name}. If you moved and want the time split between the two spots, end this session and start a new one at ${name}.`,
+      `All of this session will count at ${name}. To split it between the two, end it and start a new one there.`,
       'Move',
     );
     if (!ok) return;

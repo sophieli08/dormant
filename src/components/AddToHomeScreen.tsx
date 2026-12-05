@@ -2,7 +2,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useState } from 'react';
@@ -90,11 +90,11 @@ export function AddToHomeScreen() {
           Opens as an app
         </AppText>
       </View>
-      <Squishy onPress={add} squish={0.9} accessibilityRole="button" style={styles.add}>
+      <PillButton tone="primary" onPress={add} accessibilityRole="button" style={styles.add}>
         <AppText weight="bold" size={15} color={colors.onPrimary}>
           Add
         </AppText>
-      </Squishy>
+      </PillButton>
       <Pressable onPress={hide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Don’t show this again" style={styles.close}>
         <Ionicons name="close" size={16} color={colors.mutedStrong} />
       </Pressable>
@@ -140,7 +140,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(20),
   },
   icon: { width: 48, height: 48, borderRadius: 11 },
-  add: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(10) },
+  add: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', top: 8, right: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepIcon: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },

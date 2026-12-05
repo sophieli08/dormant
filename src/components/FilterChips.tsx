@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { makeStyles, screenPadding, squircle, useColors } from '@/constants/theme';
+import { makeStyles, screenPadding, useColors } from '@/constants/theme';
 import { ScrollView } from 'react-native';
 import { Squishy } from './Squishy';
 
@@ -48,6 +48,6 @@ export function FilterChips<T extends string>({ options, selected, onChange }: P
 }
 
 const useStyles = makeStyles((colors) => ({
-  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
+  chip: { height: 40, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.surface, borderRadius: 20 },
   on: { backgroundColor: colors.primary },
 }));

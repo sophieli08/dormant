@@ -1,6 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { createTopic, deleteTopic, getMyTopics, setTopicColor, TOPIC_COLORS } from '@/lib/api';
@@ -126,7 +127,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
   }
 
   async function remove(topic: Topic) {
-    const ok = await confirm(`Delete “${topic.name}”?`, 'Sessions with this topic stay, they just won’t have a topic.', 'Delete');
+    const ok = await confirm(`Delete “${topic.name}”?`, 'Your sessions stay. They just won’t have this topic.', 'Delete');
     if (!ok) return;
     try {
       await deleteTopic(topic.id);
@@ -157,7 +158,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
           autoCapitalize="sentences"
           style={styles.input}
         />
-        <Squishy onPress={add} disabled={adding || !name.trim()} squish={0.88} accessibilityRole="button" style={[styles.addButton, !name.trim() && { opacity: 0.5 }]}>
+        <PillButton tone="primary" onPress={add} disabled={adding || !name.trim()} accessibilityRole="button" style={[styles.addButton, !name.trim() && { opacity: 0.5 }]}>
           {adding ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
@@ -165,7 +166,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
               Add
             </AppText>
           )}
-        </Squishy>
+        </PillButton>
       </View>
       <ErrorMessage error={error ?? topics.error} onRetry={topics.error ? topics.reload : undefined} />
 
@@ -174,7 +175,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 24 }} />
       ) : list.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong} style={{ marginVertical: 12 }}>
-          No topics yet. Add one above, like “CIS 1200”, “Lunch” or “Side project”. You can reuse it every time.
+          No topics yet. Add one above, like “CIS 1200”.
         </AppText>
       ) : (
         <>
@@ -251,11 +252,11 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
         ) : (
           <View />
         )}
-        <Squishy onPress={done} squish={0.92} accessibilityRole="button" style={styles.done}>
+        <PillButton tone="primary" onPress={done} accessibilityRole="button" style={styles.done}>
           <AppText weight="bold" size={16} color={colors.onPrimary}>
             Done{picked.length ? ` (${picked.length})` : ''}
           </AppText>
-        </Squishy>
+        </PillButton>
       </View>
     </BottomSheet>
   );
@@ -285,12 +286,12 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     ...squircle(radius.input),
   },
-  addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+  addButton: { height: 44, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   editor: { gap: 10, marginTop: 12, padding: 12, backgroundColor: colors.surface, ...squircle(14) },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16 },
   clear: { paddingVertical: 10, paddingHorizontal: 4 },
-  done: { height: 46, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(radius.input) },
+  done: { height: 46, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
 }));

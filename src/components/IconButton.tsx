@@ -1,7 +1,7 @@
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import Ionicons from '@/components/Ionicons';
-import { router } from 'expo-router';
+import { Href, router } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
 type Props = {
@@ -54,10 +54,17 @@ export function IconButton({
   );
 }
 
-export function BackButton({ onPress }: { onPress?: () => void }) {
+// Back, or to `fallback` when there's nothing to go back to (the page was reloaded, or opened from a
+// link): router.back() alone does nothing then, and the arrow looks broken.
+export function goBack(fallback: Href = '/') {
+  if (router.canGoBack()) router.back();
+  else router.replace(fallback);
+}
+
+export function BackButton({ onPress, fallback }: { onPress?: () => void; fallback?: Href }) {
   return (
     <View style={{ alignSelf: 'flex-start' }}>
-      <IconButton icon="chevron-back" label="Back" onPress={onPress ?? (() => router.back())} />
+      <IconButton icon="chevron-back" label="Back" onPress={onPress ?? (() => goBack(fallback))} />
     </View>
   );
 }

@@ -1,8 +1,8 @@
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { Squishy } from '@/components/Squishy';
-import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
+import { PillButton } from '@/components/PillButton';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { reschedulePlan } from '@/lib/api';
 import { clock, planDay, planStartOnDay, sameDay, startOfDay, timeRange } from '@/lib/plans';
 import type { Plan } from '@/types';
@@ -97,13 +97,13 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
           <View style={styles.note}>
             <Ionicons name="refresh" size={16} color={colors.mutedStrong} />
             <AppText size={13} color={colors.mutedStrong} style={{ flex: 1 }}>
-              Everyone you invited will be asked again if they can make it.
+              Everyone you invited will be asked again.
             </AppText>
           </View>
         )}
 
         <ErrorMessage error={error} />
-        <Squishy onPress={save} disabled={saving || unchanged} squish={0.95} accessibilityRole="button" style={[styles.save, unchanged && { opacity: 0.5 }]}>
+        <PillButton tone="primary" onPress={save} disabled={saving || unchanged} accessibilityRole="button" style={[styles.save, unchanged && { opacity: 0.5 }]}>
           {saving ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
@@ -111,7 +111,7 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
               {unchanged ? 'Pick a new time' : `Move to ${planDay(startsAt.toISOString())}, ${clock(startsAt)}`}
             </AppText>
           )}
-        </Squishy>
+        </PillButton>
       </View>
     </BottomSheet>
   );
@@ -119,5 +119,5 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, backgroundColor: colors.ink(0.04), ...squircle(10) },
-  save: { height: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, backgroundColor: colors.primary, ...squircle(radius.input) },
+  save: { height: 56, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
 }));

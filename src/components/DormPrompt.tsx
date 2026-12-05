@@ -1,7 +1,7 @@
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getCollegeHouses, getMyDorm, setMyDorm } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
@@ -73,11 +73,11 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
             Add your college house as a spot
           </AppText>
         </View>
-        <Squishy onPress={() => setChoosing(true)} squish={0.9} accessibilityRole="button" accessibilityLabel="Choose your college house" style={styles.add}>
+        <PillButton tone="primary" onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel="Choose your college house" style={styles.add}>
           <AppText weight="bold" size={15} color={colors.onPrimary}>
             Choose
           </AppText>
-        </Squishy>
+        </PillButton>
         <Pressable onPress={hide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Don’t show this again" style={styles.close}>
           <Ionicons name="close" size={16} color={colors.mutedStrong} />
         </Pressable>
@@ -110,6 +110,6 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(20),
   },
   icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream, ...squircle(11) },
-  add: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, ...squircle(10) },
+  add: { height: 36, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   close: { position: 'absolute', top: 8, right: 8 },
 }));

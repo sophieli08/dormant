@@ -41,7 +41,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
       ) : tagged.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong}>
           {data.length === 0 ? 'No study time yet.' : 'No topics yet.'}
-          {userId ? '' : ' Pick topics when you lock in to see where your time goes.'}
+          {userId ? '' : ' Pick a topic when you lock in to see it here.'}
         </AppText>
       ) : (
         <>

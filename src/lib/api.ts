@@ -1443,7 +1443,7 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
       .maybeSingle(),
   ]);
   if (person.error || link.error) throw new Error("Couldn't load this person. Try again.");
-  if (!person.data) throw new Error('This invite link doesn’t match anyone on Dormant');
+  if (!person.data) throw new Error('This invite link doesn’t match anyone on dormant');
   const p = person.data as ProfileRow;
   const status: FriendStatus = !link.data
     ? 'none'

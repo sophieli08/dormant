@@ -92,7 +92,7 @@ export default function PlanRecapScreen() {
       {recap.people.length === 0 ? (
         <View style={styles.card}>
           <AppText size={16} color={colors.mutedStrong}>
-            Nobody started a timer at {plan.spot.shortName} during this plan. Next time, lock in there and your time adds up here.
+            Nobody started a timer at {plan.spot.shortName} during this plan.
           </AppText>
         </View>
       ) : (

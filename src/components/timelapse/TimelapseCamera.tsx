@@ -1,6 +1,6 @@
 import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
-import { concentric, makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
 import { recordCamera } from '@/lib/webRecorder';
 import { useEffect, useRef, useState } from 'react';
@@ -95,7 +95,7 @@ const useStyles = makeStyles((colors) => ({
   tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
   full: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)' },
-  badge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, ...squircle(concentric(12, 6)) },
+  badge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, borderRadius: 9 },
   badgeBig: { height: 30, paddingHorizontal: 12, gap: 6, borderRadius: 15 },
   badgeBigSpot: { left: 20, bottom: 40 },
   badgeTop: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },

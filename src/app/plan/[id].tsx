@@ -4,7 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton, IconButton } from '@/components/IconButton';
+import { BackButton, IconButton, goBack } from '@/components/IconButton';
 import { InviteSheet } from '@/components/plans/InviteSheet';
 import { RescheduleSheet } from '@/components/plans/RescheduleSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
@@ -103,11 +103,11 @@ export default function PlanPage() {
 
   async function cancel() {
     if (!plan) return;
-    const ok = await confirm('Cancel this plan?', 'It’s removed for everyone you invited, notes included.', 'Cancel plan');
+    const ok = await confirm('Cancel this plan?', 'It’ll be removed for everyone you invited.', 'Cancel plan');
     if (!ok) return;
     try {
       await cancelPlan(plan.id);
-      router.back();
+      goBack();
     } catch (e) {
       setError(e as Error);
     }
@@ -359,7 +359,7 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
       </AppText>
       {there.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong}>
-          {early ? 'The time’s just a suggestion: start whenever you get there, stay as long as you like.' : 'Nobody from the plan has started a timer yet.'}
+          {early ? 'The time’s just a suggestion. Come whenever.' : 'Nobody from the plan has started a timer yet.'}
         </AppText>
       ) : (
         there.map((p) => (

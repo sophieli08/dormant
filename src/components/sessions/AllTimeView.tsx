@@ -54,7 +54,7 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
 
 const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  // tiles sit in the card's corners: concentric radius (22 − 14 = 8)
+  // tiles sit in the card’s corners: concentric radius
   tile: { flexGrow: 1, flexBasis: '45%', gap: 2, padding: 12, backgroundColor: colors.ink(0.04), ...squircle(INNER_RADIUS) },
   favorite: { flexGrow: 0, flexBasis: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
 }));

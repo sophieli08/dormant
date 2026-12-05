@@ -6,8 +6,9 @@ import { PersonName } from '@/components/PersonLink';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest,
   amDeveloper,
@@ -241,7 +242,7 @@ export default function AddFriends() {
               <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
             ) : friends.data.length === 0 ? (
               <AppText color={colors.mutedStrong}>
-                No friends yet. Search for classmates above to see when they’re studying.
+                No friends yet. Search for people you know above.
               </AppText>
             ) : (
               <>
@@ -249,7 +250,7 @@ export default function AddFriends() {
                 {friends.data.length > FRIENDS_SHOWN && (
                   <Squishy onPress={() => setAllFriends(!allFriends)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.seeAll}>
                     <AppText weight="semibold" size={14} color={colors.forest}>
-                      {allFriends ? 'Show fewer' : `See all ${friends.data.length}`}
+                      {allFriends ? 'Show less' : `See all ${friends.data.length}`}
                     </AppText>
                     <Ionicons name={allFriends ? 'chevron-up' : 'chevron-down'} size={16} color={colors.forest} />
                   </Squishy>
@@ -267,7 +268,7 @@ export default function AddFriends() {
                 <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
               ) : people.list.length === 0 ? (
                 <AppText color={colors.mutedStrong}>
-                  You’re friends with everyone on dormant so far. Invite more people with your link.
+                  You’re friends with everyone here so far. Send your link to more people.
                 </AppText>
               ) : (
                 <>
@@ -466,12 +467,11 @@ function Pill({
   const styles = useStyles();
   const fg = primary ? colors.onPrimary : colors.forest;
   return (
-    <Squishy
+    <PillButton tone={primary ? 'primary' : 'plain'}
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
-      squish={0.88}
-      style={[styles.pill, primary && { backgroundColor: colors.primary }]}
+      style={styles.pill}
     >
       {busy ? (
         <ActivityIndicator size="small" color={fg} />
@@ -483,7 +483,7 @@ function Pill({
           </AppText>
         </>
       )}
-    </Squishy>
+    </PillButton>
   );
 }
 
@@ -510,7 +510,5 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 4,
     paddingHorizontal: 12,
-    ...squircle(concentric(CARD_RADIUS, CARD_PADDING) + 4),
-    backgroundColor: colors.ink(0.06),
   },
 }));

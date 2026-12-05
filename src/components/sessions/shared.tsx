@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 export const CARD_RADIUS = 22;
 export const CARD_PADDING = 14;
-export const INNER_RADIUS = concentric(CARD_RADIUS, CARD_PADDING); // 22 − 14 = 8 (badges and tiles)
+export const INNER_RADIUS = concentric(CARD_RADIUS, CARD_PADDING); // badges and tiles
 
 // The white card each view sits in, with "This week / 16.5h" on the left and an optional badge on the right
 export function StatsCard({ label, total, right, children }: { label: string; total: string; right?: ReactNode; children: ReactNode }) {

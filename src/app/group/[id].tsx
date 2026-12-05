@@ -7,7 +7,7 @@ import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { GroupLinkCard } from '@/components/groups/GroupLinkCard';
 import { InviteToGroupSheet } from '@/components/groups/GroupSheets';
 import { Heading } from '@/components/Heading';
-import { BackButton } from '@/components/IconButton';
+import { BackButton, goBack } from '@/components/IconButton';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
@@ -16,9 +16,11 @@ import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SquircleImage } from '@/components/SquircleImage';
+import { PillButton } from '@/components/PillButton';
+import { EmojiPhotoSheet } from '@/components/groups/EmojiPhotoSheet';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
-import { concentric, fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest, answerJoinRequest, deleteGroup, getGroup, getGroupHistory, getGroupLeaderboard, getGroupStreak, getGroupStudying, getMyPlans,
   getMyProfile, leaveGroup, muteGroupActivity, removeFromGroup, removeGroupPhoto, renameGroup, respondToGroup, sendFriendRequest, setGroupPhoto,
@@ -115,6 +117,7 @@ export default function GroupPage() {
   const [savingName, setSavingName] = useState(false);
   const [photoMenu, setPhotoMenu] = useState(false);
   const [photoDraft, setPhotoDraft] = useState<string>();
+  const [emojiPhoto, setEmojiPhoto] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [personMenu, setPersonMenu] = useState<GroupMember | null>(null); // the owner's ⋯ on someone
 
@@ -148,7 +151,7 @@ export default function GroupPage() {
     try {
       await respondToGroup(group.id, join);
       if (join) reloadGroup();
-      else router.back();
+      else goBack('/friends');
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -218,7 +221,7 @@ export default function GroupPage() {
     setError(undefined);
     try {
       await leaveGroup(group.id);
-      router.back();
+      goBack('/friends');
     } catch (e) {
       setError(e as Error);
     }
@@ -229,7 +232,7 @@ export default function GroupPage() {
     const first = person.name.split(' ')[0];
     const ok = await confirm(
       `Make ${first} the owner?`,
-      `${first} will be able to remove people, change the group’s settings and delete it. You’ll stay in it as everyone else is.`,
+      `They’ll be able to remove people and delete the group. You’ll still be in it.`,
       `Make ${first} owner`,
     );
     if (ok) run(() => transferGroup(group.id, person.id));
@@ -239,14 +242,14 @@ export default function GroupPage() {
     if (!group) return;
     const ok = await confirm(
       `Delete ${group.name}?`,
-      'The group, its chat and its photo are deleted for everyone. Its plans stay as ordinary plans. This can’t be undone.',
+      'The group and its chat are gone for everyone. Plans stay. This can’t be undone.',
       'Delete group',
     );
     if (!ok) return;
     setError(undefined);
     try {
       await deleteGroup(group.id);
-      router.back();
+      goBack('/friends');
     } catch (e) {
       setError(e as Error);
     }
@@ -258,15 +261,15 @@ export default function GroupPage() {
     const ok = await confirm(
       `Leave ${group.name}?`,
       alone
-        ? 'You’re the only one in it, so the group and its chat will be deleted.'
-        : `You’ll stop seeing its hours and chat. Someone in it can invite you back.${group.isOwner ? ' The person who’s been in it longest becomes the owner.' : ''}`,
+        ? 'You’re the last one in it, so it’ll be deleted.'
+        : `You won’t see its hours or chat anymore.${group.isOwner ? ' Whoever’s been in it longest becomes the owner.' : ''}`,
       'Leave group',
     );
     if (!ok) return;
     setError(undefined);
     try {
       await leaveGroup(group.id);
-      router.back();
+      goBack('/friends');
     } catch (e) {
       setError(e as Error);
     }
@@ -277,9 +280,9 @@ export default function GroupPage() {
     const first = person.name.split(' ')[0];
     const invite = person.status === 'invited';
     const ok = await confirm(
-      invite ? `Take back ${first}’s invite?` : `Remove ${first} from ${group.name}?`,
+      invite ? `Uninvite ${first}?` : `Remove ${first} from ${group.name}?`,
       invite ? undefined : `${first} will stop seeing the group’s hours and chat.`,
-      invite ? 'Remove invite' : 'Remove',
+      invite ? 'Uninvite' : 'Remove',
     );
     if (!ok) return;
     setError(undefined);
@@ -294,7 +297,7 @@ export default function GroupPage() {
   if (groupApi.error && !group) {
     return (
       <Screen style={{ paddingTop: 8 }}>
-        <BackButton />
+        <BackButton fallback="/friends" />
         <ErrorMessage error={groupApi.error} onRetry={reloadGroup} />
       </Screen>
     );
@@ -302,7 +305,7 @@ export default function GroupPage() {
   if (!group) {
     return (
       <Screen style={{ paddingTop: 8 }}>
-        <BackButton />
+        <BackButton fallback="/friends" />
         <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
       </Screen>
     );
@@ -321,15 +324,15 @@ export default function GroupPage() {
 
   return (
     <Screen scroll style={{ paddingTop: 8, gap: 16 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <BackButton />
+      <BackButton fallback="/friends" />
 
       {/* who the group is */}
       <View style={styles.top}>
         <Pressable
-          onPress={member ? () => (group.photo ? setPhotoMenu(true) : pickPhoto()) : undefined}
+          onPress={member ? () => setPhotoMenu(true) : undefined}
           disabled={!member || savingPhoto}
           accessibilityRole={member ? 'button' : undefined}
-          accessibilityLabel={member ? (group.photo ? 'Change or remove the group photo' : 'Add a group photo') : undefined}
+          accessibilityLabel={member ? (group.photo ? 'Change the group photo' : 'Add a group photo') : undefined}
           style={({ pressed }) => [pressed && { opacity: 0.7 }]}
         >
           <GroupAvatar group={group} size={96} />
@@ -364,9 +367,9 @@ export default function GroupPage() {
               accessibilityLabel="Group name"
               style={styles.nameInput}
             />
-            <Squishy onPress={saveName} disabled={savingName} squish={0.9} accessibilityRole="button" style={styles.smallChip}>
+            <PillButton onPress={saveName} disabled={savingName} accessibilityRole="button" style={styles.smallChip}>
               {savingName ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Save</AppText>}
-            </Squishy>
+            </PillButton>
             <Squishy onPress={() => setNaming(null)} squish={0.9} accessibilityRole="button" accessibilityLabel="Cancel renaming" hitSlop={6}>
               <Ionicons name="close" size={22} color={colors.mutedStrong} />
             </Squishy>
@@ -406,9 +409,9 @@ export default function GroupPage() {
           <AppText size={13} color={colors.mutedStrong}>
             You’ll be in as soon as the owner lets you in.
           </AppText>
-          <Squishy onPress={cancelRequest} squish={0.94} accessibilityRole="button" style={styles.answer}>
+          <PillButton onPress={cancelRequest} accessibilityRole="button" style={styles.answer}>
             <AppText weight="bold" size={15}>Cancel request</AppText>
-          </Squishy>
+          </PillButton>
         </View>
       ) : (
         // invited: join or decline
@@ -417,15 +420,15 @@ export default function GroupPage() {
             <AppText weight="bold" size={15}>{group.invitedBy?.name.split(' ')[0] ?? 'A friend'}</AppText> invited you to join.
           </AppText>
           <AppText size={13} color={colors.mutedStrong}>
-            Everyone in it sees each other’s study hours and sessions, has a group chat, and makes plans together. Joining shares yours with them.
+            Everyone in the group can see each other’s study hours.
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Squishy onPress={() => answer(true)} disabled={!!answering} squish={0.94} accessibilityRole="button" style={[styles.answer, { backgroundColor: colors.primary }]}>
+            <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" style={styles.answer}>
               {answering === 'join' ? <ActivityIndicator color={colors.onPrimary} /> : <AppText weight="bold" size={15} color={colors.onPrimary}>Join {group.name}</AppText>}
-            </Squishy>
-            <Squishy onPress={() => answer(false)} disabled={!!answering} squish={0.94} accessibilityRole="button" style={styles.answer}>
+            </PillButton>
+            <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" style={styles.answer}>
               {answering === 'decline' ? <ActivityIndicator color={colors.forest} /> : <AppText weight="bold" size={15}>Decline</AppText>}
-            </Squishy>
+            </PillButton>
           </View>
         </View>
       )}
@@ -492,12 +495,12 @@ export default function GroupPage() {
                         {[m.friend === 'friends' ? 'Your friend' : null, m.askedAgo].filter(Boolean).join(' · ')}
                       </AppText>
                     </View>
-                    <Squishy onPress={() => run(() => answerJoinRequest(group.id, m.id, true))} squish={0.9} accessibilityRole="button" accessibilityLabel={`Let ${m.name} in`} style={[styles.smallChip, { backgroundColor: colors.primary }]}>
+                    <PillButton tone="primary" onPress={() => run(() => answerJoinRequest(group.id, m.id, true))} accessibilityRole="button" accessibilityLabel={`Let ${m.name} in`} style={styles.smallChip}>
                       <AppText weight="bold" size={13} color={colors.onPrimary}>Let in</AppText>
-                    </Squishy>
-                    <Squishy onPress={() => run(() => answerJoinRequest(group.id, m.id, false))} squish={0.9} accessibilityRole="button" accessibilityLabel={`Don’t let ${m.name} in`} style={styles.smallChip}>
+                    </PillButton>
+                    <PillButton onPress={() => run(() => answerJoinRequest(group.id, m.id, false))} accessibilityRole="button" accessibilityLabel={`Don’t let ${m.name} in`} style={styles.smallChip}>
                       <AppText weight="semibold" size={13}>No</AppText>
-                    </Squishy>
+                    </PillButton>
                   </View>
                 </Fragment>
               ))}
@@ -508,11 +511,12 @@ export default function GroupPage() {
           <Card
             title={<CardTitle text="Plans" count={groupPlans.length} />}
             action={
-              <Squishy onPress={() => setPlanning(true)} squish={0.88} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make a plan for ${group.name}`} style={styles.chip}>
-                <AppText weight="semibold" size={13}>
+              <PillButton tone="primary" onPress={() => setPlanning(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make a plan for ${group.name}`} style={styles.newButton}>
+                <Ionicons name="add" size={16} color={colors.onPrimary} />
+                <AppText weight="bold" size={13} color={colors.onPrimary}>
                   New plan
                 </AppText>
-              </Squishy>
+              </PillButton>
             }
           >
             {groupPlans.length === 0 ? (
@@ -560,9 +564,9 @@ export default function GroupPage() {
                   </Fragment>
                 ))}
                 {next && (
-                  <Squishy onPress={showMore} disabled={loadingMore} squish={0.92} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
+                  <PillButton onPress={showMore} disabled={loadingMore} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
                     {loadingMore ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Show more</AppText>}
-                  </Squishy>
+                  </PillButton>
                 )}
               </>
             )}
@@ -593,19 +597,19 @@ export default function GroupPage() {
 
       {member && (
         <View style={{ gap: 10, marginBottom: 12 }}>
-          <Squishy onPress={leave} squish={0.95} accessibilityRole="button" style={styles.leave}>
+          <PillButton onPress={leave} accessibilityRole="button" style={styles.leave}>
             <Ionicons name="exit-outline" size={20} color={colors.error} />
             <AppText weight="semibold" size={16} color={colors.error}>
               Leave group
             </AppText>
-          </Squishy>
+          </PillButton>
           {group.isOwner && (
-            <Squishy onPress={removeGroup} squish={0.95} accessibilityRole="button" style={styles.leave}>
+            <PillButton onPress={removeGroup} accessibilityRole="button" style={styles.leave}>
               <Ionicons name="trash-outline" size={20} color={colors.error} />
               <AppText weight="semibold" size={16} color={colors.error}>
                 Delete group
               </AppText>
-            </Squishy>
+            </PillButton>
           )}
         </View>
       )}
@@ -626,7 +630,7 @@ export default function GroupPage() {
         {personMenu && (
           <SheetAction
             icon="person-remove-outline"
-            label={personMenu.status === 'invited' ? 'Take back the invite' : `Remove from ${group.name}`}
+            label={personMenu.status === 'invited' ? 'Uninvite' : `Remove from ${group.name}`}
             danger
             onPress={() => {
               const p = personMenu;
@@ -639,9 +643,21 @@ export default function GroupPage() {
 
       {/* the photo */}
       <BottomSheet visible={photoMenu} title="Group photo" onClose={() => setPhotoMenu(false)}>
-        <SheetAction icon="image-outline" label="Choose a new photo" onPress={pickPhoto} />
-        <SheetAction icon="trash-outline" label="Remove photo" danger onPress={removePhoto} />
+        <SheetAction icon="image-outline" label={group.photo ? 'Choose a new photo' : 'Choose a photo'} onPress={pickPhoto} />
+        <SheetAction icon="happy-outline" label="Emoji" onPress={() => {
+          setPhotoMenu(false);
+          setEmojiPhoto(true);
+        }} />
+        {group.photo && <SheetAction icon="trash-outline" label="Remove photo" danger onPress={removePhoto} />}
       </BottomSheet>
+      <EmojiPhotoSheet
+        visible={emojiPhoto}
+        onClose={() => setEmojiPhoto(false)}
+        onSave={(photo) => {
+          setEmojiPhoto(false);
+          savePhoto(() => setGroupPhoto(group.id, photo));
+        }}
+      />
       {photoDraft && (
         <AvatarCropSheet
           uri={photoDraft}
@@ -797,7 +813,7 @@ function MemberRow({ person: m, canAddFriend, onFriend, onMore, onRemove }: Memb
         )}
       </View>
       {friendAction && (
-        <Squishy onPress={befriend} disabled={busy} squish={0.9} hitSlop={6} accessibilityRole="button" accessibilityLabel={friendAction === 'accept' ? `Accept ${m.name}’s friend request` : `Add ${m.name} as a friend`} style={[styles.smallChip, { backgroundColor: colors.primary }]}>
+        <PillButton tone="primary" onPress={befriend} disabled={busy} hitSlop={6} accessibilityRole="button" accessibilityLabel={friendAction === 'accept' ? `Accept ${m.name}’s friend request` : `Add ${m.name} as a friend`} style={styles.smallChip}>
           {busy ? (
             <ActivityIndicator color={colors.onPrimary} />
           ) : (
@@ -805,7 +821,7 @@ function MemberRow({ person: m, canAddFriend, onFriend, onMore, onRemove }: Memb
               {friendAction === 'accept' ? 'Accept' : 'Add friend'}
             </AppText>
           )}
-        </Squishy>
+        </PillButton>
       )}
       {canAddFriend && m.friend === 'sent' && (
         <AppText size={13} color={colors.mutedStrong}>
@@ -813,11 +829,11 @@ function MemberRow({ person: m, canAddFriend, onFriend, onMore, onRemove }: Memb
         </AppText>
       )}
       {onRemove && (
-        <Squishy onPress={onRemove} squish={0.9} hitSlop={6} accessibilityRole="button" accessibilityLabel={m.status === 'invited' ? `Take back ${m.name}’s invite` : `Remove ${m.name}`} style={styles.smallChip}>
+        <PillButton onPress={onRemove} hitSlop={6} accessibilityRole="button" accessibilityLabel={m.status === 'invited' ? `Uninvite ${m.name}` : `Remove ${m.name}`} style={styles.smallChip}>
           <AppText weight="semibold" size={13}>
-            Remove
+            {m.status === 'invited' ? 'Uninvite' : 'Remove'}
           </AppText>
-        </Squishy>
+        </PillButton>
       )}
       {onMore && (
         <Squishy onPress={onMore} squish={0.9} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Options for ${m.name}`} style={styles.more}>
@@ -857,7 +873,7 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
             Study updates in the chat
           </AppText>
           <AppText size={13} color={colors.mutedStrong}>
-            “Ryan locked in at Van Pelt”, “Carol finished 2h 10m”. Only changes what you see.
+            Like “Ryan locked in at Van Pelt”. Only hides them for you.
           </AppText>
         </View>
         <GlassSwitch
@@ -942,13 +958,14 @@ const useStyles = makeStyles((colors) => ({
   },
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginBottom: 4 },
-  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12, ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), backgroundColor: colors.ink(0.06) },
-  smallChip: { height: 32, justifyContent: 'center', paddingHorizontal: 12, ...squircle(9), backgroundColor: colors.ink(0.06) },
-  answer: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(12) },
+  chip: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
+  newButton: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 9, paddingRight: 12 },
+  smallChip: { height: 30, justifyContent: 'center', paddingHorizontal: 12 },
+  answer: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
   watch: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, height: 24 },
-  leave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, backgroundColor: colors.surface, ...squircle(16) },
+  leave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52 },
   more: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },

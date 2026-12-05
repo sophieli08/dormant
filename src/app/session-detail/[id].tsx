@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
-import { BackButton } from '@/components/IconButton';
+import { BackButton, goBack } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
@@ -21,7 +21,7 @@ import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
-import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
@@ -105,7 +105,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
     try {
       await deleteSession(session.id);
       if (sequence) await deleteTimelapse(session.id);
-      router.back(); // Sessions refreshes its list when it's shown again
+      goBack(); // Sessions refreshes its list when it's shown again
     } catch (e) {
       setSaveError(e as Error);
       setDeleting(false);
@@ -114,7 +114,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
   // the only way to take a timelapse off your friends' feed: delete it
   async function removeTimelapse() {
-    if (!(await confirm('Delete this timelapse?', 'The photos will be removed from this browser, and it comes off your friends’ feed.', 'Delete'))) return;
+    if (!(await confirm('Delete this timelapse?', 'It’ll come off your friends’ feed too.', 'Delete'))) return;
     setSaveError(undefined);
     try {
       await unshareTimelapse(session.id);
@@ -177,7 +177,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           style={styles.half}
         >
           {/* the book stands in until there's a topic; then the chips say it */}
-          {session.topics.length === 0 && <Ionicons name="book-outline" size={32} color={colors.forest} />}
+          {session.topics.length === 0 && <Ionicons name="book-outline" size={36} color={colors.forest} />}
           <View style={{ flex: 1, gap: 2 }}>
             {session.topics.length > 0 ? (
               <TopicChips topics={session.topics} size={14} />
@@ -213,7 +213,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
       {/* Notes */}
       <Heading level={2} mobileSize={24}>
-        Session Notes
+        Notes
       </Heading>
       <View style={styles.notes}>
         {editing ? (
@@ -228,7 +228,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           />
         ) : (
           <AppText style={{ flex: 1 }} color={session.notes ? colors.forest : colors.mutedStrong}>
-            {session.notes || 'No notes yet. Tap Edit Session to add some.'}
+            {session.notes || 'No notes yet. Tap Edit session to add some.'}
           </AppText>
         )}
       </View>
@@ -236,12 +236,12 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <ErrorMessage error={saveError} />
       {editing ? (
         <>
-          <Button big title="Save Changes" icon="checkmark" onPress={save} loading={saving} />
+          <Button big title="Save changes" icon="checkmark" onPress={save} loading={saving} />
           <Button outline title="Cancel" onPress={cancel} disabled={saving} />
         </>
       ) : (
         <>
-          <Button big outline title="Edit Session" icon="pencil-outline" onPress={startEditing} />
+          <Button big outline title="Edit session" icon="pencil-outline" onPress={startEditing} />
           <Pressable
             onPress={handleDelete}
             disabled={deleting}

@@ -118,7 +118,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
   async function remove(spotId?: string) {
     if (!spotId) return;
     const s = spots?.find((x) => x.id === spotId);
-    if (!s || !(await confirm(`Remove ${s.name}?`, 'It comes off your spot list. Sessions you had there stay in your history.', 'Remove'))) return;
+    if (!s || !(await confirm(`Remove ${s.name}?`, 'Your sessions there stay in your history.', 'Remove'))) return;
     setRemoveError(undefined);
     try {
       await removeMySpot(spotId);

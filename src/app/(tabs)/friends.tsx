@@ -9,8 +9,9 @@ import { PersonName } from '@/components/PersonLink';
 import { PlansSection } from '@/components/plans/PlansSection';
 import { GroupsSection } from '@/components/groups/GroupsSection';
 import { Screen } from '@/components/Screen';
+import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
-import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, squircle, useColors } from '@/constants/theme';
 import {
   getActiveSession,
   getFriendActivity,
@@ -112,12 +113,12 @@ export default function Friends() {
     <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={styles.header}>
         <Heading mobileSize={size.logo}>Friends</Heading>
-        <Squishy
+        <PillButton
+          tone="primary"
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={requestCount ? `Add friends, ${requestCount} requests waiting` : 'Add friends'}
-          squish={0.9}
           style={styles.addButton}
         >
           <Ionicons name="add" size={20} color={colors.onPrimary} />
@@ -131,7 +132,7 @@ export default function Friends() {
               </AppText>
             </View>
           )}
-        </Squishy>
+        </PillButton>
       </View>
 
       {/* You're visible to friends · Change */}
@@ -187,11 +188,11 @@ export default function Friends() {
         }
         action={
           hasMore && (
-            <Squishy squish={0.88} onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
+            <PillButton onPress={() => setShowAll(!showAll)} hitSlop={8} style={styles.chip}>
               <AppText weight="semibold" size={13}>
                 {showAll ? 'Show less' : 'See all'}
               </AppText>
-            </Squishy>
+            </PillButton>
           )
         }
       >
@@ -202,11 +203,11 @@ export default function Friends() {
         ) : noFriends ? (
           <View style={{ gap: 10 }}>
             <AppText color={colors.mutedStrong}>Add friends to see when they’re studying and where.</AppText>
-            <Squishy squish={0.88} onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
+            <PillButton onPress={() => router.push('/add-friends')} style={[styles.chip, { alignSelf: 'flex-start' }]}>
               <AppText weight="semibold" size={13}>
                 Find friends
               </AppText>
-            </Squishy>
+            </PillButton>
           </View>
         ) : shown.length === 0 ? (
           <AppText color={colors.mutedStrong}>None of your friends are studying right now.</AppText>
@@ -353,8 +354,6 @@ const useStyles = makeStyles((colors) => ({
     gap: 6,
     paddingLeft: 12,
     paddingRight: 16,
-    ...squircle(12),
-    backgroundColor: colors.primary,
   },
   watch: {
     alignSelf: 'flex-start',
@@ -391,8 +390,6 @@ const useStyles = makeStyles((colors) => ({
     height: CHIP_HEIGHT,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    ...squircle(concentric(CARD_RADIUS, CARD_PADDING)), // 20 − 14 = 6
-    backgroundColor: colors.ink(0.06),
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   divider: { height: 1, backgroundColor: colors.line },
