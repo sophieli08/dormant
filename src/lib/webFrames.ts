@@ -1,4 +1,4 @@
-import { CAPTURE_MS, LEGACY_FPS, MAX_FRAMES, PLAYBACK_FPS, type FrameSequence } from './timelapseMedia';
+import { CAPTURE_MS, LEGACY_FPS, MAX_FRAMES, PLAYBACK_FPS, type FrameSequence, type StoredFrame } from './timelapseMedia';
 
 type Frame = { sessionId: string; time: number; blob: Blob | ArrayBuffer; interval?: number; count?: number; fps?: number };
 
@@ -69,33 +69,44 @@ export async function appendFrame(sessionId: string, time: number, blob: Blob, l
   return nextTime;
 }
 
+/** A session's photos, oldest first. Only their keys are read here: each photo is read from the
+ *  browser when it's about to be shown or encoded (a long session is 100+ MB of photos; reading them
+ *  all up front froze phones). */
 export async function readFrames(sessionId: string): Promise<FrameSequence> {
   if (typeof indexedDB === 'undefined') return { frames: [], fps: PLAYBACK_FPS };
+  opened.add(sessionId);
   const store = (await db()).transaction(STORE).objectStore(STORE);
-  const frames: Blob[] = [];
-  let fps = LEGACY_FPS;
-  let first: number | undefined;
-  let lastTime = 0;
-  const pageSize = 64;
-  // Keep one consistent read transaction. Only a page of raw JPEG buffers crosses into JS at once.
-  return new Promise((resolve, reject) => {
-    function read(page: IDBKeyRange) {
-      const req = store.getAll(page, pageSize);
-      req.onerror = () => reject(req.error);
-      req.onsuccess = () => {
-        const rows = req.result as Frame[];
-        for (const row of rows) {
-          frames.push(row.blob instanceof Blob ? row.blob : new Blob([row.blob], { type: 'image/jpeg' }));
-          fps = row.fps ?? LEGACY_FPS;
-          first ??= row.time;
-          lastTime = row.time;
-        }
-        if (rows.length < pageSize) return resolve({ frames, fps, spanMs: first === undefined ? 0 : lastTime - first });
-        const last = rows[rows.length - 1].time;
-        read(IDBKeyRange.bound([sessionId, last], [sessionId, Number.MAX_SAFE_INTEGER], true));
-      };
-    }
-    read(range(sessionId));
+  const [keys, last] = await Promise.all([
+    request(store.getAllKeys(range(sessionId))).then((k) => k as [string, number][]),
+    request<IDBCursorWithValue | null>(store.openCursor(range(sessionId), 'prev')).then((c) => c?.value as Frame | undefined),
+  ]);
+  return {
+    frames: keys.map(storedFrame),
+    fps: last?.fps ?? LEGACY_FPS,
+    spanMs: keys.length ? keys[keys.length - 1][1] - keys[0][1] : 0,
+  };
+}
+
+// Sessions whose photos a screen has open this visit: they're read as they play, so they aren't
+// cleared away automatically (after posting) until the next visit
+const opened = new Set<string>();
+export const openThisVisit = (sessionId: string) => opened.has(sessionId);
+
+function storedFrame(key: [string, number]): StoredFrame {
+  return {
+    async read() {
+      const store = (await db()).transaction(STORE).objectStore(STORE);
+      const row = await request<Frame | undefined>(store.get(key));
+      if (!row) throw new Error('This photo isn’t on this device anymore.');
+      return row.blob instanceof Blob ? row.blob : new Blob([row.blob], { type: 'image/jpeg' });
+    },
+  };
+}
+
+function request<T>(req: IDBRequest<T>) {
+  return new Promise<T>((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
 }
 

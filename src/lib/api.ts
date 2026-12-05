@@ -10,12 +10,12 @@ import type {
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
   Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
-import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
+import { frameData, LEGACY_FPS, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { deleteTimelapse } from './timelapse';
-import { localTimelapseSessions } from './webFrames';
+import { localTimelapseSessions, openThisVisit } from './webFrames';
 import { notice } from './confirm';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
@@ -663,9 +663,10 @@ export function shareTimelapse(sessionId: string, sequence: FrameSequence) {
     .then(
       (count) => {
         notePosting(sessionId, null);
-        // it's on the server now: the photos don't need the phone's space any more (the screen that
-        // posted it keeps its copy in memory until you leave; afterwards the posted video plays)
-        void deleteTimelapse(sessionId).catch(() => {});
+        // it's on the server now: the photos don't need the phone's space any more. The screen that
+        // posted it is still playing them (each photo is read as it's shown), so then they're cleared
+        // on the next visit instead (freeUpPostedTimelapses); afterwards the posted video plays.
+        if (!openThisVisit(sessionId)) void deleteTimelapse(sessionId).catch(() => {});
         return count;
       },
       (error) => {
@@ -808,8 +809,9 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const { frames } = sequence;
   if (!frames.length) throw new Error('This session has no timelapse');
   const bucket = supabase.storage.from('timelapses');
-  async function upload(name: string, frame: Blob | string) {
+  async function upload(name: string, ref: FrameRef | Blob) {
     signal.throwIfAborted();
+    const frame = await frameData(ref);
     const blob = typeof frame === 'string' ? await (await fetch(frame)).blob() : frame;
     const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true });
     if (error) {
@@ -941,7 +943,8 @@ export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMe
 
 /** Frees the phone's space: photos of your own timelapses that are already posted (and the session
  *  is over) are deleted from this browser; the posted video plays instead. Runs once a visit. A
- *  session that isn't posted, still running, or someone else's (a shared computer) is kept. */
+ *  session that isn’t posted, still running, someone else’s (a shared computer) or playing on a screen
+ *  right now is kept. */
 let freed = false;
 export async function freeUpPostedTimelapses() {
   if (freed) return;
@@ -958,7 +961,7 @@ export async function freeUpPostedTimelapses() {
         .gt('timelapse_frames', 0);
       if (error) throw error;
       for (const { id } of data ?? []) {
-        if (!posting.has(id)) await deleteTimelapse(id).catch(() => {});
+        if (!posting.has(id) && !openThisVisit(id)) await deleteTimelapse(id).catch(() => {});
       }
     }
   } catch {

@@ -9,7 +9,7 @@ import { Squishy } from '@/components/Squishy';
 import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getFriends, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
 import { sessionDuration } from '@/lib/format';
-import type { FrameSequence } from '@/lib/timelapseMedia';
+import { frameData, type FrameSequence } from '@/lib/timelapseMedia';
 import { useApi } from '@/lib/useApi';
 import { videoSupported } from '@/lib/video';
 import { canShareFile, downloadFile, shareFileOnWeb } from '@/lib/webShare';
@@ -41,9 +41,18 @@ function useCover(sessionId: string, sequence: FrameSequence | undefined, posted
   const [local, setLocal] = useState<string>();
   useEffect(() => {
     if (!frame || typeof frame === 'string') return;
-    const url = URL.createObjectURL(frame);
-    setLocal(url); // eslint-disable-line react-hooks/set-state-in-effect -- an object URL has to be made (and freed) in an effect
-    return () => URL.revokeObjectURL(url);
+    let url: string | undefined;
+    let active = true;
+    // a photo saved in this browser is read when it's needed
+    void frameData(frame).then((data) => {
+      if (!active || typeof data === 'string') return;
+      url = URL.createObjectURL(data);
+      setLocal(url);
+    }, () => {});
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [frame]);
   const remote = useApi(() => (!frame && posted ? getSharedTimelapseInfo(sessionId).then((t) => t?.cover ?? null) : Promise.resolve(null)), [sessionId, !!frame, posted]);
   if (typeof frame === 'string') return frame;

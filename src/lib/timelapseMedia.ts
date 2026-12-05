@@ -9,8 +9,16 @@ export const MAX_FRAMES = 1800;
 export const FRAME_WIDTH = 720;
 export const FRAME_HEIGHT = 960;
 
+// One photo: a link (posted), a Blob, or one saved in this browser that's read only when it's needed
+// (a long session has up to 1800 photos, 100+ MB: reading them all at once froze phones)
+export type StoredFrame = { read: () => Promise<Blob> };
+export type FrameRef = Blob | string | StoredFrame;
+export async function frameData(frame: FrameRef): Promise<Blob | string> {
+  return typeof frame === 'string' || frame instanceof Blob ? frame : frame.read();
+}
+
 // spanMs: how long the camera was recording, first photo to last (photos in this browser only)
-export type FrameSequence = { frames: Blob[] | string[]; fps: number; spanMs?: number };
+export type FrameSequence = { frames: FrameRef[]; fps: number; spanMs?: number };
 
 // How long a timelapse plays: shorter sessions make shorter videos, so a 20-minute session isn't
 // the same 30 seconds as a 3-hour one. About 9 s for 5 minutes, 15 s for 30 minutes, 19 s for an
@@ -28,7 +36,7 @@ export function forPlayback(sequence: FrameSequence): FrameSequence {
   const want = Math.max(2, Math.round(playbackSeconds(sequence.spanMs) * sequence.fps));
   if (n <= want) return sequence;
   const picked = Array.from({ length: want }, (_, i) => sequence.frames[Math.round((i * (n - 1)) / (want - 1))]);
-  return { ...sequence, frames: picked as Blob[] | string[] };
+  return { ...sequence, frames: picked };
 }
 export type TimelapseMedia = FrameSequence | { video: string };
 
@@ -36,7 +44,8 @@ export type TimelapseMedia = FrameSequence | { video: string };
 // without a canvas). Browsers that ignore it give the photo's own size; video.ts checks.
 type Size = { width: number; height: number };
 
-export async function decodeFrame(frame: Blob | string, size?: Size) {
+export async function decodeFrame(ref: FrameRef, size?: Size) {
+  const frame = await frameData(ref);
   if (typeof frame !== 'string' && typeof createImageBitmap === 'function') {
     const bitmap = size
       ? await createImageBitmap(frame, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' })
