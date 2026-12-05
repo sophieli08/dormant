@@ -1,3 +1,4 @@
+import { whenOnScreen } from '@/lib/onScreen';
 import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -74,8 +75,11 @@ export default function GroupChat() {
   const markedId = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!newestId || markedId.current === newestId) return;
-    markedId.current = newestId;
-    markGroupRead(id).catch(() => {});
+    // only once you can see it (not in a hidden tab)
+    return whenOnScreen(() => {
+      markedId.current = newestId;
+      markGroupRead(id).catch(() => {});
+    });
   }, [newestId, id]);
 
   const loaded = latest.data ?? [];

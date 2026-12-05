@@ -15,6 +15,7 @@ import { useColors } from '@/constants/theme';
 import { deleteMessage, getFriendsStudying, getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage, unsendMessage } from '@/lib/api';
 import { useLiveMessages, useLiveSessions } from '@/lib/live';
 import { useSeenAt } from '@/lib/seen';
+import { whenOnScreen } from '@/lib/onScreen';
 import { useTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
 import type { Gif, Message } from '@/types';
@@ -65,9 +66,10 @@ export default function Chat() {
   useLiveMessages(latest.reload);
   useLiveSessions(studying.reload);
 
-  // everything shown here counts as read
+  // everything shown here counts as read, once you can see it (not in a hidden tab)
   useEffect(() => {
-    if (latest.data) markChatRead(id).catch(() => {});
+    if (!latest.data) return;
+    return whenOnScreen(() => void markChatRead(id).catch(() => {}));
   }, [latest.data, id]);
 
   const loaded = latest.data ?? [];
