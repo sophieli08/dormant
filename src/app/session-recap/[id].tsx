@@ -5,22 +5,24 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
+import { SongPicker } from '@/components/songs/SongPicker';
 import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { WorkingWith } from '@/components/WorkingWith';
 import { useColors } from '@/constants/theme';
-import { getSession, unshareTimelapse } from '@/lib/api';
+import { getSession, getSessionSong, setSessionSong, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { sessionDuration } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
 import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
+import type { Song } from '@/lib/songs';
 import type { StudySession } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-// Shown after "End Session" when the session has a timelapse.
+// Shown after you end a session: the timelapse (if any), who you were with, and an optional song.
 export default function SessionRecap() {
   const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +31,42 @@ export default function SessionRecap() {
   const session = saved ?? loaded;
   const { sequence, media, loading, clear } = useTimelapse(id, !!(saved ?? loaded)?.sharedFrames);
   const [deleteError, setDeleteError] = useState<Error>();
+  // the song: what's saved (undefined while loading) and what's picked here; Done saves the pick
+  const [savedSong, setSavedSong] = useState<Song | null>();
+  const [song, setSong] = useState<Song | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const [doneError, setDoneError] = useState<Error>();
+
+  useEffect(() => {
+    let live = true;
+    getSessionSong(id)
+      .then((s) => {
+        if (!live) return;
+        setSavedSong(s);
+        setSong((picked) => picked ?? s);
+      })
+      .catch(() => live && setSavedSong(null)); // no song shown; picking one still works
+    return () => {
+      live = false;
+    };
+  }, [id]);
+
+  async function handleDone() {
+    if (finishing) return;
+    const same = (song?.appleId ?? song?.title ?? null) === (savedSong?.appleId ?? savedSong?.title ?? null);
+    if (!same) {
+      setDoneError(undefined);
+      setFinishing(true);
+      try {
+        await setSessionSong(id, song);
+      } catch (e) {
+        setDoneError(e as Error);
+        setFinishing(false);
+        return; // stay so the song isn't lost
+      }
+    }
+    router.dismissTo('/sessions');
+  }
 
   async function handleDelete() {
     if (!(await confirm('Delete this timelapse?', 'It’ll come off your friends’ feed too.', 'Delete'))) return;
@@ -75,7 +113,9 @@ export default function SessionRecap() {
       {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
       {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
       {media && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
-      <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
+      {session && <SongPicker song={song} onChange={setSong} disabled={finishing} />}
+      <ErrorMessage error={doneError} />
+      <Button outline title="Done" onPress={handleDone} loading={finishing} />
       {media && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
     </Screen>
   );

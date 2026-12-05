@@ -22,6 +22,7 @@ import { censor } from './censor';
 import { cleanUsername, validateUsername } from './validation';
 import { getCurrentSession, noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
+import type { Song } from './songs';
 import type { Badge, BadgeKey } from './badges';
 
 // ---------- Spots ----------
@@ -2776,4 +2777,37 @@ export async function getBadges(userId?: string): Promise<Badge[]> {
     earnedOn: r.earned_on,
     tierOn: r.tier_on,
   }));
+}
+
+// ---------- session songs (session-recap) ----------
+// The song picked for a session after it ended (20261205000076_session_song.sql). Optional.
+
+type SongRow = { apple_id: number | null; title: string; artist: string; artwork_url: string | null; preview_url: string | null; apple_url: string | null };
+
+/** A session's song, or null when none was picked. */
+export async function getSessionSong(sessionId: string): Promise<Song | null> {
+  const { data, error } = await supabase
+    .from('session_songs')
+    .select('apple_id, title, artist, artwork_url, preview_url, apple_url')
+    .eq('session_id', sessionId)
+    .maybeSingle();
+  if (error) throw new Error("Couldn’t load the session’s song. Try again.");
+  const r = data as SongRow | null;
+  return r ? { appleId: r.apple_id, title: r.title, artist: r.artist, artwork: r.artwork_url, preview: r.preview_url, appleUrl: r.apple_url } : null;
+}
+
+/** Saves the song with your session (null takes it off). */
+export async function setSessionSong(sessionId: string, song: Song | null): Promise<void> {
+  const { error } = await supabase.rpc('set_session_song', {
+    session_id: sessionId,
+    song: song && {
+      apple_id: song.appleId,
+      title: song.title,
+      artist: song.artist,
+      artwork_url: song.artwork,
+      preview_url: song.preview,
+      apple_url: song.appleUrl,
+    },
+  });
+  if (error) throw new Error(/apple music/i.test(error.message) ? error.message : "Couldn’t save the song. Try again.");
 }

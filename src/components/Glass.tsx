@@ -10,10 +10,7 @@ import { StyleProp, View, ViewStyle } from 'react-native';
 //   3. bright inner edges, like light catching the rim of the glass
 //   4. the children
 // `style` sets the shape (padding, borderRadius, flexDirection...).
-// tint 'primary': dark green glass for main buttons (PillButton): the same layers, tinted deep
-// green from a lighter top to a darker bottom, so white text reads on it and it still catches light.
-// tint 'danger': the same in red, for buttons that delete or end something.
-export function Glass({ children, style, tint = 'clear' }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: 'clear' | 'primary' | 'danger' }) {
+export function Glass({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
   const styles = useStyles();
   useEffect(addRefractionFilter, []);
@@ -31,25 +28,9 @@ export function Glass({ children, style, tint = 'clear' }: { children: ReactNode
       ? 'inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.05), inset 0 0 12px rgba(255,255,255,0.06)'
       : 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 12px rgba(255,255,255,0.35)',
   };
-  if (tint === 'primary') {
-    glass.backgroundColor = undefined;
-    glass.backgroundImage = colors.dark
-      ? 'linear-gradient(180deg, rgba(88,152,120,0.9) 0%, rgba(60,122,94,0.88) 55%, rgba(48,104,78,0.92) 100%)'
-      : 'linear-gradient(180deg, rgba(52,98,78,0.9) 0%, rgba(24,60,48,0.9) 55%, rgba(18,46,36,0.94) 100%)';
-  }
-  if (tint === 'danger') {
-    glass.backgroundColor = undefined;
-    glass.backgroundImage = colors.dark
-      ? 'linear-gradient(180deg, rgba(232,108,96,0.92) 0%, rgba(204,80,70,0.9) 55%, rgba(176,62,54,0.94) 100%)'
-      : 'linear-gradient(180deg, rgba(214,92,78,0.92) 0%, rgba(192,57,43,0.9) 55%, rgba(160,44,33,0.94) 100%)';
-  }
-  if (tint !== 'clear') {
-    glass.boxShadow =
-      'inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.1), inset 0 0 14px rgba(255,255,255,0.1)';
-  }
 
   return (
-    <View style={[styles.base, tint !== 'clear' && styles.primaryRim, style]}>
+    <View style={[styles.base, style]}>
       <div style={glass} />
       {children}
     </View>
@@ -67,7 +48,6 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.glassBorder,
   },
-  primaryRim: { borderColor: 'rgba(255,255,255,0.16)' },
 }));
 
 // ---- Refraction (Chrome and Edge only) ----
