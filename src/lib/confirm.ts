@@ -4,17 +4,17 @@
 // The browser's box freezes the page while it's open (no timelapse photos) and, on iPhones,
 // interrupts the camera: pressing End and then Cancel left the timelapse stuck on a paused camera.
 // Falls back to the browser's box only if the dialog isn't mounted.
-type Request = { title: string; message?: string; okText: string; resolve: (ok: boolean) => void };
+type Request = { title: string; message?: string; okText: string; cancelText: string; resolve: (ok: boolean) => void };
 
 let current: Request | null = null;
 const listeners = new Set<() => void>();
 let mounted = 0;
 
-export function confirm(title: string, message?: string, okText = 'OK'): Promise<boolean> {
+export function confirm(title: string, message?: string, okText = 'OK', cancelText = 'Cancel'): Promise<boolean> {
   if (!mounted) return Promise.resolve(window.confirm(message ? `${title}\n\n${message}` : title));
   current?.resolve(false); // a second question replaces an unanswered one
   return new Promise((resolve) => {
-    current = { title, message, okText, resolve };
+    current = { title, message, okText, cancelText, resolve };
     listeners.forEach((l) => l());
   });
 }

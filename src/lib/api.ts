@@ -8,6 +8,7 @@ import type {
   AllTimeSummary, CollegeHouse, Notification, NotificationKind, TagClaim, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
+  Group, GroupMember, GroupMessage, GroupSession, GroupStudying,
 } from '@/types';
 import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
@@ -1682,6 +1683,7 @@ async function loadNotifications(): Promise<Notification[]> {
     tagId: r.kind === 'tagged' ? r.id.slice(2) : null, // 'm:' + the tag's id
     minutes: r.minutes,
     claim: r.claim,
+    groupId: r.kind === 'group_invite' ? r.id.slice(2) : null, // 'g:' + the group's id
   }));
 }
 
@@ -1711,12 +1713,14 @@ type PlanRow = {
   ends_at: string;
   moved_from: string | null;
   moved_from_spot: string | null;
+  group_id: string | null;
+  group: { id: string; name: string } | null; // null when you're not in the group (its rules hide it)
   spot: SpotRow | null;
   guests: PlanGuestRow[] | null;
 };
 
 const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, moved_from, moved_from_spot, spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
+  'id, title, host_id, starts_at, ends_at, moved_from, moved_from_spot, group_id, group:groups(id, name), spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
 
 // host first, then Going, Maybe, not answered yet, Can't
 const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
@@ -1755,12 +1759,13 @@ function toPlan(row: PlanRow, me: string): Plan {
     invitedAt: mine?.invited_at ?? row.starts_at,
     movedFrom: row.moved_from,
     movedFromSpot: row.moved_from_spot ?? null,
+    group: row.group_id ? { id: row.group_id, name: row.group?.name ? censor(row.group.name) : null } : null,
   };
 }
 
 function planError(error: { message: string }, fallback: string) {
   // the database's own messages are written for people ("You can only invite friends"); others aren't
-  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|already started|say going or maybe|give the plan/i;
+  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|already started|say going or maybe|give the plan|not in that group/i;
   return new Error(known.test(error.message) ? error.message : fallback);
 }
 
@@ -1793,6 +1798,7 @@ export async function createPlan(plan: {
   endsAt: Date;
   topicIds: string[];
   guestIds: string[];
+  groupId?: string; // a plan for this group: anyone in it can be invited, and its card goes in the group chat
 }): Promise<string> {
   const title = plan.title.trim().replace(/\s+/g, ' ');
   if (!title) throw new Error('Give your plan a name');
@@ -1804,6 +1810,7 @@ export async function createPlan(plan: {
     ends_at: plan.endsAt.toISOString(),
     topic_ids: plan.topicIds,
     guest_ids: plan.guestIds,
+    ...(plan.groupId ? { group_id: plan.groupId } : {}),
   });
   if (error) throw planError(error, "Couldn't make your plan. Check your connection and try again.");
   return data as string;
@@ -2168,12 +2175,13 @@ async function loadConversations(): Promise<Conversation[]> {
   });
 }
 
-/** How many chats have messages you haven't read (the badge on Friends). */
+/** How many chats (one-to-one and group chats) have messages you haven't read (the badge on Messages). */
 export const getUnreadChats = () => shared('unread', loadUnreadChats);
 async function loadUnreadChats(): Promise<number> {
-  const { data, error } = await supabase.rpc('my_conversations');
-  if (error) return 0;
-  return (data as { unread: number }[]).filter((r) => r.unread > 0).length;
+  const [chats, groups] = await Promise.all([supabase.rpc('my_conversations'), supabase.rpc('my_groups')]);
+  const dms = chats.error ? 0 : (chats.data as { unread: number }[]).filter((r) => r.unread > 0).length;
+  const gcs = groups.error ? 0 : ((groups.data ?? []) as { unread: number }[]).filter((g) => g.unread > 0).length;
+  return dms + gcs;
 }
 
 /** Your chat with one friend, oldest first: the newest MESSAGE_PAGE, or the ones before `before`. */
@@ -2253,4 +2261,258 @@ export async function getTeam(): Promise<Map<string, TeamRole>> {
   const result = withRoles.error ? await supabase.from('profiles').select('id').eq('is_developer', true) : withRoles;
   if (result.error) throw result.error;
   return new Map((result.data as Row[]).map((p) => [p.id, p.team_role ?? 'developer']));
+}
+
+// ---------- Groups ----------
+// A named circle of people: its page (who's studying, a leaderboard, everyone's sessions, its
+// plans) and its group chat. You're invited and join; anyone in it invites their own friends.
+// Rules and functions: 20261205000068_groups.sql.
+
+type GroupMemberJson = {
+  id: string; full_name: string | null; username: string | null; avatar_url: string | null;
+  status: 'member' | 'invited'; invited_by: string | null;
+};
+type GroupJson = {
+  id: string; name: string; owner_id: string | null; status: 'member' | 'invited';
+  invited_at: string; invited_by: string | null; invited_by_name: string | null;
+  members: GroupMemberJson[] | null;
+  last: { kind: Message['kind']; body: string | null; sender_id: string; sender_name: string | null; at: string; unsent: boolean } | null;
+  unread: number;
+};
+
+function groupError(error: { message: string }, fallback: string) {
+  // the database's own messages are written for people ("Give your group a name"); others aren't
+  const known = /give your group|at most|only invite|join the group|invite is gone|only the group|leave the group instead|not in that group|logged out/i;
+  return new Error(known.test(error.message) ? error.message : fallback);
+}
+
+// "Ryan: see you there", "You sent a GIF", "Sophie made a plan", "Ryan joined"
+function groupPreview(last: GroupJson['last'], me: string): string | null {
+  if (!last) return null;
+  const who = last.sender_id === me ? 'You' : (last.sender_name || 'Someone').split(' ')[0];
+  if (last.unsent) return `${who} unsent a message`;
+  switch (last.kind) {
+    case 'event': return `${who} ${last.body ?? ''}`;
+    case 'gif': return `${who} sent a GIF`;
+    case 'plan': return `${who} made a plan`;
+    default: return `${who}: ${censor(last.body ?? '')}`;
+  }
+}
+
+function toGroup(g: GroupJson, me: string): Group {
+  const members: GroupMember[] = (g.members ?? []).map((m) => ({
+    id: m.id,
+    name: m.id === me ? 'You' : m.full_name || 'Someone',
+    username: m.username,
+    avatar: avatarOf({ id: m.id, full_name: m.full_name ?? '', avatar_url: m.avatar_url }),
+    status: m.status,
+    isYou: m.id === me,
+    isOwner: m.id === g.owner_id,
+    invitedByYou: m.status === 'invited' && m.invited_by === me,
+  }));
+  return {
+    id: g.id,
+    name: censor(g.name),
+    myStatus: g.status,
+    isOwner: g.owner_id === me,
+    invitedBy: g.invited_by && g.invited_by !== me ? { id: g.invited_by, name: g.invited_by_name || 'A friend' } : null,
+    invitedAt: g.invited_at,
+    members,
+    memberCount: members.filter((m) => m.status === 'member').length,
+    preview: groupPreview(g.last, me),
+    lastAt: g.last?.at ?? null,
+    ago: g.last ? shortAgo(g.last.at) : null,
+    unread: g.status === 'member' ? Number(g.unread ?? 0) : 0,
+  };
+}
+
+/** Your groups and group invites, the most recent chat first. */
+export const getMyGroups = () => shared('my-groups', loadMyGroups);
+async function loadMyGroups(): Promise<Group[]> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('my_groups');
+  if (error) throw new Error("Couldn't load your groups. Try again.");
+  return ((data ?? []) as GroupJson[]).map((g) => toGroup(g, me));
+}
+
+/** One of your groups (or one you're invited to). */
+export async function getGroup(id: string): Promise<Group> {
+  const group = (await getMyGroups()).find((g) => g.id === id);
+  if (!group) throw new Error('You’re not in this group');
+  return group;
+}
+
+/** Makes a group with you in it and invites friends. Returns its id. */
+export async function createGroup(name: string, memberIds: string[]): Promise<string> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Give your group a name');
+  if (clean.length > 40) throw new Error('Group names are at most 40 characters');
+  const { data, error } = await supabase.rpc('create_group', { name: clean, member_ids: memberIds });
+  if (error) throw groupError(error, "Couldn't make your group. Check your connection and try again.");
+  return data as string;
+}
+
+/** Invites more of your friends (anyone in the group can). Returns how many were invited. */
+export async function inviteToGroup(groupId: string, userIds: string[]): Promise<number> {
+  if (userIds.length === 0) return 0;
+  const { data, error } = await supabase.rpc('invite_to_group', { group_id: groupId, user_ids: userIds });
+  if (error) throw groupError(error, "Couldn't send your invites. Try again.");
+  return Number(data ?? 0);
+}
+
+/** Join a group you were invited to, or decline. Joining invites you to its plans that haven't ended. */
+export async function respondToGroup(groupId: string, join: boolean): Promise<void> {
+  const { error } = await supabase.rpc('respond_to_group', { group_id: groupId, join_group: join });
+  if (error) throw groupError(error, join ? "Couldn't join. Try again." : "Couldn't decline. Try again.");
+}
+
+export async function leaveGroup(groupId: string): Promise<void> {
+  const { error } = await supabase.rpc('leave_group', { group_id: groupId });
+  if (error) throw groupError(error, "Couldn't leave the group. Try again.");
+}
+
+/** The owner removes someone; whoever invited someone can take the invite back. */
+export async function removeFromGroup(groupId: string, userId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_from_group', { group_id: groupId, user_id: userId });
+  if (error) throw groupError(error, "Couldn't remove them. Try again.");
+}
+
+/** Anyone in the group renames it. Returns the name as saved. */
+export async function renameGroup(groupId: string, name: string): Promise<string> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  if (!clean) throw new Error('Give your group a name');
+  if (clean.length > 40) throw new Error('Group names are at most 40 characters');
+  const { data, error } = await supabase.rpc('rename_group', { group_id: groupId, name: clean });
+  if (error) throw groupError(error, "Couldn't rename the group. Try again.");
+  return censor(data as string);
+}
+
+/** Who in the group is studying right now (people who share where they study), longest first. */
+export async function getGroupStudying(group: Group): Promise<GroupStudying[]> {
+  const { data, error } = await supabase.rpc('group_studying', { group_id: group.id });
+  if (error) throw new Error("Couldn't see who's studying. Try again.");
+  type Row = { user_id: string; spot_id: string; spot_name: string | null; minutes: number };
+  return (data as Row[])
+    .map((r) => {
+      const m = group.members.find((x) => x.id === r.user_id);
+      return {
+        id: r.user_id,
+        name: m?.name ?? 'Someone',
+        avatar: m?.avatar ?? DEFAULT_AVATAR,
+        spot: r.spot_name ?? 'Somewhere',
+        spotId: r.spot_id,
+        minutes: r.minutes,
+        isYou: !!m?.isYou,
+      };
+    })
+    .sort((a, b) => b.minutes - a.minutes);
+}
+
+/** Everyone in the group with their hours this week, this month or all time, most first. */
+export async function getGroupLeaderboard(groupId: string, range: HoursRange): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase.rpc('group_leaderboard', { group_id: groupId, period: range });
+  if (error) throw groupError(error, "Couldn't load the leaderboard. Try again.");
+  type Row = { user_id: string; full_name: string | null; avatar_url: string | null; is_you: boolean; hours: number };
+  return (data as Row[])
+    .map((p) => ({
+      id: p.user_id,
+      name: p.is_you ? 'You' : (p.full_name || 'Someone').split(' ')[0],
+      avatar: avatarOf({ id: p.user_id, full_name: p.full_name ?? '', avatar_url: p.avatar_url }),
+      hours: Math.round(Number(p.hours) * 60) / 60, // whole minutes, so equal times tie for the crown
+      isYou: p.is_you,
+    }))
+    .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
+}
+
+const GROUP_HISTORY_PAGE = 20;
+
+/** Everyone's finished sessions, newest first, a page at a time (pass the last page's `next`). */
+export async function getGroupHistory(groupId: string, before?: string): Promise<{ sessions: GroupSession[]; next: string | null }> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('group_history', { group_id: groupId, before_at: before ?? null, max_rows: GROUP_HISTORY_PAGE });
+  if (error) throw groupError(error, "Couldn't load the group's sessions. Try again.");
+  type Row = {
+    session_id: string; user_id: string; full_name: string | null; avatar_url: string | null; spot_name: string | null;
+    started_at: string; ended_at: string; paused_seconds: number; topics: Topic[] | null; timelapse: boolean; can_watch: boolean;
+  };
+  const rows = data as Row[];
+  const sessions = rows.map((r) => ({
+    sessionId: r.session_id,
+    person: {
+      id: r.user_id,
+      name: r.user_id === me ? 'You' : r.full_name || 'Someone',
+      avatar: avatarOf({ id: r.user_id, full_name: r.full_name ?? '', avatar_url: r.avatar_url }),
+      isYou: r.user_id === me,
+    },
+    spot: r.spot_name ?? 'Somewhere',
+    duration: sessionDuration({ startedAt: r.started_at, endedAt: r.ended_at, pausedSeconds: r.paused_seconds }),
+    topics: r.topics ?? [],
+    endedAt: r.ended_at,
+    ago: timeAgo(r.ended_at),
+    timelapse: r.timelapse,
+    canWatch: r.can_watch,
+  }));
+  return { sessions, next: rows.length === GROUP_HISTORY_PAGE ? rows[rows.length - 1].ended_at : null };
+}
+
+type GroupMessageRow = MessageRow & { sender: ProfileRow | null };
+const GROUP_MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at, unsent_at, sender:profiles(id, full_name, avatar_url)';
+
+function toGroupMessage(row: GroupMessageRow, me: string): GroupMessage {
+  return {
+    ...toMessage({ ...row, session_id: null }, me),
+    sender: {
+      id: row.sender_id,
+      name: row.sender_id === me ? 'You' : row.sender?.full_name || 'Someone',
+      avatar: avatarOf(row.sender),
+    },
+  };
+}
+
+/** A group chat, oldest first: the newest MESSAGE_PAGE, or the ones before `before`. */
+export async function getGroupMessages(groupId: string, before?: string): Promise<GroupMessage[]> {
+  const me = await myId();
+  let query = supabase
+    .from('group_messages')
+    .select(GROUP_MESSAGE_COLUMNS)
+    .eq('group_id', groupId)
+    .order('created_at', { ascending: false })
+    .limit(MESSAGE_PAGE);
+  if (before) query = query.lt('created_at', before);
+  const { data, error } = await query;
+  if (error) throw new Error("Couldn't load this chat. Try again.");
+  return (data as unknown as GroupMessageRow[]).map((r) => toGroupMessage(r, me)).reverse();
+}
+
+export async function sendGroupMessage(groupId: string, text: string): Promise<GroupMessage> {
+  const body = censor(text.trim());
+  if (!body) throw new Error('Type a message first');
+  if (body.length > 1000) throw new Error('Messages are at most 1000 characters');
+  return insertGroupMessage({ group_id: groupId, kind: 'text', body });
+}
+
+export async function sendGroupGif(groupId: string, gif: Gif): Promise<GroupMessage> {
+  return insertGroupMessage({ group_id: groupId, kind: 'gif', gif });
+}
+
+async function insertGroupMessage(row: { group_id: string; kind: 'text' | 'gif'; body?: string; gif?: Gif }): Promise<GroupMessage> {
+  const me = await myId();
+  const { data, error } = await supabase.from('group_messages').insert(row).select(GROUP_MESSAGE_COLUMNS).single();
+  if (error) {
+    throw new Error(/row-level security/i.test(error.message)
+      ? 'You’re not in this group anymore'
+      : "Couldn't send that. Check your connection and try again.");
+  }
+  return toGroupMessage(data as unknown as GroupMessageRow, me);
+}
+
+/** Takes back one of your texts or GIFs in a group chat: everyone sees "unsent a message". */
+export async function unsendGroupMessage(id: string): Promise<void> {
+  const { error } = await supabase.rpc('unsend_group_message', { message_id: id });
+  if (error) throw new Error("Couldn't unsend that. Try again.");
+}
+
+/** You've seen everything in this group chat up to now. */
+export async function markGroupRead(groupId: string): Promise<void> {
+  await supabase.from('group_reads').upsert({ group_id: groupId, user_id: await myId(), read_at: new Date().toISOString() });
 }

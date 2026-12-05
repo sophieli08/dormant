@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 // Words that undo or remove something: the button is red
-const DESTRUCTIVE = /^(delete|remove|end|discard|decline|log out|cancel plan|cancel request)/i;
+const DESTRUCTIVE = /^(delete|remove|end|discard|decline|leave|log out|cancel plan|cancel request)/i;
 
 // The app's own "are you sure?" box (lib/confirm.ts): a card over a dimmed screen with Cancel and
 // the action. Tapping outside or Escape cancels; Enter confirms.
@@ -37,7 +37,7 @@ export function ConfirmDialog() {
           )}
           <View style={styles.buttons}>
             <Squishy onPress={() => confirmStore.answer(false)} squish={0.95} accessibilityRole="button" style={[styles.button, styles.cancel]}>
-              <AppText weight="semibold" size={16}>Cancel</AppText>
+              <AppText weight="semibold" size={16}>{request.cancelText}</AppText>
             </Squishy>
             <Squishy
               onPress={() => confirmStore.answer(true)}

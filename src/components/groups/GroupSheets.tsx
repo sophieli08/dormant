@@ -1,0 +1,220 @@
+import { AppText } from '@/components/AppText';
+import { BottomSheet } from '@/components/BottomSheet';
+import { ErrorMessage } from '@/components/ErrorMessage';
+import { GuestChip } from '@/components/plans/GuestChip';
+import { Squishy } from '@/components/Squishy';
+import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { createGroup, getFriends, inviteToGroup } from '@/lib/api';
+import { listNames } from '@/lib/plans';
+import { useApi } from '@/lib/useApi';
+import type { Group } from '@/types';
+import Ionicons from '@/components/Ionicons';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+
+const NAME_MAX = 40;
+
+// "New group": a name (you have to give one) and which friends to invite. They join once they
+// accept; anyone in the group can invite their own friends later.
+export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolean; onClose: () => void; onCreated: (groupId: string) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { height } = useWindowDimensions();
+  const friends = useApi(() => (visible ? getFriends() : Promise.resolve(null)), [visible]);
+  const [name, setName] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  // each time it opens: start over
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setName('');
+      setPicked([]);
+      setError(undefined);
+    }
+  }
+
+  const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const ready = !!name.trim();
+
+  async function create() {
+    if (sending) return;
+    setError(undefined);
+    if (!ready) return setError(new Error('Give your group a name'));
+    setSending(true);
+    try {
+      const id = await createGroup(name, picked);
+      onClose();
+      onCreated(id);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <BottomSheet visible={visible} title="New group" onClose={onClose}>
+      <View style={{ gap: 16 }}>
+        <View style={{ gap: 8 }}>
+          <AppText weight="bold" size={12} color={colors.mutedStrong}>
+            Name
+          </AppText>
+          <TextInput
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setError(undefined);
+            }}
+            placeholder="bome, CIS 1200 crew, 4th floor…"
+            placeholderTextColor={colors.placeholder}
+            maxLength={NAME_MAX}
+            autoFocus
+            returnKeyType="done"
+            accessibilityLabel="Group name"
+            style={styles.input}
+          />
+        </View>
+        <View style={{ gap: 8 }}>
+          <AppText weight="bold" size={12} color={colors.mutedStrong}>
+            Invite friends · they join when they accept
+          </AppText>
+          {!friends.data ? (
+            friends.error ? (
+              <ErrorMessage error={friends.error} onRetry={friends.reload} />
+            ) : (
+              <ActivityIndicator color={colors.forest} style={{ marginVertical: 24 }} />
+            )
+          ) : friends.data.length === 0 ? (
+            <AppText size={14} color={colors.mutedStrong}>
+              Add friends to invite them. You can still make the group now and invite people later.
+            </AppText>
+          ) : (
+            <ScrollView style={{ maxHeight: height * 0.36 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {friends.data.map((f) => (
+                <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to the group`} />
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+      <ErrorMessage error={error} />
+      <Squishy onPress={create} disabled={sending} squish={0.95} accessibilityRole="button" style={[styles.send, !ready && { opacity: 0.5 }]}>
+        {sending ? (
+          <ActivityIndicator color={colors.onPrimary} />
+        ) : (
+          <>
+            <Ionicons name="people" size={20} color={colors.onPrimary} />
+            <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {!ready ? 'Name your group' : picked.length ? `Make ${name.trim()} · invite ${picked.length}` : `Make ${name.trim()}`}
+            </AppText>
+          </>
+        )}
+      </Squishy>
+    </BottomSheet>
+  );
+}
+
+// "Invite": your friends who aren't in the group (or invited) yet.
+export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { group: Group; visible: boolean; onClose: () => void; onInvited: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { height } = useWindowDimensions();
+  const friends = useApi(() => (visible ? getFriends() : Promise.resolve(null)), [visible]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setPicked([]);
+      setError(undefined);
+    }
+  }
+
+  const inGroup = new Set(group.members.map((m) => m.id));
+  const list = (friends.data ?? []).filter((f) => !inGroup.has(f.id));
+  const names = list.filter((f) => picked.includes(f.id)).map((f) => f.name.split(' ')[0]);
+  const toggle = (id: string) => setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
+  async function send() {
+    if (sending || picked.length === 0) return;
+    setSending(true);
+    setError(undefined);
+    try {
+      await inviteToGroup(group.id, picked);
+      onClose();
+      onInvited();
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <BottomSheet visible={visible} title={`Invite to ${group.name}`} onClose={onClose}>
+      {!friends.data ? (
+        friends.error ? (
+          <ErrorMessage error={friends.error} onRetry={friends.reload} />
+        ) : (
+          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+        )
+      ) : list.length === 0 ? (
+        <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
+          {friends.data.length === 0 ? 'Add friends to invite them.' : 'All your friends are already in this group.'}
+        </AppText>
+      ) : (
+        <>
+          <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
+            {list.map((f) => (
+              <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to ${group.name}`} />
+            ))}
+          </ScrollView>
+          <ErrorMessage error={error} />
+          <Squishy onPress={send} disabled={sending || picked.length === 0} squish={0.95} accessibilityRole="button" style={[styles.send, picked.length === 0 && { opacity: 0.5 }]}>
+            {sending ? (
+              <ActivityIndicator color={colors.onPrimary} />
+            ) : (
+              <>
+                <Ionicons name="paper-plane" size={20} color={colors.onPrimary} />
+                <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {names.length ? `Invite ${listNames(names)}` : 'Pick friends to invite'}
+                </AppText>
+              </>
+            )}
+          </Squishy>
+        </>
+      )}
+    </BottomSheet>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },
+  input: {
+    height: 48,
+    paddingHorizontal: 14,
+    fontFamily: fonts.medium,
+    fontSize: textSize(17),
+    color: colors.forest,
+    backgroundColor: colors.surface,
+    ...squircle(radius.input),
+  },
+  send: {
+    height: 56,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+    backgroundColor: colors.primary,
+    ...squircle(radius.input),
+  },
+}));

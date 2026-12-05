@@ -150,6 +150,25 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 ---
 
+## Groups
+
+`20261205000068_groups.sql` (Dec 5).
+
+- **`groups`, `group_members`, `group_messages`, `group_reads`.** A group has a name (required, 1–40 characters) and an owner. `group_members.status` is `invited` or `member`.
+- **Invites have to be accepted** (`respond_to_group`). Joining shares your hours and sessions with everyone in the group, some of whom may not be your friends. Invitees see only the group's name and who's in it.
+- **Anyone in a group** invites their own friends (`invite_to_group`) and renames it (`rename_group`). The owner removes people; whoever sent an invite can take it back (`remove_from_group`). Anyone can `leave_group`. A trigger (`group_member_gone`) deletes a group with nobody left and hands ownership to the longest-standing member when the owner goes. At most 50 people per group, 30 groups owned per person.
+- **What members see** comes from definer functions, not from `study_sessions`' rules, which still show only your own and your friends' sessions (so friends studying, activity and timelapses are unchanged):
+  - `group_leaderboard(group_id, period)`: hours and session counts for `week`, `month` or `all`.
+  - `group_history(group_id, before_at, max_rows)`: everyone's finished sessions, newest first. `can_watch` is true only for yours and friends': timelapses stay friends-only.
+  - `group_studying(group_id)`: who's studying now, only for people who share where they study, not on a break.
+  - Personal spots (dorms, spots added for yourself) show as "Their own spot" to members who aren't the owner's friends (`group_spot_name`).
+- **Group chat.** Members read and write `group_messages` (text, GIF; `plan` cards and `event` lines like "Ryan joined" come from the database). `unsend_group_message()`. No "delete for me" in groups. Typing goes over `group-typing:<group id>`, for members only. `my_groups()` lists your groups and invites with members, the last message and unread count.
+- **Group plans** (`plans.group_id`). `create_plan(…, group_id)` lets you invite anyone in the group, friends or not; `invite_to_plan` allows them too. The invite is one card in the group chat (`group_plan_card`, also when the host moves the time), not a DM to each: `send_plan_card` skips group members. Joining a group invites you to its plans that haven't ended. "Same time next week" keeps the group.
+- **Notifications:** `my_notifications()` gained `group_invite` (body = the group's name, id = `g:` + its id).
+- **Live:** `group_messages` and `group_members` are in the Realtime publication.
+
+---
+
 ## Timelapses and the feed
 
 **Recording** happens entirely in the browser. Photos go to the browser's IndexedDB and never leave the device unless shared.

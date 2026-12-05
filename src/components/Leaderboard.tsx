@@ -21,11 +21,14 @@ type Props = {
   myAvatarUrl?: string | null; // your real picture for the "You" row
   limit?: number; // show only the top N (and your own row if you're further down)
   onSeeAll?: () => void; // shows "See all ›" when more people than `limit`
+  title?: string; // "This week" unless given (a group's board: "This month", "All time")
+  note?: string | null; // small text after the title: "resets Monday" unless given; null = none
+  averageLabel?: string; // "Friend average" unless given ("Group average")
 };
 
 // The green "This week" leaderboard card: rank, photo, name, a bar, the hours; then the friend average.
 // The Friends tab shows the top 5 with "See all ›"; the Leaderboard page shows everyone.
-export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onSeeAll }: Props) {
+export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onSeeAll, title = 'This week', note = 'resets Monday', averageLabel = 'Friend average' }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const limited = limit !== undefined && !!board && board.length > limit;
@@ -38,11 +41,13 @@ export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onS
       <View style={styles.title}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
           <AppText weight="bold" size={18} color={colors.white}>
-            This week
+            {title}
           </AppText>
-          <AppText size={14} color="rgba(255,255,255,0.75)">
-            resets Monday
-          </AppText>
+          {note && (
+            <AppText size={14} color="rgba(255,255,255,0.75)">
+              {note}
+            </AppText>
+          )}
         </View>
         {limited && onSeeAll && (
           <Squishy onPress={onSeeAll} squish={0.88} hitSlop={8} accessibilityRole="button" accessibilityLabel="See the full leaderboard" style={styles.seeAll}>
@@ -71,7 +76,7 @@ export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onS
               <LeaderRow rank={myRank + 1} entry={board[myRank]} max={board[0].hours} myAvatarUrl={myAvatarUrl} />
             </>
           )}
-          <FriendAverage board={board} />
+          <FriendAverage board={board} label={averageLabel} />
         </>
       )}
     </View>
@@ -110,7 +115,7 @@ function LeaderRow({ rank, entry, max, myAvatarUrl }: { rank: number; entry: Lea
 }
 
 // "Friend average 3h 30m · you're 4h 36m ahead" under the leaderboard (worked out from everyone on it)
-function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
+function FriendAverage({ board, label }: { board: LeaderboardEntry[]; label: string }) {
   const colors = useColors();
   const styles = useStyles();
   const friends = board.filter((e) => !e.isYou);
@@ -123,7 +128,7 @@ function FriendAverage({ board }: { board: LeaderboardEntry[] }) {
   return (
     <View style={styles.average}>
       <AppText size={14} color="rgba(255,255,255,0.8)" style={{ flex: 1 }}>
-        Friend average{' '}
+        {label}{' '}
         <AppText weight="bold" size={14} color={colors.white}>
           {formatHours(average)}
         </AppText>

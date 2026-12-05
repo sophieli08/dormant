@@ -5,11 +5,13 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { tint } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { createPlan, createTopic, getFriends, getMyProfile, getMyTopics, getSpots } from '@/lib/api';
+import { createPlan, createTopic, getFriends, getMyGroups, getMyProfile, getMyTopics, getSpots, inviteToGroup } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
 import { listNames, nextPlanStart, nextSevenDays, planStartOnDay, sameDay } from '@/lib/plans';
 import { withDistances } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
+import type { Friend, Group } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
@@ -23,11 +25,15 @@ type Props = {
   onClose: () => void;
   onCreated: (planId: string) => void;
   friendId?: string; // start with this friend picked
+  groupId?: string; // start with this group picked (everyone in it invited)
 };
 
 // "New plan": four quick picks (where, when, what for, who), then Send.
 // Your usual spot comes first; nothing has to be typed.
-export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
+// Who: your groups come first. Picking one invites everyone in it (friends or not), makes it the
+// group's plan (its card goes in the group chat), and inviting friends who aren't in the group asks
+// whether to add them to the group too.
+export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { height } = useWindowDimensions();
@@ -37,6 +43,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const friends = useApi(() => (visible ? getFriends() : Promise.resolve(null)), [visible]);
   const topics = useApi(() => (visible ? getMyTopics() : Promise.resolve(null)), [visible]);
   const me = useApi(() => (visible ? getMyProfile() : Promise.resolve(null)), [visible]);
+  const groups = useApi(() => (visible ? getMyGroups() : Promise.resolve(null)), [visible]);
 
   const [spotId, setSpotId] = useState<string>();
   const [start, setStart] = useState(nextPlanStart);
@@ -45,6 +52,8 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const [newTopic, setNewTopic] = useState<string>(); // undefined = not typing one
   const [guestIds, setGuestIds] = useState<string[]>([]);
   const [title, setTitle] = useState('');
+  const [pickedGroup, setPickedGroup] = useState<string>();
+  const [seededGroup, setSeededGroup] = useState<string>(); // the group whose people were picked when it opened
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error>();
 
@@ -60,8 +69,20 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
       setNewTopic(undefined);
       setGuestIds(friendId ? [friendId] : []);
       setTitle('');
+      setPickedGroup(groupId);
+      setSeededGroup(undefined);
       setError(undefined);
     }
+  }
+
+  // your groups (not invites), and everyone in them who isn't you
+  const groupList: Group[] = (groups.data ?? []).filter((g) => g.myStatus === 'member');
+  const chosenGroup = groupList.find((g) => g.id === pickedGroup);
+  const groupPeople = (g: Group | undefined) => (g?.members ?? []).filter((m) => m.status === 'member' && !m.isYou).map((m) => m.id);
+  // opened from a group's page: once its people are loaded, they're all picked
+  if (visible && groupId && chosenGroup?.id === groupId && seededGroup !== groupId) {
+    setSeededGroup(groupId);
+    setGuestIds((ids) => [...new Set([...ids, ...groupPeople(chosenGroup)])]);
   }
 
   // your usual spot first, then the closest
@@ -81,7 +102,15 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
   const topicList = topics.data ?? [];
   const chosenTopics = topicIds.map((id) => topicList.find((t) => t.id === id)).filter((t) => !!t);
   const friendList = friends.data ?? [];
-  const guestNames = friendList.filter((f) => guestIds.includes(f.id)).map((f) => f.name.split(' ')[0]);
+  // people you can invite: your friends, and everyone in the group you picked
+  const friendIds = new Set(friendList.map((f) => f.id));
+  const strangers: Friend[] = (chosenGroup?.members ?? [])
+    .filter((m) => m.status === 'member' && !m.isYou && !friendIds.has(m.id))
+    .map((m) => ({ id: m.id, name: m.name, username: m.username, avatar: m.avatar }));
+  const people = [...strangers, ...friendList];
+  const guestNames = people.filter((f) => guestIds.includes(f.id)).map((f) => f.name.split(' ')[0]);
+  const inChosenGroup = new Set((chosenGroup?.members ?? []).map((m) => m.id)); // members and invites
+  const outsideGroup = chosenGroup ? friendList.filter((f) => guestIds.includes(f.id) && !inChosenGroup.has(f.id)) : [];
   const suggestedTitle = chosenTopics.length ? chosenTopics.map((t) => t.name).join(' + ').slice(0, 60) : chosenSpot ? `Study at ${chosenSpot.shortName}` : 'Study plan';
 
   function toggleTopic(id: string) {
@@ -93,6 +122,20 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
 
   function toggleGuest(id: string) {
     setGuestIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
+
+  // picking a group invites everyone in it; picking it again (or another one) takes back the
+  // people who came only with it (your friends you picked yourself stay)
+  function toggleGroup(g: Group) {
+    const leaving = chosenGroup ? groupPeople(chosenGroup) : [];
+    const keep = (ids: string[]) => ids.filter((id) => !leaving.includes(id) || friendIds.has(id));
+    if (chosenGroup?.id === g.id) {
+      setGuestIds((ids) => keep(ids).filter((id) => !groupPeople(g).includes(id)));
+      setPickedGroup(undefined);
+      return;
+    }
+    setGuestIds((ids) => [...new Set([...keep(ids), ...groupPeople(g)])]);
+    setPickedGroup(g.id);
   }
 
   async function addTopic() {
@@ -113,6 +156,14 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
     setError(undefined);
     if (!chosenSpot) return setError(new Error('Pick a spot'));
     const endsAt = new Date(start + length * 60_000);
+    // friends you invited who aren't in the plan's group: add them to the group too?
+    const alsoToGroup = chosenGroup && outsideGroup.length > 0
+      && await confirm(
+        `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${chosenGroup.name} too?`,
+        `They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.`,
+        `Add to ${chosenGroup.name}`,
+        'Just the plan',
+      );
     setSending(true);
     try {
       const id = await createPlan({
@@ -122,7 +173,10 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
         endsAt,
         topicIds,
         guestIds,
+        groupId: chosenGroup?.id,
       });
+      // the plan is made: a failed group invite doesn't undo it (they can be invited from the group)
+      if (alsoToGroup) await inviteToGroup(chosenGroup.id, outsideGroup.map((f) => f.id)).catch(() => {});
       onClose();
       onCreated(id);
     } catch (e) {
@@ -234,15 +288,22 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
               )}
             </Section>
 
-            {/* WHO */}
+            {/* WHO: your groups, then everyone you can invite */}
             <Section label="Who">
-              {friendList.length === 0 ? (
+              {groupList.length > 0 && (
+                <Row>
+                  {groupList.map((g) => (
+                    <Chip key={g.id} label={`${g.name} · ${g.memberCount}`} icon="people" picked={g.id === pickedGroup} onPress={() => toggleGroup(g)} />
+                  ))}
+                </Row>
+              )}
+              {people.length === 0 ? (
                 <AppText size={14} color={colors.mutedStrong}>
                   Add friends to invite them. You can still make a plan for yourself.
                 </AppText>
               ) : (
                 <View style={styles.wrap}>
-                  {friendList.map((f) => <GuestChip key={f.id} friend={f} picked={guestIds.includes(f.id)} onToggle={() => toggleGuest(f.id)} />)}
+                  {people.map((f) => <GuestChip key={f.id} friend={f} picked={guestIds.includes(f.id)} onToggle={() => toggleGuest(f.id)} />)}
                 </View>
               )}
             </Section>
@@ -267,9 +328,11 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId }: Props) {
               <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <>
-                <Ionicons name={guestNames.length ? 'paper-plane' : 'calendar'} size={20} color={colors.onPrimary} />
+                <Ionicons name={guestNames.length || chosenGroup ? 'paper-plane' : 'calendar'} size={20} color={colors.onPrimary} />
                 <AppText weight="bold" size={18} color={colors.onPrimary} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {guestNames.length ? `Send to ${listNames(guestNames)}` : 'Make plan'}
+                  {chosenGroup
+                    ? `Send to ${chosenGroup.name}${outsideGroup.length ? ` + ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))}` : ''}`
+                    : guestNames.length ? `Send to ${listNames(guestNames)}` : 'Make plan'}
                 </AppText>
               </>
             )}

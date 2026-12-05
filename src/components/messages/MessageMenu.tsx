@@ -11,7 +11,8 @@ type Props = {
   friendFirst: string;
   onClose: () => void;
   onUnsend: (m: Message) => void;
-  onDelete: (m: Message) => void;
+  onDelete?: (m: Message) => void; // one-to-one chats only: group chats have no "Delete for me"
+  group?: boolean; // a group chat: unsending removes it for everyone
 };
 
 type Action = { key: string; icon: ComponentProps<typeof Ionicons>['name']; label: string; sub?: string; danger?: boolean; run: () => void };
@@ -19,8 +20,8 @@ type Action = { key: string; icon: ComponentProps<typeof Ionicons>['name']; labe
 // What you can do with one message (hold it, or ⋯ on desktop):
 //   Copy           a text
 //   Unsend         your own text or GIF: gone for both of you, "You unsent a message" stays
-//   Delete for me  any message, from your side only
-export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete }: Props) {
+//   Delete for me  any message, from your side only (one-to-one chats)
+export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete, group = false }: Props) {
   const colors = useColors();
   const styles = useStyles();
   // keep showing the last message's actions while the sheet slides away
@@ -36,9 +37,9 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete 
       actions.push({ key: 'copy', icon: 'copy-outline', label: 'Copy', run: () => navigator.clipboard?.writeText(body).catch(() => {}) });
     }
     if (m.fromMe && !m.unsent && (m.kind === 'text' || m.kind === 'gif')) { // cards come from the database
-      actions.push({ key: 'unsend', icon: 'arrow-undo-outline', label: 'Unsend', sub: `Removes it for you and ${them}`, danger: true, run: () => onUnsend(m) });
+      actions.push({ key: 'unsend', icon: 'arrow-undo-outline', label: 'Unsend', sub: group ? 'Removes it for everyone' : `Removes it for you and ${them}`, danger: true, run: () => onUnsend(m) });
     }
-    actions.push({
+    if (onDelete) actions.push({
       key: 'delete',
       icon: 'trash-outline',
       label: 'Delete for me',

@@ -7,8 +7,8 @@ import { supabase } from './supabase';
 // Live updates (Supabase Realtime, see 20261201000017_live_updates.sql).
 //   useLiveSessions:   your or a friend's session started, paused, resumed or ended
 //   useLiveSpotCounts: the number of people studying at some spot changed
-//   useLiveMessages:   a message arrived in one of your chats (or you sent one from another tab),
-//                      or one was unsent
+//   useLiveMessages:   a message arrived in one of your chats or group chats (or you sent one from
+//                      another tab), or one was unsent
 //   onLiveNotifications: a comment, like, reaction, friend request or tag for you (see notifications.ts)
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
@@ -51,6 +51,9 @@ function open(kind: Kind) {
             // RLS: only messages you sent or received (20261203000033_messages.sql). Updates are unsends.
             .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, notify)
             .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, notify)
+            // group chats (RLS: groups you're in, 20261205000068_groups.sql)
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages' }, notify)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'group_messages' }, notify)
         : kind === 'notifications'
           ? supabase
               .channel(`live-notifications-${++opened}`)
@@ -62,6 +65,8 @@ function open(kind: Kind) {
               .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, notify)
               // friends tagging you on their sessions (RLS: tags on sessions you can see, and of you)
               .on('postgres_changes', { event: '*', schema: 'public', table: 'session_mates' }, notify)
+              // group invites to you, and people joining or leaving your groups
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'group_members' }, notify)
           : supabase.channel('spot-counts').on('broadcast', { event: 'spot_changed' }, notify);
   let joined = false;
   channels[kind] = channel.subscribe((status) => {
@@ -137,6 +142,7 @@ function watchComingBack() {
 export const useLiveSessions = (onChange: () => void) => useLive('sessions', onChange);
 export const useLiveSpotCounts = (onChange: () => void) => useLive('spot-counts', onChange);
 export const useLiveMessages = (onChange: () => void) => useLive('messages', onChange);
+export const useLiveNotifications = (onChange: () => void) => useLive('notifications', onChange);
 
 // Notifications, for something that's always on screen (the tab bar's count): no screen focus to
 // wait for, so it hears every new one, and coming back to the app. Returns a stop function.

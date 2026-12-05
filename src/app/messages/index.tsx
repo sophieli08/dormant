@@ -10,17 +10,20 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { makeStyles, screenPadding, size, squircle, useColors } from '@/constants/theme';
-import { getConversations, getFriends, getMessages, getPerson } from '@/lib/api';
-import { useLiveMessages, useLiveSessions } from '@/lib/live';
+import { GroupAvatar } from '@/components/groups/GroupAvatar';
+import { NewGroupSheet } from '@/components/groups/GroupSheets';
+import { getConversations, getFriends, getMessages, getMyGroups, getPerson } from '@/lib/api';
+import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { prefetch, useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
-import type { Conversation, Friend } from '@/types';
+import type { Conversation, Friend, Group } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const openChat = (friendId: string) => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id: friendId } }));
+const openGroupChat = (groupId: string) => slide('forward', () => router.push({ pathname: '/messages/group/[id]', params: { id: groupId } }));
 const firstName = (name: string) => name.split(' ')[0];
 const isStudying = (f: Friend) => f.studyingForMin !== undefined;
 
@@ -28,18 +31,23 @@ const isStudying = (f: Friend) => f.studyingForMin !== undefined;
 //   - search your friends
 //   - a row of your friends across the top, the ones studying now first, with where they are in a
 //     little bubble over their photo
-//   - your chats, newest first, the time on the right; unread ones are bold with a count. Tap the
-//     photo for their profile, anywhere else on the row for the chat.
-// The pencil (or "Send message" when there are no chats yet) starts a chat with any friend.
+//   - your chats and group chats, newest first, the time on the right; unread ones are bold with a
+//     count. Tap a friend's photo for their profile, anywhere else on the row for the chat.
+// The pencil (or "Send message" when there are no chats yet) starts a chat with any friend, or a
+// new group (which comes with its group chat).
 export default function Messages() {
   useSlideTarget();
   const colors = useColors();
   const chats = useApi(getConversations, [], 'conversations');
   const friends = useApi(getFriends, [], 'friends');
-  const refresh = usePullToRefresh([chats, friends]);
+  const groups = useApi(getMyGroups, [], 'my-groups');
+  const refresh = usePullToRefresh([chats, friends, groups]);
   const [picking, setPicking] = useState(false);
+  const [makingGroup, setMakingGroup] = useState(false);
   const [search, setSearch] = useState('');
   useLiveMessages(chats.reload);
+  useLiveMessages(groups.reload);
+  useLiveNotifications(groups.reload); // joined a group from the bell, or someone renamed one
   useLiveSessions(friends.reload);
 
   // your most recent chats open straight away: load them now (same names as the chat screen's)
@@ -56,6 +64,13 @@ export default function Messages() {
   const matches = (friends.data ?? []).filter(
     (f) => f.name.toLowerCase().includes(q) || f.username?.toLowerCase().includes(q),
   );
+  const groupChats = (groups.data ?? []).filter((g) => g.myStatus === 'member');
+  const groupMatches = groupChats.filter((g) => g.name.toLowerCase().includes(q));
+  // one list, newest first: chats with friends and group chats
+  const inbox: ({ kind: 'dm'; chat: Conversation; at: string } | { kind: 'group'; group: Group; at: string })[] = [
+    ...(chats.data ?? []).map((c) => ({ kind: 'dm' as const, chat: c, at: c.lastAt })),
+    ...groupChats.map((g) => ({ kind: 'group' as const, group: g, at: g.lastAt ?? g.invitedAt })),
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
   // studying now first, then A to Z (getFriends is already A to Z)
   const strip = [...(friends.data ?? [])].sort((a, b) => Number(isStudying(b)) - Number(isStudying(a)));
 
@@ -66,7 +81,7 @@ export default function Messages() {
         <Heading mobileSize={size.logo}>Messages</Heading>
         <IconButton icon="create-outline" iconSize={28} label="New message" onPress={() => setPicking(true)} />
       </View>
-      <SearchBar value={search} onChangeText={setSearch} placeholder="Search friends" />
+      <SearchBar value={search} onChangeText={setSearch} placeholder="Search friends and groups" />
 
       {q ? (
         // searching: friends whose name or @username matches
@@ -74,12 +89,13 @@ export default function Messages() {
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : !friends.data ? (
           <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
-        ) : matches.length === 0 ? (
+        ) : matches.length === 0 && groupMatches.length === 0 ? (
           <AppText size={14} color={colors.mutedStrong}>
-            No friends match “{search.trim()}”.
+            No friends or groups match “{search.trim()}”.
           </AppText>
         ) : (
           <View>
+            {groupMatches.map((g) => <GroupChatRow key={g.id} group={g} />)}
             {matches.map((f) => <FriendRow key={f.id} friend={f} onPress={() => openChat(f.id)} />)}
           </View>
         )
@@ -91,20 +107,37 @@ export default function Messages() {
             <ErrorMessage error={chats.error} onRetry={chats.reload} />
           ) : !chats.data ? (
             <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
-          ) : chats.data.length === 0 ? (
+          ) : inbox.length === 0 ? (
             <EmptyInbox onStart={() => setPicking(true)} />
           ) : (
             <View>
               <AppText weight="bold" size={16} style={{ marginBottom: 4 }}>
                 Messages
               </AppText>
-              {chats.data.map((c) => <ChatRow key={c.friend.id} chat={c} />)}
+              {inbox.map((item) =>
+                item.kind === 'dm' ? <ChatRow key={item.chat.friend.id} chat={item.chat} /> : <GroupChatRow key={item.group.id} group={item.group} />,
+              )}
             </View>
           )}
         </>
       )}
 
-      <FriendPicker visible={picking} onClose={() => setPicking(false)} />
+      <FriendPicker
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onNewGroup={() => {
+          setPicking(false);
+          setMakingGroup(true);
+        }}
+      />
+      <NewGroupSheet
+        visible={makingGroup}
+        onClose={() => setMakingGroup(false)}
+        onCreated={(id) => {
+          groups.reload();
+          openGroupChat(id);
+        }}
+      />
     </Screen>
   );
 }
@@ -194,6 +227,47 @@ function ChatRow({ chat: c }: { chat: Conversation }) {
   );
 }
 
+// A group chat in the list: the group's picture and name, the last message, and unread
+function GroupChatRow({ group: g }: { group: Group }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const unread = g.unread > 0;
+  return (
+    <Pressable
+      onPress={() => openGroupChat(g.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`Group chat ${g.name}${unread ? `, ${g.unread} unread` : ''}${g.preview ? `: ${g.preview}` : ''}${g.ago ? `, ${g.ago}` : ''}`}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+    >
+      <GroupAvatar group={g} size={56} />
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+          <AppText weight={unread ? 'bold' : 'semibold'} size={16} numberOfLines={1} style={{ flex: 1 }}>
+            {g.name}
+          </AppText>
+          {g.ago && (
+            <AppText size={12} weight={unread ? 'bold' : 'regular'} color={unread ? colors.primary : colors.mutedStrong}>
+              {g.ago}
+            </AppText>
+          )}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <AppText size={14} weight={unread ? 'semibold' : 'regular'} color={unread ? colors.forest : colors.mutedStrong} numberOfLines={1} style={{ flex: 1 }}>
+            {g.preview ?? `${g.memberCount} ${g.memberCount === 1 ? 'person' : 'people'}`}
+          </AppText>
+          {unread && (
+            <View style={styles.count}>
+              <AppText weight="bold" size={11} color={colors.onPrimary}>
+                {g.unread > 99 ? '99+' : g.unread}
+              </AppText>
+            </View>
+          )}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
 // No chats yet: a big paper plane in a circle, and a button to start one.
 function EmptyInbox({ onStart }: { onStart: () => void }) {
   const colors = useColors();
@@ -245,8 +319,8 @@ function FriendRow({ friend: f, onPress }: { friend: Friend; onPress: () => void
   );
 }
 
-// "New message": your friends, A to Z
-function FriendPicker({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+// "New message": a new group chat, then your friends, A to Z
+function FriendPicker({ visible, onClose, onNewGroup }: { visible: boolean; onClose: () => void; onNewGroup: () => void }) {
   const colors = useColors();
   const { height } = useWindowDimensions();
   const friends = useApi(() => (visible ? getFriends() : Promise.resolve(null)), [visible]);
@@ -263,6 +337,7 @@ function FriendPicker({ visible, onClose }: { visible: boolean; onClose: () => v
           </AppText>
         ) : (
           <ScrollView showsVerticalScrollIndicator={false}>
+            <NewGroupRow onPress={onNewGroup} />
             {friends.data.map((f) => (
               <FriendRow
                 key={f.id}
@@ -280,7 +355,28 @@ function FriendPicker({ visible, onClose }: { visible: boolean; onClose: () => v
   );
 }
 
+function NewGroupRow({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="New group chat" style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+      <View style={styles.newGroupIcon}>
+        <Ionicons name="people" size={22} color={colors.forest} aria-hidden />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText weight="semibold" size={16}>
+          New group
+        </AppText>
+        <AppText size={13} color={colors.mutedStrong}>
+          A group chat, plus everyone’s hours and a leaderboard
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
+  newGroupIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageTint },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   rowText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' },
   count: { minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },

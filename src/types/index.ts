@@ -197,6 +197,7 @@ export type Plan = {
   invitedAt: string;            // when you were invited ("Ryan invited you 2h ago"), or asked again after a reschedule
   movedFrom: string | null;     // the start time before the host last rescheduled it ("was Thu 8 PM"); null = never moved
   movedFromSpot: string | null; // the spot before the host last moved it ("Moved from Van Pelt"); null = never moved
+  group: { id: string; name: string | null } | null; // a plan for a group (name null = you're not in it); null = just people
 };
 
 // A finished session in the friends' feed or your Sessions feed.
@@ -239,7 +240,8 @@ export type NotificationKind =
   | 'now_friends'     // you accepted their request
   | 'friend_accepted' // accepted your request
   | 'tagged'          // tagged you on their session: you were working together (body = the spot)
-  | 'joined';         // the Dormant team only: someone new signed up (and is auto-friended with you)
+  | 'joined'          // the Dormant team only: someone new signed up (and is auto-friended with you)
+  | 'group_invite';   // invited you to a group (body = the group's name; Join / Decline)
 
 export type Notification = {
   id: string;
@@ -255,6 +257,7 @@ export type Notification = {
   tagId: string | null;         // 'tagged': the tag, for "Add to my hours" and "Remove"
   minutes: number | null;       // 'tagged': how long their session was, once it's over
   claim: TagClaim | null;       // 'tagged': can you add it to your hours? (null = too long ago)
+  groupId: string | null;       // 'group_invite': the group
 };
 
 // 'running' = they're still going and you aren't timing; 'can_add' = it's over and you weren't
@@ -296,7 +299,7 @@ export type Conversation = {
 export type Message = {
   id: string;
   fromMe: boolean;
-  kind: 'text' | 'gif' | 'plan' | 'post';
+  kind: 'text' | 'gif' | 'plan' | 'post' | 'event'; // 'event': group chats only ("Ryan joined")
   body: string | null;          // text, swear words already starred out
   gif: Gif | null;
   planId: string | null;        // a plan card; null once the plan is cancelled
@@ -304,3 +307,52 @@ export type Message = {
   at: string;                   // ISO
   unsent: boolean;              // the sender took it back: body and gif are gone
 };
+
+// ---------- Groups ----------
+// A named circle of people with its own page (hours, leaderboard, history, plans) and group chat.
+// 20261205000068_groups.sql
+
+export type GroupMember = {
+  id: string;
+  name: string;
+  username: string | null;
+  avatar: ImageSourcePropType;
+  status: 'member' | 'invited';  // invited = hasn't joined yet
+  isYou: boolean;
+  isOwner: boolean;
+  invitedByYou: boolean;         // you can take back an invite you sent
+};
+
+export type Group = {
+  id: string;
+  name: string;                  // "bome"
+  myStatus: 'member' | 'invited';
+  isOwner: boolean;              // you can remove people
+  invitedBy: { id: string; name: string } | null; // who invited you (invites)
+  invitedAt: string;
+  members: GroupMember[];        // members first (longest in first), then invites
+  memberCount: number;           // members only
+  preview: string | null;        // the chat's last message ("Ryan: see you there"); null = nothing yet
+  lastAt: string | null;         // ISO
+  ago: string | null;            // "5m"
+  unread: number;
+};
+
+// Someone in the group studying right now
+export type GroupStudying = { id: string; name: string; avatar: ImageSourcePropType; spot: string; spotId: string; minutes: number; isYou: boolean };
+
+// One finished session in a group's history
+export type GroupSession = {
+  sessionId: string;
+  person: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  spot: string;
+  duration: string;              // "1h 20m"
+  topics: Topic[];
+  endedAt: string;               // ISO (the cursor for the next page)
+  ago: string;                   // "3h ago"
+  timelapse: boolean;            // shared one
+  canWatch: boolean;             // yours or a friend's: timelapses stay friends-only
+};
+
+// A group chat message: who sent it, for the name and photo beside theirs
+export type GroupMessage = Message & { sender: { id: string; name: string; avatar: ImageSourcePropType } };

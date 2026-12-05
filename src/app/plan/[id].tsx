@@ -227,6 +227,19 @@ export default function PlanPage() {
           </InfoRow>
         </Pressable>
         <Divider />
+        {/* a group's plan: its page (and group chat) is one tap away */}
+        {plan.group?.name && (
+          <>
+            <Pressable onPress={() => router.push({ pathname: '/group/[id]', params: { id: plan.group!.id } })} accessibilityRole="link">
+              <InfoRow icon="people-outline" title={`For ${plan.group.name}`} chevron>
+                <AppText size={14} color={colors.mutedStrong}>
+                  Everyone in the group is invited
+                </AppText>
+              </InfoRow>
+            </Pressable>
+            <Divider />
+          </>
+        )}
         {canPickTopics && (
           <>
             <Pressable onPress={() => setPickingTopics(true)} accessibilityRole="button" accessibilityLabel="What you’re working on. Change.">

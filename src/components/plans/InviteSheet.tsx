@@ -4,10 +4,11 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, radius, squircle, useColors } from '@/constants/theme';
-import { getFriends, inviteToPlan } from '@/lib/api';
+import { getFriends, getGroup, inviteToGroup, inviteToPlan } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
-import type { Plan } from '@/types';
+import type { Friend, Plan } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
@@ -20,11 +21,15 @@ type Props = {
 };
 
 // "Invite more": your friends who aren't on the plan yet. Works before the plan and while it's happening.
+// On a group's plan, everyone in the group too (friends or not), and inviting friends who aren't in
+// the group asks whether to add them to the group as well.
 export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { height } = useWindowDimensions();
   const friends = useApi(() => (visible ? getFriends() : Promise.resolve(null)), [visible]);
+  const groupId = plan.group?.name ? plan.group.id : null; // you're in the plan's group
+  const group = useApi(() => (visible && groupId ? getGroup(groupId).catch(() => null) : Promise.resolve(null)), [visible, groupId]);
   const [picked, setPicked] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error>();
@@ -40,8 +45,14 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
   }
 
   const onPlan = new Set(plan.people.map((p) => p.id));
-  const list = (friends.data ?? []).filter((f) => !onPlan.has(f.id));
+  const friendIds = new Set((friends.data ?? []).map((f) => f.id));
+  const groupMembers: Friend[] = (group.data?.members ?? [])
+    .filter((m) => m.status === 'member' && !m.isYou && !friendIds.has(m.id))
+    .map((m) => ({ id: m.id, name: m.name, username: m.username, avatar: m.avatar }));
+  const list = [...groupMembers, ...(friends.data ?? [])].filter((f) => !onPlan.has(f.id));
   const names = list.filter((f) => picked.includes(f.id)).map((f) => f.name.split(' ')[0]);
+  const inGroup = new Set((group.data?.members ?? []).map((m) => m.id)); // members and invites
+  const outsideGroup = group.data ? (friends.data ?? []).filter((f) => picked.includes(f.id) && !inGroup.has(f.id)) : [];
 
   function toggle(id: string) {
     setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
@@ -49,10 +60,20 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
 
   async function send() {
     if (sending || picked.length === 0) return;
+    const g = group.data;
+    const alsoToGroup = !!g && outsideGroup.length > 0
+      && await confirm(
+        `Add ${listNames(outsideGroup.map((f) => f.name.split(' ')[0]))} to ${g.name} too?`,
+        'They’re invited to the plan either way. In the group, they’d see everyone’s hours and the group chat once they join.',
+        `Add to ${g.name}`,
+        'Just the plan',
+      );
     setSending(true);
     setError(undefined);
     try {
       await inviteToPlan(plan.id, picked);
+      // the plan invite went out: a failed group invite doesn't undo it
+      if (alsoToGroup && g) await inviteToGroup(g.id, outsideGroup.map((f) => f.id)).catch(() => {});
       onClose();
       onInvited();
     } catch (e) {
@@ -72,7 +93,7 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
         )
       ) : list.length === 0 ? (
         <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
-          {friends.data.length === 0 ? 'Add friends to invite them.' : 'All your friends are already on this plan.'}
+          {friends.data.length === 0 && groupMembers.length === 0 ? 'Add friends to invite them.' : 'Everyone you could invite is already on this plan.'}
         </AppText>
       ) : (
         <>

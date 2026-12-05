@@ -7,6 +7,7 @@ import { OptionSheet } from '@/components/OptionSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { PlansSection } from '@/components/plans/PlansSection';
+import { GroupsSection } from '@/components/groups/GroupsSection';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
@@ -16,13 +17,14 @@ import {
   getFriendRequests,
   getFriendsStudying,
   getLeaderboard,
+  getMyGroups,
   getMyPlans,
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
-import { useLiveSessions } from '@/lib/live';
+import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
@@ -50,8 +52,13 @@ export default function Friends() {
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
   const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
   const plansApi = useApi(() => getMyPlans());
+  const groupsApi = useApi(() => getMyGroups(), [], 'my-groups');
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, groupsApi]);
+  // live: group invites, people joining, and new group chat messages (the unread dots)
+  const reloadGroups = groupsApi.reload;
+  useLiveNotifications(reloadGroups);
+  useLiveMessages(reloadGroups);
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
   useLiveSessions(
     useCallback(() => {
@@ -76,7 +83,8 @@ export default function Friends() {
       reloadMe();
       reloadActive();
       reloadPlans(); // back from a plan: answers, new plans and cancellations show up
-    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans]),
+      reloadGroups(); // back from a group: renamed, left, read
+    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans, reloadGroups]),
   );
   const visible = sharing ?? me?.shareStudying ?? true;
   const [choosing, setChoosing] = useState(false);
@@ -161,6 +169,9 @@ export default function Friends() {
 
       {/* Study plans: invites, what's happening now, what's coming up */}
       <PlansSection plans={plansApi.data} error={plansApi.error} reload={reloadPlans} />
+
+      {/* Groups: invites to answer, and your groups (each has its own page and group chat) */}
+      <GroupsSection groups={groupsApi.data} error={groupsApi.error} reload={reloadGroups} />
 
       {/* Now studying */}
       <Card
