@@ -8,22 +8,24 @@ import { SquircleImage } from '@/components/SquircleImage';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { WorkingWith } from '@/components/WorkingWith';
+import { SongPicker } from '@/components/songs/SongPicker';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { videoName } from '@/components/timelapse/ShareCard';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
-import { deleteSession, getSession, unshareTimelapse, updateSession } from '@/lib/api';
+import { deleteSession, getSession, getSessionSong, setSessionSong, unshareTimelapse, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
 import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
+import type { Song } from '@/lib/songs';
 import Ionicons from '@/components/Ionicons';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
@@ -46,6 +48,44 @@ export default function SessionDetail() {
         <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
       )}
     </Screen>
+  );
+}
+
+// The session's song, after posting too: add one, change it or take it off. Saves right away.
+function SessionSong({ sessionId }: { sessionId: string }) {
+  const [song, setSong] = useState<Song | null>();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<Error>();
+
+  useEffect(() => {
+    let live = true;
+    getSessionSong(sessionId).then((s) => live && setSong(s), () => live && setSong(null));
+    return () => {
+      live = false;
+    };
+  }, [sessionId]);
+
+  async function change(next: Song | null) {
+    const before = song ?? null;
+    setSong(next); // show it straight away; put the old one back if saving fails
+    setSaving(true);
+    setError(undefined);
+    try {
+      await setSessionSong(sessionId, next);
+    } catch (e) {
+      setSong(before);
+      setError(e as Error);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (song === undefined) return null; // loading
+  return (
+    <>
+      <SongPicker song={song} onChange={change} disabled={saving} />
+      <ErrorMessage error={error} />
+    </>
   );
 }
 
@@ -206,6 +246,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </Heading>
           <TimelapsePlayer media={media} />
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
+          <SessionSong sessionId={session.id} />
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
           <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} name={videoName(session)} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
