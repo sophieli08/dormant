@@ -51,7 +51,7 @@ export default function Friends() {
   const { data: activity, error: activityError, reload: reloadActivity } = activityApi;
   const { data: board, error: boardError, reload: reloadBoard } = boardApi;
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
-  const activeApi = useApi(() => getActiveSession()); // "They can see you're at Van Pelt"
+  const activeApi = useApi(() => getActiveSession()); // "They can see you’re at Van Pelt"
   const plansApi = useApi(() => getMyPlans());
   const groupsApi = useApi(() => getMyGroups(), [], 'my-groups');
   const me = meApi.data;
@@ -125,7 +125,7 @@ export default function Friends() {
           onPress={() => router.push('/add-friends')}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={requestCount ? `Add friends, ${requestCount} requests waiting` : 'Add friends'}
+          accessibilityLabel={requestCount ? `Add friends, ${requestCount} ${requestCount === 1 ? 'request' : 'requests'} waiting` : 'Add friends'}
           style={styles.addButton}
         >
           <Ionicons name="add" size={20} color={colors.onPrimary} />
@@ -320,7 +320,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
         <AppText size={12} color={colors.mutedStrong}>
           {item.detail}
         </AppText>
-        {/* each person's own timelapse: "Watch timelapse", or "Watch Ryan's" and "Watch Carol's" */}
+        {/* each person's own timelapse: "Watch timelapse", or "Watch Ryan’s" and "Watch Carol’s" */}
         {item.timelapse && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {item.people.filter((p) => p.timelapse).map((person) => {

@@ -444,8 +444,8 @@ const useStyles = makeStyles((colors) => ({
   full: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 38, alignSelf: 'flex-start', backgroundColor: colors.surface, ...squircle(19) },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   inlineStart: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  remoteTile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: '#000' },
+  remoteTile: { width: 132, height: 176, ...squircle(12), overflow: 'hidden', backgroundColor: '#000' },
   liveBadge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.5)' },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },
-  tilePlaceholder: { width: 96, height: 128, ...squircle(12), backgroundColor: colors.pine },
+  tilePlaceholder: { width: 132, height: 176, ...squircle(12), backgroundColor: colors.pine },
 }));

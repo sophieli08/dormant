@@ -12,14 +12,15 @@ type Props = {
   renderIcon?: (size: number, color: string) => ReactNode; // a custom icon instead (e.g. Messages' chat bubble)
   iconSize?: number;    // default: 28 on big buttons, 20 on normal ones
   big?: boolean;        // the tall "Lock in" / "Start locking in" style
-  outline?: boolean;    // liquid glass instead of a solid color ("Edit session", "Done")
+  outline?: boolean;    // a light tint instead of dark green ("Edit session", "Done")
+  full?: boolean;       // full width on desktop too (forms like Log in), instead of fitting its text
   disabled?: boolean;
   loading?: boolean;    // shows a spinner instead of the text
   height?: number;      // override the height (e.g. 62 to match the Open/Focus switch)
 };
 
-// The app's main button: a liquid glass pill (PillButton). Dark green glass, or clear glass with `outline`.
-export function Button({ title, onPress, icon, renderIcon, iconSize, big = false, outline = false, disabled = false, loading = false, height }: Props) {
+// The app's main button: a solid pill (PillButton). Dark green, or a light tint with `outline`.
+export function Button({ title, onPress, icon, renderIcon, iconSize, big = false, outline = false, full = false, disabled = false, loading = false, height }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const desktop = useDesktopLayout();
@@ -29,7 +30,7 @@ export function Button({ title, onPress, icon, renderIcon, iconSize, big = false
     styles.button,
     big && styles.big,
     outline && styles.outline,
-    desktop && styles.desktop,
+    desktop && !full && styles.desktop,
     desktop && big && { minHeight: 50 },
     height !== undefined && { height }, // an explicit height wins, on desktop too (to match a switch beside it)
   ];

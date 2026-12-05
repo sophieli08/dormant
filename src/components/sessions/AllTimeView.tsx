@@ -11,8 +11,8 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
   const colors = useColors();
   const styles = useStyles();
   const tiles = [
-    { value: String(data.sessions), label: 'sessions' },
-    { value: `${data.longestStreakDays} days`, label: 'longest streak' },
+    { value: String(data.sessions), label: data.sessions === 1 ? 'session' : 'sessions' },
+    { value: `${data.longestStreakDays} ${data.longestStreakDays === 1 ? 'day' : 'days'}`, label: 'longest streak' },
     { value: formatHours(data.longestSessionHours), label: 'longest session' },
     { value: formatHours(data.averageSessionHours), label: 'average session' },
   ];

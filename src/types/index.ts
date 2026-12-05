@@ -44,7 +44,7 @@ export type StudyMode = 'open' | 'focus';
 export type StudySession = {
   id: string;
   userId: string;
-  spot: Pick<Spot, 'id' | 'name' | 'image'>;  // just these 3 fields of a Spot
+  spot: Pick<Spot, 'id' | 'name' | 'image'> & Partial<Pick<Spot, 'latitude' | 'longitude'>>; // where it is: ends it when you leave (StillStudying.tsx)
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
   project?: string;             // older sessions: typed text from before topics ("Dormant")
   projectTag?: string;          // older sessions: "Spark Work"
@@ -190,7 +190,7 @@ export type PlanPerson = {
 export type Plan = {
   id: string;
   title: string;                // "Midterm grind"
-  spot: Pick<Spot, 'id' | 'name' | 'shortName' | 'image' | 'week'>;
+  spot: Pick<Spot, 'id' | 'name' | 'shortName' | 'image' | 'week' | 'address'>;
   myTopics: Topic[];            // what you're working on at it (everyone picks their own; see PlanPerson.topics)
   startsAt: string;             // ISO
   endsAt: string;

@@ -183,7 +183,7 @@ const useStyles = makeStyles((colors) => ({
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: colors.surface, // the card behind (white would glow in dark mode)
   },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 8 },
   save: {

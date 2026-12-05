@@ -6,6 +6,7 @@ import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
 import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
+import { Badges } from '@/components/badges/Badges';
 import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/Button';
@@ -130,6 +131,9 @@ export default function PersonPage() {
       {/* the groups and friends you have in common */}
       <SharedGroups userId={id} />
       <MutualFriends friends={mutual.data} />
+
+      {/* the badges they've earned */}
+      <Badges userId={id} />
 
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 

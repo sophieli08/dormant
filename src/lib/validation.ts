@@ -15,7 +15,7 @@ export function validatePassword(password: string) {
 }
 
 export function validateMatch(password: string, confirm: string) {
-  if (password !== confirm) return "Passwords don't match";
+  if (password !== confirm) return "Passwords don’t match";
 }
 
 // Usernames: 3–20 letters, numbers, "_" or ".", starting with a letter or number. Saved lowercase.

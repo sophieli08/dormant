@@ -22,6 +22,7 @@ import { censor } from './censor';
 import { cleanUsername, validateUsername } from './validation';
 import { getCurrentSession, noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
+import type { Badge, BadgeKey } from './badges';
 
 // ---------- Spots ----------
 
@@ -139,14 +140,14 @@ export async function addMySpot(spot: {
     note: spot.note ?? null,
   });
   // P0001: one of the function's own messages ("Give the spot a name", ...), written for people
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't add that spot. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t add that spot. Try again.");
   return data as string;
 }
 
 /** Moves one of your own spots to where you are, so Lock in suggests it when you're there. */
 export async function placeMySpot(spotId: string, here: { latitude: number; longitude: number }): Promise<void> {
   const { error } = await supabase.rpc('place_my_spot', { spot: spotId, lat: here.latitude, lng: here.longitude });
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't move that spot. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t move that spot. Try again.");
 }
 
 // ---------- Reviewing spot pitches (developers, 20261204000060) ----------
@@ -187,7 +188,7 @@ export async function amDeveloper(): Promise<boolean> {
 /** The pitches waiting for a decision, oldest first. */
 export async function getSpotPitches(): Promise<SpotPitch[]> {
   const { data, error } = await supabase.rpc('spot_pitches_to_review');
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't load the pitches. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t load the pitches. Try again.");
   const hhmm = (t: string) => t.slice(0, 5);
   return (data as PitchRow[]).map((r) => {
     const usual: SpotHours = r.opens_at && r.closes_at ? { opens: hhmm(r.opens_at), closes: hhmm(r.closes_at) } : 'open24';
@@ -245,7 +246,7 @@ export function toStoredHours(week: SpotHours[]) {
 export async function uploadSpotPhoto(spotId: string, photo: Blob): Promise<string> {
   const name = `${spotId}-${Date.now()}.jpg`;
   const { error } = await supabase.storage.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
-  if (error) throw new Error("Couldn't upload the photo. Try again.");
+  if (error) throw new Error("Couldn’t upload the photo. Try again.");
   return name;
 }
 
@@ -270,27 +271,27 @@ export async function approveSpotPitch(pitch: {
     image_url: pitch.photo,
     building: pitch.building,
   });
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't add that spot. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t add that spot. Try again.");
 }
 
 /** Decline: the spot stays the pitcher's own. */
 export async function declineSpotPitch(pitchId: string): Promise<void> {
   const { error } = await supabase.rpc('decline_spot_pitch', { pitch: pitchId });
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't decline that pitch. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t decline that pitch. Try again.");
 }
 
 /** Removes a spot you added from your list (20261204000052_...remove_spots...sql). One with past
  *  sessions or plans is only put away, so those still show where they were. Not for your dorm. */
 export async function removeMySpot(spotId: string): Promise<void> {
   const { error } = await supabase.rpc('remove_my_spot', { spot: spotId });
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't remove that spot. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t remove that spot. Try again.");
 }
 
 /** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
 export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
 async function loadCollegeHouses(): Promise<CollegeHouse[]> {
   const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('name');
-  if (error) throw new Error("Couldn't load the college houses. Try again.");
+  if (error) throw new Error("Couldn’t load the college houses. Try again.");
   return (data as { name: string; short_name: string; first_year: boolean }[]).map((h) => ({ name: h.name, shortName: h.short_name, firstYear: h.first_year }));
 }
 
@@ -304,14 +305,14 @@ async function loadMyDorm(): Promise<string | null> {
     .eq('is_dorm', true)
     .eq('archived', false)
     .maybeSingle();
-  if (error) throw new Error("Couldn't load your dorm. Try again.");
+  if (error) throw new Error("Couldn’t load your dorm. Try again.");
   return (data?.building as string | undefined) ?? null;
 }
 
 /** Sets where you live (null = clear it). Your "My dorm" spot moves there, or is put away. */
 export async function setMyDorm(house: string | null): Promise<void> {
   const { error } = await supabase.rpc('set_my_dorm', { house });
-  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn't save your dorm. Try again.");
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t save your dorm. Try again.");
 }
 
 export const getSpots = (search = '') => shared(`spots:${search}`, () => loadSpots(search));
@@ -327,7 +328,7 @@ async function loadSpots(search: string): Promise<Spot[]> {
     supabase.from('spot_status').select('*'),
     friendsInTheirDorms(),
   ]);
-  if (spots.error) throw new Error("Couldn't load study spots. Check your connection and try again.");
+  if (spots.error) throw new Error("Couldn’t load study spots. Check your connection and try again.");
 
   const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
   return (spots.data as SpotRow[])
@@ -341,7 +342,7 @@ export async function getSpot(id: string): Promise<Spot> {
     supabase.from('spots').select('*').eq('id', id).maybeSingle(),
     supabase.from('spot_status').select('*').eq('spot_id', id).maybeSingle(),
   ]);
-  if (spot.error) throw new Error("Couldn't load this spot. Check your connection and try again.");
+  if (spot.error) throw new Error("Couldn’t load this spot. Check your connection and try again.");
   if (!spot.data) throw new Error('Spot not found');
   const row = spot.data as SpotRow;
   return withHousemates(toSpot(row, (status.data as SpotStatusRow | null) ?? undefined), row.is_dorm ? await friendsInTheirDorms() : []);
@@ -392,12 +393,12 @@ type SessionRow = {
   focus_minutes: number;
   break_minutes: number;
   timelapse_frames: number | null;
-  spot: { id: string; name: string; image_url: string | null } | null;
+  spot: { id: string; name: string; image_url: string | null; latitude?: number | null; longitude?: number | null } | null;
   mates: { user_id: string; created_at: string; profile: ProfileRow | null }[] | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
+  'id, user_id, project, project_tag, notes, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -407,6 +408,8 @@ function toSession(row: SessionRow): StudySession {
       id: row.spot?.id ?? '',
       name: row.spot?.name ?? 'Unknown spot',
       image: spotImage(row.spot?.image_url ?? null),
+      latitude: row.spot?.latitude ?? null,
+      longitude: row.spot?.longitude ?? null,
     },
     topics: (row.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
     project: row.project ?? undefined,
@@ -437,7 +440,7 @@ async function myId() {
 /** One session (yours, or a friend's) with its spot. Used by session detail and recap. */
 export async function getSession(id: string): Promise<StudySession> {
   const { data, error } = await supabase.from('study_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
-  if (error) throw new Error("Couldn't load this session. Try again.");
+  if (error) throw new Error("Couldn’t load this session. Try again.");
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
 }
@@ -445,7 +448,7 @@ export async function getSession(id: string): Promise<StudySession> {
 function sessionError(error: { message: string }) {
   return new Error(/already ended/i.test(error.message)
     ? 'This session has already ended'
-    : "Couldn't update your session. Check your connection and try again.");
+    : "Couldn’t update your session. Check your connection and try again.");
 }
 
 export function getActiveSession(signal?: AbortSignal): Promise<StudySession | null> {
@@ -468,7 +471,7 @@ async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | n
   const { data, error } = await query.maybeSingle();
   // A read started before Lock in or End can finish after it. Keep the newer session state.
   if (signal?.aborted || getCurrentSession() !== previous) return getCurrentSession();
-  if (error) throw new Error("Couldn't load your session. Try again.");
+  if (error) throw new Error("Couldn’t load your session. Try again.");
   let session = data ? toSession(data as unknown as SessionRow) : null;
   if (session && Date.now() - Date.parse(session.startedAt) > FORGOTTEN_AFTER_MS) {
     await supabase.rpc('end_my_stale_sessions');
@@ -487,7 +490,7 @@ export async function startSession(spotId: string, project?: string, mode: Study
     .single();
   if (error) {
     if (/already have a session running|pick a spot|logged out/i.test(error.message)) throw new Error(error.message);
-    throw new Error("Couldn't start your session. Check your connection and try again.");
+    throw new Error("Couldn’t start your session. Check your connection and try again.");
   }
   const session = toSession(data as unknown as SessionRow);
   // this device locked in: it's the one whose camera starts by itself (TimelapseSection.tsx)
@@ -506,7 +509,7 @@ async function sessionAction(fn: string, args: Record<string, unknown>): Promise
 // Replaces a session's topics (your own session and topics only; at most 5)
 async function setSessionTopics(sessionId: string, topicIds: string[]) {
   const { error } = await supabase.rpc('set_session_topics', { session_id: sessionId, topic_ids: topicIds });
-  if (error) throw new Error(/at most 5/i.test(error.message) ? 'Pick at most 5 topics' : "Couldn't save your topics. Try again.");
+  if (error) throw new Error(/at most 5/i.test(error.message) ? 'Pick at most 5 topics' : "Couldn’t save your topics. Try again.");
 }
 
 export function pauseSession(sessionId: string): Promise<StudySession> {
@@ -545,7 +548,7 @@ export async function updateSession(
     .eq('user_id', await myId())
     .select(SESSION_COLUMNS)
     .maybeSingle();
-  if (error) throw new Error("Couldn't save your changes. Check your connection and try again.");
+  if (error) throw new Error("Couldn’t save your changes. Check your connection and try again.");
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
 }
@@ -554,7 +557,7 @@ export async function updateSession(
  *  Friends only, at most 10. They're tagged on your post, and you on theirs if they were timing too. */
 export async function setSessionMates(sessionId: string, friendIds: string[]): Promise<StudySession> {
   const { error } = await supabase.rpc('set_session_mates', { session_id: sessionId, user_ids: friendIds });
-  if (error) throw new Error(/at most 10/i.test(error.message) ? 'Tag at most 10 friends' : "Couldn't save who you're with. Try again.");
+  if (error) throw new Error(/at most 10/i.test(error.message) ? 'Tag at most 10 friends' : "Couldn’t save who you’re with. Try again.");
   const session = await getSession(sessionId);
   return session.endedAt ? session : noted(session);
 }
@@ -564,14 +567,14 @@ export async function joinTaggedSession(tagId: string): Promise<void> {
   const { error } = await supabase.rpc('join_tagged_session', { tag_id: tagId });
   if (error) {
     const known = /tag is gone|once they end|more than a week|already in your hours/i;
-    throw new Error(known.test(error.message) ? error.message : "Couldn't add it to your hours. Try again.");
+    throw new Error(known.test(error.message) ? error.message : "Couldn’t add it to your hours. Try again.");
   }
 }
 
 /** Takes you off a friend's session (you weren't there). */
 export async function removeMyTag(tagId: string): Promise<void> {
   const { error } = await supabase.from('session_mates').delete().eq('id', tagId).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't remove the tag. Try again.");
+  if (error) throw new Error("Couldn’t remove the tag. Try again.");
 }
 
 /** Timelapse recording: you left at `since` and you're back, so that time counts as paused (it can only take time off). */
@@ -613,7 +616,7 @@ export async function getRecentSessions(userId?: string): Promise<StudySession[]
     .not('ended_at', 'is', null)
     .order('started_at', { ascending: false })
     .limit(10);
-  if (error) throw new Error("Couldn't load your sessions. Try again.");
+  if (error) throw new Error("Couldn’t load your sessions. Try again.");
   return (data as unknown as SessionRow[]).map(toSession);
 }
 
@@ -632,7 +635,7 @@ export async function deleteSession(id: string): Promise<void> {
     .eq('user_id', await myId())
     .not('ended_at', 'is', null)
     .select('id');
-  if (error) throw new Error("Couldn't delete this session. Try again.");
+  if (error) throw new Error("Couldn’t delete this session. Try again.");
   if (data.length === 0) throw new Error('Session not found');
   await removeSharedTimelapse(await myId(), id).catch(() => {}); // storage isn't cleaned up by the database
 }
@@ -767,7 +770,7 @@ export async function videoToSave(sessionId: string, sequence: FrameSequence | u
     const posted = await downloadPostedVideo(sessionId, onProgress).catch(() => null);
     if (posted) return await plainMp4(posted);
   }
-  if (!sequence) throw new Error("Couldn't download your timelapse. Try again.");
+  if (!sequence) throw new Error("Couldn’t download your timelapse. Try again.");
   return makeTimelapseVideo(sequence, onProgress);
 }
 
@@ -806,7 +809,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
       const status = (error as { statusCode?: string | number; status?: number }).statusCode ?? (error as { status?: number }).status;
       throw new Error(status
         ? `The server couldn't take your timelapse (${status}). It's saved on this device: try again in a moment.`
-        : "Couldn't reach the server. Your timelapse is saved on this device: try again when you're connected.");
+        : "Couldn’t reach the server. Your timelapse is saved on this device: try again when you’re connected.");
     }
   }
 
@@ -851,7 +854,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const { error } = await supabase.from('study_sessions')
     .update({ timelapse_frames: count, timelapse_video: filename })
     .eq('id', sessionId).eq('user_id', me).select('id').single();
-  if (error) throw new Error("Couldn't finish sharing. Try again.");
+  if (error) throw new Error("Couldn’t finish sharing. Try again.");
   progress(1);
   return count;
 }
@@ -865,14 +868,14 @@ export async function uploadHandoffClip(sessionId: string, clip: Blob): Promise<
   const me = await myId();
   const path = `${me}/${sessionId}/handoff.${clip.type === 'video/webm' ? 'webm' : 'mp4'}`;
   const { error } = await supabase.storage.from('timelapses').upload(path, clip, { contentType: clip.type || 'video/mp4', upsert: true });
-  if (error) throw new Error("Couldn't send your timelapse over. Check your connection.");
+  if (error) throw new Error("Couldn’t send your timelapse over. Check your connection.");
   return path;
 }
 
 export async function downloadHandoffClip(path: string): Promise<Blob> {
   if (!path.startsWith(`${await myId()}/`)) throw new Error('That isn’t your timelapse');
   const { data, error } = await supabase.storage.from('timelapses').download(path);
-  if (error || !data) throw new Error("Couldn't get your timelapse. Check your connection.");
+  if (error || !data) throw new Error("Couldn’t get your timelapse. Check your connection.");
   return data;
 }
 
@@ -885,7 +888,7 @@ export async function removeHandoffClip(path: string): Promise<void> {
 export async function setCaption(sessionId: string, caption: string): Promise<string | undefined> {
   const text = caption.trim().slice(0, CAPTION_MAX) || null;
   const { error } = await supabase.from('study_sessions').update({ caption: text }).eq('id', sessionId).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't save the caption. Try again.");
+  if (error) throw new Error("Couldn’t save the caption. Try again.");
   return text ?? undefined;
 }
 export const CAPTION_MAX = 300;
@@ -898,7 +901,7 @@ export async function unshareTimelapse(sessionId: string): Promise<void> {
     .update({ timelapse_frames: null, timelapse_video: null })
     .eq('id', sessionId)
     .eq('user_id', me);
-  if (error) throw new Error("Couldn't stop sharing. Try again.");
+  if (error) throw new Error("Couldn’t stop sharing. Try again.");
   await removeSharedTimelapse(me, sessionId).catch(() => {});
 }
 
@@ -906,14 +909,14 @@ export async function unshareTimelapse(sessionId: string): Promise<void> {
 export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMedia> {
   // through the database (20261205000069): a friend's, or one shared into one of your groups
   const { data: info, error } = await supabase.rpc('shared_timelapse', { session_id: sessionId });
-  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (error) throw new Error("Couldn’t load this timelapse. Try again.");
   const row = info as { user_id: string; frames: number | null; video: string | null } | null;
   const data = row && { user_id: row.user_id, timelapse_frames: row.frames, timelapse_video: row.video };
   if (!data?.timelapse_frames) throw new Error('This timelapse isn’t shared');
   if (data.timelapse_video) {
     const signed = await supabase.storage.from('timelapses')
       .createSignedUrl(`${data.user_id}/${sessionId}/${data.timelapse_video}`, 60 * 60);
-    if (signed.error) throw new Error("Couldn't open this timelapse. Try again.");
+    if (signed.error) throw new Error("Couldn’t open this timelapse. Try again.");
     return { video: signed.data.signedUrl };
   }
   const paths = Array.from(
@@ -984,7 +987,7 @@ export async function getSessionsOnDay(day: string, userId?: string): Promise<St
     .gte('started_at', from.toISOString())
     .lt('started_at', to.toISOString())
     .order('started_at', { ascending: true });
-  if (error) throw new Error("Couldn't load that day's sessions. Try again.");
+  if (error) throw new Error("Couldn’t load that day’s sessions. Try again.");
   return (data as unknown as SessionRow[]).map(toSession).filter((s) => nyDay(s.startedAt) === day);
 }
 
@@ -997,7 +1000,7 @@ export async function getSessionHistory(next?: string, userId?: string): Promise
     .not('ended_at', 'is', null);
   if (next) query = query.lt('started_at', next);
   const { data, error } = await query.order('started_at', { ascending: false }).limit(20);
-  if (error) throw new Error("Couldn't load your sessions. Try again.");
+  if (error) throw new Error("Couldn’t load your sessions. Try again.");
   const sessions = (data as unknown as SessionRow[]).map(toSession);
   return { sessions, next: sessions.length === 20 ? sessions[19].startedAt : null };
 }
@@ -1020,7 +1023,7 @@ async function loadMyTopics(): Promise<Topic[]> {
     .eq('user_id', await myId())
     .order('last_used_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
-  if (error) throw new Error("Couldn't load your topics. Try again.");
+  if (error) throw new Error("Couldn’t load your topics. Try again.");
   return (data as (Topic & { last_used_at: string | null })[]).map(({ id, name, color }) => ({ id, name, color }));
 }
 
@@ -1034,27 +1037,27 @@ export async function createTopic(name: string): Promise<Topic> {
   if (existing) return existing;
   const color = TOPIC_COLORS[mine.length % STARTING_COLORS];
   const { data, error } = await supabase.from('topics').insert({ name: clean, color }).select('id, name, color').single();
-  if (error) throw new Error("Couldn't add that topic. Try again.");
+  if (error) throw new Error("Couldn’t add that topic. Try again.");
   return data as Topic;
 }
 
 /** Changes a topic's color (everywhere it shows: sessions, charts, plans). */
 export async function setTopicColor(id: string, color: string): Promise<void> {
   const { error } = await supabase.from('topics').update({ color }).eq('id', id).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't change that color. Try again.");
+  if (error) throw new Error("Couldn’t change that color. Try again.");
 }
 
 /** Deletes a topic. Its sessions stay; they just won't have a topic any more. */
 export async function deleteTopic(id: string): Promise<void> {
   const { error } = await supabase.from('topics').delete().eq('id', id).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't delete that topic. Try again.");
+  if (error) throw new Error("Couldn’t delete that topic. Try again.");
 }
 
 /** Hours per topic for the Sessions tab ('week' Mon–Sun, 'month', 'all'), most first; no-topic time last. */
 /** Hours per topic in a range: yours, or a friend's (userId). */
 export async function getTopicHours(range: HoursRange, userId?: string): Promise<TopicHours[]> {
   const { data, error } = await supabase.rpc('get_topic_hours', { range, who: userId ?? null });
-  if (error) throw statsError(error, "Couldn't load hours by topic. Try again.");
+  if (error) throw statsError(error, "Couldn’t load hours by topic. Try again.");
   return (data as { id: string | null; name: string | null; color: string | null; hours: number }[]).map((r) => ({
     topic: r.id ? { id: r.id, name: r.name ?? '', color: r.color ?? TOPIC_COLORS[0] } : null,
     hours: Number(r.hours),
@@ -1072,7 +1075,7 @@ function topicText(row: SessionRow) {
 export const getHomeStats = () => shared('home-stats', loadHomeStats);
 async function loadHomeStats(): Promise<HomeStats> {
   const { data, error } = await supabase.rpc('get_home_stats');
-  if (error) throw new Error("Couldn't load your stats. Try again.");
+  if (error) throw new Error("Couldn’t load your stats. Try again.");
   return { streakDays: data.streak_days, hoursThisWeek: Number(data.hours_this_week) };
 }
 
@@ -1084,7 +1087,7 @@ function statsError(error: { message: string }, fallback: string) {
 
 export async function getHours(range: HoursRange, userId?: string): Promise<HoursSummary> {
   const { data, error } = await supabase.rpc('get_hours', { range, who: userId ?? null });
-  if (error) throw statsError(error, "Couldn't load the hours. Try again.");
+  if (error) throw statsError(error, "Couldn’t load the hours. Try again.");
   return {
     totalHours: Number(data.total_hours),
     changePct: data.change_pct,
@@ -1094,7 +1097,7 @@ export async function getHours(range: HoursRange, userId?: string): Promise<Hour
 
 export async function getMonthSummary(userId?: string): Promise<MonthSummary> {
   const { data, error } = await supabase.rpc('get_month_summary', { who: userId ?? null });
-  if (error) throw statsError(error, "Couldn't load this month. Try again.");
+  if (error) throw statsError(error, "Couldn’t load this month. Try again.");
   return {
     month: nyDay(new Date()).slice(0, 7), // "2026-11"
     monthLabel: data.month_label,
@@ -1110,7 +1113,7 @@ export async function getMonthSummary(userId?: string): Promise<MonthSummary> {
 
 export async function getAllTimeSummary(userId?: string): Promise<AllTimeSummary> {
   const { data, error } = await supabase.rpc('get_all_time_summary', { who: userId ?? null });
-  if (error) throw statsError(error, "Couldn't load the all-time stats. Try again.");
+  if (error) throw statsError(error, "Couldn’t load the all-time stats. Try again.");
   const fav = data.favorite_spot as { name: string; image_url: string | null; hours: number } | null;
   return {
     sinceLabel: data.since_label,
@@ -1146,7 +1149,7 @@ async function friendIds(me: string): Promise<string[]> {
     .from('friendships')
     .select('user_id, friend_id')
     .eq('status', 'accepted');
-  if (error) throw new Error("Couldn't load your friends. Try again.");
+  if (error) throw new Error("Couldn’t load your friends. Try again.");
   return data.map((f) => (f.user_id === me ? f.friend_id : f.user_id));
 }
 
@@ -1177,7 +1180,7 @@ async function loadFriends(): Promise<Friend[]> {
       .is('paused_at', null) // on a break isn't studying
       .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString()),
   ]);
-  if (friendships.error || sessions.error) throw new Error("Couldn't load your friends. Try again.");
+  if (friendships.error || sessions.error) throw new Error("Couldn’t load your friends. Try again.");
   const rows = friendships.data as unknown as { user_id: string; user: ProfileRow | null; friend: ProfileRow | null }[];
   const active = new Map((sessions.data as unknown as FriendSessionRow[]).map((s) => [s.user_id, s]));
   return rows
@@ -1209,7 +1212,7 @@ async function loadFriendsStudying(): Promise<Friend[]> {
     .is('ended_at', null)
     .is('paused_at', null) // on a break isn't studying
     .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
-  if (error) throw new Error("Couldn't load your friends. Try again.");
+  if (error) throw new Error("Couldn’t load your friends. Try again.");
   return (data as unknown as FriendSessionRow[])
     .map((s) => ({
       id: s.user_id,
@@ -1232,7 +1235,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     .not('ended_at', 'is', null)
     .order('ended_at', { ascending: false })
     .limit(20);
-  if (error) throw new Error("Couldn't load friend activity. Try again.");
+  if (error) throw new Error("Couldn’t load friend activity. Try again.");
   const sessions = data as unknown as FriendSessionRow[];
 
   // Friends who tagged each other ("with Evan") on sessions at the same time become one "studied
@@ -1289,7 +1292,7 @@ type LeaderboardRow = {
 
 async function leaderboardRows(): Promise<LeaderboardRow[]> {
   const { data, error } = await supabase.rpc('get_leaderboard');
-  if (error) throw new Error("Couldn't load the leaderboard. Try again.");
+  if (error) throw new Error("Couldn’t load the leaderboard. Try again.");
   return data as LeaderboardRow[];
 }
 
@@ -1315,7 +1318,7 @@ async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
 export const PEOPLE_PAGE = 30;
 export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[]; total: number }> {
   const { data, error } = await supabase.rpc('people_to_add', { page_offset: offset, page_size: PEOPLE_PAGE });
-  if (error) throw new Error("Couldn't load people. Try again.");
+  if (error) throw new Error("Couldn’t load people. Try again.");
   const result = data as { total: number; people: (ProfileRow & { mutuals: number; mutual_names: string[]; group_names?: string[] })[] };
   return {
     total: result.total,
@@ -1346,7 +1349,7 @@ export async function searchUsers(query: string): Promise<UserSearchResult[]> {
       .limit(20),
     supabase.from('friendships').select('user_id, friend_id, status'),
   ]);
-  if (people.error || links.error) throw new Error("Couldn't search right now. Try again.");
+  if (people.error || links.error) throw new Error("Couldn’t search right now. Try again.");
 
   const statusById = new Map<string, FriendStatus>();
   for (const f of links.data) {
@@ -1378,7 +1381,7 @@ export async function sendFriendRequest(userId: string): Promise<void> {
     return; // already friends
   }
   const { error } = await supabase.from('friendships').insert({ user_id: me, friend_id: userId });
-  if (error && error.code !== '23505') throw new Error("Couldn't send the request. Try again."); // 23505 = already sent
+  if (error && error.code !== '23505') throw new Error("Couldn’t send the request. Try again."); // 23505 = already sent
 }
 
 /** Requests you sent that the other person hasn't accepted yet, newest first. */
@@ -1389,7 +1392,7 @@ export async function getSentRequests(): Promise<FriendRequest[]> {
     .eq('user_id', await myId())
     .eq('status', 'pending')
     .order('created_at', { ascending: false });
-  if (error) throw new Error("Couldn't load your sent requests. Try again.");
+  if (error) throw new Error("Couldn’t load your sent requests. Try again.");
   return (data as unknown as { created_at: string; receiver: ProfileRow }[]).map((r) => ({
     id: r.receiver.id,
     name: r.receiver.full_name,
@@ -1408,7 +1411,7 @@ async function loadFriendRequests(): Promise<FriendRequest[]> {
     .eq('friend_id', await myId())
     .eq('status', 'pending')
     .order('created_at', { ascending: false });
-  if (error) throw new Error("Couldn't load friend requests. Try again.");
+  if (error) throw new Error("Couldn’t load friend requests. Try again.");
   return (data as unknown as { created_at: string; sender: ProfileRow }[]).map((r) => ({
     id: r.sender.id,
     name: r.sender.full_name,
@@ -1425,7 +1428,7 @@ export async function acceptFriendRequest(userId: string): Promise<void> {
     .eq('user_id', userId)
     .eq('friend_id', await myId())
     .select();
-  if (error) throw new Error("Couldn't accept the request. Try again.");
+  if (error) throw new Error("Couldn’t accept the request. Try again.");
   if (data.length === 0) throw new Error('That friend request no longer exists');
 }
 
@@ -1436,7 +1439,7 @@ export async function removeFriend(userId: string): Promise<void> {
     .from('friendships')
     .delete()
     .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`);
-  if (error) throw new Error("Couldn't update this friend. Try again.");
+  if (error) throw new Error("Couldn’t update this friend. Try again.");
 }
 
 /** One person, for an invite link or QR code: who they are and how you're connected. */
@@ -1450,7 +1453,7 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
       .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`)
       .maybeSingle(),
   ]);
-  if (person.error || link.error) throw new Error("Couldn't load this person. Try again.");
+  if (person.error || link.error) throw new Error("Couldn’t load this person. Try again.");
   if (!person.data) throw new Error('This invite link doesn’t match anyone on dormant');
   const p = person.data as ProfileRow;
   const status: FriendStatus = !link.data
@@ -1466,7 +1469,7 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
 /** The people you and `userId` are both friends with, by name (20261203000030_mutual_friends.sql). */
 export async function getMutualFriends(userId: string): Promise<Friend[]> {
   const { data, error } = await supabase.rpc('get_mutual_friends', { other: userId });
-  if (error) throw new Error("Couldn't load mutual friends. Try again.");
+  if (error) throw new Error("Couldn’t load mutual friends. Try again.");
   return (data as ProfileRow[]).map((p) => ({ id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p) }));
 }
 
@@ -1492,7 +1495,7 @@ export async function getFeed(own: boolean, next?: FeedCursor, userId?: string):
   query = own ? query.eq('user_id', me) : userId ? query.eq('user_id', userId) : query.neq('user_id', me).gt('timelapse_frames', 0);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
   const { data, error } = await query.order('ended_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE + 1);
-  if (error) throw new Error("Couldn't load the feed. Try again.");
+  if (error) throw new Error("Couldn’t load the feed. Try again.");
   const rows = (data as unknown as FeedRow[]).slice(0, PAGE);
   const posts = await toPosts(rows, me);
   const last = rows[rows.length - 1];
@@ -1503,7 +1506,7 @@ export async function getFeed(own: boolean, next?: FeedCursor, userId?: string):
 export async function getPost(sessionId: string): Promise<FeedPost> {
   const me = await myId();
   const { data, error } = await supabase.from('study_sessions').select(POST_COLUMNS).eq('id', sessionId).maybeSingle();
-  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (error) throw new Error("Couldn’t load this timelapse. Try again.");
   if (!data || !(data as unknown as FeedRow).timelapse_frames) throw new Error('This timelapse was taken down');
   return (await toPosts([data as unknown as FeedRow], me))[0];
 }
@@ -1584,14 +1587,14 @@ function toReactions(rows: ReactionRow[], me: string): PostReaction[] {
 export async function reactToPost(sessionId: string, emoji: string): Promise<void> {
   const { error } = await supabase.from('post_reactions').insert({ session_id: sessionId, emoji });
   if (error && error.code !== '23505') { // 23505: you'd already reacted with it
-    throw new Error(error.message.includes('a lot of reactions') ? 'That’s the most reactions you can add' : "Couldn't react. Try again.");
+    throw new Error(error.message.includes('a lot of reactions') ? 'That’s the most reactions you can add' : "Couldn’t react. Try again.");
   }
 }
 
 /** Takes back your reaction with this emoji. */
 export async function removeReaction(sessionId: string, emoji: string): Promise<void> {
   const { error } = await supabase.from('post_reactions').delete().eq('session_id', sessionId).eq('user_id', await myId()).eq('emoji', emoji);
-  if (error) throw new Error("Couldn't remove your reaction. Try again.");
+  if (error) throw new Error("Couldn’t remove your reaction. Try again.");
 }
 
 type CommentRow = {
@@ -1608,7 +1611,7 @@ export async function getPostComments(sessionId: string, postOwnerId: string): P
     .select('id, user_id, body, created_at, parent_id, reply_to_id, profile:profiles(id, full_name, avatar_url), likes:comment_likes(user_id)')
     .eq('session_id', sessionId)
     .order('created_at', { ascending: true });
-  if (error) throw new Error("Couldn't load comments. Try again.");
+  if (error) throw new Error("Couldn’t load comments. Try again.");
   const rows = data as unknown as CommentRow[];
   const byId = new Map(rows.map((c) => [c.id, c]));
   const firstName = (c: CommentRow) => (c.user_id === me ? 'You' : (c.profile?.full_name || 'A friend').split(' ')[0]);
@@ -1640,7 +1643,7 @@ export async function addPostComment(sessionId: string, body: string, replyTo?: 
   if (!clean) return;
   if (clean.length > 280) throw new Error('Comments are at most 280 characters');
   const { error } = await supabase.from('post_comments').insert({ session_id: sessionId, body: clean, reply_to_id: replyTo ?? null });
-  if (error) throw new Error(error.message === 'That comment is gone' ? 'That comment was deleted' : "Couldn't post your comment. Try again.");
+  if (error) throw new Error(error.message === 'That comment is gone' ? 'That comment was deleted' : "Couldn’t post your comment. Try again.");
 }
 
 /** Hearts a comment (or takes the heart back). */
@@ -1648,12 +1651,12 @@ export async function likeComment(commentId: string, like: boolean): Promise<voi
   const { error } = like
     ? await supabase.from('comment_likes').insert({ comment_id: commentId })
     : await supabase.from('comment_likes').delete().eq('comment_id', commentId).eq('user_id', await myId());
-  if (error && error.code !== '23505') throw new Error("Couldn't like that comment. Try again."); // 23505: already liked
+  if (error && error.code !== '23505') throw new Error("Couldn’t like that comment. Try again."); // 23505: already liked
 }
 
 export async function deletePostComment(commentId: string): Promise<void> {
   const { data, error } = await supabase.from('post_comments').delete().eq('id', commentId).select('id');
-  if (error) throw new Error("Couldn't delete the comment. Try again.");
+  if (error) throw new Error("Couldn’t delete the comment. Try again.");
   if (data.length === 0) throw new Error('You can only delete your own comments');
 }
 
@@ -1672,7 +1675,7 @@ export const getNotifications = () => shared('notifications', loadNotifications)
 async function loadNotifications(): Promise<Notification[]> {
   const me = await myId();
   const { data, error } = await supabase.rpc('my_notifications', { max_rows: 40 });
-  if (error) throw new Error("Couldn't load notifications. Try again.");
+  if (error) throw new Error("Couldn’t load notifications. Try again.");
   return (data as NotificationRow[]).map((r) => ({
     id: r.id,
     kind: r.kind,
@@ -1699,7 +1702,7 @@ async function loadNotifications(): Promise<Notification[]> {
 /** You opened Notifications: everything in it is read. */
 export async function markNotificationsRead(): Promise<void> {
   const { error } = await supabase.rpc('mark_notifications_read');
-  if (error) throw new Error("Couldn't mark them read. Try again.");
+  if (error) throw new Error("Couldn’t mark them read. Try again.");
 }
 
 
@@ -1757,6 +1760,7 @@ function toPlan(row: PlanRow, me: string): Plan {
       shortName: spot?.shortName ?? 'Unknown spot',
       image: spot?.image ?? { uri: undefined },
       week: spot?.week ?? [],
+      address: spot?.address ?? '',
     },
     myTopics: people.find((p) => p.isYou)?.topics ?? [],
     startsAt: row.starts_at,
@@ -1787,7 +1791,7 @@ async function loadMyPlans(): Promise<Plan[]> {
     .select(PLAN_COLUMNS)
     .gt('ends_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
     .order('starts_at', { ascending: true });
-  if (error) throw new Error("Couldn't load your plans. Try again.");
+  if (error) throw new Error("Couldn’t load your plans. Try again.");
   return (data as unknown as PlanRow[]).map((r) => toPlan(r, me));
 }
 
@@ -1795,7 +1799,7 @@ export const PLAN_GONE = 'This plan was cancelled, or you weren’t invited';
 export async function getPlan(id: string): Promise<Plan> {
   const me = await myId();
   const { data, error } = await supabase.from('plans').select(PLAN_COLUMNS).eq('id', id).maybeSingle();
-  if (error) throw new Error("Couldn't load this plan. Try again.");
+  if (error) throw new Error("Couldn’t load this plan. Try again.");
   if (!data) throw new Error(PLAN_GONE);
   return toPlan(data as unknown as PlanRow, me);
 }
@@ -1822,34 +1826,34 @@ export async function createPlan(plan: {
     guest_ids: plan.guestIds,
     ...(plan.groupId ? { group_id: plan.groupId } : {}),
   });
-  if (error) throw planError(error, "Couldn't make your plan. Check your connection and try again.");
+  if (error) throw planError(error, "Couldn’t make your plan. Check your connection and try again.");
   return data as string;
 }
 
 /** What you're working on at this plan (replaces your topics for it; [] = none). Up to 5, your own. */
 export async function setMyPlanTopics(planId: string, topicIds: string[]): Promise<void> {
   const { error } = await supabase.rpc('set_my_plan_topics', { plan_id: planId, topic_ids: topicIds });
-  if (error) throw planError(error, "Couldn't save your topics. Try again.");
+  if (error) throw planError(error, "Couldn’t save your topics. Try again.");
 }
 
 /** Going / Maybe / Can't ('declined'). */
 export async function respondToPlan(planId: string, status: Exclude<PlanStatus, 'invited'>): Promise<void> {
   const { error } = await supabase.rpc('respond_to_plan', { plan_id: planId, status });
-  if (error) throw planError(error, "Couldn't send your answer. Try again.");
+  if (error) throw planError(error, "Couldn’t send your answer. Try again.");
 }
 
 /** Invites more friends to a plan, even once it's started (the host, or anyone going or maybe). Returns how many were added. */
 export async function inviteToPlan(planId: string, guestIds: string[]): Promise<number> {
   if (guestIds.length === 0) return 0;
   const { data, error } = await supabase.rpc('invite_to_plan', { plan_id: planId, guest_ids: guestIds });
-  if (error) throw planError(error, "Couldn't send your invites. Try again.");
+  if (error) throw planError(error, "Couldn’t send your invites. Try again.");
   return Number(data ?? 0);
 }
 
 /** Hosts only: moves the plan to a new time. Everyone invited is asked Going / Maybe / Can't again. */
 export async function reschedulePlan(planId: string, startsAt: Date, endsAt: Date): Promise<void> {
   const { error } = await supabase.rpc('reschedule_plan', { plan_id: planId, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString() });
-  if (error) throw planError(error, "Couldn't change the time. Try again.");
+  if (error) throw planError(error, "Couldn’t change the time. Try again.");
 }
 
 /** Hosts only: renames the plan (any time). */
@@ -1858,7 +1862,7 @@ export async function renamePlan(planId: string, title: string): Promise<string>
   if (!clean) throw new Error('Give the plan a name');
   if (clean.length > 60) throw new Error('Plan names are at most 60 characters');
   const { data, error } = await supabase.from('plans').update({ title: clean }).eq('id', planId).eq('host_id', await myId()).select('id');
-  if (error) throw new Error("Couldn't rename this plan. Try again.");
+  if (error) throw new Error("Couldn’t rename this plan. Try again.");
   if (data.length === 0) throw new Error('Only the host can rename this plan');
   return clean;
 }
@@ -1866,20 +1870,20 @@ export async function renamePlan(planId: string, title: string): Promise<string>
 /** Hosts only, before it starts: moves the plan to another spot. Answers stay (same time). */
 export async function movePlan(planId: string, spotId: string): Promise<void> {
   const { error } = await supabase.rpc('move_plan', { plan_id: planId, spot_id: spotId });
-  if (error) throw planError(error, "Couldn't change the spot. Try again.");
+  if (error) throw planError(error, "Couldn’t change the spot. Try again.");
 }
 
 /** Hosts only: calls the plan off for everyone (its notes go with it). */
 export async function cancelPlan(planId: string): Promise<void> {
   const { data, error } = await supabase.from('plans').delete().eq('id', planId).eq('host_id', await myId()).select('id');
-  if (error) throw new Error("Couldn't cancel this plan. Try again.");
+  if (error) throw new Error("Couldn’t cancel this plan. Try again.");
   if (data.length === 0) throw new Error('Only the host can cancel this plan');
 }
 
 /** Hosts only: the same plan next week, same people invited. Returns its id (the one already made, if any). */
 export async function repeatPlan(planId: string): Promise<string> {
   const { data, error } = await supabase.rpc('repeat_plan', { plan_id: planId });
-  if (error) throw planError(error, "Couldn't plan next week. Try again.");
+  if (error) throw planError(error, "Couldn’t plan next week. Try again.");
   return data as string;
 }
 
@@ -1893,7 +1897,7 @@ export async function getPlanNotes(planId: string): Promise<PlanNote[]> {
     .select('id, user_id, body, created_at, profile:profiles(id, full_name, avatar_url)')
     .eq('plan_id', planId)
     .order('created_at', { ascending: true });
-  if (error) throw new Error("Couldn't load notes. Try again.");
+  if (error) throw new Error("Couldn’t load notes. Try again.");
   return (data as unknown as PlanNoteRow[]).map((n) => ({
     id: n.id,
     author: {
@@ -1912,18 +1916,18 @@ export async function addPlanNote(planId: string, body: string): Promise<void> {
   if (!clean) return;
   if (clean.length > 280) throw new Error('Notes are at most 280 characters');
   const { error } = await supabase.from('plan_notes').insert({ plan_id: planId, body: clean });
-  if (error) throw new Error("Couldn't post your note. Try again.");
+  if (error) throw new Error("Couldn’t post your note. Try again.");
 }
 
 export async function deletePlanNote(noteId: string): Promise<void> {
   const { error } = await supabase.from('plan_notes').delete().eq('id', noteId).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't delete your note. Try again.");
+  if (error) throw new Error("Couldn’t delete your note. Try again.");
 }
 
 /** About how many people usually study at a spot at that weekday and hour (average of the past 8 weeks). */
 export async function getUsualCount(spotId: string, at: string): Promise<number> {
   const { data, error } = await supabase.rpc('spot_usual_count', { spot_id: spotId, at_time: at });
-  if (error) throw new Error("Couldn't check how busy it usually is.");
+  if (error) throw new Error("Couldn’t check how busy it usually is.");
   return Number(data ?? 0);
 }
 
@@ -1933,7 +1937,7 @@ export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
   // doesn't share where they study or isn't your friend, but everyone who said they'd come to the
   // plan shows to the plan's people while they're at its place around its time (20261204000067).
   const { data, error } = await supabase.rpc('plan_presence', { plan_id: plan.id });
-  if (error) throw new Error("Couldn't see who's there. Try again.");
+  if (error) throw new Error("Couldn’t see who’s there. Try again.");
   const me = await myId();
   type Row = { user_id: string; full_name: string | null; avatar_url: string | null; minutes: number; paused: boolean };
   return (data as Row[])
@@ -1961,7 +1965,7 @@ type RecapRow = {
 export async function getPlanRecap(planId: string): Promise<PlanRecap> {
   const me = await myId();
   const { data, error } = await supabase.rpc('get_plan_recap', { plan_id: planId });
-  if (error) throw new Error("Couldn't load the recap. Try again.");
+  if (error) throw new Error("Couldn’t load the recap. Try again.");
   const rows = (data as RecapRow[]).filter((r) => r.minutes > 0);
 
   // one photo from the middle of each shared timelapse, as its cover (only friends' open: skip the rest)
@@ -2002,7 +2006,7 @@ async function loadMyProfile(): Promise<Profile> {
     .select('full_name, avatar_url, username, created_at, focus_minutes, break_minutes, default_spot_id, share_studying')
     .eq('id', user.id)
     .single();
-  if (error) throw new Error("Couldn't load your profile");
+  if (error) throw new Error("Couldn’t load your profile");
   return {
     id: user.id,
     email: user.email ?? '',
@@ -2025,7 +2029,7 @@ export async function updateMySettings(changes: Partial<ProfileSettings>): Promi
   if (changes.defaultSpotId !== undefined) update.default_spot_id = changes.defaultSpotId;
   if (changes.shareStudying !== undefined) update.share_studying = changes.shareStudying;
   const { error } = await supabase.from('profiles').update(update).eq('id', await myId());
-  if (error) throw new Error("Couldn't save that setting. Try again.");
+  if (error) throw new Error("Couldn’t save that setting. Try again.");
 }
 
 /** Total hours studied, current day streak, and number of friends (top of Profile). */
@@ -2037,7 +2041,7 @@ async function loadProfileStats(): Promise<ProfileStats> {
     supabase.rpc('get_home_stats'),
     friendIds(me),
   ]);
-  if (allTime.error || home.error) throw new Error("Couldn't load your stats. Try again.");
+  if (allTime.error || home.error) throw new Error("Couldn’t load your stats. Try again.");
   return {
     totalHours: Number(allTime.data.total_hours),
     streakDays: home.data.streak_days,
@@ -2051,14 +2055,14 @@ export async function deleteMyAccount(): Promise<void> {
   await deleteAvatarFiles(userId).catch(() => {}); // storage isn't cleaned up by the database
   await removeAllSharedTimelapses(userId).catch(() => {});
   const { error } = await supabase.rpc('delete_my_account');
-  if (error) throw new Error("Couldn't delete your account. Try again.");
+  if (error) throw new Error("Couldn’t delete your account. Try again.");
   await supabase.auth.signOut({ scope: 'local' }); // the login no longer exists
 }
 
 /** Is this username free? Works before logging in (the sign-up form uses it). */
 export async function usernameAvailable(username: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('username_available', { name: cleanUsername(username) });
-  if (error) throw new Error("Couldn't check that username. Try again.");
+  if (error) throw new Error("Couldn’t check that username. Try again.");
   return data as boolean;
 }
 
@@ -2070,7 +2074,7 @@ export async function updateMyUsername(username: string): Promise<string> {
   const { error } = await supabase.from('profiles').update({ username: clean }).eq('id', await myId());
   if (error) {
     if (error.code === '23505') throw new Error(`@${clean} is taken. Try another.`); // someone else has it
-    throw new Error("Couldn't save your username. Try again.");
+    throw new Error("Couldn’t save your username. Try again.");
   }
   return clean;
 }
@@ -2081,7 +2085,7 @@ export async function updateMyName(name: string): Promise<string> {
   if (!clean) throw new Error('Enter your name');
   if (clean.length > 60) throw new Error('That name is too long');
   const { error } = await supabase.from('profiles').update({ full_name: clean }).eq('id', await myId());
-  if (error) throw new Error("Couldn't save your name. Try again.");
+  if (error) throw new Error("Couldn’t save your name. Try again.");
   await supabase.auth.updateUser({ data: { full_name: clean } });
   return clean;
 }
@@ -2094,12 +2098,12 @@ export async function updateAvatar(photo: Blob): Promise<string> {
   // 2. upload under a new name each time, so phones don't keep showing the old cached picture
   const path = `${userId}/${Date.now()}.jpg`;
   const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg' });
-  if (upload.error) throw new Error("Couldn't upload your picture. Try again.");
+  if (upload.error) throw new Error("Couldn’t upload your picture. Try again.");
   const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 
   // 3. point your profile at it
   const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
-  if (error) throw new Error("Couldn't save your picture. Try again.");
+  if (error) throw new Error("Couldn’t save your picture. Try again.");
 
   // 4. clean up older pictures in the background: no need to wait (if it fails, nothing breaks)
   deleteAvatarFiles(userId, path).catch(() => {});
@@ -2109,7 +2113,7 @@ export async function updateAvatar(photo: Blob): Promise<string> {
 export async function removeAvatar(): Promise<void> {
   const userId = await myId();
   const { error } = await supabase.from('profiles').update({ avatar_url: null }).eq('id', userId);
-  if (error) throw new Error("Couldn't remove your picture. Try again.");
+  if (error) throw new Error("Couldn’t remove your picture. Try again.");
   await deleteAvatarFiles(userId).catch(() => {});
 }
 
@@ -2161,7 +2165,7 @@ export const getConversations = () => shared('conversations', loadConversations)
 async function loadConversations(): Promise<Conversation[]> {
   // one request: the chats with each friend's name and photo (20261203000042_conversations_with_names.sql)
   const { data, error } = await supabase.rpc('my_conversations');
-  if (error) throw new Error("Couldn't load your messages. Try again.");
+  if (error) throw new Error("Couldn’t load your messages. Try again.");
   const rows = data as {
     friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number; last_unsent: boolean;
     friend_name: string | null; friend_username: string | null; friend_avatar_url: string | null;
@@ -2205,7 +2209,7 @@ export async function getMessages(friendId: string, before?: string): Promise<Me
     .limit(MESSAGE_PAGE);
   if (before) query = query.lt('created_at', before);
   const { data, error } = await query;
-  if (error) throw new Error("Couldn't load this chat. Try again.");
+  if (error) throw new Error("Couldn’t load this chat. Try again.");
   return (data as MessageRow[]).map((r) => toMessage(r, me)).reverse();
 }
 
@@ -2227,7 +2231,7 @@ async function insertMessage(row: { recipient_id: string; kind: 'text' | 'gif'; 
   if (error) {
     throw new Error(/row-level security/i.test(error.message)
       ? 'You can only message friends'
-      : "Couldn't send that. Check your connection and try again.");
+      : "Couldn’t send that. Check your connection and try again.");
   }
   return toMessage(data as MessageRow, me);
 }
@@ -2235,13 +2239,13 @@ async function insertMessage(row: { recipient_id: string; kind: 'text' | 'gif'; 
 /** Takes back one of your texts or GIFs: it's erased, and both of you see "unsent a message". */
 export async function unsendMessage(id: string): Promise<void> {
   const { error } = await supabase.rpc('unsend_message', { message_id: id });
-  if (error) throw new Error("Couldn't unsend that. Try again.");
+  if (error) throw new Error("Couldn’t unsend that. Try again.");
 }
 
 /** Removes a message from your side of the chat only. */
 export async function deleteMessage(id: string): Promise<void> {
   const { error } = await supabase.rpc('delete_message', { message_id: id });
-  if (error) throw new Error("Couldn't delete that. Try again.");
+  if (error) throw new Error("Couldn’t delete that. Try again.");
 }
 
 /** You've seen everything in this chat up to now (clears its unread count). */
@@ -2352,7 +2356,7 @@ export const getMyGroups = () => shared('my-groups', loadMyGroups);
 async function loadMyGroups(): Promise<Group[]> {
   const me = await myId();
   const { data, error } = await supabase.rpc('my_groups');
-  if (error) throw new Error("Couldn't load your groups. Try again.");
+  if (error) throw new Error("Couldn’t load your groups. Try again.");
   return ((data ?? []) as GroupJson[]).map((g) => toGroup(g, me));
 }
 
@@ -2370,7 +2374,7 @@ export async function createGroup(name: string, memberIds: string[]): Promise<st
   if (!clean) throw new Error('Give your group a name');
   if (clean.length > 40) throw new Error('Group names are at most 40 characters');
   const { data, error } = await supabase.rpc('create_group', { name: clean, member_ids: memberIds });
-  if (error) throw groupError(error, "Couldn't make your group. Check your connection and try again.");
+  if (error) throw groupError(error, "Couldn’t make your group. Check your connection and try again.");
   return data as string;
 }
 
@@ -2378,25 +2382,25 @@ export async function createGroup(name: string, memberIds: string[]): Promise<st
 export async function inviteToGroup(groupId: string, userIds: string[]): Promise<number> {
   if (userIds.length === 0) return 0;
   const { data, error } = await supabase.rpc('invite_to_group', { group_id: groupId, user_ids: userIds });
-  if (error) throw groupError(error, "Couldn't send your invites. Try again.");
+  if (error) throw groupError(error, "Couldn’t send your invites. Try again.");
   return Number(data ?? 0);
 }
 
 /** Join a group you were invited to, or decline. Joining invites you to its plans that haven't ended. */
 export async function respondToGroup(groupId: string, join: boolean): Promise<void> {
   const { error } = await supabase.rpc('respond_to_group', { group_id: groupId, join_group: join });
-  if (error) throw groupError(error, join ? "Couldn't join. Try again." : "Couldn't decline. Try again.");
+  if (error) throw groupError(error, join ? "Couldn’t join. Try again." : "Couldn’t decline. Try again.");
 }
 
 export async function leaveGroup(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('leave_group', { group_id: groupId });
-  if (error) throw groupError(error, "Couldn't leave the group. Try again.");
+  if (error) throw groupError(error, "Couldn’t leave the group. Try again.");
 }
 
 /** The owner removes someone; whoever invited someone can take the invite back. */
 export async function removeFromGroup(groupId: string, userId: string): Promise<void> {
   const { error } = await supabase.rpc('remove_from_group', { group_id: groupId, user_id: userId });
-  if (error) throw groupError(error, "Couldn't remove them. Try again.");
+  if (error) throw groupError(error, "Couldn’t remove them. Try again.");
 }
 
 /** Anyone in the group renames it. Returns the name as saved. */
@@ -2405,14 +2409,14 @@ export async function renameGroup(groupId: string, name: string): Promise<string
   if (!clean) throw new Error('Give your group a name');
   if (clean.length > 40) throw new Error('Group names are at most 40 characters');
   const { data, error } = await supabase.rpc('rename_group', { group_id: groupId, name: clean });
-  if (error) throw groupError(error, "Couldn't rename the group. Try again.");
+  if (error) throw groupError(error, "Couldn’t rename the group. Try again.");
   return censor(data as string);
 }
 
 /** Who in the group is studying right now (people who share where they study), longest first. */
 export async function getGroupStudying(group: Group): Promise<GroupStudying[]> {
   const { data, error } = await supabase.rpc('group_studying', { group_id: group.id });
-  if (error) throw new Error("Couldn't see who's studying. Try again.");
+  if (error) throw new Error("Couldn’t see who’s studying. Try again.");
   type Row = { user_id: string; spot_id: string; spot_name: string | null; minutes: number };
   return (data as Row[])
     .map((r) => {
@@ -2433,7 +2437,7 @@ export async function getGroupStudying(group: Group): Promise<GroupStudying[]> {
 /** Everyone in the group with their hours this week, this month or all time, most first. */
 export async function getGroupLeaderboard(groupId: string, range: HoursRange): Promise<LeaderboardEntry[]> {
   const { data, error } = await supabase.rpc('group_leaderboard', { group_id: groupId, period: range });
-  if (error) throw groupError(error, "Couldn't load the leaderboard. Try again.");
+  if (error) throw groupError(error, "Couldn’t load the leaderboard. Try again.");
   type Row = { user_id: string; full_name: string | null; avatar_url: string | null; is_you: boolean; hours: number };
   return (data as Row[])
     .map((p) => ({
@@ -2452,7 +2456,7 @@ const GROUP_HISTORY_PAGE = 20;
 export async function getGroupHistory(groupId: string, before?: string): Promise<{ sessions: GroupSession[]; next: string | null }> {
   const me = await myId();
   const { data, error } = await supabase.rpc('group_history', { group_id: groupId, before_at: before ?? null, max_rows: GROUP_HISTORY_PAGE });
-  if (error) throw groupError(error, "Couldn't load the group's sessions. Try again.");
+  if (error) throw groupError(error, "Couldn’t load the group’s sessions. Try again.");
   type Row = {
     session_id: string; user_id: string; full_name: string | null; avatar_url: string | null; spot_name: string | null;
     started_at: string; ended_at: string; paused_seconds: number; topics: Topic[] | null; timelapse: boolean; can_watch: boolean;
@@ -2537,7 +2541,7 @@ export async function getGroupMessages(groupId: string, before?: string): Promis
     .limit(MESSAGE_PAGE);
   if (before) query = query.lt('created_at', before);
   const { data, error } = await query;
-  if (error) throw new Error("Couldn't load this chat. Try again.");
+  if (error) throw new Error("Couldn’t load this chat. Try again.");
   return (data as unknown as GroupMessageRow[]).map((r) => toGroupMessage(r, me)).reverse();
 }
 
@@ -2559,7 +2563,7 @@ async function insertGroupMessage(row: { group_id: string; kind: 'text' | 'gif';
   if (error) {
     throw new Error(/row-level security/i.test(error.message)
       ? 'You’re not in this group anymore'
-      : "Couldn't send that. Check your connection and try again.");
+      : "Couldn’t send that. Check your connection and try again.");
   }
   return toGroupMessage(data as unknown as GroupMessageRow, me);
 }
@@ -2567,7 +2571,7 @@ async function insertGroupMessage(row: { group_id: string; kind: 'text' | 'gif';
 /** Takes back one of your texts or GIFs in a group chat: everyone sees "unsent a message". */
 export async function unsendGroupMessage(id: string): Promise<void> {
   const { error } = await supabase.rpc('unsend_group_message', { message_id: id });
-  if (error) throw new Error("Couldn't unsend that. Try again.");
+  if (error) throw new Error("Couldn’t unsend that. Try again.");
 }
 
 /** You've seen everything in this group chat up to now. */
@@ -2578,7 +2582,7 @@ export async function markGroupRead(groupId: string): Promise<void> {
 /** When everyone in the group last read its chat, for "Seen by Ryan, Carol". */
 export async function getGroupReads(groupId: string): Promise<{ userId: string; readAt: string }[]> {
   const { data, error } = await supabase.from('group_reads').select('user_id, read_at').eq('group_id', groupId);
-  if (error) throw new Error("Couldn't see who's read the chat.");
+  if (error) throw new Error("Couldn’t see who’s read the chat.");
   return (data as { user_id: string; read_at: string }[]).map((r) => ({ userId: r.user_id, readAt: r.read_at }));
 }
 
@@ -2587,18 +2591,18 @@ export async function reactToGroupMessage(groupId: string, messageId: string, em
   const { error } = await supabase
     .from('group_message_reactions')
     .upsert({ group_id: groupId, message_id: messageId, user_id: await myId(), emoji, created_at: new Date().toISOString() });
-  if (error) throw new Error("Couldn't react. Try again.");
+  if (error) throw new Error("Couldn’t react. Try again.");
 }
 
 export async function removeGroupReaction(messageId: string): Promise<void> {
   const { error } = await supabase.from('group_message_reactions').delete().eq('message_id', messageId).eq('user_id', await myId());
-  if (error) throw new Error("Couldn't remove your reaction. Try again.");
+  if (error) throw new Error("Couldn’t remove your reaction. Try again.");
 }
 
 /** Shares your posted timelapse into group chats. Returns how many it went to (0: already there). */
 export async function shareToGroups(sessionId: string, groupIds: string[]): Promise<number> {
   const { data, error } = await supabase.rpc('share_post_to_groups', { session_id: sessionId, group_ids: groupIds });
-  if (error) throw groupError(error, "Couldn't share it. Try again.");
+  if (error) throw groupError(error, "Couldn’t share it. Try again.");
   return Number(data ?? 0);
 }
 
@@ -2607,21 +2611,21 @@ export async function shareToGroups(sessionId: string, groupIds: string[]): Prom
 /** The group's invite link code (for people who can invite). */
 export async function getGroupLink(groupId: string): Promise<string> {
   const { data, error } = await supabase.rpc('group_link', { group_id: groupId });
-  if (error) throw groupError(error, "Couldn't get the invite link. Try again.");
+  if (error) throw groupError(error, "Couldn’t get the invite link. Try again.");
   return data as string;
 }
 
 /** The owner makes a new link; the old one stops working. */
 export async function resetGroupLink(groupId: string): Promise<string> {
   const { data, error } = await supabase.rpc('reset_group_link', { group_id: groupId });
-  if (error) throw groupError(error, "Couldn't reset the link. Try again.");
+  if (error) throw groupError(error, "Couldn’t reset the link. Try again.");
   return data as string;
 }
 
 /** What an invite link shows before you join. null: the link doesn't work. */
 export async function getGroupByCode(code: string): Promise<GroupPreview | null> {
   const { data, error } = await supabase.rpc('group_by_code', { code });
-  if (error) throw new Error("Couldn't open this invite. Try again.");
+  if (error) throw new Error("Couldn’t open this invite. Try again.");
   if (!data) return null;
   type Row = {
     id: string; name: string; photo_url: string | null; join_mode: GroupJoinMode; member_count: number;
@@ -2644,7 +2648,7 @@ export async function getGroupByCode(code: string): Promise<GroupPreview | null>
 /** Join with an invite link: you're in ('member'), or you asked and wait for a yes ('requested'). */
 export async function joinGroupByCode(code: string): Promise<{ groupId: string; status: 'member' | 'requested' }> {
   const { data, error } = await supabase.rpc('join_group_by_code', { code });
-  if (error) throw groupError(error, "Couldn't join. Try again.");
+  if (error) throw groupError(error, "Couldn’t join. Try again.");
   const r = data as { group_id: string; status: 'member' | 'requested' };
   return { groupId: r.group_id, status: r.status };
 }
@@ -2652,7 +2656,7 @@ export async function joinGroupByCode(code: string): Promise<{ groupId: string; 
 /** Let someone who asked to join in, or say no. */
 export async function answerJoinRequest(groupId: string, userId: string, accept: boolean): Promise<void> {
   const { error } = await supabase.rpc('answer_join_request', { group_id: groupId, user_id: userId, accept });
-  if (error) throw groupError(error, "Couldn't answer. Try again.");
+  if (error) throw groupError(error, "Couldn’t answer. Try again.");
 }
 
 /** The owner's settings (leave one out to keep it). */
@@ -2662,20 +2666,20 @@ export async function updateGroupSettings(groupId: string, settings: { joinMode?
     join_mode: settings.joinMode ?? null,
     owner_only_invites: settings.ownerOnlyInvites ?? null,
   });
-  if (error) throw groupError(error, "Couldn't save that. Try again.");
+  if (error) throw groupError(error, "Couldn’t save that. Try again.");
 }
 
 /** "Make Ryan the owner" */
 export async function transferGroup(groupId: string, userId: string): Promise<void> {
   const { error } = await supabase.rpc('transfer_group', { group_id: groupId, user_id: userId });
-  if (error) throw groupError(error, "Couldn't hand the group on. Try again.");
+  if (error) throw groupError(error, "Couldn’t hand the group on. Try again.");
 }
 
 /** The owner deletes the group, its chat and its photo. */
 export async function deleteGroup(groupId: string): Promise<void> {
   const { data } = await supabase.storage.from('group-photos').list(groupId);
   const { error } = await supabase.rpc('delete_group', { group_id: groupId });
-  if (error) throw groupError(error, "Couldn't delete the group. Try again.");
+  if (error) throw groupError(error, "Couldn’t delete the group. Try again.");
   const files = (data ?? []).map((f) => `${groupId}/${f.name}`);
   if (files.length) supabase.storage.from('group-photos').remove(files).catch(() => {});
 }
@@ -2683,24 +2687,24 @@ export async function deleteGroup(groupId: string): Promise<void> {
 /** Hide (or show) "Ryan locked in" lines in this group's chat, for you. */
 export async function muteGroupActivity(groupId: string, mute: boolean): Promise<void> {
   const { error } = await supabase.rpc('mute_group_activity', { group_id: groupId, mute });
-  if (error) throw new Error("Couldn't save that. Try again.");
+  if (error) throw new Error("Couldn’t save that. Try again.");
 }
 
 /** A new group photo (already cropped square). Returns its link. */
 export async function setGroupPhoto(groupId: string, photo: Blob): Promise<string> {
   const path = `${groupId}/${Date.now()}.jpg`;
   const upload = await supabase.storage.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
-  if (upload.error) throw new Error("Couldn't upload the photo. Try again.");
+  if (upload.error) throw new Error("Couldn’t upload the photo. Try again.");
   const url = supabase.storage.from('group-photos').getPublicUrl(path).data.publicUrl;
   const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url });
-  if (error) throw groupError(error, "Couldn't save the photo. Try again.");
+  if (error) throw groupError(error, "Couldn’t save the photo. Try again.");
   deleteGroupPhotos(groupId, path).catch(() => {});
   return url;
 }
 
 export async function removeGroupPhoto(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url: null });
-  if (error) throw groupError(error, "Couldn't remove the photo. Try again.");
+  if (error) throw groupError(error, "Couldn’t remove the photo. Try again.");
   deleteGroupPhotos(groupId).catch(() => {});
 }
 
@@ -2714,7 +2718,7 @@ async function deleteGroupPhotos(groupId: string, keep?: string) {
 /** Days in a row someone in the group studied (today: someone has today already). */
 export async function getGroupStreak(groupId: string): Promise<{ days: number; today: boolean }> {
   const { data, error } = await supabase.rpc('group_streak', { group_id: groupId });
-  if (error) throw groupError(error, "Couldn't load the streak.");
+  if (error) throw groupError(error, "Couldn’t load the streak.");
   return data as { days: number; today: boolean };
 }
 
@@ -2729,7 +2733,7 @@ export async function getSharedGroups(userId: string): Promise<{ id: string; nam
 export async function getSharedTimelapseInfo(sessionId: string): Promise<SharedTimelapse | null> {
   const me = await myId();
   const { data, error } = await supabase.rpc('shared_timelapse', { session_id: sessionId });
-  if (error) throw new Error("Couldn't load this timelapse. Try again.");
+  if (error) throw new Error("Couldn’t load this timelapse. Try again.");
   if (!data) return null;
   type Row = {
     session_id: string; user_id: string; full_name: string | null; avatar_url: string | null; spot_name: string | null;
@@ -2755,4 +2759,21 @@ export async function getSharedTimelapseInfo(sessionId: string): Promise<SharedT
     topics: r.topics ?? [],
     friend: r.friend,
   };
+}
+
+// ---------- badges ----------
+
+/** Every badge for you (no id) or a friend: tier 0 = not earned yet. See src/lib/badges.ts. */
+export async function getBadges(userId?: string): Promise<Badge[]> {
+  const { data, error } = await supabase.rpc('badges_for', userId ? { person: userId } : {});
+  if (error) throw new Error("Couldn’t load badges. Try again.");
+  type Row = { key: BadgeKey; tier: number; progress: number | string; next_at: number | null; earned_on: string | null; tier_on: string | null };
+  return ((data ?? []) as Row[]).map((r) => ({
+    key: r.key,
+    tier: r.tier,
+    progress: Number(r.progress),
+    nextAt: r.next_at,
+    earnedOn: r.earned_on,
+    tierOn: r.tier_on,
+  }));
 }

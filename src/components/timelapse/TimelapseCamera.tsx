@@ -92,7 +92,7 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
 }
 
 const useStyles = makeStyles((colors) => ({
-  tile: { width: 96, height: 128, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
+  tile: { width: 132, height: 176, ...squircle(12), overflow: 'hidden', backgroundColor: colors.pine },
   full: { flex: 1, overflow: 'hidden', backgroundColor: '#000' },
   badgeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.5)' },
   badge: { position: 'absolute', left: 6, bottom: 6, height: 18, paddingHorizontal: 6, borderRadius: 9 },

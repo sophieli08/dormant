@@ -413,7 +413,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1.5,
     borderColor: 'transparent',
     backgroundColor: colors.surface,
-    ...squircle(10),
+    borderRadius: 999, // a pill, like the other chips
   },
   picked: { backgroundColor: colors.primary, borderColor: colors.primary },
   dot: { width: 8, height: 8, borderRadius: 4 },

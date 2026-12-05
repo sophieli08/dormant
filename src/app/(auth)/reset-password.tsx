@@ -117,7 +117,7 @@ export default function ResetPassword() {
           onSubmitEditing={save}
           ref={confirmRef}
         />
-        <Button title="Save new password" onPress={save} loading={loading} />
+        <Button full title="Save new password" onPress={save} loading={loading} />
       </Screen>
     );
   }
@@ -126,7 +126,7 @@ export default function ResetPassword() {
     <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <AppText weight="bold" size={15} color={colors.sage}>
-          PASSWORD RECOVERY
+          Password recovery
         </AppText>
         <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
           Check your email
@@ -145,7 +145,7 @@ export default function ResetPassword() {
           {error}
         </AppText>
       )}
-      <Button title="Verify" onPress={() => verify()} loading={loading} />
+      <Button full title="Verify" onPress={() => verify()} loading={loading} />
 
       <ResendCode send={() => sendPasswordReset(email)} disabled={loading} />
       <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>

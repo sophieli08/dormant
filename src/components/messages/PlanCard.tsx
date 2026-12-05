@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { dayAndTime } from '@/components/plans/PlansSection';
 import { SquircleImage } from '@/components/SquircleImage';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getPlan, respondToPlan } from '@/lib/api';
 import { isOver } from '@/lib/plans';
@@ -93,15 +93,14 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
           {ANSWERS.map(({ value, label }) => {
             const picked = p.myStatus === value;
             return (
-              <Squishy
+              <PillButton tone={picked ? 'primary' : 'plain'}
                 key={value}
                 onPress={() => !picked && answer(value)}
                 disabled={!!sending}
-                squish={0.92}
                 accessibilityRole="radio"
                 aria-checked={picked}
                 accessibilityLabel={label}
-                style={[styles.answer, picked && { backgroundColor: colors.primary }]}
+                style={styles.answer}
               >
                 {sending === value ? (
                   <ActivityIndicator color={colors.forest} />
@@ -110,7 +109,7 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
                     {label}
                   </AppText>
                 )}
-              </Squishy>
+              </PillButton>
             );
           })}
         </View>
@@ -124,5 +123,5 @@ const useStyles = makeStyles((colors) => ({
   card: { width: 280, maxWidth: '100%', gap: 10, padding: 10, backgroundColor: colors.surface, ...squircle(16) },
   gone: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  answer: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
+  answer: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center' },
 }));

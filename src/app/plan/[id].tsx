@@ -5,6 +5,7 @@ import { PersonName } from '@/components/PersonLink';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, IconButton, goBack } from '@/components/IconButton';
+import { CalendarSheet } from '@/components/plans/CalendarSheet';
 import { InviteSheet } from '@/components/plans/InviteSheet';
 import { RescheduleSheet } from '@/components/plans/RescheduleSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
@@ -18,6 +19,7 @@ import {
   movePlan, PLAN_GONE, renamePlan, respondToPlan, setMyPlanTopics, startSession,
 } from '@/lib/api';
 import { OptionSheet } from '@/components/OptionSheet';
+import { PillButton } from '@/components/PillButton';
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
@@ -43,6 +45,7 @@ export default function PlanPage() {
   const refresh = usePullToRefresh([planApi, notesApi]);
   const [error, setError] = useState<Error>();
   const [inviting, setInviting] = useState(false);
+  const [calendaring, setCalendaring] = useState(false);
   const [rescheduling, setRescheduling] = useState(false);
   const [pickingTopics, setPickingTopics] = useState(false);
   const [myTopics, setMyTopics] = useState<Topic[]>(); // your new pick, shown while it saves (until the reload)
@@ -266,6 +269,15 @@ export default function PlanPage() {
           </>
         )}
       </View>
+      {!over && (
+        <PillButton onPress={() => setCalendaring(true)} accessibilityRole="button" style={styles.calendar}>
+          <Ionicons name="calendar-outline" size={18} color={colors.forest} aria-hidden />
+          <AppText weight="semibold" size={15}>
+            Add to calendar
+          </AppText>
+        </PillButton>
+      )}
+      <CalendarSheet plan={plan} visible={calendaring} onClose={() => setCalendaring(false)} />
       <ErrorMessage error={error} />
       <TopicSheet visible={pickingTopics} selected={mine} onDone={saveTopics} onClose={() => setPickingTopics(false)} />
 
@@ -531,14 +543,13 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
         {(['going', 'maybe', 'declined'] as const).map((s) => {
           const picked = plan.myStatus === s;
           return (
-            <Squishy
+            <PillButton tone={picked ? 'primary' : 'plain'}
               key={s}
               onPress={() => answer(s)}
               disabled={!!sending}
-              squish={0.92}
               accessibilityRole="radio"
               aria-checked={picked}
-              style={[styles.answer, picked && { backgroundColor: colors.primary }]}
+              style={styles.answer}
             >
               {sending === s ? (
                 <ActivityIndicator color={picked ? colors.onPrimary : colors.forest} />
@@ -547,7 +558,7 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
                   {s === 'going' ? (picked ? 'Going ✓' : 'Going') : s === 'maybe' ? 'Maybe' : 'Can’t'}
                 </AppText>
               )}
-            </Squishy>
+            </PillButton>
           );
         })}
       </View>
@@ -617,5 +628,6 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   action: { paddingHorizontal: 10, height: 30, justifyContent: 'center', backgroundColor: colors.surface, ...squircle(9) },
-  answer: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(12) },
+  calendar: { alignSelf: 'flex-start', height: 40, marginTop: -6, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+  answer: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
 }));

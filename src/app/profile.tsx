@@ -3,6 +3,7 @@ import { Heading } from '@/components/Heading';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { AvatarCropSheet } from '@/components/AvatarCropSheet';
+import { Badges } from '@/components/badges/Badges';
 import { BottomSheet } from '@/components/BottomSheet';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { BackButton, IconButton } from '@/components/IconButton';
@@ -368,6 +369,9 @@ export default function ProfileScreen() {
             <Stat value={stats.data ? String(stats.data.friends) : '–'} label="friends" />
           </View>
           <ErrorMessage error={stats.error} onRetry={stats.reload} />
+
+          {/* Badges: earned first, the rest greyed out */}
+          <Badges />
 
           <ErrorMessage error={settingError} />
 

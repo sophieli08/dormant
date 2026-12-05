@@ -396,7 +396,7 @@ function RecapCard({ message: m, onMenu }: { message: GroupMessage; onMenu: () =
   return (
     <Pressable onLongPress={onMenu} onPress={onMenu} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`Weekly recap. ${m.body}. React.`} style={styles.recap}>
       <AppText weight="bold" size={12} color={colors.sage}>
-        WEEKLY RECAP
+        Weekly recap
       </AppText>
       <AppText size={15} style={{ textAlign: 'center' }}>
         {m.body}

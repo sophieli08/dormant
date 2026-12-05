@@ -217,7 +217,7 @@ export default function Home() {
                 {extraFriends > 0 && (
                   <View style={styles.more}>
                     <AppText weight="bold" size={18}>
-                      {extraFriends}+
+                      +{extraFriends}
                     </AppText>
                   </View>
                 )}

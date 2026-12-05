@@ -60,7 +60,7 @@ export function LeaderboardCard({ board, error, onRetry, myAvatarUrl, limit, onS
       </View>
 
       {error ? (
-        <ErrorMessage error={error} onRetry={onRetry} />
+        <ErrorMessage error={error} onRetry={onRetry} onDark />
       ) : !board ? (
         <ActivityIndicator color={colors.white} style={{ marginVertical: 20 }} />
       ) : (

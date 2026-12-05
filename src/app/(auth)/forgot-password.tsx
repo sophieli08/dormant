@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         returnKeyType="send"
         onSubmitEditing={send}
       />
-      <Button title="Send reset code" onPress={send} loading={loading} />
+      <Button full title="Send reset code" onPress={send} loading={loading} />
       <SignUpPrompt />
     </Screen>
   );

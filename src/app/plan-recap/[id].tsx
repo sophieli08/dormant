@@ -134,7 +134,7 @@ export default function PlanRecapScreen() {
           {/* most focused: a friendly award, when there's someone to compare with */}
           {recap.people.length > 1 && top && (
             <View style={styles.award}>
-              <Ionicons name="trophy" size={22} color={colors.flame} />
+              <Ionicons name="trophy" size={22} color="#F2C230" /* the crown's gold */ />
               <AppText size={16} style={{ flex: 1 }}>
                 Most focused:{' '}
                 <PersonName person={top} weight="bold" size={16} />
@@ -198,7 +198,7 @@ const useStyles = makeStyles((colors) => ({
   card: { padding: 16, backgroundColor: colors.surface, ...squircle(20) },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.ink(0.06), overflow: 'hidden' },
   bar: { height: 8, borderRadius: 4 },
-  award: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.downBg, ...squircle(16) },
+  award: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, backgroundColor: colors.sageTint, ...squircle(16) }, // a win, not the red of a drop
   thumb: { width: 120, height: 160, overflow: 'hidden', backgroundColor: colors.ink(0.06), ...squircle(14) },
   thumbLabel: {
     position: 'absolute',

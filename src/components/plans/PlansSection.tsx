@@ -4,7 +4,6 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { PillButton } from '@/components/PillButton';
-import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
@@ -258,9 +257,9 @@ function HappeningNow({ plan }: { plan: Plan }) {
           </>
         ) : `${plan.title} · until ${clock(new Date(plan.endsAt))}`}
       </AppText>
-      <Squishy onPress={join} disabled={joining} squish={0.94} accessibilityRole="button" style={styles.join}>
+      <PillButton onPress={join} disabled={joining} accessibilityRole="button" style={styles.join}>
         {joining ? (
-          <ActivityIndicator color={colors.forest} />
+          <ActivityIndicator color="#183C30" /> /* the button is light on the dark card in both themes */
         ) : (
           <>
             <Ionicons name={active.data ? 'arrow-forward' : 'play'} size={16} color="#183C30" />
@@ -269,7 +268,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
             </AppText>
           </>
         )}
-      </Squishy>
+      </PillButton>
       {error && (
         <AppText size={13} color="#FFD7CF">
           {error.message}
@@ -333,13 +332,13 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
       </Pressable>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {(['going', 'maybe', 'declined'] as const).map((s) => (
-          <Squishy
+          <PillButton
+            tone={s === 'going' ? 'primary' : 'plain'}
             key={s}
             onPress={() => answer(s)}
             disabled={!!sending}
-            squish={0.92}
             accessibilityRole="button"
-            style={[styles.answer, s === 'going' && { backgroundColor: colors.primary }]}
+            style={styles.answer}
           >
             {sending === s ? (
               <ActivityIndicator color={s === 'going' ? colors.onPrimary : colors.forest} />
@@ -348,7 +347,7 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
                 {s === 'going' ? 'Going' : s === 'maybe' ? 'Maybe' : 'Can’t'}
               </AppText>
             )}
-          </Squishy>
+          </PillButton>
         ))}
       </View>
       <ErrorMessage error={error} />
@@ -434,10 +433,9 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: '#E8F0DF',
-    ...squircle(12),
   },
   invite: { gap: 12, padding: 12, borderWidth: 2, borderColor: colors.flame, ...squircle(16) },
-  answer: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06), ...squircle(10) },
+  answer: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', ...squircle(14) },
   face: { borderRadius: 12, borderWidth: 1.5, borderColor: colors.surface },
   status: { paddingHorizontal: 10, height: 26, justifyContent: 'center', backgroundColor: colors.upBg, ...squircle(8) },

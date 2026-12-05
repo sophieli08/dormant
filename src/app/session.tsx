@@ -202,11 +202,7 @@ export default function StudySessionScreen() {
     try {
       await endSession(s.id);
       syncPhaseAlerts(null); // no more block/break notifications
-      if (await hasTimelapse(s.id)) {
-        router.replace(`/session-recap/${s.id}`); // show the timelapse first
-      } else {
-        router.dismissTo('/sessions'); // close the timer and open the Sessions tab
-      }
+      router.replace(`/session-recap/${s.id}`); // the recap: the timelapse if there is one, and a song for the session
     } catch (e) {
       setActionError(e as Error);
       endingHere.current = false;
@@ -298,9 +294,10 @@ export default function StudySessionScreen() {
             onPress={togglePause}
             disabled={busy}
             squish={0.92}
+            accessibilityRole="button"
             style={[styles.action, styles.pause]}
           >
-            <Ionicons name={paused ? 'play' : 'pause'} size={20} color={colors.forest} />
+            <Ionicons name={paused ? 'play' : 'pause'} size={18} color={colors.forest} />
             <AppText weight="bold" size={18}>
               {paused ? 'Resume' : 'Pause'}
             </AppText>
@@ -309,13 +306,15 @@ export default function StudySessionScreen() {
             onPress={handleEnd}
             disabled={ending}
             squish={0.92}
+            accessibilityRole="button"
+            accessibilityLabel="End session"
             style={[styles.action, styles.end]}
           >
             {ending ? (
               <ActivityIndicator color={colors.forest} />
             ) : (
               <>
-                <Ionicons name="stop" size={16} color={colors.forest} />
+                <Ionicons name="stop" size={18} color={colors.forest} />
                 <AppText weight="bold" size={18}>
                   End
                 </AppText>
@@ -324,6 +323,17 @@ export default function StudySessionScreen() {
           </Squishy>
         </View>
         <ErrorMessage error={actionError} />
+
+        {/* the timelapse right under the controls, not below every card (it was cut off at the bottom) */}
+        <TimelapseSection
+          sessionId={s.id}
+          paused={paused || ending}
+          elapsedMs={elapsedMs}
+          onSessionChange={setSession}
+          onTogglePause={togglePause}
+          onEnd={handleEnd}
+          ending={ending}
+        />
 
         <TopicCard session={s} onChange={setSession} />
         <WorkingWith session={s} onChange={setSession} />
@@ -338,16 +348,6 @@ export default function StudySessionScreen() {
             loading={busy}
           />
         )}
-
-        <TimelapseSection
-          sessionId={s.id}
-          paused={paused || ending}
-          elapsedMs={elapsedMs}
-          onSessionChange={setSession}
-          onTogglePause={togglePause}
-          onEnd={handleEnd}
-          ending={ending}
-        />
       </Screen>
       <StillStudying />
     </View>
@@ -586,7 +586,7 @@ const useStyles = makeStyles((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    ...squircle(16),
+    borderRadius: 999, // a pill, like every other button
   },
   pause: { backgroundColor: colors.pauseBg },
   end: { backgroundColor: colors.ink(0.08) },
@@ -607,6 +607,6 @@ const useStyles = makeStyles((colors) => ({
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: colors.surface, // the card behind (white would glow in dark mode)
   },
 }));

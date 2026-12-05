@@ -157,5 +157,5 @@ function Cover({ cover, children }: { cover: string | null; children?: React.Rea
 
 const useStyles = makeStyles((colors) => ({
   cover: { width: '100%', aspectRatio: 3 / 4, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: colors.pine, ...squircle(16) },
-  retry: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, ...squircle(10) },
+  retry: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, borderRadius: 999 },
 }));

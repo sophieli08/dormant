@@ -8,10 +8,10 @@ import { syncPhaseAlerts } from '@/lib/alerts';
 import { endSessionAt } from '@/lib/api';
 import { getCurrentSession, useCurrentSession } from '@/lib/currentSession';
 import { elapsedMs, formatDuration } from '@/lib/format';
-import { hasTimelapse } from '@/lib/timelapse';
+import { leftSpotStore } from '@/lib/leftSpot';
 import type { StudySession } from '@/types';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
 const ASK_AFTER_MS = 3 * 60 * 60 * 1000; // 3 hours studied, then every 3 hours after a "Yes"
@@ -55,6 +55,18 @@ export function StillStudying() {
   const [now, setNow] = useState(0); // when it asked: the wheel runs from the start to then
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
+  // the app found you away from the spot and doesn't know when you left (leftSpot.ts): ask
+  const left = useSyncExternalStore(leftSpotStore.subscribe, leftSpotStore.get, () => null);
+  useEffect(() => leftSpotStore.subscribe(() => {
+    const next = leftSpotStore.get();
+    if (!next) return setOpen(null);
+    const t = Date.now();
+    setOpen(next.session);
+    setNow(t);
+    setStop(Math.min(Math.ceil(next.lastThere / STEP_MS) * STEP_MS, t - STEP_MS));
+    setPicking(true);
+    setError(undefined);
+  }), []);
 
   // when the session first loads, and each time you come back to the app
   const sessionId = session?.id;
@@ -84,6 +96,7 @@ export function StillStudying() {
   const studiedTo = (t: number) => (s ? Math.max(0, (t - start) / 60000 - s.pausedSeconds / 60) : 0);
 
   function yes() {
+    if (left) leftSpotStore.stay();
     if (s) {
       try {
         localStorage.setItem(asked(s.id), String(Date.now()));
@@ -105,10 +118,10 @@ export function StillStudying() {
     try {
       await endSessionAt(s.id, new Date(stop));
       syncPhaseAlerts(null);
+      leftSpotStore.done();
       setOpen(null);
       setPicking(false);
-      if (await hasTimelapse(s.id)) router.push(`/session-recap/${s.id}`);
-      else router.navigate('/sessions');
+      router.push(`/session-recap/${s.id}`); // the recap, like ending it from the timer
     } catch (e) {
       setError(e as Error);
     } finally {
@@ -118,7 +131,11 @@ export function StillStudying() {
 
   return (
     // mounted on the tabs and on the timer: a "Yes" in one also answers the other
-    <BottomSheet visible={!!open && (picking || saving || needsAsking(open))} title={picking ? 'When did you stop?' : 'Still studying?'} onClose={yes}>
+    <BottomSheet
+      visible={!!open && (picking || saving || !!left || needsAsking(open))}
+      title={left ? `You left ${left.session.spot.name}` : picking ? 'When did you stop?' : 'Still studying?'}
+      onClose={yes}
+    >
       {s && !picking && (
         <View style={{ gap: 16 }}>
           <AppText size={16} color={colors.mutedStrong}>
@@ -132,6 +149,11 @@ export function StillStudying() {
       )}
       {s && picking && (
         <View style={{ gap: 16 }}>
+          {left && (
+            <AppText size={16} color={colors.mutedStrong}>
+              Your timer’s still running. When did you stop?
+            </AppText>
+          )}
           {times.length > 0 && (
             <Wheel label="Stopped at" values={times} labels={times.map(timeLabel)} value={stop} onChange={setStop} colors={colors} />
           )}
@@ -140,7 +162,13 @@ export function StillStudying() {
           </AppText>
           <ErrorMessage error={error} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View style={{ flex: 1 }}><Button outline height={48} title="Back" onPress={() => setPicking(false)} disabled={saving} /></View>
+            <View style={{ flex: 1 }}>
+              {left ? (
+                <Button outline height={48} title="I’m still here" onPress={yes} disabled={saving} />
+              ) : (
+                <Button outline height={48} title="Back" onPress={() => setPicking(false)} disabled={saving} />
+              )}
+            </View>
             <View style={{ flex: 1 }}><Button height={48} title="End session" onPress={end} loading={saving} /></View>
           </View>
         </View>

@@ -19,9 +19,18 @@ const MOVED_MILES = 0.006; // about 10 meters: smaller changes are GPS jitter
 let pending: Promise<LatLng | null> | undefined;
 let last: { at: number; where: LatLng } | undefined;
 
-function remember(where: LatLng, at: number) {
+// Every fix as it comes in, with how sure it is (meters), for leaving a spot (leftSpot.ts)
+export type Fix = { where: LatLng; at: number; accuracy: number };
+const fixListeners = new Set<(fix: Fix) => void>();
+export function onLocationFix(listener: (fix: Fix) => void) {
+  fixListeners.add(listener);
+  return () => fixListeners.delete(listener);
+}
+
+function remember(where: LatLng, at: number, accuracy = Infinity) {
   const moved = !last || milesBetween(last.where, where) >= MOVED_MILES;
   last = { at, where };
+  fixListeners.forEach((l) => l({ where, at, accuracy }));
   const s = getSettings();
   if (!s.locationAllowed || s.locationDeclined || !s.locationAsked) {
     updateSettings({ locationAllowed: true, locationDeclined: false, locationAsked: true });
@@ -56,7 +65,7 @@ export async function getMyLocation(access: 'silent' | 'first-use' | 'manual'): 
     navigator.geolocation.getCurrentPosition(
       ({ coords, timestamp }) => {
         const where = { latitude: coords.latitude, longitude: coords.longitude };
-        remember(where, timestamp);
+        remember(where, timestamp, coords.accuracy);
         resolve(where);
       },
       (error) => {
@@ -97,7 +106,7 @@ function startWatching() {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return;
   watchPage();
   watchId = navigator.geolocation.watchPosition(
-    ({ coords, timestamp }) => remember({ latitude: coords.latitude, longitude: coords.longitude }, timestamp),
+    ({ coords, timestamp }) => remember({ latitude: coords.latitude, longitude: coords.longitude }, timestamp, coords.accuracy),
     refused,
     { enableHighAccuracy: true, maximumAge: 0, timeout: 30_000 },
   );

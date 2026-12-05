@@ -104,7 +104,7 @@ export default function Login() {
           </Link>
         )}
 
-        <Button title="Log in" onPress={handleLogin} loading={loading} />
+        <Button full title="Log in" onPress={handleLogin} loading={loading} />
         <SignUpPrompt />
       </Screen>
     </View>

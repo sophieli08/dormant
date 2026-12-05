@@ -45,7 +45,7 @@ export default function VerifyEmail() {
     <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
       <View style={{ alignItems: 'center', gap: 6 }}>
         <AppText weight="bold" size={15} color={colors.sage}>
-          ALMOST THERE
+          Almost there
         </AppText>
         <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>
           Check your email
@@ -64,7 +64,7 @@ export default function VerifyEmail() {
           {error}
         </AppText>
       )}
-      <Button title="Verify" onPress={() => verify()} loading={loading} />
+      <Button full title="Verify" onPress={() => verify()} loading={loading} />
 
       <ResendCode send={() => resendSignupCode(email)} disabled={loading} />
       <Pressable onPress={changeEmail} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>

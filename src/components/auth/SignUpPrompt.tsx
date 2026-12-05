@@ -3,7 +3,7 @@ import { useColors } from '@/constants/theme';
 import { Link } from 'expo-router';
 import { View } from 'react-native';
 
-// "Don't have an account? Sign up"
+// "Don’t have an account? Sign up"
 export function SignUpPrompt() {
   const colors = useColors();
   return (

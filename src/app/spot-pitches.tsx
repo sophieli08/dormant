@@ -381,7 +381,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.field, ...squircle(radius.input),
   },
   select: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  smallButton: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.field, ...squircle(14) },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.field, ...squircle(16) },
-  dayChip: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.field, ...squircle(12) },
+  smallButton: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.field, borderRadius: 999 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.field, borderRadius: 999 },
+  dayChip: { paddingHorizontal: 10, paddingVertical: 6, backgroundColor: colors.field, borderRadius: 999 },
 }));

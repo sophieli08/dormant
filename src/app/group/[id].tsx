@@ -431,7 +431,7 @@ export default function GroupPage() {
           </AppText>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" style={styles.answer}>
-              {answering === 'join' ? <ActivityIndicator color={colors.onPrimary} /> : <AppText weight="bold" size={15} color={colors.onPrimary}>Join {group.name}</AppText>}
+              {answering === 'join' ? <ActivityIndicator color={colors.onPrimary} /> : <AppText weight="bold" size={15} color={colors.onPrimary}>Join</AppText>}
             </PillButton>
             <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" style={styles.answer}>
               {answering === 'decline' ? <ActivityIndicator color={colors.forest} /> : <AppText weight="bold" size={15}>Decline</AppText>}
