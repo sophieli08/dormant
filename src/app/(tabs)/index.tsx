@@ -19,7 +19,7 @@ import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
 import { desktopLayout, makeStyles, screenPadding, size, useColors } from '@/constants/theme';
-import { getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
+import { freeUpPostedTimelapses, getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
 import { formatHours } from '@/lib/format';
@@ -31,7 +31,7 @@ import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router } from 'expo-router';
 import type { StudySession } from '@/types';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -75,6 +75,12 @@ export default function Home() {
     reloadFriends();
   }, [reloadFeed, reloadStats, reloadSpots, reloadFriends]), 30_000);
   const running = paused ?? active.data; // the session in progress, or null
+  // once a visit: photos of timelapses that are already posted come off the phone (they can add up to
+  // gigabytes); the posted video plays instead
+  useEffect(() => {
+    const later = setTimeout(() => void freeUpPostedTimelapses(), 3000); // after Home has loaded
+    return () => clearTimeout(later);
+  }, []);
 
   const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed, unread]);
   const { suggest } = useSettings();

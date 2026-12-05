@@ -61,7 +61,7 @@ There are **17 public spots**: Amy Gutmann Hall, ARB, Biotech Commons, Fisher Fi
 
 **Hours by day** (`20261201000018_weekly_hours.sql`). `opens_at` / `closes_at` are a spot's usual hours, and null for both means open 24 hours. `weekly_hours` lists only the days that differ, for example `{"sat": ["10:00", "18:00"], "sun": null}` for 10 AM to 6 PM Saturdays and closed Sundays. Closing after midnight works. `spot_is_open()` follows each day's hours, including spots still open from the night before.
 
-**"N studying here"** (`spot_status`, `studying_count`). The count at every spot, for everyone, comes from a locked-down function that returns only a number, never who.
+**"N studying here"** (`spot_status`, `studying_count`). The count at every spot, for everyone, comes from a locked-down function that returns only a number, never who. Paused sessions aren't counted.
 
 **Spots in one building** (`spots.building`). Hill's three lounges share a building, and so do Van Pelt's two spots. When Lock in's nearest spot shares a building with others, the app asks "Where in Hill?".
 
@@ -142,7 +142,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **Renaming and moving** (`20261204000061_flexible_plans.sql`). The host renames a plan any time (a plain update of `title`). `move_plan()` changes the spot until the plan starts; answers stay, and `moved_from_spot` keeps the old spot's short name (text, not a link: a second link to `spots` would make the app's `spot:spots(*)` lookups ambiguous).
 - **The time is a suggestion.** Sessions up to 2 hours before or after a plan (was 1) count in its recap and tag plan mates, so starting early or staying late still counts.
 - **"Same time next week"** (`repeat_plan`). Plan cards also show "usually quiet at 8 PM" (`spot_usual_count`).
-- **Recap** (`get_plan_recap`). Afterwards it adds up the time each person studied there.
+- **Recap** (`get_plan_recap`). Afterwards it adds up the time each person studied there, counting each session only inside the window from 2 hours before the plan to 2 hours after (a 13-hour day that touched it counts the window, not 13 hours). The app says "studied around the plan", not "together".
 
 ---
 
@@ -177,10 +177,11 @@ The same channel also carries Realtime presence (`20261204000062_timelapse_hando
 
 **Studying together** (`20261204000055_studying_together.sql`, `…056`).
 - `session_mates` holds the friends tagged on a session. `set_session_mates()` replaces the list (friends only, at most 10). The owner can untag anyone, and anyone can untag themselves.
-- **Both ways:** tagging a friend who has a session at the same time also tags you on theirs. These mirror rows point to the original with `mirror_of`, so untagging removes both. A friend who locks in after you tagged them picks it up when their session starts.
-- **Plans tag by themselves:** when a session starts or ends, everyone on a plan with you (going or maybe, within the recap's hour either side) who was studying in the same place (same spot or same building) at the same time, and is your friend, is tagged.
+- **Both ways:** tagging a friend who has a session at the same time also tags you on theirs. These mirror rows point to the original with `mirror_of`, so untagging removes both. A friend who locks in after you tagged them picks it up when their session starts. Both only happen when their session is in the same place (same spot or building) as well as at the same time (since Dec 5).
+- **Plans tag by themselves:** when a session starts or ends, everyone on a plan with you (going or maybe, within 2 hours either side of it) is tagged if they're your friend and **both sessions are at the plan's place** (its spot, or another room in its building) at the same time (`20261204000066_no_guessing.sql`). Before Dec 5 the two only had to be in the same building as each other, so two people in their own Hill dorm rooms got tagged after skipping a Van Pelt plan.
 - **Hours stay with your own timer.** A tag never adds time by itself. A friend who was tagged but didn't lock in can choose to add the session to their own hours with `join_tagged_session()`. It copies the session's spot, times and pauses onto a new finished session of theirs. That only works once the session has ended, within 7 days, and if they had no session of their own at that time, so nobody counts twice.
 - **Tagged posts in DMs** (`20261204000058`): when a timelapse you're tagged in is posted, the database adds a `post` message (with `session_id`) from its owner to you, once per post and person (`messages_one_post_card`). Tagging on a posted session sends it right away. Removing the tag, or taking the timelapse off the feed, deletes the card. The app can't send these itself.
+- **Posting failures** (`20261204000065_timelapse_post_failures.sql`): the app adds a row when a timelapse doesn't post (steps that failed, photos, browser, storage used and quota, online). People can add their own rows but can't read any. Read them in the SQL editor: `select * from timelapse_post_failures order by created_at desc`.
 - **Captions** (`20261204000063_timelapse_captions.sql`): `study_sessions.caption`, 1–300 characters or null. Only the owner can update it (column grant plus the own-rows update policy). It's separate from the private `notes`.
 - **Notifications:** `my_notifications()` gained the `tagged` kind, plus `minutes` and `claim` columns (`running`, `can_add`, `counted`). It also gained `joined` for team accounts (`is_developer`): every account created after theirs. Auto-friendships with the team start out accepted, so before this the team heard nothing about new sign-ups.
 

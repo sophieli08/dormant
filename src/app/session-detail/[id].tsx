@@ -17,7 +17,7 @@ import { deleteSession, getSession, unshareTimelapse, updateSession } from '@/li
 import { confirm } from '@/lib/confirm';
 import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
-import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
+import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
@@ -54,7 +54,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
-  const { sequence, clear } = useLocalTimelapse(session.id);
+  const { sequence, media, clear } = useTimelapse(session.id, !!session.sharedFrames);
   const [notes, setNotes] = useState(session.notes ?? '');
   const changed = editing && notes.trim() !== (session.notes ?? '');
   // the topic saves as soon as you pick it (like on the timer)
@@ -198,12 +198,12 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <TopicSheet visible={pickingTopic} selected={session.topics} onDone={chooseTopics} onClose={() => setPickingTopic(false)} />
       <WorkingWith session={session} onChange={onSaved} />
 
-      {sequence && (
+      {media && (
         <>
           <Heading level={2} mobileSize={24}>
             Timelapse
           </Heading>
-          <TimelapsePlayer media={sequence} />
+          <TimelapsePlayer media={media} />
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
           <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} />

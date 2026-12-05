@@ -11,7 +11,7 @@ import { View } from 'react-native';
 
 type Props = {
   sessionId: string;
-  sequence: FrameSequence;            // the photos in this browser
+  sequence?: FrameSequence;           // the photos in this browser (gone once posted: the phone's space is freed)
   shared: number | null | undefined; // photos already posted (null = not posted yet)
 };
 
@@ -28,6 +28,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
   const [error, setError] = useState<Error>();
 
   async function post() {
+    if (!sequence) return;
     setError(undefined);
     try {
       setShared(await shareTimelapse(sessionId, sequence));
@@ -39,13 +40,13 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
   // not posted yet (just finished, or an earlier upload didn't finish): post it now, once
   const started = useRef(false);
   useEffect(() => {
-    if (started.current || sharedAtStart || sequence.frames.length === 0) return;
+    if (started.current || sharedAtStart || !sequence?.frames.length) return;
     // (still posting from before you left: post() picks up the same upload)
     started.current = true;
     queueMicrotask(post);
-  }, [sharedAtStart, sequence.frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sharedAtStart, sequence?.frames.length, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (sequence.frames.length === 0) return null;
+  if (!sequence?.frames.length && !shared) return null;
 
   return (
     <View style={{ gap: 6 }}>

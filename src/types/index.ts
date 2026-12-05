@@ -33,7 +33,8 @@ export type Friend = {
   name: string;
   username?: string | null;     // "sophie.li" (shown as @sophie.li); null = hasn't picked one
   avatar: ImageSourcePropType;
-  studyingAt?: string;          // ? = optional; missing if they're not studying
+  studyingAt?: string;          // ? = optional; missing if they're not studying (paused counts as not)
+  studyingAtId?: string;        // that spot's id: compare this, not the name (every dorm is "My dorm · Hill")
   studyingForMin?: number;      // 74 → "1h 14m"
 };
 
@@ -268,7 +269,7 @@ export type PlanNote = {
 };
 
 // A friend studying at the plan's spot right now
-export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean };
+export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean; onBreak?: boolean };
 
 export type PlanRecap = {
   totalMinutes: number;         // everyone's time added up

@@ -13,6 +13,8 @@ import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapse
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
+import { deleteTimelapse } from './timelapse';
+import { localTimelapseSessions } from './webFrames';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { censor } from './censor';
@@ -640,10 +642,14 @@ export function shareTimelapse(sessionId: string, sequence: FrameSequence) {
     .then(
       (count) => {
         notePosting(sessionId, null);
+        // it's on the server now: the photos don't need the phone's space any more (the screen that
+        // posted it keeps its copy in memory until you leave; afterwards the posted video plays)
+        void deleteTimelapse(sessionId).catch(() => {});
         return count;
       },
       (error) => {
         notePosting(sessionId, controller.signal.aborted ? null : { failed: true });
+        if (!controller.signal.aborted) void notePostingFailure(sessionId, sequence, error);
         throw error;
       },
     )
@@ -694,8 +700,40 @@ async function streamClip(sessionId: string, path: string, sequence: FrameSequen
     if ((await clip.ready) === null) madeClips.delete(sessionId); // (a finished video stays, even if the upload failed)
     await upload?.cancel();
     if (signal.aborted) throw error;
+    postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `stream: ${describe(error)}`]);
     return false;
   }
+}
+
+// ---------- Why a post failed ----------
+// Every step that went wrong on the way (the streamed upload, then the whole video...), so a failure
+// can say what really happened instead of "check your connection", and is written down for the team
+// (timelapse_post_failures, 20261204000065).
+const postingSteps = new Map<string, string[]>();
+
+function describe(error: unknown) {
+  const e = error as { name?: string; message?: string; statusCode?: string | number; status?: number };
+  return [e?.name && e.name !== 'Error' ? e.name : '', e?.message ?? String(error), e?.statusCode ?? e?.status ?? '']
+    .filter(Boolean).join(' · ').slice(0, 300);
+}
+
+const outOfSpace = (error: unknown) =>
+  (error as { name?: string })?.name === 'QuotaExceededError' || /quota|space|storage full/i.test(String((error as Error)?.message));
+
+async function notePostingFailure(sessionId: string, sequence: FrameSequence, error: unknown) {
+  const steps = [...(postingSteps.get(sessionId) ?? []), `final: ${describe(error)}`];
+  postingSteps.delete(sessionId);
+  let space: { usage?: number; quota?: number } = {};
+  try { space = (await navigator.storage?.estimate?.()) ?? {}; } catch {}
+  await supabase.from('timelapse_post_failures').insert({
+    session_id: sessionId,
+    steps,
+    frames: sequence.frames.length,
+    browser: navigator.userAgent.slice(0, 300),
+    storage_used_mb: space.usage !== undefined ? Math.round(space.usage / 1e6) : null,
+    storage_quota_mb: space.quota !== undefined ? Math.round(space.quota / 1e6) : null,
+    online: navigator.onLine,
+  }).then(() => {}, () => {});
 }
 
 /**
@@ -704,7 +742,7 @@ async function streamClip(sessionId: string, path: string, sequence: FrameSequen
  *   2. it was posted: download the posted video
  *   3. otherwise (or if those fail): make it here from the photos
  */
-export async function videoToSave(sessionId: string, sequence: FrameSequence, shared: boolean, onProgress: (fraction: number) => void) {
+export async function videoToSave(sessionId: string, sequence: FrameSequence | undefined, shared: boolean, onProgress: (fraction: number) => void) {
   const clip = madeClips.get(sessionId);
   if (clip) {
     clip.listeners.add(onProgress);
@@ -720,6 +758,7 @@ export async function videoToSave(sessionId: string, sequence: FrameSequence, sh
     const posted = await downloadPostedVideo(sessionId, onProgress).catch(() => null);
     if (posted) return await plainMp4(posted);
   }
+  if (!sequence) throw new Error("Couldn't download your timelapse. Try again.");
   return makeTimelapseVideo(sequence, onProgress);
 }
 
@@ -752,7 +791,14 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
     signal.throwIfAborted();
     const blob = typeof frame === 'string' ? await (await fetch(frame)).blob() : frame;
     const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true });
-    if (error) throw new Error("Couldn't upload your timelapse. Check your connection and try again.");
+    if (error) {
+      postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `upload ${name} (${Math.round(blob.size / 1e5) / 10} MB): ${describe(error)}`]);
+      // the server answered (a status): it was there, so don't blame the connection
+      const status = (error as { statusCode?: string | number; status?: number }).statusCode ?? (error as { status?: number }).status;
+      throw new Error(status
+        ? `The server couldn't take your timelapse (${status}). It's saved on this device: try again in a moment.`
+        : "Couldn't reach the server. Your timelapse is saved on this device: try again when you're connected.");
+    }
   }
 
   let count = 1;
@@ -766,7 +812,11 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   // usable codec for this device.
   const clip = streamed || !videoSupported
     ? null
-    : await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch(() => null);
+    : await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch((error) => {
+      postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `make video: ${describe(error)}`]);
+      if (outOfSpace(error)) throw new Error('Your phone is out of space, so the video couldn’t be made. Free up some space and try again.');
+      return null;
+    });
   if (streamed) {
     filename = 'clip.mp4';
   } else if (clip) {
@@ -867,6 +917,33 @@ export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMe
     throw new Error('You can only watch timelapses your friends shared');
   }
   return { frames: signed.data.map((s) => s.signedUrl as string), fps: LEGACY_FPS };
+}
+
+/** Frees the phone's space: photos of your own timelapses that are already posted (and the session
+ *  is over) are deleted from this browser; the posted video plays instead. Runs once a visit. A
+ *  session that isn't posted, still running, or someone else's (a shared computer) is kept. */
+let freed = false;
+export async function freeUpPostedTimelapses() {
+  if (freed) return;
+  freed = true;
+  try {
+    const ids = await localTimelapseSessions();
+    const me = await myId();
+    for (let i = 0; i < ids.length; i += 80) { // a page of ids at a time (they go in the address)
+      const { data, error } = await supabase.from('study_sessions')
+        .select('id')
+        .in('id', ids.slice(i, i + 80))
+        .eq('user_id', me)
+        .not('ended_at', 'is', null)
+        .gt('timelapse_frames', 0);
+      if (error) throw error;
+      for (const { id } of data ?? []) {
+        if (!posting.has(id)) await deleteTimelapse(id).catch(() => {});
+      }
+    }
+  } catch {
+    freed = false; // try again next time
+  }
 }
 
 // Deletes one session's uploaded photos
@@ -1089,6 +1166,7 @@ async function loadFriends(): Promise<Friend[]> {
       .select(FRIEND_SESSION_COLUMNS)
       .neq('user_id', me)
       .is('ended_at', null)
+      .is('paused_at', null) // on a break isn't studying
       .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString()),
   ]);
   if (friendships.error || sessions.error) throw new Error("Couldn't load your friends. Try again.");
@@ -1106,6 +1184,7 @@ async function loadFriends(): Promise<Friend[]> {
         username: p.username ?? null,
         avatar: avatarOf(p),
         studyingAt: s?.spot?.name,
+        studyingAtId: s?.spot?.id,
         studyingForMin: s ? minutesStudied(s) : undefined,
       };
     });
@@ -1120,6 +1199,7 @@ async function loadFriendsStudying(): Promise<Friend[]> {
     .select(FRIEND_SESSION_COLUMNS)
     .neq('user_id', await myId())
     .is('ended_at', null)
+    .is('paused_at', null) // on a break isn't studying
     .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
   if (error) throw new Error("Couldn't load your friends. Try again.");
   return (data as unknown as FriendSessionRow[])
@@ -1128,6 +1208,7 @@ async function loadFriendsStudying(): Promise<Friend[]> {
       name: s.profile?.full_name ?? '',
       avatar: avatarOf(s.profile),
       studyingAt: s.spot?.name,
+      studyingAtId: s.spot?.id,
       studyingForMin: minutesStudied(s),
     }))
     .sort((a, b) => b.studyingForMin - a.studyingForMin);
@@ -1841,6 +1922,7 @@ export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
       avatar: avatarOf(s.profile),
       minutes: minutesStudied(s),
       isYou: s.user_id === me,
+      onBreak: !!s.paused_at, // there, but paused: "on a break", not "studying"
     }))
     .sort((a, b) => b.minutes - a.minutes);
 }

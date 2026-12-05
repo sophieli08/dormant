@@ -89,7 +89,7 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
   }
 
   const running = !session.endedAt;
-  const here = (f: { studyingAt?: string }) => running && f.studyingAt === session.spot.name;
+  const here = (f: { studyingAtId?: string }) => running && f.studyingAtId === session.spot.id; // the spot, not its name
   const list = [...(friends.data ?? [])].sort((a, b) => Number(here(b)) - Number(here(a)));
   const hereNames = list.filter(here).map((f) => f.name.split(' ')[0]);
   const current = session.mates.map((m) => m.id);

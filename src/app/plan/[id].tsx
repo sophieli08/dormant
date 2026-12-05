@@ -135,7 +135,8 @@ export default function PlanPage() {
   const startsIn = new Date(plan.startsAt).getTime() - now;
   const soon = !over && !live && startsIn <= EARLY_START_MS; // "Start early" is open
   const there = presence.data ?? [];
-  const studying = new Set(there.map((p) => p.id));
+  const studying = new Set(there.filter((p) => !p.onBreak).map((p) => p.id));
+  const onBreak = new Set(there.filter((p) => p.onBreak).map((p) => p.id)); // there, timer paused
   // "Happening now" only once someone from the plan is actually there: the time alone isn't enough
   const eyebrow = over ? 'Done' : live ? (there.length ? 'Happening now' : 'Plan time · nobody’s started yet') : soon && there.length ? `${planDay(plan.startsAt)} · started early` : planDay(plan.startsAt);
   const notStarted = !over && startsIn > 0;
@@ -277,7 +278,7 @@ export default function PlanPage() {
         {people.map((p, i) => (
           <Fragment key={p.id}>
             {i > 0 && <View style={[styles.divider, { marginLeft: 52 }]} />}
-            <PersonRow person={p} studying={studying.has(p.id)} during={live || soon} />
+            <PersonRow person={p} studying={studying.has(p.id)} onBreak={onBreak.has(p.id)} during={live || soon} />
           </Fragment>
         ))}
         {canInvite && (
@@ -352,7 +353,7 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
             <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.isYou} />
             <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
             <AppText size={14} color={colors.sage}>
-              studying · {formatMinutes(p.minutes)}
+              {p.onBreak ? 'on a break' : 'studying'} · {formatMinutes(p.minutes)}
             </AppText>
           </View>
         ))
@@ -371,12 +372,12 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
 
 // During the plan (or once someone starts early), "Studying" is for people whose timer is running
 // there; everyone else keeps their answer, the host included.
-function PersonRow({ person, studying, during }: { person: PlanPerson; studying: boolean; during: boolean }) {
+function PersonRow({ person, studying, onBreak, during }: { person: PlanPerson; studying: boolean; onBreak: boolean; during: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const answer = person.isHost ? (person.isYou ? 'You host' : 'Host') : STATUS_LABEL[person.status];
-  const label = studying ? 'Studying' : during && person.isHost ? `${answer} · not here yet` : answer;
-  const strong = studying || (!during && (person.isHost || person.status === 'going')) || (during && !person.isHost && person.status === 'going');
+  const label = studying ? 'Studying' : onBreak ? 'On a break' : during && person.isHost ? `${answer} · not here yet` : answer;
+  const strong = studying || onBreak || (!during && (person.isHost || person.status === 'going')) || (during && !person.isHost && person.status === 'going');
   return (
     <View style={styles.person}>
       <PersonAvatar id={person.id} source={person.avatar} name={person.name} size={40} isYou={person.isYou} />

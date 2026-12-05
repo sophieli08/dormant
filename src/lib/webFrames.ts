@@ -113,6 +113,24 @@ export async function deleteFrames(sessionId: string) {
   await done(tx);
 }
 
+/** Every session that has photos in this browser (one key per session, without loading photos). */
+export async function localTimelapseSessions(): Promise<string[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  const store = (await db()).transaction(STORE).objectStore(STORE);
+  return new Promise((resolve, reject) => {
+    const ids: string[] = [];
+    const req = store.openKeyCursor();
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return resolve(ids);
+      const id = (cursor.key as [string, number])[0];
+      ids.push(id);
+      cursor.continue([id, Number.MAX_SAFE_INTEGER]); // straight to the next session
+    };
+  });
+}
+
 /** Asks the browser not to clear the photos when the phone runs low on space (it may say no). */
 export function keepStorage() {
   navigator.storage?.persist?.().catch(() => {});

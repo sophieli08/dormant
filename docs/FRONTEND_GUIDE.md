@@ -40,7 +40,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - "Have a study spot that isn't here?" adds one just for you, where you are (never inside the building), and you can pitch it to the team (`AddSpotForm.tsx`). Spots you added have a trash button in both lists. Locking in at one of yours with no location gives it yours.
   - Developers review pitches at Profile → Spot pitches (`src/app/spot-pitches.tsx`): photo (shrunk to 1200 px, `lib/spotPhoto.ts`), name, about, address, location, building, hours for each day and features, then "Add for everyone" or Decline.
 - **While a session runs,** a Locked in card replaces Lock in, with pause and resume.
-- **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.**
+- **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.** Paused sessions don't count as studying anywhere (counts, Working now, Friends tab, profiles). On a plan's page they show "On a break".
 - **Messages button** with an unread count.
 - **Feed:** friends' timelapses, which autoplay, with comments and reactions.
   - **Captions** (optional, up to 300 characters; `src/components/feed/Caption.tsx`): your own post has "Add a caption" under the video, and tapping a caption changes or removes it. The recap and the session page have a caption box under the timelapse. Saving is separate from posting, so it can be added any time. Friends see it in the feed, on the post's page and on the tagged card in their DMs.
@@ -75,7 +75,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Pause, resume and End.
   - Tap the spot to move the session somewhere else.
   - Pick topics.
-  - **Who you're working with** (`WorkingWith.tsx`): tag friends, with or without a plan. Friends studying at the same spot are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
+  - **Who you're working with** (`WorkingWith.tsx`): tag friends, with or without a plan. Friends studying at the same spot (matched by spot id, not name: every dorm is called "My dorm · …") are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
   - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list that scrolls past six).
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
 - **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").
@@ -139,7 +139,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Which camera:** with more than one (a Mac's own and an iPhone through Continuity Camera, or a webcam), the timer shows "Camera: … · Change". The pick is remembered on that device (`settings.cameraId`); if it's gone next time, the usual camera is used.
 - **Camera access:** every lock in asks for the camera if the browser doesn't allow it yet (`startCamera('lock-in')`), so the timelapse records unless you say no. Only the browser can remember a yes for good. Chrome and Android do it themselves. iPhones ask on every visit unless you choose Allow (Safari's aA → Website Settings → Camera, or iPhone Settings → Apps → Safari → Camera for the home-screen app), so after asking, the timer shows that tip. If you say no, the red line under the switch tells you where to allow it.
 - **Quality** (since Dec 4): photos are 720×960 and videos are encoded at 5 Mbps. They were 480×640 at 1.8 Mbps, which looked grainy.
-- **Where photos go:** into the browser's storage (IndexedDB), never to a server unless shared. The browser is asked to keep them even when the phone runs low on space. If storage fills up, the camera stops and says why.
+- **Where photos go:** into the browser's storage (IndexedDB) while recording, and to the server only as the posted video. **Once a timelapse is posted, its photos are deleted from the phone** (up to 1,800 photos, about 180 MB each; before Dec 5 they stayed forever and could add up to gigabytes). Home also clears photos left over from timelapses that are already posted, once a visit (`freeUpPostedTimelapses` in `api.ts`). Ones that aren't posted, and other accounts' on a shared computer, are kept. The recap and the session page then play the posted video (`useTimelapse` in `src/lib/useLocalTimelapse.ts`), and Save video downloads it. The browser is asked to keep photos even when the phone runs low on space. If storage fills up, the camera stops and says why.
 - **Full-screen view:** zooms out of the small preview like a FaceTime tile, with stop and pause buttons like the iPhone camera. Dimming options on phones and tablets: off, dim but keep the timer, or dim everything. Computers never dim (it only saves a phone's battery), so there's no dimming button or "Dims after 5 seconds" there.
 - **Leaving Dormant while recording** on a phone or tablet pauses your session, because they stop the camera in the background. **A computer keeps recording** in the background (you're working on it) and never pauses: photos are timed from a tiny worker while the tab is hidden, since Chrome slows a hidden tab's own timers to once a minute (`src/lib/ticker.ts`, `src/lib/device.ts`). A wake lock keeps the screen on while recording. Since Dec 3, profile links don't open while recording, so tapping a friend on the timer can't leave the screen and pause it (`src/lib/recording.ts`).
 - **Phone ↔ Mac** (`src/lib/handoff.ts`): lock in and record on your phone, then open the timer on your Mac. The Mac shows what the phone is recording, live, with **Continue here**.
@@ -161,6 +161,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Photos are decoded straight to the video's size and handed to the encoder (the phone's hardware encoder when the browser offers it), with no canvas in between.
   - If a browser can't stream (no H.264 encoder), it makes the whole video and then uploads it, as before.
   - Posting carries on after you leave the recap. A pill above the tab bar shows "Posting timelapse 40%", or "Timelapse didn't post · Retry" (`PostingPill.tsx`, `src/lib/postingStatus.ts`).
+  - **When it fails,** the message says what happened: the server refused it (with its code), it couldn't reach the server, or the phone is out of space. It no longer blames the connection for everything. Each step that failed is written to `timelapse_post_failures` with the photo count, browser, storage used and allowed, and whether it was online (`notePostingFailure`).
 
 ---
 

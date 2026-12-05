@@ -13,7 +13,7 @@ import { getSession, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { sessionDuration } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
-import { useLocalTimelapse } from '@/lib/useLocalTimelapse';
+import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
 import type { StudySession } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -27,7 +27,7 @@ export default function SessionRecap() {
   const { data: loaded, error, reload } = useApi(() => getSession(id), [id]);
   const [saved, setSaved] = useState<StudySession>(); // after tagging who you were with
   const session = saved ?? loaded;
-  const { sequence, loading, clear } = useLocalTimelapse(id);
+  const { sequence, media, loading, clear } = useTimelapse(id, !!(saved ?? loaded)?.sharedFrames);
   const [deleteError, setDeleteError] = useState<Error>();
 
   async function handleDelete() {
@@ -57,9 +57,9 @@ export default function SessionRecap() {
       <ErrorMessage error={error} onRetry={reload} />
       <ErrorMessage error={deleteError} />
 
-      {sequence ? (
+      {media ? (
         <>
-          <TimelapsePlayer media={sequence} />
+          <TimelapsePlayer media={media} />
           <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
@@ -72,11 +72,11 @@ export default function SessionRecap() {
 
       {/* a plan's friends are already tagged here; add anyone else before it posts */}
       {session && <WorkingWith session={session} onChange={setSaved} />}
-      {sequence && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
-      {sequence && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
-      {sequence && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
+      {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
+      {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
+      {media && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
-      {sequence && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
+      {media && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
     </Screen>
   );
 }

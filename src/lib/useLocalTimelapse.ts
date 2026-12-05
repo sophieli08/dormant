@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FrameSequence } from './timelapseMedia';
+import type { FrameSequence, TimelapseMedia } from './timelapseMedia';
+import { getSharedTimelapse } from './api';
 import { readFrames } from './webFrames';
 
 export function useLocalTimelapse(id: string) {
@@ -15,5 +16,29 @@ export function useLocalTimelapse(id: string) {
     sequence: result?.id === id ? result.sequence : undefined,
     loading: result?.id !== id,
     clear: () => setResult({ id }),
+  };
+}
+
+/** A session's timelapse to show: the photos in this browser, or once those are gone (posted ones are
+ *  deleted from the phone to free space: freeUpPostedTimelapses in api.ts), the posted video. */
+export function useTimelapse(id: string, posted: boolean) {
+  const local = useLocalTimelapse(id);
+  const [remote, setRemote] = useState<{ id: string; media?: TimelapseMedia }>();
+  const needRemote = posted && !local.loading && !local.sequence;
+  useEffect(() => {
+    if (!needRemote) return;
+    let active = true;
+    getSharedTimelapse(id).then(
+      (media) => { if (active) setRemote({ id, media }); },
+      () => { if (active) setRemote({ id }); },
+    );
+    return () => { active = false; };
+  }, [id, needRemote]);
+  const fromServer = needRemote && remote?.id === id ? remote.media : undefined;
+  return {
+    sequence: local.sequence,           // photos here (needed to post or make a video from scratch)
+    media: local.sequence ?? fromServer, // what to play
+    loading: local.loading || (needRemote && remote?.id !== id),
+    clear: () => { local.clear(); setRemote({ id }); },
   };
 }

@@ -98,7 +98,7 @@ export default function StudySessionScreen() {
       .then((sp) => !cancelled && setSpot(sp))
       .catch(() => {});
     getFriendsStudying()
-      .then((list) => !cancelled && setFriendsHere(list.filter((f) => f.studyingAt === spotName)))
+      .then((list) => !cancelled && setFriendsHere(list.filter((f) => f.studyingAtId === spotId))) // the spot itself, not its name
       .catch(() => {});
     return () => {
       cancelled = true;

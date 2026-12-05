@@ -103,7 +103,7 @@ export default function PlanRecapScreen() {
               {formatMinutes(recap.totalMinutes)}
             </AppText>
             <AppText weight="medium" size={16} color="rgba(255,255,255,0.8)">
-              {recap.people.length > 1 ? 'studied together' : 'studied'}
+              studied around the plan
             </AppText>
             <View style={{ flexDirection: 'row', gap: 18, marginTop: 10 }}>
               <Stat icon="people-outline" text={`${recap.people.length} ${recap.people.length === 1 ? 'person' : 'people'}`} />
