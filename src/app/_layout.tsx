@@ -16,7 +16,7 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
@@ -105,6 +105,25 @@ function ScreenLoadError({ error }: ErrorBoundaryProps) {
   );
 }
 
+// Opened from an invite link (a group's, or a friend's) while logged out: the login screen comes
+// first, so remember where the link pointed and go there once you've logged in or signed up.
+const AFTER_LOGIN = 'dormant.afterLogin';
+const AFTER_LOGIN_FOR_MS = 24 * 60 * 60 * 1000; // a link from yesterday shouldn't pop up next week
+if (typeof window !== 'undefined' && /^\/(join|add-friend)\/[^/]+\/?$/.test(window.location.pathname)) {
+  try {
+    localStorage.setItem(AFTER_LOGIN, JSON.stringify({ path: window.location.pathname, at: Date.now() }));
+  } catch {}
+}
+function takeAfterLogin(): string | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AFTER_LOGIN) ?? 'null') as { path: string; at: number } | null;
+    localStorage.removeItem(AFTER_LOGIN);
+    return saved && Date.now() - saved.at < AFTER_LOGIN_FOR_MS ? saved.path : null;
+  } catch {
+    return null;
+  }
+}
+
 function RootStack() {
   const colors = useColors();
   const { user } = useAuth();
@@ -119,6 +138,16 @@ function RootStack() {
     else noteCurrentSession(null);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useTabTitle();
+
+  // logged in (with a username): go where the invite link pointed, if you came from one
+  const pathname = usePathname();
+  const ready = !!user && !!profile.data?.username;
+  useEffect(() => {
+    if (!ready) return;
+    const path = takeAfterLogin();
+    if (path && path.replace(/\/$/, '') !== pathname) router.replace(path as never);
+  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (user && profile.data && !profile.data.username && !profile.loading) {
     return <ChooseUsername onDone={profile.reload} />;
   }

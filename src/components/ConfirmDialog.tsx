@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { Squishy } from '@/components/Squishy';
+import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { confirmStore } from '@/lib/confirm';
 import { useEffect, useSyncExternalStore } from 'react';
@@ -36,18 +36,20 @@ export function ConfirmDialog() {
             <AppText size={15} color={colors.mutedStrong} style={{ textAlign: 'center' }}>{request.message}</AppText>
           )}
           <View style={styles.buttons}>
-            <Squishy onPress={() => confirmStore.answer(false)} squish={0.95} accessibilityRole="button" style={[styles.button, styles.cancel]}>
-              <AppText weight="semibold" size={16}>{request.cancelText}</AppText>
-            </Squishy>
-            <Squishy
+            {request.cancelText !== '' && ( // notice(): just OK
+              <PillButton onPress={() => confirmStore.answer(false)} accessibilityRole="button" style={styles.button}>
+                <AppText weight="semibold" size={16}>{request.cancelText}</AppText>
+              </PillButton>
+            )}
+            <PillButton
+              tone={destructive ? 'danger' : 'primary'}
               onPress={() => confirmStore.answer(true)}
-              squish={0.95}
               accessibilityRole="button"
-              style={[styles.button, { backgroundColor: destructive ? colors.error : colors.primary }]}
+              style={styles.button}
               {...{ dataSet: { confirm: 'ok' } }}
             >
               <AppText weight="semibold" size={16} color={colors.onPrimary}>{request.okText}</AppText>
-            </Squishy>
+            </PillButton>
           </View>
         </Pressable>
       </Pressable>
@@ -59,6 +61,5 @@ const useStyles = makeStyles((colors) => ({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.4)' },
   card: { width: '100%', maxWidth: 360, gap: 10, padding: 20, backgroundColor: colors.surface, ...squircle(24) },
   buttons: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  button: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center', ...squircle(16) },
-  cancel: { backgroundColor: colors.ink(0.07) },
+  button: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
 }));

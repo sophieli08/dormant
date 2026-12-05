@@ -19,6 +19,11 @@ export function confirm(title: string, message?: string, okText = 'OK', cancelTe
   });
 }
 
+/** Just tell them something, with one OK button (no Cancel). */
+export async function notice(title: string, message?: string): Promise<void> {
+  await confirm(title, message, 'OK', '');
+}
+
 /** For ConfirmDialog: the open question (or null), and answering it. */
 export const confirmStore = {
   subscribe(listener: () => void) {

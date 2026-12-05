@@ -30,6 +30,7 @@ function whatHappened(note: Notification) {
     case 'tagged': return `tagged you working together${note.body ? ` at ${note.body}` : ''}`;
     case 'group_invite': return `invited you to ${note.body ?? 'a group'}`;
     case 'group_request': return `asked to join ${note.body ?? 'your group'}`;
+    case 'spot_pitch': return `pitched ${note.body ?? 'a spot'} for everyone’s list`;
     default: return `commented on ${where}`;
   }
 }
@@ -47,10 +48,14 @@ export function NotificationRow({ note }: { note: Notification }) {
   const [answering, setAnswering] = useState<'accept' | 'delete'>();
   const [answered, setAnswered] = useState<'accepted' | 'deleted'>();
   const [tagAnswer, setTagAnswer] = useState<'adding' | 'removing' | 'added' | 'removed'>();
-  const [tagError, setTagError] = useState<string>();
+  const [answerError, setAnswerError] = useState<string>();
   const [groupAnswer, setGroupAnswer] = useState<'joining' | 'declining' | 'joined' | 'declined'>();
 
   function open() {
+    if (note.kind === 'spot_pitch') {
+      router.push('/spot-pitches');
+      return;
+    }
     if ((note.kind === 'group_invite' || note.kind === 'group_request') && note.groupId) {
       router.push({ pathname: '/group/[id]', params: { id: note.groupId } });
       return;
@@ -65,13 +70,14 @@ export function NotificationRow({ note }: { note: Notification }) {
 
   async function answer(accept: boolean) {
     setAnswering(accept ? 'accept' : 'delete');
+    setAnswerError(undefined);
     try {
       if (accept) await acceptFriendRequest(note.author.id);
       else await removeFriend(note.author.id);
       setAnswered(accept ? 'accepted' : 'deleted');
       void refreshNotifications();
-    } catch {
-      // leave the buttons, so they can try again
+    } catch (e) {
+      setAnswerError((e as Error).message); // say why, and leave the buttons so they can try again
     } finally {
       setAnswering(undefined);
     }
@@ -81,7 +87,7 @@ export function NotificationRow({ note }: { note: Notification }) {
   async function answerTag(add: boolean) {
     if (!note.tagId) return;
     setTagAnswer(add ? 'adding' : 'removing');
-    setTagError(undefined);
+    setAnswerError(undefined);
     try {
       if (add) await joinTaggedSession(note.tagId);
       else await removeMyTag(note.tagId);
@@ -89,7 +95,7 @@ export function NotificationRow({ note }: { note: Notification }) {
       void refreshNotifications();
     } catch (e) {
       setTagAnswer(undefined);
-      setTagError((e as Error).message);
+      setAnswerError((e as Error).message);
     }
   }
 
@@ -97,6 +103,7 @@ export function NotificationRow({ note }: { note: Notification }) {
   async function answerGroup(join: boolean) {
     if (!note.groupId) return;
     setGroupAnswer(join ? 'joining' : 'declining');
+    setAnswerError(undefined);
     try {
       if (note.kind === 'group_request') {
         await answerJoinRequest(note.groupId, note.author.id, join);
@@ -108,8 +115,9 @@ export function NotificationRow({ note }: { note: Notification }) {
       setGroupAnswer(join ? 'joined' : 'declined');
       void refreshNotifications();
       if (join) router.push({ pathname: '/group/[id]', params: { id: note.groupId } });
-    } catch {
+    } catch (e) {
       setGroupAnswer(undefined); // leave the buttons, so they can try again
+      setAnswerError((e as Error).message);
     }
   }
 
@@ -160,7 +168,7 @@ export function NotificationRow({ note }: { note: Notification }) {
             {tagLine}
           </AppText>
         )}
-        {tagError && <AppText size={13} color={colors.error}>{tagError}</AppText>}
+        {answerError && <AppText size={13} color={colors.error}>{answerError}</AppText>}
       </View>
       {waiting ? (
         <View style={styles.answers}>

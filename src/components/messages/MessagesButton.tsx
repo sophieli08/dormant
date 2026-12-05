@@ -9,8 +9,8 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-// Home, top right, just left of your photo: opens Messages. The same glass ring as the profile
-// button around a plain disc (where the photo would be), so the two read as a pair. A red count
+// Home, top right, just left of your photo: opens Messages. The same glass as the profile button,
+// with the icon right on the glass (no disc behind it). A red count
 // shows how many chats have something you haven't read.
 export function MessagesButton({ unread, size = 58 }: { unread: number; size?: number }) {
   const colors = useColors();
@@ -66,7 +66,7 @@ export function ChatBubble({ size, color }: { size: number; color: string }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  disc: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  disc: { alignItems: 'center', justifyContent: 'center' }, // the icon sits right on the glass
   badge: {
     position: 'absolute',
     top: -2,

@@ -7,7 +7,7 @@ import { Squishy } from '@/components/Squishy';
 import { tint } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { createPlan, createTopic, getFriends, getMyGroups, getMyProfile, getMyTopics, getSpots, inviteToGroup } from '@/lib/api';
-import { confirm } from '@/lib/confirm';
+import { confirm, notice } from '@/lib/confirm';
 import { listNames, nextPlanStart, nextSevenDays, planStartOnDay, sameDay } from '@/lib/plans';
 import { withDistances } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
@@ -176,10 +176,14 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
         guestIds,
         groupId: chosenGroup?.id,
       });
-      // the plan is made: a failed group invite doesn't undo it (they can be invited from the group)
-      if (alsoToGroup) await inviteToGroup(chosenGroup.id, outsideGroup.map((f) => f.id)).catch(() => {});
+      // the plan is made: a failed group invite doesn't undo it, but say so (they can be invited from the group)
+      let groupFailed = false;
+      if (alsoToGroup) await inviteToGroup(chosenGroup.id, outsideGroup.map((f) => f.id)).catch(() => (groupFailed = true));
       onClose();
       onCreated(id);
+      if (groupFailed && chosenGroup) {
+        void notice('Plan made', `Couldn’t add them to ${chosenGroup.name}. You can invite them from the group’s page.`);
+      }
     } catch (e) {
       setError(e as Error);
     } finally {

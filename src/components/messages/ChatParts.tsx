@@ -371,8 +371,8 @@ function SendButton({ ready, sending, onPress }: { ready: boolean; sending: bool
 
   return (
     <Reanimated.View ref={wrap} style={pop} pointerEvents={ready ? 'auto' : 'none'} aria-hidden={!ready}>
-      <Squishy onPress={onPress} disabled={!ready || sending} squish={0.86} accessibilityRole="button" accessibilityLabel="Send" style={styles.send}>
-        {sending ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} aria-hidden />}
+      <Squishy onPress={onPress} disabled={!ready} squish={0.86} accessibilityRole="button" accessibilityLabel="Send" style={styles.send}>
+        {sending && !ready ? <ActivityIndicator color={colors.onPrimary} /> : <Ionicons name="arrow-up" size={20} color={colors.onPrimary} aria-hidden />}
       </Squishy>
     </Reanimated.View>
   );

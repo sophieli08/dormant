@@ -12,7 +12,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import {
-  getGroup, getGroupMessages, getGroupReads, getMyProfile, markGroupRead, MESSAGE_PAGE, reactToGroupMessage, removeGroupReaction, sendGroupGif,
+  getGroup, getGroupMessages, NOT_IN_GROUP, getGroupReads, getMyProfile, markGroupRead, MESSAGE_PAGE, reactToGroupMessage, removeGroupReaction, sendGroupGif,
   sendGroupMessage, unsendGroupMessage,
 } from '@/lib/api';
 import { useGroupLive } from '@/lib/groupLive';
@@ -48,7 +48,8 @@ export default function GroupChat() {
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [sent, setSent] = useState<GroupMessage[]>([]); // yours, shown before the reload brings them back
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState(0); // messages on their way
+  const queue = useRef<Promise<void>>(Promise.resolve()); // they go out one by one, in order
   const [error, setError] = useState<Error>();
   const [pickingGif, setPickingGif] = useState(false);
   const [menuFor, setMenuFor] = useState<GroupMessage | null>(null);
@@ -111,23 +112,29 @@ export default function GroupChat() {
     }
   }
 
-  async function send(what: { text: string } | { gif: Gif }) {
-    if (sending) return;
-    setSending(true);
+  // The box clears straight away, so you can type the next one while this one sends.
+  // If it fails, what you wrote comes back (unless you've started typing something else).
+  function send(what: { text: string } | { gif: Gif }) {
+    const answering = replyTo?.id;
+    setSending((n) => n + 1);
     setError(undefined);
     stickToBottom.current = true;
-    if ('text' in what) typing('');
-    try {
-      const answering = replyTo?.id;
-      const message = 'gif' in what ? await sendGroupGif(id, what.gif, answering) : await sendGroupMessage(id, what.text, answering);
-      setSent((s) => [...s, message]);
-      setReplyTo(null);
-      if ('text' in what) setText('');
-    } catch (e) {
-      setError(e as Error);
-    } finally {
-      setSending(false);
+    setReplyTo(null);
+    if ('text' in what) {
+      typing('');
+      setText('');
     }
+    queue.current = queue.current.then(async () => {
+      try {
+        const message = 'gif' in what ? await sendGroupGif(id, what.gif, answering) : await sendGroupMessage(id, what.text, answering);
+        setSent((s) => [...s, message]);
+      } catch (e) {
+        setError(e as Error);
+        if ('text' in what) setText((t) => t || what.text);
+      } finally {
+        setSending((n) => n - 1);
+      }
+    });
   }
 
   async function unsend(m: GroupMessage) {
@@ -184,7 +191,7 @@ export default function GroupChat() {
       : [];
   const everyoneSaw = !!g && g.memberCount > 1 && seenBy.length >= g.memberCount - 1;
 
-  if (group.error && !g) {
+  if (group.error && (!g || group.error.message === NOT_IN_GROUP)) { // left, removed, or deleted
     return (
       <Screen style={{ paddingTop: 8 }}>
         <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
@@ -318,7 +325,7 @@ export default function GroupChat() {
           typing(t);
         }}
         onSend={() => send({ text })}
-        sending={sending}
+        sending={sending > 0}
         placeholder={g ? `Message ${g.name}` : 'Message'}
         onGif={() => setPickingGif(true)}
         replyingTo={replyTo ? quote(replyTo) : null}

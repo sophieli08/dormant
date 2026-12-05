@@ -5,7 +5,7 @@ import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { NewGroupSheet } from '@/components/groups/GroupSheets';
 import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { respondToGroup } from '@/lib/api';
+import { leaveGroup, respondToGroup } from '@/lib/api';
 import type { Group } from '@/types';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
@@ -26,6 +26,7 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
   const [showAll, setShowAll] = useState(false);
   const invites = (groups ?? []).filter((g) => g.myStatus === 'invited');
   const mine = (groups ?? []).filter((g) => g.myStatus === 'member');
+  const asked = (groups ?? []).filter((g) => g.myStatus === 'requested'); // asked to join with a link
   const shown = showAll ? mine : mine.slice(0, PREVIEW);
 
   return (
@@ -51,7 +52,7 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
         <ErrorMessage error={error} onRetry={reload} />
       ) : !groups ? (
         <ActivityIndicator color={colors.forest} />
-      ) : groups.length === 0 ? (
+      ) : invites.length + mine.length + asked.length === 0 ? (
         <AppText color={colors.mutedStrong}>
           Make a group with friends to see each other’s hours and chat.
         </AppText>
@@ -63,9 +64,15 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
               <InviteRow group={g} onAnswered={reload} />
             </Fragment>
           ))}
-          {shown.map((g, i) => (
+          {asked.map((g, i) => (
             <Fragment key={g.id}>
               {(i > 0 || invites.length > 0) && <View style={styles.divider} />}
+              <AskedRow group={g} onCancelled={reload} />
+            </Fragment>
+          ))}
+          {shown.map((g, i) => (
+            <Fragment key={g.id}>
+              {(i > 0 || invites.length + asked.length > 0) && <View style={styles.divider} />}
               <GroupRow group={g} />
             </Fragment>
           ))}
@@ -110,6 +117,45 @@ function GroupRow({ group: g }: { group: Group }) {
       </View>
       {unread && <View style={styles.dot} />}
     </Pressable>
+  );
+}
+
+// A group you asked to join with its link: waiting for the owner, and you can take the request back.
+function AskedRow({ group: g, onCancelled }: { group: Group; onCancelled: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error>();
+  async function cancel() {
+    if (busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await leaveGroup(g.id);
+      onCancelled();
+    } catch (e) {
+      setError(e as Error);
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={{ paddingVertical: 10, gap: 6 }}>
+      <View style={styles.inviteTop}>
+        <GroupAvatar group={g} size={44} onCard />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText weight="bold" size={16} numberOfLines={1}>
+            {g.name}
+          </AppText>
+          <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+            Request sent · waiting for the owner
+          </AppText>
+        </View>
+        <PillButton onPress={cancel} disabled={busy} accessibilityRole="button" accessibilityLabel={`Cancel your request to join ${g.name}`} style={styles.chip}>
+          {busy ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Cancel</AppText>}
+        </PillButton>
+      </View>
+      <ErrorMessage error={error} />
+    </View>
   );
 }
 

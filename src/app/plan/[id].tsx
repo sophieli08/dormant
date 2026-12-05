@@ -15,7 +15,7 @@ import { TopicChips, TopicSheet } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
 import {
   addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getSpots, getUsualCount,
-  movePlan, renamePlan, respondToPlan, setMyPlanTopics, startSession,
+  movePlan, PLAN_GONE, renamePlan, respondToPlan, setMyPlanTopics, startSession,
 } from '@/lib/api';
 import { OptionSheet } from '@/components/OptionSheet';
 import { confirm } from '@/lib/confirm';
@@ -51,7 +51,15 @@ export default function PlanPage() {
   const near = !!plan && !isOver(plan, now) && new Date(plan.startsAt).getTime() - now <= EARLY_START_MS;
   const presence = useApi(() => (plan && near ? getPlanPresence(plan) : Promise.resolve([] as PlanPresence[])), [plan?.id, plan?.spot.id, near]);
   const reloadPresence = presence.reload;
-  useLiveSessions(reloadPresence);
+  const reloadPlan = planApi.reload;
+  const reloadNotes = notesApi.reload;
+  // also the plan itself and its notes (when you come back to it, and every minute while you're
+  // looking): other people's answers, the host moving or cancelling it, new notes
+  useLiveSessions(() => {
+    reloadPresence();
+    reloadPlan();
+    reloadNotes();
+  });
   useLiveSpotCounts(reloadPresence); // someone started or stopped at a spot: also hears guests whose sessions you can't see live
 
   // the host renames it (any time) or moves it to another spot (until it starts)
@@ -103,7 +111,7 @@ export default function PlanPage() {
 
   async function cancel() {
     if (!plan) return;
-    const ok = await confirm('Cancel this plan?', 'It’ll be removed for everyone you invited.', 'Cancel plan');
+    const ok = await confirm('Cancel this plan?', 'It’ll be removed for everyone you invited.', 'Cancel plan', 'Keep plan');
     if (!ok) return;
     try {
       await cancelPlan(plan.id);
@@ -113,7 +121,8 @@ export default function PlanPage() {
     }
   }
 
-  if (!plan) {
+  // cancelled while you were looking: don't keep showing it
+  if (!plan || planApi.error?.message === PLAN_GONE) {
     return (
       <Screen style={{ paddingTop: 8 }}>
         <BackButton />

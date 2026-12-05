@@ -300,7 +300,7 @@ export default function ProfileScreen() {
               <AppText size={14} color={colors.mutedStrong} numberOfLines={1}>
                 {profile.email}
               </AppText>
-              <AppText weight="medium" size={14} color={colors.sage}>
+              <AppText size={14} color={colors.mutedStrong}>
                 Member since {memberSince}
               </AppText>
               <DevBadge id={user?.id} label />
@@ -391,6 +391,7 @@ export default function ProfileScreen() {
                 icon="add-circle-outline"
                 label="Spot pitches"
                 value={pitchCount.data ? `${pitchCount.data} to review` : 'None'}
+                badge={pitchCount.data ?? 0}
                 onPress={() => router.push('/spot-pitches')}
               />
             </Section>
@@ -561,12 +562,14 @@ function Row({
   icon,
   label,
   value,
+  badge = 0,
   onPress,
   children,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value?: string;
+  badge?: number; // something new to see: a red count, like Messages and the bell, instead of the value
   onPress?: () => void;
   children?: ReactNode;
 }) {
@@ -580,9 +583,17 @@ function Row({
       </AppText>
       {children ?? (
         <>
-          <AppText size={15} color={colors.mutedStrong} numberOfLines={2} style={{ maxWidth: '36%', textAlign: 'right' }}>
-            {value}
-          </AppText>
+          {badge > 0 ? (
+            <View style={styles.badge}>
+              <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
+                {badge > 9 ? '9+' : badge}
+              </AppText>
+            </View>
+          ) : (
+            <AppText size={15} color={colors.mutedStrong} numberOfLines={2} style={{ maxWidth: '36%', textAlign: 'right' }}>
+              {value}
+            </AppText>
+          )}
           <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} />
         </>
       )}
@@ -610,6 +621,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(radius.input),
   },
   photoButton: { alignItems: 'center', gap: 5 },
+  badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.error },
   photoAction: { minHeight: 48, justifyContent: 'center' },
   overlay: {
     position: 'absolute',

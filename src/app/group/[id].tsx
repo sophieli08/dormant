@@ -23,7 +23,7 @@ import { TopicChips } from '@/components/Topics';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest, answerJoinRequest, deleteGroup, getGroup, getGroupHistory, getGroupLeaderboard, getGroupStreak, getGroupStudying, getMyPlans,
-  getMyProfile, leaveGroup, muteGroupActivity, removeFromGroup, removeGroupPhoto, renameGroup, respondToGroup, sendFriendRequest, setGroupPhoto,
+  getMyProfile, leaveGroup, NOT_IN_GROUP, muteGroupActivity, removeFromGroup, removeGroupPhoto, renameGroup, respondToGroup, sendFriendRequest, setGroupPhoto,
   transferGroup, updateGroupSettings,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -38,7 +38,7 @@ import type { Group, GroupJoinMode, GroupMember, GroupSession, HoursRange } from
 import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ComponentProps, Fragment, ReactNode, useCallback, useState } from 'react';
+import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 const CARD_RADIUS = 20;
@@ -206,18 +206,24 @@ export default function GroupPage() {
   }
 
   // anything that changes the group, then reload it
+  // one owner action at a time: a double tap would send it twice, and the second one fails
+  const running = useRef(false);
   async function run(action: () => Promise<unknown>) {
+    if (running.current) return;
+    running.current = true;
     setError(undefined);
     try {
       await action();
       reloadGroup();
     } catch (e) {
       setError(e as Error);
+    } finally {
+      running.current = false;
     }
   }
 
   async function cancelRequest() {
-    if (!group) return;
+    if (!group || running.current) return;
     setError(undefined);
     try {
       await leaveGroup(group.id);
@@ -294,7 +300,8 @@ export default function GroupPage() {
     }
   }
 
-  if (groupApi.error && !group) {
+  // left, removed, or the group was deleted: don't keep showing the copy from before
+  if (groupApi.error && (!group || groupApi.error.message === NOT_IN_GROUP)) {
     return (
       <Screen style={{ paddingTop: 8 }}>
         <BackButton fallback="/friends" />
@@ -577,7 +584,7 @@ export default function GroupPage() {
       {member && group.canInvite && <GroupLinkCard group={group} />}
 
       {/* who's in it */}
-      <Card title={<CardTitle text="People" count={group.memberCount} />}>
+      <Card title={<CardTitle text="People" count={members.length + invited.length} />}>
         {[...members, ...invited].map((m, i) => (
           <Fragment key={m.id}>
             {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}

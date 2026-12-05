@@ -590,6 +590,14 @@ export async function endSession(sessionId: string): Promise<void> {
   noteCurrentSession(null);
 }
 
+/** "Still studying?": you left the timer running, so the session ends when you say you stopped
+ *  (end_session_at, 20261205000071). The server keeps it between the start and now. */
+export async function endSessionAt(sessionId: string, stoppedAt: Date): Promise<void> {
+  const { error } = await supabase.rpc('end_session_at', { session_id: sessionId, stopped_at: stoppedAt.toISOString() });
+  if (error) throw sessionError(error);
+  noteCurrentSession(null);
+}
+
 // Your running session just changed: remember it (currentSession.ts), and pass it on
 function noted(session: StudySession) {
   noteCurrentSession(session);
@@ -1783,11 +1791,12 @@ async function loadMyPlans(): Promise<Plan[]> {
   return (data as unknown as PlanRow[]).map((r) => toPlan(r, me));
 }
 
+export const PLAN_GONE = 'This plan was cancelled, or you weren’t invited';
 export async function getPlan(id: string): Promise<Plan> {
   const me = await myId();
   const { data, error } = await supabase.from('plans').select(PLAN_COLUMNS).eq('id', id).maybeSingle();
   if (error) throw new Error("Couldn't load this plan. Try again.");
-  if (!data) throw new Error('This plan was cancelled, or you weren’t invited');
+  if (!data) throw new Error(PLAN_GONE);
   return toPlan(data as unknown as PlanRow, me);
 }
 
@@ -2348,9 +2357,10 @@ async function loadMyGroups(): Promise<Group[]> {
 }
 
 /** One of your groups (or one you're invited to). */
+export const NOT_IN_GROUP = 'You’re not in this group';
 export async function getGroup(id: string): Promise<Group> {
   const group = (await getMyGroups()).find((g) => g.id === id);
-  if (!group) throw new Error('You’re not in this group');
+  if (!group) throw new Error(NOT_IN_GROUP);
   return group;
 }
 

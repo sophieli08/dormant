@@ -71,7 +71,7 @@ type WheelProps = {
   colors: Palette;
 };
 
-function Wheel({ label, values, labels, value, onChange, colors }: WheelProps) {
+export function Wheel({ label, values, labels, value, onChange, colors }: WheelProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const scrollSelection = useRef<{ index: number; value: number } | null>(null);
   const selected = values.indexOf(value);

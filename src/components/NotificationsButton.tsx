@@ -9,7 +9,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 // Home, top right, left of Messages: a bell that opens Notifications (sliding in, like Messages).
-// The same glass ring and disc as the Messages button, with a red count of what's new.
+// The same plain glass as the Messages button, with a red count of what's new.
 export function NotificationsButton({ size = 58 }: { size?: number }) {
   const colors = useColors();
   const styles = useStyles();
@@ -40,7 +40,7 @@ export function NotificationsButton({ size = 58 }: { size?: number }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  disc: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  disc: { alignItems: 'center', justifyContent: 'center' }, // the icon sits right on the glass
   badge: {
     position: 'absolute',
     top: -2,

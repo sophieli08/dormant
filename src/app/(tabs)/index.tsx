@@ -87,7 +87,11 @@ export default function Home() {
   const here = useMyLocation(suggest === 'nearest' && (active.data === null || !!active.error));
   // live: "N studying" on the spot cards, and friends starting or ending sessions
   useLiveSpotCounts(reloadSpots);
-  useLiveSessions(reloadFriends);
+  // your own session too: started, paused or ended on your other device
+  useLiveSessions(() => {
+    reloadFriends();
+    reloadActive();
+  });
   useLiveMessages(reloadUnread);
   const error = stats.error ?? spots.error ?? friends.error;
 

@@ -25,6 +25,7 @@ import {
   skipBreak,
   updateSession,
 } from '@/lib/api';
+import { StillStudying } from '@/components/StillStudying';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { confirm } from '@/lib/confirm';
 import { getCurrentSession } from '@/lib/currentSession';
@@ -114,7 +115,11 @@ export default function StudySessionScreen() {
     const request = new AbortController();
     getActiveSession(request.signal)
       .then(async (active) => {
-        if (request.signal.aborted || endingHere.current || active?.id === sessionIdNow) return;
+        if (request.signal.aborted || endingHere.current) return;
+        if (active?.id === sessionIdNow) {
+          setSession(active); // paused, resumed or moved on your other device: show it here too
+          return;
+        }
         stopCamera();
         syncPhaseAlerts(null);
         if (await hasTimelapse(sessionIdNow)) router.replace(`/session-recap/${sessionIdNow}`);
@@ -344,6 +349,7 @@ export default function StudySessionScreen() {
           ending={ending}
         />
       </Screen>
+      <StillStudying />
     </View>
   );
 }

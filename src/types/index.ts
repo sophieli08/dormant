@@ -246,7 +246,8 @@ export type NotificationKind =
   | 'tagged'          // tagged you on their session: you were working together (body = the spot)
   | 'joined'          // the Dormant team only: someone new signed up (and is auto-friended with you)
   | 'group_invite'    // invited you to a group (body = the group's name; Join / Decline)
-  | 'group_request';  // asked to join your group with its link (body = the group's name; Let in / No)
+  | 'group_request'   // asked to join your group with its link (body = the group's name; Let in / No)
+  | 'spot_pitch';     // the team (Sophie): someone pitched a spot for everyone's list (body = the spot's name)
 
 export type Notification = {
   id: string;

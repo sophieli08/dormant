@@ -57,17 +57,24 @@ export default function Friends() {
   const me = meApi.data;
   const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, groupsApi]);
   // live: group invites, people joining, and new group chat messages (the unread dots)
+  // also friend requests (the badge on Add friends) and plan invites (they come as messages)
   const reloadGroups = groupsApi.reload;
-  useLiveNotifications(reloadGroups);
-  useLiveMessages(reloadGroups);
-  // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update
-  useLiveSessions(
-    useCallback(() => {
-      reloadStudying();
-      reloadActivity();
-      reloadBoard();
-    }, [reloadStudying, reloadActivity, reloadBoard]),
-  );
+  useLiveNotifications(() => {
+    reloadGroups();
+    requestsApi.reload();
+  });
+  useLiveMessages(() => {
+    reloadGroups();
+    plansApi.reload();
+  });
+  // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update;
+  // yours too ("They can see you're at…")
+  useLiveSessions(() => {
+    reloadStudying();
+    reloadActivity();
+    reloadBoard();
+    activeApi.reload();
+  });
   // back from Add friends or Profile: new friends, requests and your visibility show up
   const reloadRequests = requestsApi.reload;
   const reloadMe = meApi.reload;
