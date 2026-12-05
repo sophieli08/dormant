@@ -10,7 +10,7 @@ import { View } from 'react-native';
 // "Save video" → the MP4 of the timelapse (with a percentage) → the share sheet (Save Video,
 // Messages, Instagram...) or a download. The posted video when there is one (videoToSave), so it
 // isn't made twice. Hidden in browsers that can't make videos.
-export function SaveVideoButton({ sessionId, sequence, shared }: { sessionId: string; sequence?: FrameSequence; shared: boolean }) {
+export function SaveVideoButton({ sessionId, sequence, shared, name }: { sessionId: string; sequence?: FrameSequence; shared: boolean; name?: string }) {
   const [progress, setProgress] = useState<number>(); // undefined = not making one
   const [error, setError] = useState<Error>();
 
@@ -22,7 +22,7 @@ export function SaveVideoButton({ sessionId, sequence, shared }: { sessionId: st
     setProgress(0);
     try {
       const video = await videoToSave(sessionId, sequence, shared, setProgress);
-      await shareFileOnWeb(video);
+      await shareFileOnWeb(video, name);
     } catch (e) {
       setError(e as Error);
     } finally {

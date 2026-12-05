@@ -13,13 +13,14 @@ type Props = {
   sessionId: string;
   sequence?: FrameSequence;           // the photos in this browser (gone once posted: the phone's space is freed)
   shared: number | null | undefined; // photos already posted (null = not posted yet)
+  onPosted?: () => void;              // it's on the feed now (the recap's Send to friends waits for this)
 };
 
 // Every timelapse is posted to your friends' feed (Home → Feed): this posts it as soon as it's shown
 // ("Posting… 40%") and then says so. Posting carries on if you leave (the tab bar shows a pill), and
 // coming back shows how far it got. There's no "don't post": the only way to take a timelapse off
 // the feed is to delete the timelapse (Delete timelapse on the recap and the session's page).
-export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: Props) {
+export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart, onPosted }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const [shared, setShared] = useState(sharedAtStart ?? null);
@@ -32,6 +33,7 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart }: P
     setError(undefined);
     try {
       setShared(await shareTimelapse(sessionId, sequence));
+      onPosted?.();
     } catch (e) {
       setError(e as Error);
     }

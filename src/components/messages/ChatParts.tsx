@@ -191,7 +191,9 @@ function Content({ message: m, senderFirst, group, selectable, joinsAfter }: Con
     return (
       <>
         <AppText size={12} color={colors.mutedStrong} style={{ marginBottom: 4 }}>
-          {m.fromMe ? `You tagged ${senderFirst || 'them'} in your timelapse` : `${senderFirst || 'They'} tagged you in their timelapse`}
+          {m.shared
+            ? m.fromMe ? `You sent ${senderFirst || 'them'} your timelapse` : `${senderFirst || 'They'} sent you their timelapse`
+            : m.fromMe ? `You tagged ${senderFirst || 'them'} in your timelapse` : `${senderFirst || 'They'} tagged you in their timelapse`}
         </AppText>
         <TaggedPostCard sessionId={m.sessionId} />
       </>

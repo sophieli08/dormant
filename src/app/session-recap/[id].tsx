@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
-import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
+import { ShareCard } from '@/components/timelapse/ShareCard';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { SongPicker } from '@/components/songs/SongPicker';
 import { Caption } from '@/components/feed/Caption';
@@ -31,6 +31,7 @@ export default function SessionRecap() {
   const session = saved ?? loaded;
   const { sequence, media, loading, clear } = useTimelapse(id, !!(saved ?? loaded)?.sharedFrames);
   const [deleteError, setDeleteError] = useState<Error>();
+  const [postedHere, setPostedHere] = useState(false); // finished posting while this page was open
   // the song: what's saved (undefined while loading) and what's picked here; Done saves the pick
   const [savedSong, setSavedSong] = useState<Song | null>();
   const [song, setSong] = useState<Song | null>(null);
@@ -111,8 +112,8 @@ export default function SessionRecap() {
       {/* a plan's friends are already tagged here; add anyone else before it posts */}
       {session && <WorkingWith session={session} onChange={setSaved} />}
       {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
-      {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
-      {media && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
+      {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />}
+      {media && session && <ShareCard session={session} sequence={sequence} posted={postedHere || !!session.sharedFrames} />}
       {session && <SongPicker song={song} onChange={setSong} disabled={finishing} />}
       <ErrorMessage error={doneError} />
       <Button outline title="Done" onPress={handleDone} loading={finishing} />

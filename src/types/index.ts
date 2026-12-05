@@ -311,6 +311,7 @@ export type Message = {
   gif: Gif | null;
   planId: string | null;        // a plan card; null once the plan is cancelled
   sessionId: string | null;     // a 'post' card: the timelapse you were tagged in (or tagged them in, or shared into a group)
+  shared?: boolean;             // a 'post' card sent with Send to friends rather than by a tag (DMs)
   at: string;                   // ISO
   unsent: boolean;              // the sender took it back: body and gif are gone
 };

@@ -2139,8 +2139,9 @@ type MessageRow = {
   session_id: string | null;
   created_at: string;
   unsent_at: string | null;
+  shared?: boolean; // a 'post' card sent with Send to friends (not a tag). DMs only
 };
-const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at';
+const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at, shared';
 export const MESSAGE_PAGE = 60;
 
 function toMessage(row: MessageRow, me: string): Message {
@@ -2152,6 +2153,7 @@ function toMessage(row: MessageRow, me: string): Message {
     gif: row.gif,
     planId: row.plan_id,
     sessionId: row.session_id ?? null,
+    shared: row.shared ?? false,
     at: row.created_at,
     unsent: row.unsent_at !== null,
   };
@@ -2178,7 +2180,7 @@ async function loadConversations(): Promise<Conversation[]> {
       r.last_unsent ? (r.last_from_me ? 'You unsent a message' : `${first} unsent a message`)
       : r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
       : r.last_kind === 'plan' ? (r.last_from_me ? `You invited ${first} to a plan` : `${first} invited you to a plan`)
-      : r.last_kind === 'post' ? (r.last_from_me ? `You tagged ${first} in your timelapse` : `${first} tagged you in their timelapse`)
+      : r.last_kind === 'post' ? (r.last_from_me ? `You sent ${first} a timelapse` : `${first} sent a timelapse`)
       : `${r.last_from_me ? 'You: ' : ''}${censor(r.last_body ?? '')}`;
     return {
       friend: { id: r.friend_id, name: p?.full_name ?? 'Someone', username: p?.username ?? null, avatar: avatarOf(p) },
@@ -2810,4 +2812,18 @@ export async function setSessionSong(sessionId: string, song: Song | null): Prom
     },
   });
   if (error) throw new Error(/apple music/i.test(error.message) ? error.message : "Couldn’t save the song. Try again.");
+}
+
+// ---------- send a timelapse to friends (session-recap share card) ----------
+
+/** Sends your posted timelapse to friends' DMs as a card (20261205000077). Returns how many it went
+ *  to (someone who already has it, from a tag or an earlier send, isn't counted). */
+export async function shareToFriends(sessionId: string, friendIds: string[]): Promise<number> {
+  const { data, error } = await supabase.rpc('share_post_to_friends', { session_id: sessionId, friend_ids: friendIds });
+  if (error) {
+    throw new Error(/only send|friends/i.test(error.message) && !/fewer/i.test(error.message)
+      ? error.message.replace(/^.*?(You can only)/, '$1')
+      : "Couldn’t send it. Try again.");
+  }
+  return Number(data ?? 0);
 }

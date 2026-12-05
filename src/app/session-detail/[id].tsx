@@ -9,6 +9,7 @@ import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { WorkingWith } from '@/components/WorkingWith';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
+import { videoName } from '@/components/timelapse/ShareCard';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -206,7 +207,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <TimelapsePlayer media={media} />
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
-          <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} />
+          <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} name={videoName(session)} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
         </>
       )}
