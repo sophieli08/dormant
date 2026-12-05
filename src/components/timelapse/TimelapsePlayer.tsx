@@ -3,16 +3,17 @@ import { makeStyles, squircle } from '@/constants/theme';
 import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
 import Ionicons from '@/components/Ionicons';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { type GestureResponderEvent, Pressable, View } from 'react-native';
 
 type Props = {
   media: TimelapseMedia;
   cover?: string | null;
   playback?: { playing: boolean; onChange: (playing: boolean) => void };
-  onDoubleTap?: () => void; // the feed: double tap reacts ❤️ (a single tap then waits a moment to be sure)
+  onDoubleTap?: (at: TapPoint) => void; // the feed: double tap reacts ❤️, with a heart where you tapped (a single tap then waits a moment to be sure)
   held?: boolean; // the feed: loaded ahead but off screen, so paused without the play button
 };
 const DOUBLE_TAP_MS = 280;
+export type TapPoint = { pageX: number; pageY: number };
 const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
 export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = false }: Props) {
@@ -59,12 +60,12 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   // With a double tap: the first tap waits; a second one in time is the double tap, otherwise it's a tap
   const pendingTap = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(pendingTap.current), []);
-  function press() {
+  function press(e: GestureResponderEvent) {
     if (!onDoubleTap) return tap();
     if (pendingTap.current) {
       clearTimeout(pendingTap.current);
       pendingTap.current = undefined;
-      onDoubleTap();
+      onDoubleTap({ pageX: e.nativeEvent.pageX, pageY: e.nativeEvent.pageY });
       return;
     }
     pendingTap.current = setTimeout(() => {

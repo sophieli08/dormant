@@ -9,10 +9,12 @@ import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
-import { Fragment, useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { type ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, View } from 'react-native';
+import { Caption } from './Caption';
 import { CommentsSheet } from './CommentsSheet';
 import { FeedTimelapse } from './FeedTimelapse';
+import type { TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { ReactionBar, useReactions } from './Reactions';
 
 // commentsBelow: the post's own page, which shows the comments under it (no Comments button or sheet)
@@ -25,12 +27,19 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
   const s = post.session;
   const shared = !!s.sharedFrames;
   const reactions = useReactions(s.id, post.reactions);
-  const [burst, setBurst] = useState(0); // bumps on each double tap: the ❤️ pops over the video
+  // your own caption, as just saved (until the post reloads with it)
+  const [captioned, setCaptioned] = useState<{ caption: string | undefined; original: string | undefined }>();
+  const caption = captioned && captioned.original === s.caption ? captioned.caption : s.caption;
+  const [hearts, setHearts] = useState<HeartAt[]>([]); // one per double tap, where you tapped
+  const media = useRef<ComponentRef<typeof View>>(null);
 
-  function doubleTap() {
+  function doubleTap(at: TapPoint) {
     if (!shared) return;
     void reactions.add('❤️');
-    setBurst((n) => n + 1);
+    const box = (media.current as unknown as HTMLElement | null)?.getBoundingClientRect();
+    const x = box ? at.pageX - window.scrollX - box.left : 0;
+    const y = box ? at.pageY - window.scrollY - box.top : 0;
+    setHearts((list) => [...list.slice(-5), { id: Date.now() + Math.random(), x, y, tilt: Math.random() * 40 - 20 }]);
   }
 
   return (
@@ -69,10 +78,15 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
       )}
 
       {(shared || localTimelapse) && (
-        <View>
+        <View ref={media}>
           <FeedTimelapse post={post} active={feedActive && !commenting} onDoubleTap={shared ? doubleTap : undefined} />
-          {burst > 0 && <Burst key={burst} />}
+          {hearts.map((h) => (
+            <Heart key={h.id} at={h} onDone={() => setHearts((list) => list.filter((x) => x.id !== h.id))} />
+          ))}
         </View>
+      )}
+      {shared && (
+        <Caption key={caption ?? ''} sessionId={s.id} caption={caption} editable={post.author.isYou} onSaved={(c) => setCaptioned({ caption: c, original: s.caption })} />
       )}
       {shared && <ReactionBar reactions={reactions} />}
       <ErrorMessage error={reactions.error} />
@@ -114,27 +128,57 @@ function MatesLine({ mates }: { mates: SessionMate[] }) {
   );
 }
 
-// A big ❤️ that pops up over the video and fades (double tap)
-function Burst() {
-  const [t] = useState(() => new Animated.Value(0));
+// Double tap, like Instagram: a red heart pops up right where you tapped, tilted a little, springs
+// past full size and settles, then floats up, shrinks and fades away. Several taps, several hearts.
+type HeartAt = { id: number; x: number; y: number; tilt: number };
+const HEART = 104;
+
+function Heart({ at, onDone }: { at: HeartAt; onDone: () => void }) {
+  const [pop] = useState(() => new Animated.Value(0));
+  const [away] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.sequence([
-      Animated.spring(t, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 14 }),
-      Animated.timing(t, { toValue: 2, duration: 350, delay: 250, useNativeDriver: true }),
-    ]).start();
-  }, [t]);
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 15 }),
+      Animated.delay(280),
+      Animated.timing(away, { toValue: 1, duration: 450, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]).start(onDone);
+  }, [pop, away]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it appears
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Animated.Text
-        style={{
-          fontSize: 96,
-          opacity: t.interpolate({ inputRange: [0, 0.2, 1, 2], outputRange: [0, 1, 1, 0] }),
-          transform: [{ scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0.3, 1, 1.15] }) }],
-        }}
-      >
-        ❤️
-      </Animated.Text>
-    </View>
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: at.x - HEART / 2,
+        top: at.y - HEART / 2,
+        width: HEART,
+        height: HEART,
+        opacity: Animated.multiply(
+          pop.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 1, 1] }),
+          away.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1, 0] }),
+        ),
+        transform: [
+          { translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, -160] }) },
+          { rotate: `${at.tilt}deg` },
+          { scale: Animated.multiply(
+            pop.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }),
+            away.interpolate({ inputRange: [0, 1], outputRange: [1, 0.6] }),
+          ) },
+        ],
+      }}
+    >
+      <svg viewBox="0 0 24 24" width={HEART} height={HEART} aria-hidden style={{ overflow: 'visible', filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.3))' }}>
+        <defs>
+          <linearGradient id={`heart-${at.id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FF2E74" />
+            <stop offset="100%" stopColor="#FF3B30" />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#heart-${at.id})`}
+          d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+        />
+      </svg>
+    </Animated.View>
   );
 }
 

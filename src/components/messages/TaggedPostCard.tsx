@@ -69,6 +69,11 @@ export function TaggedPostCard({ sessionId }: { sessionId: string | null }) {
             with {withLine}
           </AppText>
         )}
+        {s.caption && (
+          <AppText size={13} numberOfLines={2} style={{ marginTop: 3 }}>
+            {s.caption}
+          </AppText>
+        )}
       </View>
     </Squishy>
   );

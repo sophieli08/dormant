@@ -20,20 +20,22 @@ import { supabase } from './supabase';
 import { deleteTimelapse } from './timelapse';
 import { FRAME_HEIGHT, FRAME_WIDTH } from './timelapseMedia';
 import { makeTimelapseVideo, videoSupported } from './video';
+import { isComputer } from './device';
+import { every } from './ticker';
 import { cameraStream } from './webCamera';
 import { dropFramesUpTo, frameInfo, readFrames, settleImport, writeImportedFrames } from './webFrames';
 import { flushCapture } from './webRecorder';
 
-const PREVIEW_EVERY = 1500;
+const PREVIEW_EVERY = 1000;
 const LIVE_FOR = 6000;              // no picture for this long: the other device stopped recording
 const WAIT_FOR_CLIP = 4 * 60_000;   // the other device has this long to send its part
 const WAIT_FOR_IMPORT = 6 * 60_000; // and this long to say it has it
-const PREVIEW_W = 150;
-const PREVIEW_H = 200;
+const PREVIEW_W = 210;
+const PREVIEW_H = 280;
 const BATCH = 30;                   // photos written to storage at a time while bringing them over
 
-// This browser, remembered, so the two devices can tell each other apart
-function thisDevice() {
+// This browser, remembered: two tabs in it share their photos (one IndexedDB)
+function thisBrowser() {
   try {
     let id = localStorage.getItem('dormant.deviceId');
     if (!id) {
@@ -45,7 +47,9 @@ function thisDevice() {
     return Math.random().toString(36).slice(2);
   }
 }
-const device = typeof window === 'undefined' ? '' : thisDevice();
+const browser = typeof window === 'undefined' ? '' : thisBrowser();
+// This tab: what the devices (and tabs) address each other by
+const device = typeof window === 'undefined' ? '' : crypto.randomUUID?.() ?? Math.random().toString(36).slice(2);
 
 // What to call this device on the other one: "your iPhone", "your Mac"
 function deviceName() {
@@ -60,7 +64,9 @@ function deviceName() {
 
 type Base = { from: string; sessionId: string };
 type Message =
-  | (Base & { type: 'preview'; name: string; image: string })
+  | (Base & { type: 'preview'; name: string; image: string; browser?: string })
+  | (Base & { type: 'yield'; to: string })   // another tab of this browser wants to record: stop (the photos are shared)
+  | (Base & { type: 'yielded'; to: string })
   | (Base & { type: 'takeover'; to: string; name: string })
   | (Base & { type: 'progress'; to: string; percent: number })
   | (Base & { type: 'handoff'; to: string; path: string | null; count: number; end: number; interval: number; fps: number })
@@ -77,7 +83,9 @@ export type HandoffControls = {
   resumeRecording: () => Promise<boolean>; // the other device couldn't take it after all
 };
 
-export type RemoteRecorder = { from: string; name: string; image: string; at: number };
+// where: another tab of this browser, another browser on this computer, or your other device
+export type Where = 'tab' | 'window' | 'device';
+export type RemoteRecorder = { from: string; name: string; image: string; at: number; where: Where };
 
 // A channel being removed stays registered until the server confirms (see typing.ts, live.ts)
 const removing = new Map<string, Promise<unknown>>();
@@ -88,7 +96,7 @@ const removing = new Map<string, Promise<unknown>>();
 // stays true while the device is connected, even between the small live pictures, so your other
 // device always knows it can take over. Coming back to the app (a phone that was locked, a laptop
 // that slept) joins again straight away instead of waiting for a dead connection to time out.
-type Presence = { device: string; name: string; sessionId: string | null; recording: boolean };
+type Presence = { device: string; browser: string; name: string; sessionId: string | null; recording: boolean };
 const hub = {
   me: '' as string,
   users: 0,
@@ -97,7 +105,7 @@ const hub = {
   listeners: new Set<(m: Message) => void>(),
   watchers: new Set<() => void>(),
   version: 0, // goes up whenever presence (or the connection) changes
-  presence: { device, name: '', sessionId: null, recording: false } as Presence,
+  presence: { device, browser, name: '', sessionId: null, recording: false } as Presence,
 };
 
 function hubOpen() {
@@ -148,14 +156,22 @@ function hubTrack(next: Partial<Presence>) {
 
 // Another device of yours recording this session, from presence. `version` is only there so a
 // memoizing compiler sees that the answer changes when presence does.
-function recorderFor(sessionId: string, version: number): { from: string; name: string } | null {
+function recorderFor(sessionId: string, version: number): { from: string; name: string; where: Where } | null {
   void version;
   const state = hub.channel?.presenceState<Presence>() ?? {};
   for (const metas of Object.values(state)) {
     const p = metas[metas.length - 1];
-    if (p && p.device !== device && p.recording && p.sessionId === sessionId) return { from: p.device, name: p.name };
+    if (p && p.device !== device && p.recording && p.sessionId === sessionId) return { from: p.device, name: p.name, where: whereIs(p.browser, p.name) };
   }
   return null;
+}
+
+// Another tab of this browser; another browser on this computer (the same kind of computer: two
+// Macs of yours would look the same, but that's rare); or your other device
+function whereIs(otherBrowser: string | undefined, name: string): Where {
+  if (otherBrowser && otherBrowser === browser) return 'tab';
+  if (isComputer() && name === deviceName()) return 'window';
+  return 'device';
 }
 
 function useHub(me: string | undefined) {
@@ -226,6 +242,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   // taking over: who we're waiting on. Handing over: who's taking it.
   const waitingFor = useRef<{ from: string; name: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const handingTo = useRef<{ to: string; name: string; timer?: ReturnType<typeof setTimeout> } | null>(null);
+  const yieldWaiters = useRef(new Map<string, () => void>()).current;
 
   function send(message: Outgoing) {
     hubSend({ ...message, from: device, sessionId } as Message);
@@ -280,6 +297,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     if (!from || waitingFor.current) return;
     setError(undefined);
     setNotice(undefined);
+    if (from.where === 'tab') return takeFromTab(from);
     // the camera first, while this is still your tap (browsers only ask for the camera from a tap)
     if (!(await control.current.startRecording())) return;
     setRemote(null);
@@ -294,6 +312,27 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
       }, WAIT_FOR_CLIP),
     };
     send({ type: 'takeover', to: from.from, name: deviceName() });
+  }
+
+  // Another tab of this browser: the photos are already here (shared storage), so it only has to
+  // let go of the camera. Ask, wait a moment for it (a second at most), then record here.
+  async function takeFromTab(from: RemoteRecorder) {
+    setStatus({ text: 'Moving it to this tab…' });
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(done, 1500);
+      function done() {
+        clearTimeout(timer);
+        yieldWaiters.delete(from.from);
+        resolve();
+      }
+      yieldWaiters.set(from.from, done);
+      send({ type: 'yield', to: from.from });
+    });
+    setRemote(null);
+    const ok = await control.current.resumeRecording();
+    setStatus(null);
+    if (ok) setNotice('Recording in this tab now. Same timelapse.');
+    else setError('Couldn’t start the camera here. Turn on Record timelapse to try again.');
   }
 
   async function bringIn(message: Extract<Message, { type: 'handoff' }>, name: string) {
@@ -347,10 +386,21 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
       switch (m.type) {
         case 'preview':
           // two recording at once (from before this existed): leave them be. Mid-handover: not yet.
-          if (!control.current.recording && !waitingFor.current && !handingTo.current) setRemote({ from: m.from, name: m.name, image: m.image, at: Date.now() });
+          if (!control.current.recording && !waitingFor.current && !handingTo.current) setRemote({ from: m.from, name: m.name, image: m.image, at: Date.now(), where: whereIs(m.browser, m.name) });
           return;
         case 'takeover':
           if (m.to === device) void handOver(m.from, m.name);
+          return;
+        case 'yield':
+          // another tab of this browser records from here on: just let go of the camera
+          if (m.to === device && control.current.recording) {
+            control.current.stopRecording();
+            setNotice('Recording in your other tab now. Same timelapse.');
+          }
+          if (m.to === device) send({ type: 'yielded', to: m.from });
+          return;
+        case 'yielded':
+          if (m.to === device) yieldWaiters.get(m.from)?.();
           return;
         case 'progress':
           if (m.to === device && waitingFor.current?.from === m.from) {
@@ -430,9 +480,9 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     canvas.width = PREVIEW_W;
     canvas.height = PREVIEW_H;
     const ctx = canvas.getContext('2d', { alpha: false })!;
-    const timer = setInterval(() => {
+    const stop = every(() => {
       const stream = cameraStream();
-      if (!stream || !hub.joined || document.visibilityState !== 'visible' || handingTo.current) return;
+      if (!stream || !hub.joined || (document.visibilityState !== 'visible' && !isComputer()) || handingTo.current) return;
       if (video.srcObject !== stream) {
         video.srcObject = stream;
         video.play().catch(() => {});
@@ -447,10 +497,10 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, PREVIEW_W, PREVIEW_H);
       ctx.drawImage(video, (PREVIEW_W - w) / 2, (PREVIEW_H - h) / 2, w, h);
-      send({ type: 'preview', name: deviceName(), image: canvas.toDataURL('image/jpeg', 0.6) });
+      send({ type: 'preview', name: deviceName(), browser, image: canvas.toDataURL('image/jpeg', 0.6) });
     }, PREVIEW_EVERY);
     return () => {
-      clearInterval(timer);
+      stop();
       video.srcObject = null;
     };
   }, [controls.recording]); // eslint-disable-line react-hooks/exhaustive-deps -- send reads refs
@@ -466,7 +516,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   const recorder = recorderFor(sessionId, presenceVersion);
   const fresh = remote && staleAt !== remote.at ? remote : null;
   const shown: RemoteRecorder | null = recorder
-    ? { from: recorder.from, name: recorder.name, image: remote?.from === recorder.from ? remote.image : '', at: remote?.at ?? 0 }
+    ? { from: recorder.from, name: recorder.name, image: remote?.from === recorder.from ? remote.image : '', at: remote?.at ?? 0, where: recorder.where }
     : fresh;
   const busy = controls.recording || !!status; // status is up whenever a handover is under way
   return { remote: busy ? null : shown, status, notice, error, takeOver: () => takeOver(shown) };
@@ -477,4 +527,37 @@ function toJpeg(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Couldn’t save a photo.'))), 'image/jpeg', 0.85);
   });
+}
+
+// ---------- one tab of this browser records at a time ----------
+// Tabs share the photos (one IndexedDB), so a second tab opening the timer mustn't start the camera
+// by itself: it shows "Recording in another tab" instead. The recording tab holds a lock.
+const lockName = (sessionId: string) => `dormant.recording.${sessionId}`;
+
+/** Is another tab of this browser recording this session? */
+export async function recordingInAnotherTab(sessionId: string) {
+  try {
+    const { held } = await navigator.locks.query();
+    return !!held?.some((l) => l.name === lockName(sessionId));
+  } catch {
+    return false;
+  }
+}
+
+/** Hold the lock while this tab records. Returns the release. */
+export function holdRecording(sessionId: string): () => void {
+  let release: (() => void) | undefined;
+  let released = false;
+  try {
+    void navigator.locks.request(lockName(sessionId), () => new Promise<void>((resolve) => {
+      release = resolve;
+      if (released) resolve();
+    }));
+  } catch {
+    // no locks in this browser: nothing to hold
+  }
+  return () => {
+    released = true;
+    release?.();
+  };
 }

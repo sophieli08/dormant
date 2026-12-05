@@ -5,6 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
+import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { WorkingWith } from '@/components/WorkingWith';
 import { useColors } from '@/constants/theme';
@@ -71,6 +72,7 @@ export default function SessionRecap() {
 
       {/* a plan's friends are already tagged here; add anyone else before it posts */}
       {session && <WorkingWith session={session} onChange={setSaved} />}
+      {sequence && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
       {sequence && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
       {sequence && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />

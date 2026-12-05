@@ -380,6 +380,7 @@ type SessionRow = {
   project_tag: string | null;
   topics: { topic: { id: string; name: string; color: string } | null }[] | null;
   notes: string | null;
+  caption: string | null;
   started_at: string;
   ended_at: string | null;
   paused_seconds: number;
@@ -393,7 +394,7 @@ type SessionRow = {
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
+  'id, user_id, project, project_tag, notes, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -408,6 +409,7 @@ function toSession(row: SessionRow): StudySession {
     project: row.project ?? undefined,
     projectTag: row.project_tag ?? undefined,
     notes: row.notes ?? undefined,
+    caption: row.caption ?? undefined,
     startedAt: row.started_at,
     endedAt: row.ended_at,
     pausedSeconds: row.paused_seconds,
@@ -820,6 +822,15 @@ export async function removeHandoffClip(path: string): Promise<void> {
 }
 
 /** Stops sharing: deletes the uploaded photos (the ones on your phone stay). */
+/** The caption on your timelapse (blank removes it). Returns what was saved. */
+export async function setCaption(sessionId: string, caption: string): Promise<string | undefined> {
+  const text = caption.trim().slice(0, CAPTION_MAX) || null;
+  const { error } = await supabase.from('study_sessions').update({ caption: text }).eq('id', sessionId).eq('user_id', await myId());
+  if (error) throw new Error("Couldn't save the caption. Try again.");
+  return text ?? undefined;
+}
+export const CAPTION_MAX = 300;
+
 export async function unshareTimelapse(sessionId: string): Promise<void> {
   await stopPosting(sessionId);
   const me = await myId();

@@ -11,7 +11,8 @@ import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, currentCameraId, 
 import { OptionSheet } from '@/components/OptionSheet';
 import { countFrames, keepStorage } from '@/lib/webFrames';
 import { pauseWhileAway } from '@/lib/api';
-import { useHandoff } from '@/lib/handoff';
+import { holdRecording, recordingInAnotherTab, useHandoff, type RemoteRecorder } from '@/lib/handoff';
+import { isComputer } from '@/lib/device';
 import type { StudySession } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
@@ -60,8 +61,10 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   }, []);
   const recording = on && !storageFull; // out of room: the camera stopped itself (webCamera.ts)
 
-  // While recording, leaving dormant pauses your session (the camera can't record while you're away).
-  // When you're back (or open the timer again after closing the tab), that time counts as paused.
+  // While recording on a phone or tablet, leaving dormant pauses your session (its camera can't record
+  // while you're away). When you're back (or open the timer again after closing the tab), that time
+  // counts as paused. A computer keeps recording in the background (you're working on it), so it never
+  // pauses there.
   const pausedNow = useRef(paused);
   const changed = useRef(onSessionChange);
   useEffect(() => {
@@ -126,6 +129,8 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       .catch(() => 0)
       .then(async (saved) => {
         if (cancelled || (saved === 0 && !(startedFresh.current && getSettings().timelapse))) return;
+        // another tab of this browser is already recording it (same photos): show that tab's picture instead
+        if (await recordingInAnotherTab(sessionId)) return;
         const allowed = (await browserPermission('camera')) === 'granted';
         const ok = await turnOn(saved > 0 ? 'resume' : 'lock-in', () => cancelled);
         if (cancelled) return;
@@ -146,6 +151,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     if (!recording) return;
     async function visibility() {
       if (document.visibilityState === 'hidden') {
+        if (isComputer()) return; // keeps recording in the background (webRecorder.ts)
         // remembered in storage, so it still counts if the tab is closed while you're away
         if (!pausedNow.current) localStorage.setItem(awayKey(sessionId), String(Date.now()));
         tellAway();
@@ -217,6 +223,8 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   }
 
   useWakeLock(recording);
+  // Tells this browser's other tabs that this one is recording the session (so they don't start too)
+  useEffect(() => (recording ? holdRecording(sessionId) : undefined), [recording, sessionId]);
   // profile links don't open while recording: leaving the timer would pause it (recording.ts)
   useEffect(() => {
     noteRecording(recording);
@@ -269,7 +277,9 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           </AppText>
         ) : notice || recording ? (
           <AppText size={13} color={colors.sage}>
-            {notice ?? 'Keep this tab open and on screen to record. Tap the preview for full screen.'}
+            {notice ?? (isComputer()
+              ? 'Keeps recording while you use other apps and tabs. Keep this tab open. Tap the preview for full screen.'
+              : 'Keep this tab open and on screen to record. Tap the preview for full screen.')}
           </AppText>
         ) : null}
         {recording && cameras.length > 1 && (
@@ -294,7 +304,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         <View style={styles.previewRow}>
           <View style={styles.remoteTile}>
             {handoff.remote.image ? (
-              <Image source={{ uri: handoff.remote.image }} style={{ width: '100%', height: '100%' }} accessibilityLabel={`What your ${handoff.remote.name} is recording`} />
+              <Image source={{ uri: handoff.remote.image }} style={{ width: '100%', height: '100%' }} accessibilityLabel={`What ${remoteCard(handoff.remote).where} is recording`} />
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="videocam-outline" size={26} color="rgba(255,255,255,0.7)" />
@@ -302,17 +312,15 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
             )}
             <View style={styles.liveBadge}>
               <View style={styles.liveDot} />
-              <AppText weight="semibold" size={12} color={colors.white}>{handoff.remote.name}</AppText>
+              <AppText weight="semibold" size={12} color={colors.white}>{handoff.remote.where === 'tab' ? 'Other tab' : handoff.remote.name}</AppText>
             </View>
           </View>
           <View style={{ gap: 8, flexShrink: 1 }}>
-            <AppText weight="semibold" size={15}>Recording on your {handoff.remote.name}</AppText>
-            <AppText size={13} color={colors.mutedStrong}>
-              Continue here and this {deviceNoun()} takes over. Your {handoff.remote.name} stops, and its part comes with it.
-            </AppText>
-            <Squishy onPress={() => void handoff.takeOver()} disabled={starting} style={styles.full} accessibilityRole="button" accessibilityLabel={`Continue the timelapse on this ${deviceNoun()}`}>
+            <AppText weight="semibold" size={15}>{remoteCard(handoff.remote).title}</AppText>
+            <AppText size={13} color={colors.mutedStrong}>{remoteCard(handoff.remote).body}</AppText>
+            <Squishy onPress={() => void handoff.takeOver()} disabled={starting} style={styles.full} accessibilityRole="button" accessibilityLabel={remoteCard(handoff.remote).label}>
               <Ionicons name="videocam-outline" size={18} color={colors.forest} />
-              <AppText weight="semibold" size={15}>Continue here</AppText>
+              <AppText weight="semibold" size={15}>{remoteCard(handoff.remote).button}</AppText>
             </Squishy>
           </View>
         </View>
@@ -329,9 +337,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
                 Full screen
               </AppText>
             </Squishy>
-            <AppText size={12} color={colors.mutedStrong}>
-              Dims after 5 seconds
-            </AppText>
+            {!isComputer() && (
+              <AppText size={12} color={colors.mutedStrong}>
+                Dims after 5 seconds
+              </AppText>
+            )}
           </View>
           {zoomFrom && (
             <TimelapseViewer
@@ -363,6 +373,32 @@ function deviceNoun() {
   if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
   if (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'tablet';
   return 'computer';
+}
+
+// The card about the timelapse recording somewhere else: your other device, another browser on this
+// computer, or another tab of this browser (that one shares this tab's photos, so nothing moves)
+function remoteCard(remote: RemoteRecorder) {
+  if (remote.where === 'tab') return {
+    where: 'your other tab',
+    title: 'Recording in your other tab',
+    body: 'This timelapse is recording in another dormant tab in this browser. Record here instead and that tab stops. Same timelapse.',
+    button: 'Record here instead',
+    label: 'Record the timelapse in this tab instead',
+  };
+  if (remote.where === 'window') return {
+    where: 'your other browser',
+    title: 'Recording on this computer',
+    body: 'Your timelapse is recording in another browser on this computer. Record here instead and that one stops. Its part comes with it.',
+    button: 'Record here instead',
+    label: 'Record the timelapse in this browser instead',
+  };
+  return {
+    where: `your ${remote.name}`,
+    title: `Recording on your ${remote.name}`,
+    body: `Continue here and this ${deviceNoun()} takes over. Your ${remote.name} stops, and its part comes with it.`,
+    button: 'Continue here',
+    label: `Continue the timelapse on this ${deviceNoun()}`,
+  };
 }
 
 // Best-effort heads-up when you leave the tab mid-recording. Browsers only show it if notifications

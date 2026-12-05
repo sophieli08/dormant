@@ -10,6 +10,7 @@ import { TopicChips, TopicSheet } from '@/components/Topics';
 import { WorkingWith } from '@/components/WorkingWith';
 import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
+import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { deleteSession, getSession, unshareTimelapse, updateSession } from '@/lib/api';
@@ -203,6 +204,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
             Timelapse
           </Heading>
           <TimelapsePlayer media={sequence} />
+          <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
           <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />

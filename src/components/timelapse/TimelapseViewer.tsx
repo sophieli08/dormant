@@ -11,6 +11,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { GlassButton } from '@/components/GlassButton';
 import { IconButton } from '@/components/IconButton';
 import { WorkingNow } from '@/components/WorkingNow';
+import { isComputer } from '@/lib/device';
 import { TimelapseCamera } from './TimelapseCamera';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -50,9 +51,11 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
   const grow = useSharedValue(0); // 0 = shrunk into the tile, 1 = full screen
   const dim = useSharedValue(0);  // 0 = normal, 1 = dimmed
   const { timelapseDimming } = useSettings();
+  const onComputer = isComputer();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [idle, setIdle] = useState(false);
-  const canDim = timelapseDimming !== 'off' && !settingsOpen && !closing;
+  // Dimming saves a phone's battery; a computer is plugged in or has plenty, so it never dims there
+  const canDim = timelapseDimming !== 'off' && !settingsOpen && !closing && !onComputer;
   const dimmed = canDim && idle;
   const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -143,7 +146,9 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
           pointerEvents={dimmed ? 'none' : 'box-none'}
           aria-hidden={dimmed}
         >
-          <IconButton icon="settings-outline" label="Dimming settings" onPress={() => { setIdle(false); setSettingsOpen(!settingsOpen); }} size={48} disabled={dimmed} onMedia />
+          {onComputer ? <View /> : (
+            <IconButton icon="settings-outline" label="Dimming settings" onPress={() => { setIdle(false); setSettingsOpen(!settingsOpen); }} size={48} disabled={dimmed} onMedia />
+          )}
           <IconButton icon="contract" label="Back to the small preview" onPress={close} size={48} iconSize={24} disabled={dimmed} onMedia />
         </Reanimated.View>
 

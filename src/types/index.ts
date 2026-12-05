@@ -47,7 +47,8 @@ export type StudySession = {
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
   project?: string;             // older sessions: typed text from before topics ("Dormant")
   projectTag?: string;          // older sessions: "Spark Work"
-  notes?: string;
+  notes?: string;               // your own notes on the session (session page)
+  caption?: string;             // the timelapse's caption, shown with it in the feed
   startedAt: string;            // ISO date, e.g. "2026-11-29T19:15:00.000Z"
   endedAt: string | null;       // null = still running
   mode?: StudyMode;             // missing = 'open'

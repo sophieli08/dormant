@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
+import { TimelapsePlayer, type TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle } from '@/constants/theme';
 import { getSharedTimelapse } from '@/lib/api';
 import type { TimelapseMedia } from '@/lib/timelapseMedia';
@@ -24,7 +24,7 @@ function scrollBox(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; active: boolean; onDoubleTap?: () => void }) {
+export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; active: boolean; onDoubleTap?: (at: TapPoint) => void }) {
   const media = useRef<HTMLDivElement>(null);
   const cache = useRef<Cache | null>(null);
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -85,7 +85,7 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
 function VisibleTimelapse({ post, loadSharedMedia, playing, held, onPlayingChange, onDoubleTap }: {
   post: FeedPost;
   held: boolean;
-  onDoubleTap?: () => void;
+  onDoubleTap?: (at: TapPoint) => void;
   loadSharedMedia: (id: string, count: number) => Promise<TimelapseMedia>;
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
