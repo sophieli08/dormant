@@ -399,7 +399,7 @@ function RecapCard({ message: m, onMenu }: { message: GroupMessage; onMenu: () =
   m.reactions.forEach((r) => counts.set(r.emoji, (counts.get(r.emoji) ?? 0) + 1));
   return (
     <Pressable onLongPress={onMenu} onPress={onMenu} delayLongPress={350} accessibilityRole="button" accessibilityLabel={`Weekly recap. ${m.body}. React.`} style={styles.recap}>
-      <AppText weight="bold" size={12} color={colors.sage}>
+      <AppText weight="bold" size={12} color={colors.mutedStrong}>
         Weekly recap
       </AppText>
       <AppText size={15} style={{ textAlign: 'center' }}>

@@ -104,7 +104,7 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
         />
       )}
       {pitched && !error && (
-        <AppText size={13} color={colors.sage}>
+        <AppText size={13} color={colors.mutedStrong}>
           Thanks! We’ll take a look.
         </AppText>
       )}

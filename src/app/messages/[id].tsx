@@ -175,7 +175,7 @@ export default function Chat() {
                 <DevBadge id={id} size={15} />
               </AppText>
               {now ? (
-                <AppText size={12} weight="semibold" color={colors.sage} numberOfLines={1}>
+                <AppText size={12} weight="semibold" color={colors.mutedStrong} numberOfLines={1}>
                   Studying{now.studyingAt ? ` at ${now.studyingAt}` : ''} now
                 </AppText>
               ) : person.data.username ? (

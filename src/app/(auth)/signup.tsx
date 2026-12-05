@@ -149,8 +149,8 @@ export default function Signup() {
       <Button full title="Sign up" onPress={handleSignUp} loading={loading} />
 
       <Pressable onPress={() => router.back()} style={{ alignSelf: 'center' }}>
-        <AppText size={18} color={colors.sage}>
-          Already have an account? <AppText weight="bold" size={18} color={colors.sage}>Log in</AppText>
+        <AppText size={18} color={colors.mutedStrong}>
+          Already have an account? <AppText weight="bold" size={18} color={colors.mutedStrong}>Log in</AppText>
         </AppText>
       </Pressable>
     </Screen>

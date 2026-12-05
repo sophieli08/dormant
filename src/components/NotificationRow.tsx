@@ -156,7 +156,7 @@ export function NotificationRow({ note }: { note: Notification }) {
         <AppText size={14}>
           <PersonName person={note.author} weight="bold" size={14}>{first}</PersonName>
           {` ${answered === 'accepted' ? 'is now your friend' : what}${groupAnswer === 'joined' ? (request ? ' · Let in' : ' · Joined') : ''}`}
-          <AppText size={13} color={colors.sage}>{`  ${note.ago.replace(' ago', '')}`}</AppText>
+          <AppText size={13} color={colors.mutedStrong}>{`  ${note.ago.replace(' ago', '')}`}</AppText>
         </AppText>
         {note.body && note.kind !== 'tagged' && note.kind !== 'group_invite' && !request && (
           <AppText size={14} color={colors.mutedStrong} numberOfLines={2}>

@@ -5,7 +5,7 @@ import { Heading } from '@/components/Heading';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { SpotCard } from '@/components/SpotCard';
-import { size, useColors, useDesktopLayout } from '@/constants/theme';
+import { size, spacing, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSpots } from '@/lib/api';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -73,7 +73,7 @@ export default function Explore() {
           return desktop ? <View style={{ width: '49%' }}>{card}</View> : card;
         }}
         columnWrapperStyle={desktop ? { justifyContent: 'space-between' } : undefined}
-        contentContainerStyle={{ gap: desktop ? 20 : 28, paddingTop: 8, paddingBottom: TAB_BAR_SPACE }}
+        contentContainerStyle={{ gap: desktop ? 20 : spacing.section, paddingBottom: TAB_BAR_SPACE }}
         onScroll={onScrollForTabBar}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -86,7 +86,7 @@ export default function Explore() {
           !spots ? (
             error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
           ) : (
-            <AppText size={18} color={colors.sage} style={{ textAlign: 'center', marginTop: 40 }}>
+            <AppText size={18} color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 40 }}>
               {emptyMessage()}
             </AppText>
           )

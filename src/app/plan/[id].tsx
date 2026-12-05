@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
 import { TopicChips, TopicSheet } from '@/components/Topics';
-import { fonts, makeStyles, radius, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, radius, spacing, squircle, START_BUTTON_H, textSize, useColors } from '@/constants/theme';
 import {
   addPlanNote, cancelPlan, deletePlanNote, getActiveSession, getPlan, getPlanNotes, getPlanPresence, getSpots, getUsualCount,
   movePlan, PLAN_GONE, renamePlan, respondToPlan, setMyPlanTopics, startSession,
@@ -160,7 +160,7 @@ export default function PlanPage() {
   const canPickTopics = plan.myStatus !== 'declined';
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 18 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <BackButton />
         {plan.isHost && !over && <IconButton icon="trash-outline" label="Cancel plan" onPress={cancel} />}
@@ -387,7 +387,7 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.isYou} />
             <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
-            <AppText size={14} color={colors.sage}>
+            <AppText size={14} color={colors.mutedStrong}>
               {p.onBreak ? 'on a break' : 'studying'} · {formatMinutes(p.minutes)}
             </AppText>
           </View>
@@ -615,7 +615,7 @@ const useStyles = makeStyles((colors) => ({
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
   inviteIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 10, height: 26, justifyContent: 'center', ...squircle(8) },
-  live: { gap: 10, padding: 14, backgroundColor: colors.surface, ...squircle(16) },
+  live: { gap: 10, padding: spacing.card, backgroundColor: colors.surface, ...squircle(16) },
   bubble: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.surface, ...squircle(14) },
   input: {
     flex: 1,

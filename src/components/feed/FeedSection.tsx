@@ -3,7 +3,7 @@ import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, spacing, squircle, useColors } from '@/constants/theme';
 import { getFeed, type FeedCursor } from '@/lib/api';
 import { countFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
@@ -128,6 +128,6 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
 }
 
 const useStyles = makeStyles((colors) => ({
-  feed: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: 14 },
+  feed: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: spacing.section },
   more: { height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(14) },
 }));

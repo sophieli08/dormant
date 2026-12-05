@@ -267,19 +267,19 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         {handoff.status ? (
           <View style={styles.inlineStart}>
             <ActivityIndicator size="small" color={colors.sage} />
-            <AppText size={13} color={colors.sage} style={{ flexShrink: 1 }}>
+            <AppText size={13} color={colors.mutedStrong} style={{ flexShrink: 1 }}>
               {handoff.status.text}{handoff.status.percent !== undefined ? ` ${handoff.status.percent}%` : ''}
             </AppText>
           </View>
         ) : handoff.notice && !problem ? (
-          <AppText size={13} color={colors.sage}>{handoff.notice}</AppText>
+          <AppText size={13} color={colors.mutedStrong}>{handoff.notice}</AppText>
         ) : null}
         {problem || (on && storageFull) ? (
           <AppText size={13} color={colors.error}>
             {problem ?? 'Out of space, so the timelapse stopped. What you have so far is saved.'}
           </AppText>
         ) : notice || recording ? (
-          <AppText size={13} color={colors.sage}>
+          <AppText size={13} color={colors.mutedStrong}>
             {notice ?? (isComputer()
               ? 'Keeps recording in the background as long as this tab stays open.'
               : 'Keep this tab open and on screen to record.')}

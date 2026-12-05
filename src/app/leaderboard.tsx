@@ -20,7 +20,7 @@ export default function Leaderboard() {
 
   const count = board.data?.length;
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton />
       <View style={{ gap: 2 }}>
         <Heading mobileSize={size.logo}>

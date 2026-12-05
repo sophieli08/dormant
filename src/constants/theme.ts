@@ -5,9 +5,9 @@ import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle }
 // and switches instantly (see useColors and makeStyles at the bottom).
 // Dark = the same greens as light mode on a near-black green background (no amber).
 const light = {
-  cream: '#DFE8D7',   // app background: a soft light green (was cream #F3EFE5 until December 5, 2026)
+  cream: '#E8ECE3',   // app background: "sage mist", a muted light green (was cream #F3EFE5 until December 5, 2026)
   forest: '#183C30',  // main text, headings, icons
-  sage: '#536F40',    // accents: subtitles, "online" dots, chart bars
+  sage: '#536F40',    // accents (not text): icons, "online" dots, chart bars
   white: '#FFFFFF',   // text on dark/colored areas
   gray: '#D9D9D9',
   line: 'rgba(24,60,48,0.1)', // dividers and the few borders we keep
@@ -15,12 +15,12 @@ const light = {
   error: '#C0392B',   // error messages
   sageLight: '#A3B899', // success check circle, leaderboard bars
   pine: '#2C5B45',    // Weekly Recap / leaderboard card
-  sageTint: '#C8D8BA', // tinted surfaces: a step greener than the background
+  sageTint: '#DCE6D5', // tinted surfaces: a step greener than the background
 
   primary: '#183C30',   // buttons, selected chips, highlighted bar
   onPrimary: '#FFFFFF', // text and icons on primary
   surface: '#FFFFFF',   // cards
-  muted: '#53695B',       // second lines of text
+  muted: '#425B4C',       // second lines of text: the same as mutedStrong, so secondary text is one color
   mutedStrong: '#425B4C',
   placeholder: 'rgba(24,60,48,0.42)', // hint text in empty text boxes: faded ink, not the green accent
   field: 'rgba(255,255,255,0.6)', // search bar: lighter than the green background
@@ -32,7 +32,7 @@ const light = {
   spot3: '#A9B99A', spot4: '#C6D6AE', // 3rd and 4th spot colors in "where the time went"
   downBg: 'rgba(192,57,43,0.12)', downText: '#C0392B', // "↓ 13%"
   upBg: 'rgba(160,188,154,0.5)', upText: '#183C30',     // "↑ 8%"
-  breakBg: '#CFDEC3', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
+  breakBg: '#DAE4D0', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
   glassBorder: 'rgba(255,255,255,0.4)',
   glassHighlight: 'rgba(24,60,48,0.12)',
@@ -42,7 +42,7 @@ const light = {
 const dark: typeof light = {
   cream: '#0F1A16',   // app background: near-black with a little green
   forest: '#E8EDE6',  // main text, headings, icons
-  sage: '#9DBB80',    // accents: subtitles, "online" dots, chart bars (light mode's sage, brightened)
+  sage: '#9DBB80',    // accents (not text): icons, "online" dots, chart bars (light mode's sage, brightened)
   white: '#F2F5EF',   // text on dark/colored areas
   gray: '#2A3832',
   line: 'rgba(232,237,230,0.1)',
@@ -55,7 +55,7 @@ const dark: typeof light = {
   primary: '#3C7A5E',   // buttons: light mode's forest green, lifted so it shows on a dark background
   onPrimary: '#FFFFFF',
   surface: '#17241F',   // cards
-  muted: 'rgba(232,237,230,0.6)',
+  muted: 'rgba(232,237,230,0.72)', // the same as mutedStrong: one secondary text color
   mutedStrong: 'rgba(232,237,230,0.72)',
   placeholder: 'rgba(232,237,230,0.4)',
   field: 'rgba(157,187,128,0.16)',
@@ -135,7 +135,7 @@ export function textLeading(px: number) {
   return Math.round(px * (px >= 24 ? 1.16 : 1.38));
 }
 
-export const spacing = { label: 4, related: 8, control: 12, card: 16, section: 20, group: 24 } as const;
+export const spacing = { label: 4, related: 8, control: 12, card: 16, section: 16, group: 24 } as const;
 
 export const size = {
   logo: 34,   // "dormant"
@@ -183,7 +183,7 @@ export function glassCorners(r: number): ViewStyle {
 export function concentric(outerRadius: number, gap: number) {
   return Math.max(outerRadius - gap / FLAT_ROUNDING, 8);
 }
-export const screenPadding = spacing.section;
+export const screenPadding = 20; // the screen's left and right edges
 
 export const desktopLayout = {
   breakpoint: 960,

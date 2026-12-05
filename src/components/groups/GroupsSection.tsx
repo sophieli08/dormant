@@ -4,7 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { NewGroupSheet } from '@/components/groups/GroupSheets';
 import { PillButton } from '@/components/PillButton';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { leaveGroup, respondToGroup } from '@/lib/api';
 import type { Group } from '@/types';
 import { router } from 'expo-router';
@@ -12,7 +12,7 @@ import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 const CARD_RADIUS = 20;
-const CARD_PADDING = 14;
+const CARD_PADDING = spacing.card;
 const PREVIEW = 4; // groups shown before "See all"
 
 export const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
@@ -35,7 +35,7 @@ export function GroupsSection({ groups, error, reload }: { groups: Group[] | und
         <AppText weight="bold" size={18}>
           Groups{' '}
           {mine.length > 0 && (
-            <AppText weight="bold" size={18} color={colors.sage}>
+            <AppText weight="bold" size={18} color={colors.mutedStrong}>
               {mine.length}
             </AppText>
           )}

@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
 import { PillButton } from '@/components/PillButton';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getGroupLink, resetGroupLink } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { groupInviteLink, shareGroupInvite } from '@/lib/invite';
@@ -13,7 +13,7 @@ import { ActivityIndicator, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 const CARD_RADIUS = 20;
-const CARD_PADDING = 14;
+const CARD_PADDING = spacing.card;
 
 // The group's QR code: scanning it opens /join/<code>. Always dark on white, so cameras read it in
 // dark mode too (like My QR).
@@ -93,7 +93,7 @@ export function GroupLinkCard({ group }: { group: Group }) {
         <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
       ) : (
         <>
-          <AppText size={14} weight="semibold" color={colors.sage} numberOfLines={1} selectable style={{ marginTop: 6 }}>
+          <AppText size={14} weight="semibold" color={colors.mutedStrong} numberOfLines={1} selectable style={{ marginTop: 6 }}>
             {groupInviteLink(current).replace('https://', '')}
           </AppText>
           <View style={styles.buttons}>

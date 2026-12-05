@@ -9,7 +9,7 @@ import { Button } from '@/components/Button';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { PersonLink } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
-import { makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, spacing, squircle, useColors } from '@/constants/theme';
 import { getGroupLink, getMyGroups, getMyProfile } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { inviteLink, shareGroupInvite, shareInvite } from '@/lib/invite';
@@ -33,7 +33,7 @@ export default function MyQR() {
   const group = shareable.find((g) => g.id === showing);
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 18 }}>
+    <Screen scroll style={{ paddingTop: 8 }}>
       <BackButton />
       <AppText weight="bold" size={size.logo}>
         My QR
@@ -133,7 +133,7 @@ function GroupCode({ group }: { group: Group }) {
 
 const useStyles = makeStyles((colors) => ({
   chip: { height: 36, maxWidth: 200, justifyContent: 'center', paddingHorizontal: 14 },
-  codeCard: { alignItems: 'center', gap: 16, padding: 20, ...squircle(22), backgroundColor: colors.surface },
+  codeCard: { alignItems: 'center', gap: 16, padding: spacing.card, ...squircle(22), backgroundColor: colors.surface },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch' },
   codeBox: { padding: 14, ...squircle(16), backgroundColor: '#FFFFFF' },
 }));

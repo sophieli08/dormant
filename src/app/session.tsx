@@ -249,7 +249,7 @@ export default function StudySessionScreen() {
   return (
     // the whole screen turns soft green during a break
     <View style={{ flex: 1, backgroundColor: onBreak ? colors.breakBg : colors.cream }}>
-      <Screen scroll transparent style={{ paddingTop: 8, gap: 14 }}>
+      <Screen scroll transparent style={{ paddingTop: 8 }}>
         {/* Back arrow + spot pill on one line */}
         <View style={styles.topRow}>
           <BackButton onPress={goBack} />

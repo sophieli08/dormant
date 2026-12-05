@@ -7,7 +7,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { heroNumber, makeStyles, squircle, useColors } from '@/constants/theme';
+import { heroNumber, makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getPlan, getPlanRecap, repeatPlan } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { plural } from '@/lib/spots';
@@ -69,7 +69,7 @@ export default function PlanRecapScreen() {
   const weekday = new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short' }); // "Thu"
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 18 }}>
+    <Screen scroll style={{ paddingTop: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <BackButton />
         <AppText weight="semibold" size={15} color={colors.mutedStrong}>
@@ -78,7 +78,7 @@ export default function PlanRecapScreen() {
       </View>
 
       <View style={{ gap: 2 }}>
-        <AppText weight="bold" size={12} color={colors.sage}>
+        <AppText weight="bold" size={12} color={colors.mutedStrong}>
           Plan complete
         </AppText>
         <Heading mobileSize={30}>
@@ -147,7 +147,7 @@ export default function PlanRecapScreen() {
 
           {/* timelapses people shared from these sessions */}
           {recap.timelapses.length > 0 && (
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: spacing.related }}>
               <AppText weight="bold" size={18}>
                 Timelapses
               </AppText>

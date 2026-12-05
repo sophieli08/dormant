@@ -19,7 +19,7 @@ import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { desktopLayout, makeStyles, screenPadding, size, useColors } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, size, spacing, useColors } from '@/constants/theme';
 import { freeUpPostedTimelapses, getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
@@ -160,9 +160,9 @@ export default function Home() {
             <ErrorMessage error={error} onRetry={retry} />
 
             {/* Stats */}
-            <View style={{ flexDirection: 'row', gap: 14 }}>
-              <StatCard flex={4} icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="day streak" onPress={() => openSessions('month')} />
-              <StatCard flex={5} icon="stats-chart" iconColor={colors.sage} value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="this week" onPress={() => openSessions('week')} />
+            <View style={{ flexDirection: 'row', gap: spacing.control }}>
+              <StatCard flex={1} icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="Day streak" onPress={() => openSessions('month')} />
+              <StatCard flex={1} icon="stats-chart" value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="This week" onPress={() => openSessions('week')} />
             </View>
 
             {/* No session: where (suggested, tap to change) + Open/Focus + Lock in.
@@ -178,7 +178,7 @@ export default function Home() {
               Your campus
             </Heading>
             {!spots.data && !spots.error && <ActivityIndicator color={colors.forest} style={{ height: 120 }} />}
-            {spots.data?.length === 0 && <AppText color={colors.sage}>No study spots yet.</AppText>}
+            {spots.data?.length === 0 && <AppText color={colors.mutedStrong}>No study spots yet.</AppText>}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={desktop}

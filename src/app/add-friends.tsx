@@ -8,7 +8,7 @@ import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, spacing, squircle, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest,
   amDeveloper,
@@ -38,7 +38,7 @@ type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: s
 const CARD_RADIUS = 20;
 const FRIENDS_SHOWN = 5; // "Your friends" starts folded, so People at Penn is close
 
-const CARD_PADDING = 14;
+const CARD_PADDING = spacing.card;
 
 // Find classmates by username and add them; answer friend requests; see your friends. Everyone on
 // dormant is at Penn, so People at Penn lists all of them to scroll through and add, like
@@ -166,7 +166,7 @@ export default function AddFriends() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
+    <Screen scroll style={{ paddingTop: 8 }}>
       <BackButton />
 
       <Heading mobileSize={size.logo}>
@@ -175,7 +175,7 @@ export default function AddFriends() {
 
       {/* Find friends: Search · My QR · Invite link */}
       <View style={styles.card}>
-        <AppText weight="bold" size={18} style={{ marginBottom: 8 }}>
+        <AppText weight="bold" size={18} style={styles.title}>
           Find friends
         </AppText>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -412,10 +412,10 @@ function Card({ title, count, children }: { title: string; count?: number; child
   const styles = useStyles();
   return (
     <View style={styles.card}>
-      <AppText weight="bold" size={18} style={{ marginBottom: 4 }}>
+      <AppText weight="bold" size={18} style={styles.title}>
         {title}
         {count !== undefined && count > 0 && (
-          <AppText weight="bold" size={18} color={colors.sage}>
+          <AppText weight="bold" size={18} color={colors.mutedStrong}>
             {' '}
             {count}
           </AppText>
@@ -489,6 +489,8 @@ function Pill({
 
 const useStyles = makeStyles((colors) => ({
   card: { gap: 4, padding: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
+  // the same height and space below as the title rows on Friends and a group's page
+  title: { paddingVertical: 4, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   notice: {
     flexDirection: 'row',

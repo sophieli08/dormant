@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
 
-GREEN = "#DFE8D7"  # the square: the app's background
+GREEN = "#E8ECE3"  # the square: the app's background
 WHITE = "#FFFFFF"  # the moon and the sill
 FOREST = "#183C30"  # the house
 SAGE = "#536F40"  # the window

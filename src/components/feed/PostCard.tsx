@@ -75,7 +75,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
             </AppText>
             <MatesLine mates={s.mates} />
           </View>
-          <AppText size={12} color={colors.sage}>{post.ago}</AppText>
+          <AppText size={12} color={colors.mutedStrong}>{post.ago}</AppText>
         </View>
       )}
 

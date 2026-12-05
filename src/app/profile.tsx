@@ -12,7 +12,7 @@ import { OptionSheet } from '@/components/OptionSheet';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, radius, spacing, squircle, textSize, useColors } from '@/constants/theme';
 import {
   amDeveloper, deleteMyAccount, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
 } from '@/lib/api';
@@ -242,13 +242,13 @@ export default function ProfileScreen() {
     : '';
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 14 }}>
+    <Screen scroll style={{ paddingTop: 8 }}>
       {/* Back · Edit */}
       <View style={styles.topRow}>
         <BackButton />
         {profile && !editingName && (
           <Pressable onPress={editName} hitSlop={12} accessibilityRole="button" accessibilityLabel="Edit your name and username">
-            <AppText weight="bold" size={17} color={colors.sage}>
+            <AppText weight="bold" size={17} color={colors.mutedStrong}>
               Edit
             </AppText>
           </Pressable>
@@ -642,8 +642,8 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(16),
     backgroundColor: colors.surface,
   },
-  card: { paddingHorizontal: 14, paddingVertical: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
+  card: { paddingHorizontal: spacing.card, paddingVertical: CARD_PADDING, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 54 },
-  divider: { height: 1, backgroundColor: colors.line, marginLeft: 34 },
+  divider: { height: 1, backgroundColor: colors.line, marginLeft: 32 },
   bottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, marginTop: 6 },
 }));

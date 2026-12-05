@@ -126,7 +126,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
           </AppText>
           <AppText size={15}>
             {c.replyTo && (
-              <AppText weight="semibold" size={15} color={colors.sage}>
+              <AppText weight="semibold" size={15} color={colors.mutedStrong}>
                 @{c.replyTo}{' '}
               </AppText>
             )}

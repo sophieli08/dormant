@@ -55,7 +55,7 @@ export default function Login() {
           <AppText weight="bold" size={30}>
             Welcome back
           </AppText>
-          <AppText size={20} color={colors.sage}>
+          <AppText size={20} color={colors.mutedStrong}>
             Log in to lock in
           </AppText>
         </View>
@@ -98,7 +98,7 @@ export default function Login() {
         )}
         {unconfirmedEmail && (
           <Link href={{ pathname: '/verify', params: { email: unconfirmedEmail } }} style={{ alignSelf: 'center' }}>
-            <AppText weight="bold" size={16} color={colors.sage}>
+            <AppText weight="bold" size={16} color={colors.mutedStrong}>
               Enter your code ›
             </AppText>
           </Link>

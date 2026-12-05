@@ -11,7 +11,7 @@ import { GroupsSection } from '@/components/groups/GroupsSection';
 import { Screen } from '@/components/Screen';
 import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, size, squircle, useColors } from '@/constants/theme';
+import { makeStyles, size, spacing, squircle, useColors } from '@/constants/theme';
 import {
   getActiveSession,
   getFriendActivity,
@@ -37,7 +37,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 const PREVIEW = 3; // friends (and comments) shown before "See all"
 
 const CARD_RADIUS = 20;
-const CARD_PADDING = 14;
+const CARD_PADDING = spacing.card;
 const CHIP_HEIGHT = 30;
 
 export default function Friends() {
@@ -117,7 +117,7 @@ export default function Friends() {
   const hasMore = (studying?.length ?? 0) > PREVIEW;
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <View style={styles.header}>
         <Heading mobileSize={size.logo}>Friends</Heading>
         <PillButton
@@ -187,7 +187,7 @@ export default function Friends() {
           <AppText weight="bold" size={18}>
             Now studying{' '}
             {studying && (
-              <AppText weight="bold" size={18} color={colors.sage}>
+              <AppText weight="bold" size={18} color={colors.mutedStrong}>
                 {studying.length}
               </AppText>
             )}
@@ -293,7 +293,7 @@ function FriendRow({ friend }: { friend: Friend }) {
         </AppText>
       </View>
       {friend.studyingForMin !== undefined && (
-        <AppText weight="bold" size={14} color={colors.sage}>
+        <AppText weight="bold" size={14} color={colors.mutedStrong}>
           {formatMinutes(friend.studyingForMin)}
         </AppText>
       )}
@@ -345,7 +345,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
           </View>
         )}
       </View>
-      <AppText size={12} color={colors.sage}>
+      <AppText size={12} color={colors.mutedStrong}>
         {item.ago}
       </AppText>
     </View>
@@ -353,7 +353,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addButton: {
     height: 42,
     flexDirection: 'row',
@@ -374,7 +374,7 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: CARD_PADDING,
     paddingVertical: 12,
     ...squircle(CARD_RADIUS),
     backgroundColor: colors.surface,

@@ -34,7 +34,7 @@ export default function PostPage() {
           {whose}
         </AppText>
         {p && (
-          <AppText size={13} color={colors.sage}>
+          <AppText size={13} color={colors.mutedStrong}>
             {p.ago}
           </AppText>
         )}

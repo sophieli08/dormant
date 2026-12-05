@@ -8,11 +8,11 @@ export function SignUpPrompt() {
   const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-      <AppText size={18} color={colors.sage}>
+      <AppText size={18} color={colors.mutedStrong}>
         Don&apos;t have an account?{' '}
       </AppText>
       <Link href="/signup">
-        <AppText weight="bold" size={18} color={colors.sage}>
+        <AppText weight="bold" size={18} color={colors.mutedStrong}>
           Sign up
         </AppText>
       </Link>

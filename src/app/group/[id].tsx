@@ -20,7 +20,7 @@ import { PillButton } from '@/components/PillButton';
 import { EmojiPhotoSheet } from '@/components/groups/EmojiPhotoSheet';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
-import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, radius, spacing, squircle, textSize, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest, answerJoinRequest, deleteGroup, getGroup, getGroupHistory, getGroupLeaderboard, getGroupStreak, getGroupStudying, getMyPlans,
   getMyProfile, leaveGroup, NOT_IN_GROUP, muteGroupActivity, removeFromGroup, removeGroupPhoto, renameGroup, respondToGroup, sendFriendRequest, setGroupPhoto,
@@ -42,7 +42,7 @@ import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } fr
 import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
 
 const CARD_RADIUS = 20;
-const CARD_PADDING = 14;
+const CARD_PADDING = spacing.card;
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -330,7 +330,7 @@ export default function GroupPage() {
   const streakDays = streak.data?.days ?? 0;
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 16 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton fallback="/friends" />
 
       {/* who the group is */}
@@ -474,7 +474,7 @@ export default function GroupPage() {
                         {s.spot}
                       </AppText>
                     </View>
-                    <AppText weight="bold" size={14} color={colors.sage}>
+                    <AppText weight="bold" size={14} color={colors.mutedStrong}>
                       {formatMinutes(s.minutes)}
                     </AppText>
                   </View>
@@ -751,7 +751,7 @@ function CardTitle({ text, count }: { text: string; count?: number }) {
     <AppText weight="bold" size={18}>
       {text}
       {!!count && (
-        <AppText weight="bold" size={18} color={colors.sage}>
+        <AppText weight="bold" size={18} color={colors.mutedStrong}>
           {` ${count}`}
         </AppText>
       )}
@@ -793,7 +793,7 @@ function HistoryRow({ session: s }: { session: GroupSession }) {
           </Squishy>
         )}
       </View>
-      <AppText size={12} color={colors.sage}>
+      <AppText size={12} color={colors.mutedStrong}>
         {s.ago}
       </AppText>
     </View>

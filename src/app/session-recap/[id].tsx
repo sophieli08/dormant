@@ -88,7 +88,7 @@ export default function SessionRecap() {
           Session complete
         </Heading>
         {session && (
-          <AppText weight="medium" size={18} color={colors.sage}>
+          <AppText weight="medium" size={18} color={colors.mutedStrong}>
             {sessionDuration(session)} at {session.spot.name}
           </AppText>
         )}
@@ -99,12 +99,12 @@ export default function SessionRecap() {
       {media ? (
         <>
           <TimelapsePlayer media={media} />
-          <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
+          <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
         </>
       ) : (
-        <AppText color={colors.sage} style={{ textAlign: 'center' }}>
+        <AppText color={colors.mutedStrong} style={{ textAlign: 'center' }}>
           {loading ? 'Loading timelapse…' : 'No timelapse for this session.'}
         </AppText>
       )}

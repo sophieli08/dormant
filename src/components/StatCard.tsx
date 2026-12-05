@@ -13,33 +13,34 @@ type Props = {
   onPress?: () => void; // tap to open the screen with the details
 };
 
+// A number with what it is, like the Fitness app's cards: a small icon and the label on top, the
+// big number under it, all lined up on the left. The label is the app's one secondary text color;
+// the icon has its own color only when it means something (the streak's flame).
 export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const narrow = width < 360;
   const compact = width < 460;
-  const baseValueSize = narrow ? 24 : compact ? 28 : 34;
-  const valueSize = value.length > 7 ? baseValueSize - 4 : baseValueSize;
+  const valueSize = compact ? (value.length > 6 ? 26 : 30) : 34;
 
   return (
     <Squishy
-      squish={0.94}
+      squish={0.96}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label}`}
-      style={[styles.card, { flex }, compact && styles.compact, narrow && styles.narrow]}
+      style={[styles.card, { flex }]}
     >
-      <Ionicons name={icon} size={narrow ? 23 : compact ? 28 : 40} color={iconColor ?? colors.forest} aria-hidden />
-      <View style={styles.text}>
-        <AppText weight="bold" size={valueSize} numberOfLines={1} style={styles.value}>
-          {value}
-        </AppText>
-        <AppText size={narrow ? 13 : compact ? 16 : 18} color={colors.sage} numberOfLines={1}>
+      <View style={styles.top}>
+        <Ionicons name={icon} size={16} color={iconColor ?? colors.mutedStrong} aria-hidden />
+        <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
           {label}
         </AppText>
       </View>
+      <AppText weight="bold" size={valueSize} numberOfLines={1} style={{ lineHeight: valueSize + 4 }}>
+        {value}
+      </AppText>
     </Squishy>
   );
 }
@@ -47,16 +48,10 @@ export function StatCard({ icon, iconColor, value, label, flex, onPress }: Props
 const useStyles = makeStyles((colors) => ({
   card: {
     minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 18,
+    gap: 6,
+    padding: 16,
     backgroundColor: colors.surface,
     ...squircle(20),
   },
-  compact: { gap: 8, paddingHorizontal: 11, paddingVertical: 14 },
-  narrow: { gap: 7, paddingHorizontal: 9 },
-  text: { minWidth: 0, flex: 1 },
-  value: { lineHeight: 36 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));

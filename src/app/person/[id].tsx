@@ -109,12 +109,12 @@ export default function PersonPage() {
           )}
           <DevBadge id={id} label />
           {isLeader(board.data, id) && (
-            <AppText weight="semibold" size={14} color={colors.sage}>
+            <AppText weight="semibold" size={14} color={colors.mutedStrong}>
               #1 on the leaderboard this week
             </AppText>
           )}
           {now && (
-            <AppText weight="semibold" size={14} color={colors.sage} numberOfLines={1}>
+            <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>
               Studying at {now.studyingAt} · {formatMinutes(now.studyingForMin ?? 0)}
             </AppText>
           )}
@@ -159,5 +159,5 @@ export default function PersonPage() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12, marginBottom: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
 }));

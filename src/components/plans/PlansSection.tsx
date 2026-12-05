@@ -5,7 +5,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { PillButton } from '@/components/PillButton';
 import { SquircleImage } from '@/components/SquircleImage';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import {
@@ -129,7 +129,7 @@ export function PlansSection({ plans, error, reload }: Props) {
                       {new Date(p.startsAt).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {p.spot.shortName}
                     </AppText>
                   </View>
-                  <AppText weight="semibold" size={13} color={colors.sage}>
+                  <AppText weight="semibold" size={13} color={colors.mutedStrong}>
                     See recap
                   </AppText>
                 </Pressable>
@@ -364,7 +364,7 @@ function PlanRow({ plan }: { plan: Plan }) {
   return (
     <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })} style={styles.row} accessibilityRole="button">
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText weight="semibold" size={12} color={colors.sage}>
+        <AppText weight="semibold" size={12} color={colors.mutedStrong}>
           {new Date(plan.startsAt).toLocaleDateString('en-US', { weekday: 'short' })} · {clock(new Date(plan.startsAt))} · {plan.spot.shortName}
         </AppText>
         <AppText weight="bold" size={16} numberOfLines={1}>
@@ -414,7 +414,7 @@ export function dayAndTime(plan: Pick<Plan, 'startsAt' | 'endsAt'>) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  card: { gap: 10, padding: 14, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
+  card: { gap: 10, padding: spacing.card, ...squircle(CARD_RADIUS), backgroundColor: colors.surface },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30 },
   newButton: { height: 30, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 9, paddingRight: 12 },
   week: { flexDirection: 'row', justifyContent: 'space-between' },

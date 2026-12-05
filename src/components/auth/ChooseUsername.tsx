@@ -38,7 +38,7 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 80 }}>
+    <Screen scroll style={{ paddingTop: 60 }}>
       <AuthHeader title="Choose your username" subtitle="Friends can find you by it. You can also log in with it." />
       <TextField
         icon="at"

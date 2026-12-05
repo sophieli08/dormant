@@ -77,7 +77,7 @@ export default function Messages() {
   const strip = [...(friends.data ?? [])].sort((a, b) => Number(isStudying(b)) - Number(isStudying(a)));
 
   return (
-    <Screen scroll desktopWidth="detail" style={{ paddingTop: 8, gap: 14 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton onPress={() => slide('back', () => goBack())} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Heading mobileSize={size.logo}>Messages</Heading>
@@ -108,7 +108,7 @@ export default function Messages() {
           {/* group invites: join here, and the chat opens */}
           {groupInvites.length > 0 && (
             <View>
-              <AppText weight="bold" size={16} style={{ marginBottom: 2 }}>
+              <AppText weight="bold" size={16} style={{ marginBottom: 4 }}>
                 Group invites
               </AppText>
               {groupInvites.map((g) => (

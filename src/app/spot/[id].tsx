@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
-import { START_BUTTON_H, useColors } from '@/constants/theme';
+import { spacing, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { getActiveSession, getMyProfile, getSpot, placeMySpot, removeMySpot, startSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -131,14 +131,14 @@ export default function SpotDetail() {
             </AppText>
           </View>
 
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: spacing.related }}>
             <AppText weight="medium" size={20}>
               About
             </AppText>
             <AppText>{spot.about}</AppText>
           </View>
 
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: spacing.related }}>
             <AppText weight="medium" size={20}>
               Features
             </AppText>
@@ -193,7 +193,7 @@ export default function SpotDetail() {
 
           {running ? (
             // a session is already running: one at a time
-            <View style={{ gap: 10, marginTop: 4 }}>
+            <View style={{ gap: spacing.related, marginTop: 4 }}>
               <AppText weight="bold" size={16}>
                 {running.spot.id === spot.id ? 'You’re studying here right now' : `You’re studying at ${running.spot.name}`}
               </AppText>
@@ -209,7 +209,7 @@ export default function SpotDetail() {
           ) : (
             <>
               {/* How do you want to study? */}
-              <View style={{ gap: 10, marginTop: 4 }}>
+              <View style={{ gap: spacing.related, marginTop: 4 }}>
                 <AppText weight="bold" size={16}>
                   How do you want to study?
                 </AppText>

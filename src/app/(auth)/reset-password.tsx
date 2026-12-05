@@ -123,9 +123,9 @@ export default function ResetPassword() {
   }
 
   return (
-    <Screen desktopWidth="form" scroll style={{ paddingTop: 70, gap: 18 }}>
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <AppText weight="bold" size={15} color={colors.sage}>
+    <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
+      <View style={{ alignItems: 'center', gap: 6, marginBottom: 16 }}>
+        <AppText weight="bold" size={15} color={colors.mutedStrong}>
           Password recovery
         </AppText>
         <AppText weight="bold" size={size.logo} style={{ textAlign: 'center' }}>

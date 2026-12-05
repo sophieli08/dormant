@@ -12,7 +12,7 @@ export function AuthHeader({ title, subtitle }: Props) {
       <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
         {title}
       </Heading>
-      <AppText size={18} color={colors.sage} style={{ textAlign: 'center', maxWidth: 280 }}>
+      <AppText size={18} color={colors.mutedStrong} style={{ textAlign: 'center', maxWidth: 280 }}>
         {subtitle}
       </AppText>
     </View>

@@ -96,7 +96,7 @@ export default function SessionHistory() {
         }
         renderItem={({ item, index }) =>
           item.kind === 'month' ? (
-            <AppText weight="bold" size={18} color={colors.sage} style={styles.month}>
+            <AppText weight="bold" size={18} color={colors.mutedStrong} style={styles.month}>
               {item.label}
             </AppText>
           ) : (

@@ -6,7 +6,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PillButton } from '@/components/PillButton';
 import { SearchBar } from '@/components/SearchBar';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getFriends, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
 import { sessionDuration } from '@/lib/format';
 import type { FrameSequence } from '@/lib/timelapseMedia';
@@ -297,7 +297,7 @@ function SendToFriendsSheet({ sessionId, visible, onClose }: { sessionId: string
 }
 
 const useStyles = makeStyles((colors) => ({
-  card: { gap: 14, padding: 14, backgroundColor: colors.surface, ...squircle(20) },
+  card: { gap: 14, padding: spacing.card, backgroundColor: colors.surface, ...squircle(20) },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   cover: { width: 64, height: 86, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06) },
   send: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18 },

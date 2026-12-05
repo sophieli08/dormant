@@ -61,7 +61,7 @@ export default function JoinGroupFromLink() {
   }
 
   return (
-    <Screen scroll style={{ paddingTop: 8, gap: 16 }}>
+    <Screen scroll style={{ paddingTop: 8 }}>
       <BackButton onPress={goBack} />
 
       {group.error ? (

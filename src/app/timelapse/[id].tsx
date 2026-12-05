@@ -29,7 +29,7 @@ export default function WatchTimelapse() {
   const other = shared.data; // not a friend's: what the group can see
 
   return (
-    <Screen scroll desktopWidth="form" style={{ paddingTop: 8, gap: 16 }}>
+    <Screen scroll desktopWidth="form" style={{ paddingTop: 8 }}>
       <BackButton />
 
       <View style={{ gap: 4 }}>
@@ -71,7 +71,7 @@ export default function WatchTimelapse() {
       ) : links.data && !links.loading ? (
         <>
           <TimelapsePlayer media={links.data} />
-          <AppText size={14} color={colors.sage} style={{ textAlign: 'center' }}>
+          <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
         </>

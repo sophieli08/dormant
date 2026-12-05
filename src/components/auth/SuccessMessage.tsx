@@ -25,7 +25,7 @@ export function SuccessMessage({ title, message, buttonTitle, onPress, icon = 'c
       <AppText weight="bold" size={30} style={styles.center}>
         {title}
       </AppText>
-      <AppText size={18} color={colors.sage} style={[styles.center, { marginBottom: 20 }]}>
+      <AppText size={18} color={colors.mutedStrong} style={[styles.center, { marginBottom: 20 }]}>
         {message}
       </AppText>
       <View style={desktop && { alignSelf: 'center' }}>
