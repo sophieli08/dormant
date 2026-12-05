@@ -16,6 +16,7 @@ import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { deleteTimelapse } from './timelapse';
 import { localTimelapseSessions, openThisVisit } from './webFrames';
+import { forgetVideos, storedVideo } from './videoCache';
 import { notice } from './confirm';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
@@ -787,6 +788,8 @@ export async function videoToSave(sessionId: string, sequence: FrameSequence | u
 async function downloadPostedVideo(sessionId: string, onProgress: (fraction: number) => void) {
   const media = await getSharedTimelapse(sessionId);
   if (!('video' in media)) return null; // an old post of photos: make the video instead
+  const stored = await storedVideo(media.video).catch(() => undefined); // watched on this phone already
+  if (stored) return stored;
   const response = await fetch(media.video);
   if (!response.ok || !response.body) return null;
   const total = Number(response.headers.get('Content-Length')) || 0;
@@ -804,6 +807,9 @@ async function downloadPostedVideo(sessionId: string, onProgress: (fraction: num
   return new Blob(chunks as BlobPart[], { type });
 }
 
+// how long a phone may keep a posted file without asking again (a week: a link lasts that long)
+const TIMELAPSE_CACHE = String(7 * 24 * 60 * 60);
+
 async function postTimelapse(sessionId: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
   const me = await myId();
   const { frames } = sequence;
@@ -813,7 +819,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
     signal.throwIfAborted();
     const frame = await frameData(ref);
     const blob = typeof frame === 'string' ? await (await fetch(frame)).blob() : frame;
-    const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true });
+    const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true, cacheControl: TIMELAPSE_CACHE });
     if (error) {
       postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `upload ${name} (${Math.round(blob.size / 1e5) / 10} MB): ${describe(error)}`]);
       // the server answered (a status): it was there, so don't blame the connection
@@ -925,10 +931,9 @@ export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMe
   const data = row && { user_id: row.user_id, timelapse_frames: row.frames, timelapse_video: row.video };
   if (!data?.timelapse_frames) throw new Error('This timelapse isn’t shared');
   if (data.timelapse_video) {
-    const signed = await supabase.storage.from('timelapses')
-      .createSignedUrl(`${data.user_id}/${sessionId}/${data.timelapse_video}`, 60 * 60);
-    if (signed.error) throw new Error("Couldn’t open this timelapse. Try again.");
-    return { video: signed.data.signedUrl };
+    const [url] = (await signTimelapseLinks([`${data.user_id}/${sessionId}/${data.timelapse_video}`])).urls;
+    if (!url) throw new Error("Couldn’t open this timelapse. Try again.");
+    return { video: url };
   }
   const paths = Array.from(
     { length: data.timelapse_frames },
@@ -1551,28 +1556,51 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
   }));
 }
 
-// Signed links to timelapse files, kept while they have a while left. A link signed again is a new
-// address, so the browser would download the file again and every video in the feed would start over:
-// each time you came back to Home (from Profile, a chat...) the feed reloaded every cover and video.
-const LINK_LIFE = 60 * 60; // seconds
-const REUSE_FOR = 15 * 60_000; // reuse a link only if it works for at least this much longer
-const links = new Map<string, { url: string; until: number }>();
+// Signed links to timelapse files, kept (on the phone, across visits) while they have a while left.
+// A link signed again is a new address, so the browser would download the file again: every cover
+// and video in the feed, each time the app was opened, and every download counts against the
+// Supabase plan's bandwidth. (Videos are also kept on the phone by what they are: videoCache.ts.)
+const LINK_LIFE = 7 * 24 * 60 * 60; // seconds
+const REUSE_FOR = 24 * 60 * 60_000; // reuse a link only if it works for at least this much longer
+const LINKS_KEY = 'dormant.timelapseLinks';
+const links = new Map<string, { url: string; until: number }>(loadLinks());
+
+function loadLinks(): [string, { url: string; until: number }][] {
+  try {
+    const now = Date.now();
+    const saved = JSON.parse(localStorage.getItem(LINKS_KEY) ?? '[]') as [string, { url: string; until: number }][];
+    return saved.filter(([, link]) => link.until - now > REUSE_FOR);
+  } catch {
+    return [];
+  }
+}
+
+function saveLinks() {
+  try { localStorage.setItem(LINKS_KEY, JSON.stringify([...links].slice(-400))); } catch {}
+}
 
 async function signTimelapseLinks(paths: string[]): Promise<{ urls: (string | null)[]; until: number }> {
   const now = Date.now();
   const missing = [...new Set(paths.filter((p) => !((links.get(p)?.until ?? 0) - now > REUSE_FOR)))];
   if (missing.length) {
     const signed = await supabase.storage.from('timelapses').createSignedUrls(missing, LINK_LIFE);
-    const until = now + (LINK_LIFE - 5 * 60) * 1000; // a little early, for slow clocks
-    signed.data?.forEach((s, i) => { if (s.signedUrl) links.set(missing[i], { url: s.signedUrl, until }); });
+    const until = now + (LINK_LIFE - 60 * 60) * 1000; // a little early, for slow clocks
+    signed.data?.forEach((s, i) => {
+      if (!s.signedUrl) return;
+      links.delete(missing[i]); // to the end: the newest are the ones kept
+      links.set(missing[i], { url: s.signedUrl, until });
+    });
+    saveLinks();
   }
   const urls = paths.map((p) => links.get(p)?.url ?? null);
-  const until = Math.min(now + (LINK_LIFE - 5 * 60) * 1000, ...paths.map((p) => links.get(p)?.until ?? Infinity));
+  const until = Math.min(now + (LINK_LIFE - 60 * 60) * 1000, ...paths.map((p) => links.get(p)?.until ?? Infinity));
   return { urls, until };
 }
 
 function forgetTimelapseLinks(userId: string, sessionId: string) {
   for (const path of links.keys()) if (path.startsWith(`${userId}/${sessionId}/`)) links.delete(path);
+  saveLinks();
+  void forgetVideos(`${userId}/${sessionId}/`).catch(() => {});
 }
 
 // A friend's post that tagged you says "with you"
@@ -1985,10 +2013,8 @@ export async function getPlanRecap(planId: string): Promise<PlanRecap> {
   const covers = await Promise.all(
     shared.map(async (t) => {
       const path = `${t.userId}/${t.session_id}/${String(Math.ceil(t.frames / 2)).padStart(4, '0')}.jpg`;
-      const signed = await supabase.storage.from('timelapses').createSignedUrl(path, 60 * 60);
-      return signed.data?.signedUrl
-        ? { sessionId: t.session_id, userId: t.userId, name: t.name, isYou: t.userId === me, cover: signed.data.signedUrl }
-        : null;
+      const [cover] = (await signTimelapseLinks([path])).urls;
+      return cover ? { sessionId: t.session_id, userId: t.userId, name: t.name, isYou: t.userId === me, cover } : null;
     }),
   );
 

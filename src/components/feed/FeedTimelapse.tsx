@@ -10,10 +10,10 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-nat
 
 type Cache = { id: string; count: number; media: TimelapseMedia; expiresAt: number };
 const VISIBLE_FRACTION = 0.25;
-// The video loads about a screen before it scrolls into view and stays loaded (paused) until it's
-// about a screen away again, so it's ready when you reach it and when you scroll back to it.
-// (Not further: a 30-second clip is several megabytes, and phones only play so many videos at once.)
-const NEAR = '100% 0px';
+// The next video loads when it's most of a screen below, so it's ready when you reach it: one ahead,
+// not a screen's worth (each download counts against the Supabase plan's bandwidth). Ones you've
+// scrolled past are let go; scrolling back plays them from the phone (videoCache.ts).
+const NEAR = '0px 0px 75% 0px';
 
 // The box that scrolls (Home's list is its own scroll box, not the page): "near" is measured in it
 function scrollBox(el: HTMLElement | null): HTMLElement | null {

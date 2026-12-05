@@ -39,7 +39,7 @@ export async function startUpload(bucket: string, path: string, contentType: str
         `bucketName ${b64(bucket)}`,
         `objectName ${b64(path)}`,
         `contentType ${b64(contentType)}`,
-        `cacheControl ${b64('3600')}`,
+        `cacheControl ${b64(String(7 * 24 * 60 * 60))}`, // a week: phones keep it (feed links last that long)
       ].join(','),
       'x-upsert': 'true',
     },

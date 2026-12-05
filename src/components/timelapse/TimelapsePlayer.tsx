@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { makeStyles, squircle } from '@/constants/theme';
 import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type TimelapseMedia } from '@/lib/timelapseMedia';
 import Ionicons from '@/components/Ionicons';
+import { useCachedVideo } from '@/lib/videoCache';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
@@ -26,6 +27,8 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   const playing = playback?.playing ?? localPlaying;
   const onChange = playback?.onChange ?? setPlaying;
   const onError = useCallback(() => setFailed(true), []);
+  // a posted video: kept on the phone after the first time (videoCache.ts), so it isn't downloaded again
+  const src = useCachedVideo('video' in media ? media.video : undefined, attempt);
   const progress = useCallback((value: number) => {
     if (fill.current) fill.current.style.transform = `scaleX(${value})`;
   }, []);
@@ -55,7 +58,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       events.forEach((e) => window.removeEventListener(e, start, true));
       document.removeEventListener('visibilitychange', start);
     };
-  }, [playing, held, media, attempt]);
+  }, [playing, held, media, attempt, src]);
 
   // With a double tap: the second touch counts the moment your finger comes down (not when it
   // lifts), so the heart shows right away. A single tap waits a moment to make sure it's single.
@@ -106,8 +109,12 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   return (
     <Pressable onPress={press} onPressIn={down} style={[styles.frame, { touchAction: 'manipulation' } as ViewStyle]} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
       {'video' in media ? (
-        <video key={attempt} ref={video} src={media.video} poster={cover ?? undefined} style={surface} loop muted playsInline preload={playing ? 'auto' : 'metadata'}
-          onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />
+        src ? (
+          <video key={attempt} ref={video} src={src} poster={cover ?? undefined} style={surface} loop muted playsInline preload="auto"
+            onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />
+        ) : (
+          cover && <img alt="" src={cover} style={surface} /> // while it downloads
+        )
       ) : (
         <>
           {cover && <img alt="" src={cover} style={{ ...surface, position: 'absolute' }} />}
