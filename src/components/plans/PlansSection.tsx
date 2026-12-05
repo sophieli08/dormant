@@ -7,7 +7,7 @@ import { Squishy } from '@/components/Squishy';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getActiveSession, getPlanPresence, respondToPlan, startSession } from '@/lib/api';
-import { useLiveSessions } from '@/lib/live';
+import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import {
   clock, dayHeader, nextSevenDays, isHappening, isOver, planDay, relative, sameDay, startOfDay, startsSoon, timeRange, useNow,
 } from '@/lib/plans';
@@ -199,6 +199,7 @@ function HappeningNow({ plan }: { plan: Plan }) {
     reloadPresence();
     reloadActive();
   });
+  useLiveSpotCounts(reloadPresence); // also hears guests whose sessions you can't see live
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<Error>();
 

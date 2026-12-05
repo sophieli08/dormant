@@ -106,10 +106,11 @@ export type AllTimeSummary = {
 
 export type FriendActivity = {
   id: string;                   // the session's id
-  people: { id: string; name: string; avatar: ImageSourcePropType }[]; // 1 or 2 people (a joint session)
-  timelapse: boolean;           // they shared a timelapse of it: show "Watch"
+  // 1 person, or 2 who tagged each other: each with their own session, time and timelapse
+  people: { id: string; name: string; avatar: ImageSourcePropType; sessionId: string; duration: string; timelapse: boolean }[];
+  timelapse: boolean;           // any of them shared a timelapse of it
   action: string;               // "completed a study session"
-  detail: string;               // "3.2h @ Biotech Commons · Designing Dormant"
+  detail: string;               // "3h 10m @ Biotech Commons · Designing Dormant", "Ryan 3h · Carol 2h @ …"
   ago: string;                  // "4h ago"
 };
 
@@ -257,8 +258,9 @@ export type Notification = {
 };
 
 // 'running' = they're still going and you aren't timing; 'can_add' = it's over and you weren't
-// timing: "Add to my hours"; 'counted' = you were timing too, or already added it
-export type TagClaim = 'running' | 'can_add' | 'counted';
+// timing: "Add to my hours"; 'counted' = you were timing there too, or already added it;
+// 'elsewhere' = you were timing yourself somewhere else then (so it can't be added: no double counting)
+export type TagClaim = 'running' | 'can_add' | 'counted' | 'elsewhere';
 
 export type PlanNote = {
   id: string;

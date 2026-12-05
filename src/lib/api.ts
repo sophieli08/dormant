@@ -1241,18 +1241,26 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     used.add(s.id);
     const partner = sessions.find((o) => !used.has(o.id) && together(s, o));
     if (partner) used.add(partner.id);
-    const duration = sessionDuration({ startedAt: s.started_at, endedAt: s.ended_at, pausedSeconds: s.paused_seconds });
+    const both = [s, partner].filter((x): x is FriendSessionRow => !!x);
+    const people = both.map((x) => ({
+      id: x.user_id,
+      name: x.profile?.full_name || 'A friend',
+      avatar: avatarOf(x.profile),
+      sessionId: x.id,
+      duration: sessionDuration({ startedAt: x.started_at, endedAt: x.ended_at, pausedSeconds: x.paused_seconds }),
+      timelapse: !!x.timelapse_frames,
+    }));
+    // each person's own time: "Ryan 3h 10m · Carol 2h", or "2h each"
+    const durations = people.length === 1 || people[0].duration === people[1].duration
+      ? `${people[0].duration}${people.length > 1 ? ' each' : ''}`
+      : people.map((p) => `${p.name.split(' ')[0]} ${p.duration}`).join(' · ');
     const where = s.spot?.name ? ` @ ${s.spot.name}` : '';
     items.push({
       id: s.id,
-      timelapse: !!s.timelapse_frames,
-      people: [s, partner].filter((x): x is FriendSessionRow => !!x).map((x) => ({
-        id: x.user_id,
-        name: x.profile?.full_name || 'A friend',
-        avatar: avatarOf(x.profile),
-      })),
+      timelapse: people.some((p) => p.timelapse),
+      people,
       action: 'completed a study session',
-      detail: `${duration}${where}${topicText(s) ? ` · ${topicText(s)}` : ''}`,
+      detail: `${durations}${where}${topicText(s) ? ` · ${topicText(s)}` : ''}`,
       ago: timeAgo(s.ended_at!),
       at: s.ended_at!,
     });
@@ -1904,25 +1912,21 @@ export async function getUsualCount(spotId: string, at: string): Promise<number>
 
 /** People on the plan (your friends, and you) studying at its spot right now, longest first. */
 export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
-  const ids = plan.people.filter((p) => p.status !== 'declined').map((p) => p.id);
-  if (ids.length === 0) return [];
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .select(FRIEND_SESSION_COLUMNS)
-    .in('user_id', ids)
-    .eq('spot_id', plan.spot.id)
-    .is('ended_at', null)
-    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString());
+  // From the server, not from study_sessions: those rules hide a running session when someone
+  // doesn't share where they study or isn't your friend, but everyone who said they'd come to the
+  // plan shows to the plan's people while they're at its place around its time (20261204000067).
+  const { data, error } = await supabase.rpc('plan_presence', { plan_id: plan.id });
   if (error) throw new Error("Couldn't see who's there. Try again.");
   const me = await myId();
-  return (data as unknown as FriendSessionRow[])
+  type Row = { user_id: string; full_name: string | null; avatar_url: string | null; minutes: number; paused: boolean };
+  return (data as Row[])
     .map((s) => ({
       id: s.user_id,
-      name: s.user_id === me ? 'You' : (s.profile?.full_name || 'A friend').split(' ')[0],
-      avatar: avatarOf(s.profile),
-      minutes: minutesStudied(s),
+      name: s.user_id === me ? 'You' : (s.full_name || 'Someone').split(' ')[0],
+      avatar: s.avatar_url ? { uri: s.avatar_url } : DEFAULT_AVATAR,
+      minutes: s.minutes,
       isYou: s.user_id === me,
-      onBreak: !!s.paused_at, // there, but paused: "on a break", not "studying"
+      onBreak: s.paused, // there, but paused: "on a break", not "studying"
     }))
     .sort((a, b) => b.minutes - a.minutes);
 }

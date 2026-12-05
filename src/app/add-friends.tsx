@@ -10,6 +10,7 @@ import { Squishy } from '@/components/Squishy';
 import { concentric, makeStyles, size, squircle, useColors } from '@/constants/theme';
 import {
   acceptFriendRequest,
+  amDeveloper,
   getFriendRequests,
   getFriends,
   getMyProfile,
@@ -80,6 +81,8 @@ export default function AddFriends() {
     })),
   );
   const people = usePeopleToAdd();
+  // the team is friends with everyone automatically, so People at Penn would always be empty for them
+  const developer = useApi(() => amDeveloper(), []);
   const [allFriends, setAllFriends] = useState(false);
   const me = useApi(() => getMyProfile()); // to ask for a username if you don't have one
   const [busyId, setBusyId] = useState<string>(); // the row whose button is working
@@ -255,23 +258,25 @@ export default function AddFriends() {
             )}
           </Card>
 
-          {/* Everyone else at Penn, to scroll through and add */}
-          <Card title="People at Penn" count={people.total}>
-            {people.error && !people.list ? (
-              <ErrorMessage error={people.error} onRetry={people.retry} />
-            ) : !people.list ? (
-              <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
-            ) : people.list.length === 0 ? (
-              <AppText color={colors.mutedStrong}>
-                You’re friends with everyone on dormant so far. Invite more people with your link.
-              </AppText>
-            ) : (
-              <>
-                <PeopleList people={people.list.map(toRow)} actions={actions} />
-                {people.hasMore && <LoadMoreWhenSeen key={people.list.length} error={people.error} onLoad={people.loadMore} />}
-              </>
-            )}
-          </Card>
+          {/* Everyone else at Penn, to scroll through and add (not for the team: they're friends with everyone) */}
+          {developer.data === false && (
+            <Card title="People at Penn" count={people.total}>
+              {people.error && !people.list ? (
+                <ErrorMessage error={people.error} onRetry={people.retry} />
+              ) : !people.list ? (
+                <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+              ) : people.list.length === 0 ? (
+                <AppText color={colors.mutedStrong}>
+                  You’re friends with everyone on dormant so far. Invite more people with your link.
+                </AppText>
+              ) : (
+                <>
+                  <PeopleList people={people.list.map(toRow)} actions={actions} />
+                  {people.hasMore && <LoadMoreWhenSeen key={people.list.length} error={people.error} onLoad={people.loadMore} />}
+                </>
+              )}
+            </Card>
+          )}
         </>
       )}
     </Screen>

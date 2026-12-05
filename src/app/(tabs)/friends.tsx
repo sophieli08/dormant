@@ -285,7 +285,6 @@ function FriendRow({ friend }: { friend: Friend }) {
 function ActivityRow({ item }: { item: FriendActivity }) {
   const colors = useColors();
   const styles = useStyles();
-  const names = item.people.map((p) => p.name.split(' ')[0]).join(' & '); // "Ryan & Carol"
   return (
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
       <PersonAvatar id={item.people[0].id} source={item.people[0].avatar} name={item.people[0].name} size={40} />
@@ -302,21 +301,29 @@ function ActivityRow({ item }: { item: FriendActivity }) {
         <AppText size={12} color={colors.mutedStrong}>
           {item.detail}
         </AppText>
+        {/* each person's own timelapse: "Watch timelapse", or "Watch Ryan's" and "Watch Carol's" */}
         {item.timelapse && (
-          // they shared a timelapse of this session
-          <Squishy
-            onPress={() => router.push({ pathname: '/timelapse/[id]', params: { id: item.id, name: item.people[0].name } })}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={`Watch ${names}'s timelapse`}
-            squish={0.9}
-            style={styles.watch}
-          >
-            <Ionicons name="play" size={12} color={colors.forest} />
-            <AppText weight="semibold" size={12}>
-              Watch timelapse
-            </AppText>
-          </Squishy>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {item.people.filter((p) => p.timelapse).map((person) => {
+              const first = person.name.split(' ')[0];
+              return (
+                <Squishy
+                  key={person.sessionId}
+                  onPress={() => router.push({ pathname: '/timelapse/[id]', params: { id: person.sessionId, name: person.name } })}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Watch ${first}'s timelapse`}
+                  squish={0.9}
+                  style={styles.watch}
+                >
+                  <Ionicons name="play" size={12} color={colors.forest} />
+                  <AppText weight="semibold" size={12}>
+                    {item.people.length > 1 ? `Watch ${first}’s` : 'Watch timelapse'}
+                  </AppText>
+                </Squishy>
+              );
+            })}
+          </View>
         )}
       </View>
       <AppText size={12} color={colors.sage}>

@@ -20,7 +20,7 @@ import {
 import { OptionSheet } from '@/components/OptionSheet';
 import { confirm } from '@/lib/confirm';
 import { formatMinutes } from '@/lib/format';
-import { useLiveSessions } from '@/lib/live';
+import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { clock, EARLY_START_MS, hoursThatDay, isHappening, isOver, planDay, relative, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -52,6 +52,7 @@ export default function PlanPage() {
   const presence = useApi(() => (plan && near ? getPlanPresence(plan) : Promise.resolve([] as PlanPresence[])), [plan?.id, plan?.spot.id, near]);
   const reloadPresence = presence.reload;
   useLiveSessions(reloadPresence);
+  useLiveSpotCounts(reloadPresence); // someone started or stopped at a spot: also hears guests whose sessions you can't see live
 
   // the host renames it (any time) or moves it to another spot (until it starts)
   const [naming, setNaming] = useState<string | null>(null); // the draft while renaming

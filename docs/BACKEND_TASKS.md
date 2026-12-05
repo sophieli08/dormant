@@ -127,6 +127,10 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 **People at Penn** (`people_to_add(page_offset, page_size)`, `20261204000064`). This lists everyone you have no friendship or request with, most mutual friends first, then by name. Each row has `mutuals` and the first two `mutual_names`, and the result includes the `total`. It runs as the definer, and like mutual friends it only reveals friendships with your own friends. Pages are capped at 100.
 
+**Who's at a plan** (`plan_presence(plan_id)`, `20261204000067`). For the plan's own people (`can_see_plan`), this returns who from the plan (Going or Maybe; the host is always Going) has a running session at the plan's place right now (its spot, or another room of its building), with minutes and whether they're paused. It runs as the definer, because the `study_sessions` rules hide a running session from you if its owner doesn't share where they study or isn't your friend. That hid a host sitting at their own plan. It only answers from 2 hours before the plan starts until it ends, so where people are at other times stays private.
+
+**Tag claims** (`my_notifications`, `20261204000067`). A tag is `counted` ("In your hours too") only when your overlapping session is in the same place. If your overlapping session is somewhere else, the claim is `elsewhere`, with no "Add hours" (`join_tagged_session` refuses overlaps anyway). Before, any overlap at all counted, even a few minutes somewhere else.
+
 **Invite links and QR codes** open the website's Add friend page for that person (`getPerson`).
 
 ---

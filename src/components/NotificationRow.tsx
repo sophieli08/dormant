@@ -94,6 +94,7 @@ export function NotificationRow({ note }: { note: Notification }) {
     : tagAnswer === 'added' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}Added to your hours`
       : note.claim === 'running' ? `Not timing yourself? You can add it to your hours once ${first}’s done.`
         : note.claim === 'counted' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}In your hours too`
+          : note.claim === 'elsewhere' ? `${note.minutes ? `${formatMinutes(note.minutes)} · ` : ''}You were timing yourself somewhere else then`
           : note.minutes ? `${formatMinutes(note.minutes)}${note.claim === 'can_add' ? ' · not in your hours yet' : ''}` : null;
 
   return (
