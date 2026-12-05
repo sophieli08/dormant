@@ -7,7 +7,7 @@
 import type {
   AllTimeSummary, CollegeHouse, Notification, NotificationKind, TagClaim, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
   HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
-  Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
+  Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
 } from '@/types';
 import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
@@ -1146,16 +1146,19 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
   if (error) throw new Error("Couldn't load friend activity. Try again.");
   const sessions = data as unknown as FriendSessionRow[];
 
-  // Two friends at the same spot at overlapping times become one "studied together" item.
+  // Friends who tagged each other ("with Evan") on sessions at the same time become one "studied
+  // together" item. Nothing is guessed: two friends at the same spot at the same time who didn't
+  // tag each other are two separate items, each with their own time, topic and timelapse.
   const used = new Set<string>();
-  const overlaps = (a: FriendSessionRow, b: FriendSessionRow) =>
-    a.user_id !== b.user_id && a.spot?.id === b.spot?.id
+  const together = (a: FriendSessionRow, b: FriendSessionRow) =>
+    a.user_id !== b.user_id
+    && ((a.mates ?? []).some((m) => m.user_id === b.user_id) || (b.mates ?? []).some((m) => m.user_id === a.user_id))
     && new Date(a.started_at) < new Date(b.ended_at!) && new Date(b.started_at) < new Date(a.ended_at!);
   const items: (FriendActivity & { at: string })[] = [];
   for (const s of sessions) {
     if (used.has(s.id)) continue;
     used.add(s.id);
-    const partner = sessions.find((o) => !used.has(o.id) && overlaps(s, o));
+    const partner = sessions.find((o) => !used.has(o.id) && together(s, o));
     if (partner) used.add(partner.id);
     const duration = sessionDuration({ startedAt: s.started_at, endedAt: s.ended_at, pausedSeconds: s.paused_seconds });
     const where = s.spot?.name ? ` @ ${s.spot.name}` : '';
@@ -1210,6 +1213,27 @@ async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
 // ---------- Adding friends ----------
 
 /** People whose username contains the search ("@" optional), with how you're connected to each. */
+/** Add friends → People at Penn: everyone you aren't friends with and have no request with yet,
+ *  the ones you share the most friends with first, a page at a time (20261204000064_people_to_add.sql). */
+export const PEOPLE_PAGE = 30;
+export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[]; total: number }> {
+  const { data, error } = await supabase.rpc('people_to_add', { page_offset: offset, page_size: PEOPLE_PAGE });
+  if (error) throw new Error("Couldn't load people. Try again.");
+  const result = data as { total: number; people: (ProfileRow & { mutuals: number; mutual_names: string[] })[] };
+  return {
+    total: result.total,
+    people: result.people.map((p) => ({
+      id: p.id,
+      name: p.full_name || 'Someone at Penn',
+      username: p.username ?? null,
+      avatar: avatarOf(p),
+      status: 'none',
+      mutuals: p.mutuals,
+      mutualNames: p.mutual_names.map((n) => n.split(' ')[0]),
+    })),
+  };
+}
+
 export async function searchUsers(query: string): Promise<UserSearchResult[]> {
   const q = cleanUsername(query).replace(/[^a-z0-9_.]/g, ''); // only characters a username can have
   if (q.length < 2) return [];

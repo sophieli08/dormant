@@ -13,6 +13,7 @@ import {
   getFriendRequests,
   getFriends,
   getMyProfile,
+  getPeopleToAdd,
   getSentRequests,
   removeFriend,
   searchUsers,
@@ -23,19 +24,23 @@ import { confirm } from '@/lib/confirm';
 import { shareInvite } from '@/lib/invite';
 import { useApi } from '@/lib/useApi';
 import { useDebounce } from '@/lib/useDebounce';
-import type { FriendStatus } from '@/types';
+import type { FriendStatus, PersonToAdd } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
-import { ComponentRef, Fragment, ReactNode, useRef, useState } from 'react';
+import { ComponentRef, Fragment, ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ImageSourcePropType, Pressable, TextInput, View } from 'react-native';
 
 // One row: a search result, a request, or a friend
 type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
 
 const CARD_RADIUS = 20;
+const FRIENDS_SHOWN = 5; // "Your friends" starts folded, so People at Penn is close
+
 const CARD_PADDING = 14;
 
-// Find classmates by username and add them; answer friend requests; see your friends.
+// Find classmates by username and add them; answer friend requests; see your friends. Everyone on
+// dormant is at Penn, so People at Penn lists all of them to scroll through and add, like
+// Instagram's suggestions (the ones you share friends with first).
 export default function AddFriends() {
   const colors = useColors();
   const styles = useStyles();
@@ -74,6 +79,8 @@ export default function AddFriends() {
       detail: [at(f.username), f.studyingAt ? `studying at ${f.studyingAt}` : ''].filter(Boolean).join(' · '),
     })),
   );
+  const people = usePeopleToAdd();
+  const [allFriends, setAllFriends] = useState(false);
   const me = useApi(() => getMyProfile()); // to ask for a username if you don't have one
   const [busyId, setBusyId] = useState<string>(); // the row whose button is working
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -97,6 +104,8 @@ export default function AddFriends() {
     setActionError(undefined);
     try {
       await action(p.id);
+      // People at Penn keeps its place: the row just changes ("Add" ↔ "Requested") instead of reloading
+      people.setStatus(p.id, action === sendFriendRequest ? 'requested' : action === acceptFriendRequest ? 'friends' : 'none');
       results.reload();
       requests.reload();
       sent.reload();
@@ -232,7 +241,35 @@ export default function AddFriends() {
                 No friends yet. Search for classmates above to see when they’re studying.
               </AppText>
             ) : (
-              <PeopleList people={friends.data} actions={actions} />
+              <>
+                <PeopleList people={allFriends ? friends.data : friends.data.slice(0, FRIENDS_SHOWN)} actions={actions} />
+                {friends.data.length > FRIENDS_SHOWN && (
+                  <Squishy onPress={() => setAllFriends(!allFriends)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.seeAll}>
+                    <AppText weight="semibold" size={14} color={colors.forest}>
+                      {allFriends ? 'Show fewer' : `See all ${friends.data.length}`}
+                    </AppText>
+                    <Ionicons name={allFriends ? 'chevron-up' : 'chevron-down'} size={16} color={colors.forest} />
+                  </Squishy>
+                )}
+              </>
+            )}
+          </Card>
+
+          {/* Everyone else at Penn, to scroll through and add */}
+          <Card title="People at Penn" count={people.total}>
+            {people.error && !people.list ? (
+              <ErrorMessage error={people.error} onRetry={people.retry} />
+            ) : !people.list ? (
+              <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+            ) : people.list.length === 0 ? (
+              <AppText color={colors.mutedStrong}>
+                You’re friends with everyone on dormant so far. Invite more people with your link.
+              </AppText>
+            ) : (
+              <>
+                <PeopleList people={people.list.map(toRow)} actions={actions} />
+                {people.hasMore && <LoadMoreWhenSeen key={people.list.length} error={people.error} onLoad={people.loadMore} />}
+              </>
             )}
           </Card>
         </>
@@ -260,6 +297,100 @@ function Way({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
         {label}
       </AppText>
     </Squishy>
+  );
+}
+
+// "Friends with Bryan", "Friends with Bryan & Evan", "Friends with Bryan, Evan + 3"; or @username
+function toRow(p: PersonToAdd): Person {
+  const [a, b] = p.mutualNames;
+  const mutual = p.mutuals === 0 ? ''
+    : p.mutuals === 1 ? `Friends with ${a}`
+    : p.mutuals === 2 ? `Friends with ${a} & ${b}`
+    : `Friends with ${a}, ${b} + ${p.mutuals - 2}`;
+  return { ...p, detail: mutual || (p.username ? `@${p.username}` : '') };
+}
+
+// People at Penn: a page at a time, the next one loading as you scroll near the end. Rows you
+// add or cancel stay put and just change their button.
+function usePeopleToAdd() {
+  const [list, setList] = useState<PersonToAdd[]>();
+  const [total, setTotal] = useState<number>();
+  const [error, setError] = useState<Error>();
+  const [attempt, setAttempt] = useState(0);
+  const loading = useRef(false);
+  const hasMore = !!list && total !== undefined && list.length < total;
+
+  useEffect(() => {
+    let cancelled = false;
+    getPeopleToAdd(0)
+      .then((page) => {
+        if (cancelled) return;
+        setList(page.people);
+        setTotal(page.total);
+        setError(undefined);
+      })
+      .catch((e) => !cancelled && setError(e as Error));
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  async function loadMore() {
+    if (loading.current || !list) return;
+    loading.current = true;
+    setError(undefined);
+    try {
+      // people you've asked since this loaded aren't on the server's list any more (they're in Sent
+      // requests), so count only the rest, or the next page would skip someone
+      const asked = list.filter((p) => p.status !== 'none').length;
+      const page = await getPeopleToAdd(list.length - asked);
+      setList((old) => {
+        const seen = new Set((old ?? []).map((p) => p.id));
+        return [...(old ?? []), ...page.people.filter((p) => !seen.has(p.id))];
+      });
+      setTotal(page.total + asked);
+    } catch (e) {
+      setError(e as Error);
+    } finally {
+      loading.current = false;
+    }
+  }
+
+  return {
+    list,
+    total,
+    error,
+    hasMore,
+    loadMore: () => void loadMore(),
+    retry: () => setAttempt((n) => n + 1),
+    setStatus: (id: string, status: FriendStatus) =>
+      setList((old) => old?.map((p) => (p.id === id ? { ...p, status } : p))),
+  };
+}
+
+// The spinner at the end of People at Penn: coming into view (or nearly) loads the next page.
+// Keyed by how many are loaded, so each page gets a fresh one.
+function LoadMoreWhenSeen({ error, onLoad }: { error?: Error; onLoad: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const spot = useRef<ComponentRef<typeof View>>(null);
+  const load = useRef(onLoad);
+  useEffect(() => {
+    load.current = onLoad;
+  });
+  useEffect(() => {
+    const node = spot.current as unknown as Element | null;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) load.current();
+    }, { rootMargin: '600px' });
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <View ref={spot} style={styles.more}>
+      {error ? <ErrorMessage error={error} onRetry={onLoad} /> : <ActivityIndicator color={colors.forest} />}
+    </View>
   );
 }
 
@@ -362,6 +493,8 @@ const useStyles = makeStyles((colors) => ({
   },
   wayIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingTop: 6 },
+  more: { height: 56, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: 34,
     minWidth: 34,

@@ -90,6 +90,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 
 ### Friends (`src/app/(tabs)/friends.tsx`)
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
+  - **Friend activity** (`getFriendActivity`): one row per finished session. Two friends share a row ("bryan & Evan completed a study session") only when one tagged the other on sessions at the same time. Being at the same spot at the same time isn't enough, so nobody is guessed to have studied together (before Dec 5 it merged anyone at the same spot, and showed only the first person's time, topic and timelapse).
 - **Plans** (`src/components/plans/`):
   - A week strip, and new plans with time wheels that start at the next 15 minutes.
   - Inviting, "Going / Maybe / Can't", notes, and rescheduling.
@@ -97,6 +98,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - The host renames a plan (tap its title) any time, and changes its spot ("Change spot") until it starts.
   - The time is a suggestion: from 2 hours before, the plan page and the Friends tab offer "Start early". "Happening now" and "Studying" show only for people whose timer is running there; a host who hasn't started says "Host · not here yet", and a plan nobody's started says "Plan time · nobody's started yet".
 - **Add friends** (`add-friends.tsx`): search by username, requests in and out, your QR code (`my-qr.tsx`) and invite link (`add-friend/[id].tsx`).
+  - **People at Penn:** everyone on dormant is at Penn, so below your friends (folded to 5, "See all N") is everyone you could add, to scroll through like Instagram's suggestions. People you share the most friends with come first ("Friends with Bryan & Evan"), then by name, 30 at a time. The next page loads as you near the end. Tapping Add turns the button into Requested in place, and paging accounts for that, so nobody is skipped.
 
 ### A friend's profile (`src/app/person/[id].tsx`)
 - Tap any friend's photo or name anywhere in the app to open it.

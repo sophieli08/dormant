@@ -125,6 +125,8 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 **Mutual friends** (`get_mutual_friends`, `20261203000030`). This lists which of your friends also know this person, and never shows anyone new.
 
+**People at Penn** (`people_to_add(page_offset, page_size)`, `20261204000064`). This lists everyone you have no friendship or request with, most mutual friends first, then by name. Each row has `mutuals` and the first two `mutual_names`, and the result includes the `total`. It runs as the definer, and like mutual friends it only reveals friendships with your own friends. Pages are capped at 100.
+
 **Invite links and QR codes** open the website's Add friend page for that person (`getPerson`).
 
 ---

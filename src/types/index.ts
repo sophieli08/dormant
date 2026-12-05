@@ -156,6 +156,9 @@ export type UserSearchResult = {
   status: FriendStatus;
 };
 
+// Add friends → People at Penn: someone you could add, and how many friends you share
+export type PersonToAdd = UserSearchResult & { mutuals: number; mutualNames: string[] }; // mutualNames: the first 2 ("Bryan", "Evan")
+
 export type FriendRequest = {
   id: string;                   // the user who sent it; pass to acceptFriendRequest / removeFriend
   name: string;
