@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@/components/Ionicons';
+import { needsNewIconNote, newIconNoteSeen } from '@/lib/newIcon';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
@@ -43,7 +44,47 @@ function wasHidden() {
   }
 }
 
+// Opened from an iPhone home screen it was added to before the icon changed: how to get the new one
+// (once; × hides it for good). Android updates the icon by itself.
+function NewIcon() {
+  const colors = useColors();
+  const styles = useStyles();
+  const [show, setShow] = useState(() => isIOS && openedFromHomeScreen() && needsNewIconNote());
+  if (!show) return null;
+  return (
+    <View style={styles.card}>
+      <Image source={{ uri: '/icons/apple-touch-icon.png' }} style={styles.icon} accessibilityIgnoresInvertColors />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText weight="bold" size={16}>
+          dormant has a new icon
+        </AppText>
+        <AppText size={13} color={colors.mutedStrong}>
+          To get it, delete dormant from your home screen, then add it again from Safari. You’ll log in again after.
+        </AppText>
+      </View>
+      <Pressable
+        onPress={() => {
+          newIconNoteSeen();
+          setShow(false);
+        }}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="Don’t show this again"
+        style={styles.close}
+      >
+        <Ionicons name="close" size={16} color={colors.mutedStrong} />
+      </Pressable>
+    </View>
+  );
+}
+
 export function AddToHomeScreen() {
+  // opened from the home screen, the "add it" card never shows; the new icon note might
+  if (openedFromHomeScreen()) return <NewIcon />;
+  return <AddCard />;
+}
+
+function AddCard() {
   const colors = useColors();
   const styles = useStyles();
   const [show, setShow] = useState(() => isPhone && !openedFromHomeScreen() && !wasHidden());

@@ -1,4 +1,5 @@
 import '@/constants/interactions.css';
+import '@/lib/newIcon'; // first: checks what was saved before anything else saves (newIcon.ts)
 import { useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
