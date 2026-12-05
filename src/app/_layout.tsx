@@ -67,7 +67,12 @@ export default function RootLayout() {
   );
 }
 
-// The loading screen (public/index.html), shown until fonts and settings are ready: fade it out, then remove it
+// The loading screen (public/index.html), shown until fonts and settings are ready. Its logo
+// animation runs once (about 2 s): let it finish locking in, hold it a moment, then fade it out and
+// remove it. A tab opened in the background may never run the animation, so don't wait past 2.6 s.
+const BOOT_HOLD_MS = 250;
+const BOOT_MAX_MS = 2600;
+
 function hideLoadingScreen() {
   const boot = document.getElementById('boot');
   if (!boot) return;
@@ -75,8 +80,18 @@ function hideLoadingScreen() {
     boot.remove();
     return;
   }
-  boot.classList.add('done');
-  setTimeout(() => boot.remove(), 200); // after the 180 ms fade in public/index.html
+  let gone = false;
+  const fade = () => {
+    if (gone) return;
+    gone = true;
+    boot.classList.add('done');
+    setTimeout(() => boot.remove(), 240); // after the 220 ms fade in public/index.html
+  };
+  if (boot.hasAttribute('data-locked')) return fade();
+  boot.addEventListener('animationend', (e) => {
+    if ((e.target as Element).classList.contains('word')) setTimeout(fade, BOOT_HOLD_MS);
+  });
+  setTimeout(fade, Math.max(0, BOOT_MAX_MS - performance.now()));
 }
 
 function ScreenLoadError({ error }: ErrorBoundaryProps) {
