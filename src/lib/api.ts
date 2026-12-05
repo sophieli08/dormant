@@ -1348,13 +1348,15 @@ const PAGE = 8;
 /** One page of the feed. Pass the last page's `next` to get the following one. */
 const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
 
-export async function getFeed(own: boolean, next?: FeedCursor): Promise<{ posts: FeedPost[]; next: FeedCursor | null }> {
+/** own: your sessions, all of them. userId: one friend's sessions, all of them (their profile).
+ *  Otherwise: your friends' sessions that have a timelapse. Newest first, a page at a time. */
+export async function getFeed(own: boolean, next?: FeedCursor, userId?: string): Promise<{ posts: FeedPost[]; next: FeedCursor | null }> {
   const me = await myId();
   let query = supabase
     .from('study_sessions')
     .select(POST_COLUMNS)
     .not('ended_at', 'is', null);
-  query = own ? query.eq('user_id', me) : query.neq('user_id', me).gt('timelapse_frames', 0);
+  query = own ? query.eq('user_id', me) : userId ? query.eq('user_id', userId) : query.neq('user_id', me).gt('timelapse_frames', 0);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
   const { data, error } = await query.order('ended_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE + 1);
   if (error) throw new Error("Couldn't load the feed. Try again.");

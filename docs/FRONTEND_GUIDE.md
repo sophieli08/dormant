@@ -99,7 +99,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 
 ### A friend's profile (`src/app/person/[id].tsx`)
 - Tap any friend's photo or name anywhere in the app to open it.
-- It shows their own Week / Month / All time, hours by topic, recent sessions, mutual friends, and whether they're studying now.
+- It shows their own Week / Month / All time, hours by topic, mutual friends, and whether they're studying now.
+- Their sessions are a feed, the same cards as your own Sessions feed: timelapses that play (with reactions and comments) and the sessions without one, newest first, with Show more (`FeedSection` with `userId`, `getFeed(…, userId)`).
 - A Message button opens your chat with them.
 - Someone who isn't your friend gets the Add friend page instead.
 

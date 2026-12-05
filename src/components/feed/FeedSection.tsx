@@ -21,8 +21,8 @@ export function useFeedRefresh() {
   return { version, loading: version !== loaded, onLoaded: setLoaded, reload };
 }
 
-async function loadFeed(own: boolean, next?: FeedCursor) {
-  const page = await getFeed(own, next);
+async function loadFeed(own: boolean, next?: FeedCursor, userId?: string) {
+  const page = await getFeed(own, next, userId);
   if (!own) return page;
   const posts = await Promise.all(page.posts.map(async (post): Promise<FeedItem> => {
     if (post.session.sharedFrames) return post;
@@ -37,7 +37,9 @@ function subscribeVisibility(listener: () => void) {
   return () => document.removeEventListener('visibilitychange', listener);
 }
 
-export function FeedSection({ own = false, version, loading, onLoaded, reload }: ReturnType<typeof useFeedRefresh> & { own?: boolean }) {
+// own: Sessions tab (all your sessions). userId: a friend's profile (all their sessions, the same
+// cards: videos and the ones without). Otherwise: Home's feed of friends' timelapses.
+export function FeedSection({ own = false, userId, name, version, loading, onLoaded, reload }: ReturnType<typeof useFeedRefresh> & { own?: boolean; userId?: string; name?: string }) {
   const colors = useColors();
   const styles = useStyles();
   const focused = useIsFocused();
@@ -52,7 +54,7 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
   // first page (again on every refresh)
   useEffect(() => {
     let cancelled = false;
-    loadFeed(own)
+    loadFeed(own, undefined, userId)
       .then((page) => {
         if (cancelled) return;
         setPosts(page.posts);
@@ -68,7 +70,7 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
       loadMore.current?.abort();
       loadMore.current = null;
     };
-  }, [own, version, onLoaded]);
+  }, [own, userId, version, onLoaded]);
 
   async function more() {
     if (!next || loading || loadMore.current) return;
@@ -76,7 +78,7 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
     loadMore.current = request;
     setLoadingMoreVersion(version);
     try {
-      const page = await loadFeed(own, next);
+      const page = await loadFeed(own, next, userId);
       if (request.signal.aborted) return;
       setPosts((old) => [...(old ?? []), ...page.posts]);
       setNext(page.next);
@@ -94,15 +96,15 @@ export function FeedSection({ own = false, version, loading, onLoaded, reload }:
     <View style={styles.feed}>
       <View>
         <Heading level={2} mobileSize={size.h2}>
-          {own ? 'Your feed' : 'Feed'}
+          {own ? 'Your feed' : userId ? 'Sessions' : 'Feed'}
         </Heading>
-        {!own && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
+        {!own && !userId && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
       </View>
       <ErrorMessage error={error} onRetry={reload} />
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
       {posts?.length === 0 && (
         <AppText color={colors.mutedStrong}>
-          {own ? 'No sessions yet. Lock in!' : 'Nothing yet. When a friend finishes a session with a timelapse, it shows up here.'}
+          {own ? 'No sessions yet. Lock in!' : userId ? `${name ?? 'They'} hasn’t finished a session yet.` : 'Nothing yet. When a friend finishes a session with a timelapse, it shows up here.'}
         </AppText>
       )}
       {posts?.map((p) => (

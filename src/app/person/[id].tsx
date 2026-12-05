@@ -2,6 +2,7 @@ import { slide } from '@/lib/slide';
 import { DevBadge } from '@/components/DevBadge';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
+import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
 import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
@@ -13,21 +14,20 @@ import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
 import { MonthView } from '@/components/sessions/MonthView';
-import { SessionRow } from '@/components/sessions/SessionRow';
 import { TopicHours } from '@/components/sessions/TopicHours';
 import { WeekView } from '@/components/sessions/WeekView';
 import { MutualFriends } from '@/components/MutualFriends';
 import { ChatBubble } from '@/components/messages/MessagesButton';
 import { makeStyles, useColors } from '@/constants/theme';
-import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson, getRecentSessions } from '@/lib/api';
+import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { HoursRange } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -60,14 +60,15 @@ export default function PersonPage() {
   const week = useApi(() => getHours('week', id), [id], 'person-week');
   const month = useApi(() => getMonthSummary(id), [id], 'person-month');
   const all = useApi(() => getAllTimeSummary(id), [id], 'person-all');
-  const recent = useApi(() => getRecentSessions(id), [id], 'person-recent');
+  const feed = useFeedRefresh(); // their sessions, like your own feed
+  const reloadFeed = feed.reload;
   const studying = useApi(() => getFriendsStudying(), [], 'friends-studying');
   const board = useApi(() => getLeaderboard(), [], 'leaderboard'); // #1 this week wears a crown
   const mutual = useApi(() => getMutualFriends(id), [id], 'person-mutual');
   const current = range === 'week' ? week : range === 'month' ? month : all;
-  const refresh = usePullToRefresh([personApi, week, month, all, recent, studying, mutual]);
+  const refresh = usePullToRefresh([personApi, week, month, all, feed, studying, mutual]);
   // they start or end a session: "Studying now" and their numbers update (quietly, no spinner)
-  const reloads = [week.reload, month.reload, all.reload, recent.reload, studying.reload];
+  const reloads = [week.reload, month.reload, all.reload, reloadFeed, studying.reload];
   useLiveSessions(() => reloads.forEach((r) => r()));
 
   if (!person || !friends) {
@@ -143,33 +144,9 @@ export default function PersonPage() {
       {/* what they worked on, for the same range */}
       <TopicHours range={range} userId={id} />
 
-      {/* their latest sessions: where, how long, and what they locked in on */}
-      <View style={styles.titleRow}>
-        <Heading level={2} mobileSize={24}>
-          Recent Sessions
-        </Heading>
-        {!!recent.data?.length && (
-          <Pressable
-            onPress={() => router.push({ pathname: '/session-history', params: { user: id, name: first } })}
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <AppText weight="semibold" size={15} color={colors.forest}>
-              See all ›
-            </AppText>
-          </Pressable>
-        )}
-      </View>
-      <ErrorMessage error={recent.error} onRetry={recent.reload} />
-      {!recent.data && !recent.error && <ActivityIndicator color={colors.forest} />}
-      {recent.data?.length === 0 && <AppText color={colors.sage}>{first} hasn’t finished a session yet.</AppText>}
-      <View>
-        {recent.data?.map((s, i) => (
-          <Fragment key={s.id}>
-            {i > 0 && <View style={styles.divider} />}
-            <SessionRow session={s} friendName={first} />
-          </Fragment>
-        ))}
+      {/* their sessions, the same cards as your own feed: timelapses and the sessions without */}
+      <View style={{ marginTop: 8 }}>
+        <FeedSection {...feed} userId={id} name={first} />
       </View>
     </Screen>
   );
@@ -177,6 +154,4 @@ export default function PersonPage() {
 
 const useStyles = makeStyles((colors) => ({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12, marginBottom: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 },
-  divider: { height: 1, backgroundColor: colors.line },
 }));
