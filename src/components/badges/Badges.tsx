@@ -8,7 +8,7 @@ import { getBadges } from '@/lib/api';
 import { Badge, BadgeDef, badgeDay, badgeDef, progressLabel } from '@/lib/badges';
 import { useApi } from '@/lib/useApi';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 type Shown = { def: BadgeDef; badge: Badge };
 
@@ -47,7 +47,11 @@ export function Badges({ userId }: { userId?: string }) {
         {shown.map((b) => (
           <Squishy
             key={b.def.key}
-            onPress={() => setOpen(b)}
+            onPress={(e) => {
+              // a tap shouldn't leave it focused: closing the sheet would draw a focus box around it
+              (e.currentTarget as unknown as HTMLElement | null)?.blur?.();
+              setOpen(b);
+            }}
             accessibilityRole="button"
             accessibilityLabel={b.badge.tier > 0 ? `${b.def.name}${b.badge.tier > 1 ? ` x${b.badge.tier}` : ''}` : `${b.def.name}, not earned yet`}
             style={styles.cell}
@@ -132,16 +136,18 @@ function BadgeSheet({ shown, onClose }: { shown?: Shown; onClose: () => void }) 
 
 const useStyles = makeStyles((colors) => ({
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 4 },
+  // as many columns as fit, each at least 84pt wide (4 on a phone, more on a computer), evenly spread
   card: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 14,
-    paddingHorizontal: 6,
-    paddingVertical: 14,
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))',
+    rowGap: 18,
+    columnGap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 16,
     ...squircle(18),
     backgroundColor: colors.surface,
-  },
-  cell: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  } as ViewStyle,
+  cell: { alignItems: 'center', gap: 8, paddingHorizontal: 2 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.ink(0.08) },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.sage },
   done: { alignSelf: 'stretch', height: 50, alignItems: 'center', justifyContent: 'center', marginTop: 4 },

@@ -8,8 +8,10 @@
 :where(a[href], button, [role="button"], [role="radio"], [role="tab"], [role="switch"]) {
   touch-action: manipulation;
 }
-#root :is(a[href], button, [role="button"], [role="radio"], [role="tab"], [role="switch"]):focus-visible,
-[aria-modal="true"] :focus-visible {
+/* Only while using the keyboard: after a tap or click (html[data-pointer], set in public/index.html)
+   no box, even when closing a sheet puts the focus back on the button that opened it. */
+html:not([data-pointer]) #root :is(a[href], button, [role="button"], [role="radio"], [role="tab"], [role="switch"]):focus-visible,
+html:not([data-pointer]) [aria-modal="true"] :focus-visible {
   outline: 2px solid var(--field-focus, currentColor);
   outline-offset: 1px;
 }

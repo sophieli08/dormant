@@ -124,6 +124,11 @@
 
   <body>
     <noscript> You need to enable JavaScript to run this app. </noscript>
+    <script>
+      // Tapping or clicking: no focus boxes (interactions.css). Pressing a key brings them back.
+      addEventListener('pointerdown', function () { document.documentElement.setAttribute('data-pointer', ''); }, true);
+      addEventListener('keydown', function (e) { if (!e.metaKey && !e.ctrlKey) document.documentElement.removeAttribute('data-pointer'); }, true);
+    </script>
     <div id="boot" role="status" aria-label="Loading"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/><path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/><circle class="moon" cx="50" cy="62" r="10"/><circle class="win" cx="55.5" cy="57" r="8.5"/><rect class="sill" x="24" y="82" width="52" height="7" rx="3.5"/></svg><span aria-hidden="true">dormant</span></div>
     <div id="root"></div>
   </body>
