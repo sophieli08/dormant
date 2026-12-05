@@ -16,6 +16,7 @@ import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { deleteTimelapse } from './timelapse';
 import { localTimelapseSessions } from './webFrames';
+import { notice } from './confirm';
 import { sessionDuration } from './format';
 import { milesBetween } from './spots';
 import { censor } from './censor';
@@ -376,7 +377,7 @@ function withHousemates(spot: Spot, dorms: { name: string; building: string }[])
 // ---------- Study sessions ----------
 
 const DEFAULT_AVATAR = require('@/assets/images/profile.png');
-const FORGOTTEN_AFTER_MS = 12 * 60 * 60 * 1000; // sessions running longer are treated as forgotten
+const FORGOTTEN_AFTER_MS = 12 * 60 * 60 * 1000; // sessions running longer are treated as forgotten (and count nothing)
 
 type SessionRow = {
   id: string;
@@ -475,7 +476,14 @@ async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | n
   if (error) throw new Error("Couldn’t load your session. Try again.");
   let session = data ? toSession(data as unknown as SessionRow) : null;
   if (session && Date.now() - Date.parse(session.startedAt) > FORGOTTEN_AFTER_MS) {
-    await supabase.rpc('end_my_stale_sessions');
+    // forgotten for 12+ hours: taken off, with no hours counted (20261205000078)
+    const { data: removed } = await supabase.rpc('end_my_stale_sessions');
+    if (removed) {
+      void notice(
+        'Your timer was still running',
+        `You locked in at ${session.spot.name} over 12 hours ago and didn’t end it, so it wasn’t counted. Next time, end it when you stop.`,
+      );
+    }
     session = null;
     if (getCurrentSession() !== previous) return getCurrentSession();
   }
