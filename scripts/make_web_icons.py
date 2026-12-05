@@ -1,5 +1,5 @@
 """Draws the dormant icons for the website: the house from src/components/DormantMark.tsx (a house with
-an arched window, a crescent moon in it and a sill), in cream on a dark green square.
+an arched window, a crescent moon in it and a sill), in dark green on a cream square.
   public/icons/          home screen icons (iPhone, Android, installed app)
   assets/images/favicon  browser tab
 
@@ -14,8 +14,8 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
 
-FOREST = "#183C30"  # the square
-CREAM = "#F3EFE5"  # the house
+CREAM = "#F3EFE5"  # the square, and the moon and sill cut out of the house
+FOREST = "#183C30"  # the house
 SAGE = "#536F40"  # the window
 
 BIG = 2048  # drawn large, then shrunk, so the edges come out smooth
@@ -51,22 +51,22 @@ def house(img, left, top, size):
     p = lambda x, y: (left + x * s, top + y * s)
     box = lambda x0, y0, x1, y1: [*p(x0, y0), *p(x1, y1)]
 
-    d.polygon([p(x, y) for x, y in rounded(HOUSE, RADII)], fill=CREAM)
+    d.polygon([p(x, y) for x, y in rounded(HOUSE, RADII)], fill=FOREST)
     # the window: a half circle on a rectangle
     d.ellipse(box(30, 38, 70, 78), fill=SAGE)
     d.rectangle(box(30, 58, 70, 84), fill=SAGE)
     # the crescent: a full moon with a window-colored circle over its top right
-    d.ellipse(box(40, 52, 60, 72), fill=FOREST)
+    d.ellipse(box(40, 52, 60, 72), fill=CREAM)
     d.ellipse(box(47, 48.5, 64, 65.5), fill=SAGE)
     # the sill
-    d.rounded_rectangle(box(24, 82, 76, 89), radius=3.5 * s, fill=FOREST)
+    d.rounded_rectangle(box(24, 82, 76, 89), radius=3.5 * s, fill=CREAM)
 
 
 def icon(house_share, corner=0.0):
     """The square icon. house_share: how much of the width the house takes.
     corner: how round the square's corners are (0: square, for phones that round it themselves)."""
     img = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
-    ImageDraw.Draw(img).rounded_rectangle([0, 0, BIG - 1, BIG - 1], radius=corner * BIG, fill=FOREST)
+    ImageDraw.Draw(img).rounded_rectangle([0, 0, BIG - 1, BIG - 1], radius=corner * BIG, fill=CREAM)
     size = BIG * house_share
     # a touch above the middle, since the roof is lighter than the walls
     house(img, (BIG - size) / 2, (BIG - size) / 2 - BIG * 0.01, size)
