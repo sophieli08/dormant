@@ -1,5 +1,5 @@
 """Draws the dormant icons for the website: the house from src/components/DormantMark.tsx (a house with
-an arched window, a crescent moon in it and a sill), in dark green on a light green square (the app's background), with a white moon and sill.
+an arched window, a crescent moon in it and a sill), in dark green on a white square, with a white moon and sill.
   public/icons/          home screen icons (iPhone, Android, installed app)
   assets/images/favicon  browser tab
 
@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "icons"
 
-GREEN = "#EBEDE0"  # the square: the app's background
+GREEN = "#FFFFFF"  # the square: white
 WHITE = "#FFFFFF"  # the moon and the sill
 FOREST = "#183C30"  # the house
 SAGE = "#536F40"  # the window
