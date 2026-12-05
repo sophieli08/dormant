@@ -32,12 +32,26 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
     if (stream) v.play().catch(() => {});
   }, [stream]);
 
-  // phones pause the video when you leave the tab: start it again when you're back
+  // The camera's picture never pauses on purpose (the app never pauses it), so whenever something
+  // else pauses it, start it again: leaving the tab, a call, Siri, a system dialog. A paused picture
+  // stops the timelapse (webRecorder.ts takes a photo only when the picture has moved on).
   useEffect(() => {
-    const again = () => document.visibilityState === 'visible' && video.current?.play().catch(() => {});
+    const v = video.current;
+    const again = () => {
+      if (document.visibilityState === 'visible' && v?.srcObject && v.paused) v.play().catch(() => {});
+    };
+    const track = stream?.getVideoTracks()[0];
     document.addEventListener('visibilitychange', again);
-    return () => document.removeEventListener('visibilitychange', again);
-  }, []);
+    window.addEventListener('focus', again);
+    v?.addEventListener('pause', again);
+    track?.addEventListener('unmute', again);
+    return () => {
+      document.removeEventListener('visibilitychange', again);
+      window.removeEventListener('focus', again);
+      v?.removeEventListener('pause', again);
+      track?.removeEventListener('unmute', again);
+    };
+  }, [stream]);
 
   useEffect(() => {
     if (live && !paused && video.current) return recordCamera(sessionId, video.current, reportStorageFull);

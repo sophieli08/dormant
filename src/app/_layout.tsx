@@ -3,6 +3,7 @@ import { useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Screen } from '@/components/Screen';
 import { getActiveSession, getMyProfile } from '@/lib/api';
 import { noteCurrentSession } from '@/lib/currentSession';
@@ -58,6 +59,7 @@ export default function RootLayout() {
         <AuthProvider>
           <RootStack />
         </AuthProvider>
+        <ConfirmDialog />
       </ThemeProvider>
     </GestureHandlerRootView>
   );
