@@ -245,10 +245,14 @@ export function toStoredHours(week: SpotHours[]) {
   };
 }
 
+// Spot, profile and group photos get a new file name each time they change, so phones can keep one
+// for a year without asking again (each download counts against the Supabase plan's bandwidth)
+const FOREVER = String(365 * 24 * 60 * 60);
+
 /** Uploads a spot photo (already a JPEG) to the public spot-photos bucket; gives back its file name. */
 export async function uploadSpotPhoto(spotId: string, photo: Blob): Promise<string> {
   const name = `${spotId}-${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
+  const { error } = await supabase.storage.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (error) throw new Error("Couldn’t upload the photo. Try again.");
   return name;
 }
@@ -2135,7 +2139,7 @@ export async function updateAvatar(photo: Blob): Promise<string> {
 
   // 2. upload under a new name each time, so phones don't keep showing the old cached picture
   const path = `${userId}/${Date.now()}.jpg`;
-  const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg' });
+  const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (upload.error) throw new Error("Couldn’t upload your picture. Try again.");
   const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 
@@ -2733,7 +2737,7 @@ export async function muteGroupActivity(groupId: string, mute: boolean): Promise
 /** A new group photo (already cropped square). Returns its link. */
 export async function setGroupPhoto(groupId: string, photo: Blob): Promise<string> {
   const path = `${groupId}/${Date.now()}.jpg`;
-  const upload = await supabase.storage.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg' });
+  const upload = await supabase.storage.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (upload.error) throw new Error("Couldn’t upload the photo. Try again.");
   const url = supabase.storage.from('group-photos').getPublicUrl(path).data.publicUrl;
   const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url });
