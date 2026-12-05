@@ -11,6 +11,10 @@ import { useEffect, useState } from 'react';
 const CACHE = 'dormant-videos-v1';
 const ORDER_KEY = 'dormant.videoCache.order'; // stored videos, least recently watched first
 const MAX = 20;
+// Not saved on the phone yet: wait this long for the download, then play it streaming as before
+// (a slow connection would otherwise sit on the cover until the whole file was in). The download
+// carries on in the background, so the next time it plays from the phone.
+const STREAM_AFTER_MS = 2500;
 
 const supported = () => typeof caches !== 'undefined' && typeof URL.createObjectURL === 'function';
 const keyOf = (url: string) => url.split('?')[0];
@@ -86,19 +90,29 @@ export function useCachedVideo(url: string | undefined, attempt = 0): string | u
       return;
     }
     let active = true;
+    let streaming = false; // gave up waiting: playing from the link (don't switch mid-play)
     let made: string | undefined;
+    const stream = () => {
+      if (!active || streaming || made) return;
+      streaming = true;
+      setReady({ url, attempt, src: url });
+    };
+    const slow = setTimeout(stream, STREAM_AFTER_MS);
     const retry = attempt > 0 ? forgetVideos(keyOf(url).split('/timelapses/')[1] ?? '\u0000') : Promise.resolve();
     retry.then(() => videoBlob(url)).then(
       (blob) => {
-        if (!active) return;
+        clearTimeout(slow);
+        if (!active || streaming) return;
         made = URL.createObjectURL(blob);
         setReady({ url, attempt, src: made });
       },
-      () => { if (active) setReady({ url, attempt, src: url }); }, // couldn't store it: stream it as before
+      () => { clearTimeout(slow); stream(); }, // couldn't store it: stream it as before
     );
     return () => {
       active = false;
+      clearTimeout(slow);
       if (made) URL.revokeObjectURL(made);
+      setReady(undefined); // a revoked link is never handed out again
     };
   }, [url, attempt]);
   return ready && ready.url === url && ready.attempt === attempt ? ready.src : undefined;

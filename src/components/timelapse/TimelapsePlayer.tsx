@@ -4,7 +4,7 @@ import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type Time
 import Ionicons from '@/components/Ionicons';
 import { useCachedVideo } from '@/lib/videoCache';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, View, type ViewStyle } from 'react-native';
 
 type Props = {
   media: TimelapseMedia;
@@ -79,6 +79,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       return;
     }
     lastDown.current = { at: Date.now(), x: pageX, y: pageY };
+    skipPress.current = false; // a double tap that turned into a scroll never got its press
   }
   function press() {
     if (!onDoubleTap) return tap();
@@ -113,7 +114,11 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
           <video key={attempt} ref={video} src={src} poster={cover ?? undefined} style={surface} loop muted playsInline preload="auto"
             onError={onError} onTimeUpdate={({ currentTarget: v }) => progress(Number.isFinite(v.duration) && v.duration > 0 ? v.currentTime / v.duration : 0)} />
         ) : (
-          cover && <img alt="" src={cover} style={surface} /> // while it downloads
+          // while it downloads (at most a couple of seconds: then it streams)
+          <View style={styles.center}>
+            {cover && <img alt="" src={cover} style={{ ...surface, position: 'absolute', inset: 0 }} />}
+            <ActivityIndicator color="#FFFFFF" accessibilityLabel="Loading timelapse" />
+          </View>
         )
       ) : (
         <>

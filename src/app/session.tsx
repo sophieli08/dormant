@@ -194,7 +194,7 @@ export default function StudySessionScreen() {
 
   async function handleEnd() {
     const minutes = Math.floor(elapsedMs / 60000);
-    const ok = await confirm('End this session?', `You studied ${formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
+    const ok = await confirm('End this session?', `You studied ${minutes < 1 ? 'less than a minute' : formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
     if (!ok) return;
     endingHere.current = true;
     setEnding(true);
@@ -268,7 +268,7 @@ export default function StudySessionScreen() {
             progress={focusMode ? pomo.phaseProgress : hourProgress}
             color={onBreak ? colors.breakRing : colors.sage}
           >
-            <AppText weight="medium" size={17} color={onBreak ? colors.breakText : colors.sage}>
+            <AppText weight="medium" size={17} color={colors.mutedStrong}>
               {status}
             </AppText>
             <AppText

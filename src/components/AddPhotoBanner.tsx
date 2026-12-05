@@ -7,10 +7,15 @@ import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { updateAvatar } from '@/lib/api';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 const HIDDEN_KEY = 'dormant.hideAddPhoto';
+/** Whether the card will show for someone without a photo (Home shows one card at a time). */
+export function addPhotoHidden() {
+  return wasHidden();
+}
+
 function wasHidden() {
   try {
     return localStorage.getItem(HIDDEN_KEY) === '1';
@@ -22,10 +27,11 @@ function wasHidden() {
 // On Home, for anyone still on the default profile picture: "Add a profile photo", so friends can
 // tell who's who. Add picks a photo, crops it and saves it right here (the same steps as Profile).
 // × hides it for good on this device; adding a photo hides it everywhere.
-export function AddPhotoBanner({ hasPhoto, onSaved }: { hasPhoto: boolean; onSaved: () => void }) {
+export function AddPhotoBanner({ hasPhoto, onSaved, onHide }: { hasPhoto: boolean; onSaved: () => void; onHide?: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [hidden, setHidden] = useState(wasHidden);
+  useEffect(() => { if (hidden) onHide?.(); }, [hidden, onHide]);
   const [draft, setDraft] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();

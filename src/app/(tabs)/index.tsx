@@ -1,10 +1,10 @@
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
-import { AddToHomeScreen } from '@/components/AddToHomeScreen';
+import { AddToHomeScreen, addToHomeScreenShowing } from '@/components/AddToHomeScreen';
 import { DormPrompt } from '@/components/DormPrompt';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DormantLogo } from '@/components/DormantMark';
-import { AddPhotoBanner } from '@/components/AddPhotoBanner';
+import { AddPhotoBanner, addPhotoHidden } from '@/components/AddPhotoBanner';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
@@ -32,7 +32,7 @@ import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import { router } from 'expo-router';
 import type { StudySession } from '@/types';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
@@ -95,6 +95,12 @@ export default function Home() {
   });
   useLiveMessages(reloadUnread);
   const error = stats.error ?? spots.error ?? friends.error;
+  // One card at a time above the stats (a new account on a phone would otherwise get three):
+  // put dormant on your home screen, then add a photo, then pick your dorm. Closing one shows the next.
+  const [, nextCard] = useReducer((n: number) => n + 1, 0);
+  const homeScreenCard = addToHomeScreenShowing();
+  const photoCard = !homeScreenCard && !!profile.data && !profile.data.avatarUrl && !addPhotoHidden();
+  const dormCard = !homeScreenCard && !photoCard && !!profile.data;
 
   function retry() {
     stats.reload();
@@ -108,6 +114,8 @@ export default function Home() {
   const cardWidth = desktop ? Math.floor((columnWidth - 14) / 2) : Math.min(width - screenPadding * 2 - 24, 360);
   const firstName = user?.name.split(' ')[0] ?? 'there';
   const extraFriends = (friends.data?.length ?? 0) - MAX_AVATARS;
+  // 4 photos and "+N" in one row: a little smaller on narrow phones, so "+N" isn't cut off at 375 wide
+  const avatarSize = width < 400 ? 58 : 66;
 
   return (
     <Screen
@@ -138,13 +146,13 @@ export default function Home() {
       </Heading>
 
       {/* website on a phone: put it on the home screen */}
-      <AddToHomeScreen />
+      {homeScreenCard && <AddToHomeScreen onHide={nextCard} />}
 
       {/* still on the default profile picture: add one */}
-      {profile.data && <AddPhotoBanner hasPhoto={!!profile.data.avatarUrl} onSaved={reloadProfile} />}
+      {photoCard && profile.data && <AddPhotoBanner hasPhoto={!!profile.data.avatarUrl} onSaved={reloadProfile} onHide={nextCard} />}
 
       {/* no dorm set yet: "Where do you live?" */}
-      <DormPrompt onSet={reloadSpots} />
+      {dormCard && <DormPrompt onSet={reloadSpots} />}
 
       <ScreenColumns
         main={(
@@ -210,10 +218,10 @@ export default function Home() {
             ) : (
               <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
                 {friends.data?.slice(0, MAX_AVATARS).map((f) => (
-                  <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={66} online />
+                  <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={avatarSize} online />
                 ))}
                 {extraFriends > 0 && (
-                  <View style={styles.more}>
+                  <View style={[styles.more, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }]}>
                     <AppText weight="bold" size={18}>
                       +{extraFriends}
                     </AppText>
@@ -234,9 +242,6 @@ const useStyles = makeStyles((colors) => ({
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   friendsRow: { flexDirection: 'row', gap: 9 },
   more: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
     backgroundColor: colors.gray,
     alignItems: 'center',
     justifyContent: 'center',

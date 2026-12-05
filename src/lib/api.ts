@@ -2535,7 +2535,9 @@ type GroupMessageRow = Omit<MessageRow, 'sender_id'> & {
 const GROUP_MESSAGE_COLUMNS =
   'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at, ' +
   'sender:profiles!group_messages_sender_id_fkey(id, full_name, avatar_url), ' +
-  'reply:group_messages!reply_to_id(id, kind, body, unsent_at, sender_id, sender:profiles!group_messages_sender_id_fkey(full_name)), ' +
+  // reply_to_id itself names the link, so it's always the message this one answers ("group_messages!reply_to_id"
+  // can be read the other way round, as the replies to this one: an empty list showed "Someone: Unsent message")
+  'reply:reply_to_id(id, kind, body, unsent_at, sender_id, sender:profiles!group_messages_sender_id_fkey(full_name)), ' +
   'reactions:group_message_reactions(user_id, emoji, created_at, profile:profiles(full_name))';
 
 // "see you there", "GIF", "Plan", "Timelapse": a message in one line, for replies

@@ -46,10 +46,11 @@ function wasHidden() {
 
 // Opened from an iPhone home screen it was added to before the icon changed: how to get the new one
 // (once; × hides it for good). Android updates the icon by itself.
-function NewIcon() {
+function NewIcon({ onHide }: { onHide?: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [show, setShow] = useState(() => isIOS && openedFromHomeScreen() && needsNewIconNote());
+  useEffect(() => { if (!show) onHide?.(); }, [show, onHide]);
   if (!show) return null;
   return (
     <View style={styles.card}>
@@ -78,16 +79,23 @@ function NewIcon() {
   );
 }
 
-export function AddToHomeScreen() {
-  // opened from the home screen, the "add it" card never shows; the new icon note might
-  if (openedFromHomeScreen()) return <NewIcon />;
-  return <AddCard />;
+/** Whether this card will show (Home shows one card at a time: this one first). */
+export function addToHomeScreenShowing() {
+  return openedFromHomeScreen() ? isIOS && needsNewIconNote() : isPhone && !wasHidden();
 }
 
-function AddCard() {
+// onHide: it was closed or done (Home then shows its next card)
+export function AddToHomeScreen({ onHide }: { onHide?: () => void }) {
+  // opened from the home screen, the "add it" card never shows; the new icon note might
+  if (openedFromHomeScreen()) return <NewIcon onHide={onHide} />;
+  return <AddCard onHide={onHide} />;
+}
+
+function AddCard({ onHide }: { onHide?: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   const [show, setShow] = useState(() => isPhone && !openedFromHomeScreen() && !wasHidden());
+  useEffect(() => { if (!show) onHide?.(); }, [show, onHide]);
   const [prompt, setPrompt] = useState(() => (typeof window === 'undefined' ? undefined : window.__installPrompt));
   const [steps, setSteps] = useState(false); // the "how to" sheet
 

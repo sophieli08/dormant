@@ -157,7 +157,7 @@ export default function SpotDetail() {
           <View>
             <Divider />
             <InfoRow icon="time-outline" title="Hours" onPress={() => setShowWeek(!showWeek)} expanded={showWeek}>
-              <AppText weight="medium" size={15} color={spot.isOpen ? colors.sageLight : colors.error}>
+              <AppText weight="medium" size={15} color={spot.isOpen ? colors.forest : colors.error}>
                 {spot.isOpen ? 'Open now' : 'Closed'}
               </AppText>
               <AppText weight="medium" size={15}>
