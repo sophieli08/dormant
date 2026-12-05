@@ -35,7 +35,7 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete 
       const body = m.body;
       actions.push({ key: 'copy', icon: 'copy-outline', label: 'Copy', run: () => navigator.clipboard?.writeText(body).catch(() => {}) });
     }
-    if (m.fromMe && !m.unsent && m.kind !== 'plan') {
+    if (m.fromMe && !m.unsent && (m.kind === 'text' || m.kind === 'gif')) { // cards come from the database
       actions.push({ key: 'unsend', icon: 'arrow-undo-outline', label: 'Unsend', sub: `Removes it for you and ${them}`, danger: true, run: () => onUnsend(m) });
     }
     actions.push({
@@ -48,7 +48,7 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete 
     });
   }
 
-  const title = !m ? 'Message' : m.kind === 'plan' ? 'Plan invite' : m.kind === 'gif' && !m.unsent ? 'GIF' : 'Message';
+  const title = !m ? 'Message' : m.kind === 'plan' ? 'Plan invite' : m.kind === 'post' ? 'Tagged timelapse' : m.kind === 'gif' && !m.unsent ? 'GIF' : 'Message';
 
   return (
     <BottomSheet visible={!!message} title={title} onClose={onClose}>

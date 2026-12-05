@@ -209,3 +209,23 @@ export async function makeTimelapseVideo(sequence: FrameSequence, onProgress: Pr
     job.listeners.delete(onProgress);
   }
 }
+
+/**
+ * Saving a clip that was already made (the posted one): a posted clip is a "fragmented" MP4 (made
+ * for uploading while encoding), so this repacks it as an ordinary MP4 that any app or Photos takes.
+ * Copies the video as is: no re-encoding, a few hundredths of a second. Anything else comes back as is.
+ */
+export async function plainMp4(clip: Blob): Promise<Blob> {
+  if (clip.type !== 'video/mp4') return clip;
+  try {
+    const { Input, Output, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, Conversion } = await import('mediabunny');
+    const input = new Input({ source: new BlobSource(clip), formats: ALL_FORMATS });
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+    const conversion = await Conversion.init({ input, output });
+    if (!conversion.isValid) return clip;
+    await conversion.execute();
+    return new Blob([output.target.buffer!], { type: 'video/mp4' });
+  } catch {
+    return clip;
+  }
+}

@@ -72,7 +72,7 @@ export default function SessionRecap() {
       {/* a plan's friends are already tagged here; add anyone else before it posts */}
       {session && <WorkingWith session={session} onChange={setSaved} />}
       {sequence && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} />}
-      {sequence && <SaveVideoButton sequence={sequence} />}
+      {sequence && <SaveVideoButton sessionId={id} sequence={sequence} shared={!!session?.sharedFrames} />}
       <Button outline title="Done" onPress={() => router.dismissTo('/sessions')} />
       {sequence && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}
     </Screen>

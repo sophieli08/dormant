@@ -58,16 +58,22 @@ export default function Home() {
   const [paused, setPaused] = useState<StudySession>(); // the session right after pausing/resuming on the card, until the next reload
   const feed = useFeedRefresh();
   const { reload: reloadFeed } = feed;
+  // always: whether a session is running (you may have just started one), unread messages, and
+  // your photo (changed on Profile)
   useRefreshOnReturn(useCallback(() => {
-    reloadFeed();
-    reloadProfile();
-    reloadStats();
-    reloadSpots();
-    reloadFriends();
     setPaused(undefined);
     reloadActive();
     reloadUnread(); // back from a chat: it's been read
-  }, [reloadFeed, reloadProfile, reloadStats, reloadSpots, reloadFriends, reloadActive, reloadUnread]));
+    reloadProfile();
+  }, [reloadActive, reloadUnread, reloadProfile]));
+  // the rest at most every 30 s: each reload redraws Home, and popping in and out of Profile or a
+  // chat shouldn't redo it all every time (the feed's links are kept, so its videos don't restart)
+  useRefreshOnReturn(useCallback(() => {
+    reloadFeed();
+    reloadStats();
+    reloadSpots();
+    reloadFriends();
+  }, [reloadFeed, reloadStats, reloadSpots, reloadFriends]), 30_000);
   const running = paused ?? active.data; // the session in progress, or null
 
   const refresh = usePullToRefresh([stats, spots, friends, profile, active, feed, unread]);

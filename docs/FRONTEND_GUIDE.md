@@ -42,15 +42,15 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.**
 - **Messages button** with an unread count.
 - **Feed:** friends' timelapses, which autoplay, with comments and reactions.
-  - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. Until you've done that once, a "❤️ Double-tap to like" pill shows on one video per visit, for your first 6 visits (`src/lib/doubleTapHint.ts`, remembered on the device). Tapping pauses: the picture dims a little and a round glass ▶ springs in; tapping again turns it into ⏸, which floats away (`PauseGlass` in `TimelapsePlayer.tsx`). A single tap waits 280 ms to be sure it isn't a double tap. You can add several different emojis, up to 20 on one post. There's no "who reacted" line under the chips (like Slack and Discord); your own show with your real photo and id straight away, so they group with the saved ones.
-  - **Videos load ahead:** each one starts loading about a screen before it scrolls in and stays loaded (paused) until it's about a screen away again (`FeedTimelapse.tsx`, `NEAR`), so it's ready when you reach it or scroll back. Not further: clips are several MB, and phones only play so many videos at once.
+  - **Reactions** work like Slack's (`src/components/feed/Reactions.tsx`): each emoji is a chip with a count. Tap a chip to add or take back yours, hold one to see who reacted, and "😊+" picks any emoji (quick picks, or type one). Double tap the video for ❤️, which pops up over it. Tapping pauses: the picture dims a little and a round glass ▶ springs in; tapping again turns it into ⏸, which floats away (`PauseGlass` in `TimelapsePlayer.tsx`). A single tap waits 280 ms to be sure it isn't a double tap. You can add several different emojis, up to 20 on one post. There's no "who reacted" line under the chips (like Slack and Discord); your own show with your real photo and id straight away, so they group with the saved ones.
+  - **Videos load ahead:** each one starts loading about a screen before it scrolls in and stays loaded (paused) until it's about a screen away again (`FeedTimelapse.tsx`, `NEAR`), so it's ready when you reach it or scroll back. Not further: clips are several MB, and phones only play so many videos at once. Signed links to covers and videos are kept and reused while they have 15+ minutes left (`signTimelapseLinks` in `api.ts`). Signing again gives a new address, so every return to Home used to download every cover and restart every video. Coming back to Home always refreshes the running session, unread chats and your photo; the feed, stats, spots and friends refresh at most every 30 s (`useRefreshOnReturn`'s `minGapMs`).
   - **Studying together:** a post shows "👥 with Shaurya & Ryan" under the name, or "with you" when you were tagged. Each name opens that person's profile.
   - **Comments** work like Instagram's (`CommentsSheet.tsx`): each comment has a heart with a like count, "♥ by Ryan" when the poster liked it, and Reply. Replies sit indented under their comment along a thread line, with "@Ryan" when they answer someone else, and threads longer than two fold up.
 
 ### Notifications (`src/app/notifications.tsx`)
 - **The bell** sits on Home, left of Messages, with a red count of what's new (`NotificationsButton.tsx`). It slides the page in from the right, like Messages.
 - **What's in it:** comments on your timelapses, replies to your comments, likes on your comments, reactions, comments after yours on friends' posts, friend requests (with Accept and Delete right in the row), and accepted requests (`NotificationRow.tsx`).
-- **Tags:** "Sophie tagged you working together at Van Pelt". If you weren't timing yourself, the row has **Add hours** (the session counts for you too) and **Remove** (you weren't there). Otherwise it says "In your hours too", or that you can add it once they're done.
+- **Tags:** "Sophie tagged you working together at Van Pelt". Once the timelapse is posted, it's also in your DMs with them, like Instagram. If you weren't timing yourself, the row has **Add hours** (the session counts for you too) and **Remove** (you weren't there). Otherwise it says "In your hours too", or that you can add it once they're done.
 - **The team** (developers and designers) also sees "Maya joined Dormant" for every new account.
 - **Loads itself:** the page loads and listens for notifications on its own too, so opening it from a link or reloading it works without the tab bar.
 - **Read, like Instagram:** opening the page marks everything read. The ones that were new sit under "New" while you're there.
@@ -102,7 +102,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 
 ### Messages (`src/app/messages/`)
 - **The list:** a strip of friends at the top, then your chats with unread dots.
-- **A chat** looks like iMessage: bubbles with tails, GIFs from GIPHY, plan invite cards, "typing…", "Seen", unsend and delete-for-me.
+- **A chat** looks like iMessage: bubbles with tails, GIFs from GIPHY, plan invite cards, cards for timelapses you were tagged in ("Alex tagged you in their timelapse": the cover, spot and who was there; tap to open the post, `TaggedPostCard.tsx`), "typing…", "Seen", unsend and delete-for-me.
 - **The keyboard** stays up after you send.
 
 ### Profile (`src/app/profile.tsx`)
@@ -144,7 +144,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - The live pictures (150×200, every 1.5 s) and the messages go over a private Realtime channel only you can join. The video goes through your own folder in storage and is deleted once it arrives.
 - **Afterwards:**
   - Playback at 60 pictures a second, with blended frames.
-  - Save it as a video.
+  - Save it as a video. It isn't made twice (`videoToSave` in `api.ts`): while it's posting, Save waits for posting's video; once posted, Save downloads the posted one. Either way it's repacked as an ordinary MP4 (no re-encoding, `plainMp4` in `video.ts`). Only if neither works is it made from the photos. Saving right after ending went from two encodes at once (5.7 s on a Mac for 25 s of video) to one (3.2 s), and saving again takes 0.1 s.
   - It posts to friends automatically (it uploads as a video), and you can take it down.
 - **Posting** (since Dec 4):
   - Clips are at most 30 seconds (1,800 pictures). Longer sessions keep every other picture each time they fill up.

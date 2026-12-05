@@ -10,7 +10,7 @@ import type {
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult,
 } from '@/types';
 import { LEGACY_FPS, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
-import { makeTimelapseVideo, streamTimelapseVideo, videoSupported } from './video';
+import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { sessionDuration } from './format';
@@ -524,22 +524,88 @@ async function stopPosting(sessionId: string) {
   notePosting(sessionId, null);
 }
 
+// The video posting makes, kept in this page for "Save video" (videoToSave): saving then takes a
+// moment instead of making the same video again, or making a second one at the same time (both at
+// half speed). Only the newest is kept.
+type MadeClip = { ready: Promise<Blob | null>; progress: number; listeners: Set<(fraction: number) => void> };
+const madeClips = new Map<string, MadeClip>();
+
 // The video uploads while it's being made (resumableUpload.ts): by the time the last frame is
 // encoded, all but the last few MB are already up. Returns false when this browser can't do that
 // (no H.264 encoder, or the upload couldn't start); then it's posted the normal way.
-async function streamClip(path: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
+async function streamClip(sessionId: string, path: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
+  let made: (clip: Blob | null) => void = () => {};
+  const clip: MadeClip = { ready: new Promise((resolve) => { made = resolve; }), progress: 0, listeners: new Set() };
+  madeClips.clear();
+  madeClips.set(sessionId, clip);
+  const kept: Uint8Array[] = [];
   let upload: Awaited<ReturnType<typeof startUpload>> | undefined;
   try {
     upload = await startUpload('timelapses', path, 'video/mp4', signal);
     const started = upload;
-    await streamTimelapseVideo(sequence, (fraction) => progress(fraction * 0.95), (bytes) => started.push(bytes), signal);
+    await streamTimelapseVideo(sequence, (fraction) => {
+      progress(fraction * 0.95);
+      clip.progress = fraction;
+      clip.listeners.forEach((listener) => listener(fraction));
+    }, (bytes) => {
+      kept.push(bytes.slice()); // the encoder may reuse its buffer
+      return started.push(bytes);
+    }, signal);
+    made(new Blob(kept as BlobPart[], { type: 'video/mp4' })); // whole now: Save can have it while the end uploads
     await upload.finish();
     return true;
   } catch (error) {
+    made(null);
+    if ((await clip.ready) === null) madeClips.delete(sessionId); // (a finished video stays, even if the upload failed)
     await upload?.cancel();
     if (signal.aborted) throw error;
     return false;
   }
+}
+
+/**
+ * "Save video": the quickest way to the video, all giving the same video.
+ *   1. it's being posted from this page: wait for posting's video (its percentage), no second encode
+ *   2. it was posted: download the posted video
+ *   3. otherwise (or if those fail): make it here from the photos
+ */
+export async function videoToSave(sessionId: string, sequence: FrameSequence, shared: boolean, onProgress: (fraction: number) => void) {
+  const clip = madeClips.get(sessionId);
+  if (clip) {
+    clip.listeners.add(onProgress);
+    onProgress(clip.progress);
+    try {
+      const made = await clip.ready;
+      if (made) return await plainMp4(made);
+    } finally {
+      clip.listeners.delete(onProgress);
+    }
+  }
+  if (shared && !posting.has(sessionId)) {
+    const posted = await downloadPostedVideo(sessionId, onProgress).catch(() => null);
+    if (posted) return await plainMp4(posted);
+  }
+  return makeTimelapseVideo(sequence, onProgress);
+}
+
+async function downloadPostedVideo(sessionId: string, onProgress: (fraction: number) => void) {
+  const media = await getSharedTimelapse(sessionId);
+  if (!('video' in media)) return null; // an old post of photos: make the video instead
+  const response = await fetch(media.video);
+  if (!response.ok || !response.body) return null;
+  const total = Number(response.headers.get('Content-Length')) || 0;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    if (total) onProgress(Math.min(0.99, received / total));
+  }
+  const type = response.headers.get('Content-Type')?.split(';')[0] || 'video/mp4';
+  return new Blob(chunks as BlobPart[], { type });
 }
 
 async function postTimelapse(sessionId: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
@@ -559,7 +625,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const cover = frames[Math.floor(frames.length / 2)];
   // Fastest: upload while encoding, with the cover photo going up alongside
   const streamed = videoSupported
-    ? await Promise.all([streamClip(`${me}/${sessionId}/clip.mp4`, sequence, progress, signal), upload('0001.jpg', cover)]).then(([ok]) => ok)
+    ? await Promise.all([streamClip(sessionId, `${me}/${sessionId}/clip.mp4`, sequence, progress, signal), upload('0001.jpg', cover)]).then(([ok]) => ok)
     : false;
   // Otherwise make the whole video, then upload it. Some browsers expose an encoder but have no
   // usable codec for this device.
@@ -662,6 +728,7 @@ export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMe
 // Deletes one session's uploaded photos
 async function removeSharedTimelapse(userId: string, sessionId: string) {
   const folder = `${userId}/${sessionId}`;
+  forgetTimelapseLinks(userId, sessionId);
   const { data } = await supabase.storage.from('timelapses').list(folder, { limit: 1000 });
   const files = (data ?? []).map((f) => `${folder}/${f.name}`);
   if (files.length) await supabase.storage.from('timelapses').remove(files);
@@ -1180,11 +1247,9 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
     ? [{ id: r.id, path: `${r.user_id}/${r.id}/${String(Math.ceil(r.timelapse_frames / 2)).padStart(4, '0')}.jpg` }]
     : []);
   const videos = rows.flatMap((r) => r.timelapse_frames && r.timelapse_video ? [{ id: r.id, path: `${r.user_id}/${r.id}/${r.timelapse_video}` }] : []);
-  const paths = [...covers, ...videos].map((x) => x.path);
-  const linksUntil = Date.now() + 55 * 60_000; // signed for an hour
-  const signed = paths.length ? await supabase.storage.from('timelapses').createSignedUrls(paths, 60 * 60) : null;
-  const coverById = new Map(covers.map((cover, i) => [cover.id, signed?.data?.[i]?.signedUrl ?? null]));
-  const videoById = new Map(videos.map((video, i) => [video.id, signed?.data?.[covers.length + i]?.signedUrl ?? null]));
+  const { urls, until: linksUntil } = await signTimelapseLinks([...covers, ...videos].map((x) => x.path));
+  const coverById = new Map(covers.map((cover, i) => [cover.id, urls[i]]));
+  const videoById = new Map(videos.map((video, i) => [video.id, urls[covers.length + i]]));
 
   return rows.map((r) => ({
     session: withYou(toSession(r), me),
@@ -1201,6 +1266,30 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
     reactions: toReactions(r.reactions ?? [], me),
     ago: timeAgo(r.ended_at),
   }));
+}
+
+// Signed links to timelapse files, kept while they have a while left. A link signed again is a new
+// address, so the browser would download the file again and every video in the feed would start over:
+// each time you came back to Home (from Profile, a chat...) the feed reloaded every cover and video.
+const LINK_LIFE = 60 * 60; // seconds
+const REUSE_FOR = 15 * 60_000; // reuse a link only if it works for at least this much longer
+const links = new Map<string, { url: string; until: number }>();
+
+async function signTimelapseLinks(paths: string[]): Promise<{ urls: (string | null)[]; until: number }> {
+  const now = Date.now();
+  const missing = [...new Set(paths.filter((p) => !((links.get(p)?.until ?? 0) - now > REUSE_FOR)))];
+  if (missing.length) {
+    const signed = await supabase.storage.from('timelapses').createSignedUrls(missing, LINK_LIFE);
+    const until = now + (LINK_LIFE - 5 * 60) * 1000; // a little early, for slow clocks
+    signed.data?.forEach((s, i) => { if (s.signedUrl) links.set(missing[i], { url: s.signedUrl, until }); });
+  }
+  const urls = paths.map((p) => links.get(p)?.url ?? null);
+  const until = Math.min(now + (LINK_LIFE - 5 * 60) * 1000, ...paths.map((p) => links.get(p)?.until ?? Infinity));
+  return { urls, until };
+}
+
+function forgetTimelapseLinks(userId: string, sessionId: string) {
+  for (const path of links.keys()) if (path.startsWith(`${userId}/${sessionId}/`)) links.delete(path);
 }
 
 // A friend's post that tagged you says "with you"
@@ -1750,10 +1839,11 @@ type MessageRow = {
   body: string | null;
   gif: Gif | null;
   plan_id: string | null;
+  session_id: string | null;
   created_at: string;
   unsent_at: string | null;
 };
-const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, created_at, unsent_at';
+const MESSAGE_COLUMNS = 'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at';
 export const MESSAGE_PAGE = 60;
 
 function toMessage(row: MessageRow, me: string): Message {
@@ -1764,6 +1854,7 @@ function toMessage(row: MessageRow, me: string): Message {
     body: row.body === null ? null : censor(row.body),
     gif: row.gif,
     planId: row.plan_id,
+    sessionId: row.session_id ?? null,
     at: row.created_at,
     unsent: row.unsent_at !== null,
   };
@@ -1790,6 +1881,7 @@ async function loadConversations(): Promise<Conversation[]> {
       r.last_unsent ? (r.last_from_me ? 'You unsent a message' : `${first} unsent a message`)
       : r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
       : r.last_kind === 'plan' ? (r.last_from_me ? `You invited ${first} to a plan` : `${first} invited you to a plan`)
+      : r.last_kind === 'post' ? (r.last_from_me ? `You tagged ${first} in your timelapse` : `${first} tagged you in their timelapse`)
       : `${r.last_from_me ? 'You: ' : ''}${censor(r.last_body ?? '')}`;
     return {
       friend: { id: r.friend_id, name: p?.full_name ?? 'Someone', username: p?.username ?? null, avatar: avatarOf(p) },

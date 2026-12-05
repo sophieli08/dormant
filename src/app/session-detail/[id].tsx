@@ -204,7 +204,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </Heading>
           <TimelapsePlayer media={sequence} />
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
-          <SaveVideoButton sequence={sequence} />
+          <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
         </>
       )}

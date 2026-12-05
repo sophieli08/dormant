@@ -5,7 +5,6 @@ import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { learnedDoubleTap } from '@/lib/doubleTapHint';
 import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
@@ -30,7 +29,6 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
 
   function doubleTap() {
     if (!shared) return;
-    learnedDoubleTap();
     void reactions.add('❤️');
     setBurst((n) => n + 1);
   }

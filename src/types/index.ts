@@ -288,10 +288,11 @@ export type Conversation = {
 export type Message = {
   id: string;
   fromMe: boolean;
-  kind: 'text' | 'gif' | 'plan';
+  kind: 'text' | 'gif' | 'plan' | 'post';
   body: string | null;          // text, swear words already starred out
   gif: Gif | null;
   planId: string | null;        // a plan card; null once the plan is cancelled
+  sessionId: string | null;     // a 'post' card: the timelapse you were tagged in (or tagged them in)
   at: string;                   // ISO
   unsent: boolean;              // the sender took it back: body and gif are gone
 };

@@ -2,7 +2,6 @@ import { AppText } from '@/components/AppText';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { makeStyles, squircle } from '@/constants/theme';
 import { getSharedTimelapse } from '@/lib/api';
-import { takeDoubleTapHint } from '@/lib/doubleTapHint';
 import type { TimelapseMedia } from '@/lib/timelapseMedia';
 import { readFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
@@ -32,27 +31,6 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
   const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined');
   // Always playing as you scroll: a tap pauses it, and it plays again once you scroll back to it
   const [playing, setPlaying] = useState(true);
-  // "Double-tap to ❤️" (see doubleTapHint): once the video has played a moment, on one video a visit
-  const [hint, setHint] = useState<'waiting' | 'showing' | 'done'>('waiting');
-  const canHint = !!onDoubleTap && active && inView && playing && hint !== 'done';
-  useEffect(() => {
-    if (!canHint) return;
-    let hide: ReturnType<typeof setTimeout> | undefined;
-    const show = setTimeout(() => {
-      if (!takeDoubleTapHint()) return setHint('done');
-      setHint('showing');
-      hide = setTimeout(() => setHint('done'), 4500);
-    }, 1500);
-    return () => {
-      clearTimeout(show);
-      clearTimeout(hide);
-      setHint((h) => (h === 'showing' ? 'done' : h)); // scrolled away or paused: it's been seen
-    };
-  }, [canHint]);
-  const doubleTap = onDoubleTap && (() => {
-    setHint('done');
-    onDoubleTap();
-  });
 
   const loadSharedMedia = useCallback(async (id: string, count: number) => {
     const saved = cache.current;
@@ -85,7 +63,7 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
   }, []);
 
   return (
-    <div ref={media} style={{ width: '100%', position: 'relative' }}>
+    <div ref={media} style={{ width: '100%' }}>
       {near || (active && inView) ? (
         <VisibleTimelapse
           key={post.session.sharedFrames ?? 'local'}
@@ -94,12 +72,11 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
           playing={playing}
           held={!(active && inView)}
           onPlayingChange={setPlaying}
-          onDoubleTap={doubleTap}
+          onDoubleTap={onDoubleTap}
         />
       ) : (
         <Cover cover={post.cover} />
       )}
-      {hint !== 'waiting' && <DoubleTapHint visible={hint === 'showing'} />}
     </div>
   );
 }
@@ -167,38 +144,6 @@ function VisibleTimelapse({ post, loadSharedMedia, playing, held, onPlayingChang
     </Cover>
   );
 }
-
-// A small dark glass pill over the bottom of the video, its ❤️ bumping twice like a double tap.
-// It ignores touches, so double tapping right on it works.
-function DoubleTapHint({ visible }: { visible: boolean }) {
-  return (
-    <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 28, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
-      <style>{HINT_CSS}</style>
-      <div
-        className="dormant-hint"
-        style={{
-          display: 'flex', alignItems: 'center', gap: 7, padding: '8px 14px 8px 11px', borderRadius: 999,
-          backgroundColor: 'rgba(20,24,22,0.42)', backdropFilter: 'blur(16px) saturate(180%)', WebkitBackdropFilter: 'blur(16px) saturate(180%)',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 0.5px rgba(255,255,255,0.18), 0 6px 18px rgba(0,0,0,0.18)',
-          color: '#FFFFFF', font: '600 14px/18px -apple-system, BlinkMacSystemFont, system-ui, sans-serif', whiteSpace: 'nowrap',
-          opacity: visible ? 1 : 0, transform: visible ? 'none' : 'translateY(6px) scale(0.96)',
-          transition: 'opacity 320ms ease, transform 320ms ease',
-        }}
-      >
-        <span className="dormant-hint-heart" style={{ display: 'inline-block', fontSize: 16 }}>❤️</span>
-        Double-tap to like
-      </div>
-    </div>
-  );
-}
-
-const HINT_CSS = `
-@keyframes dormant-hint-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
-@keyframes dormant-hint-tap { 0%, 36%, 100% { transform: scale(1); } 9%, 27% { transform: scale(1.32); } 18% { transform: scale(0.95); } }
-.dormant-hint { animation: dormant-hint-in 480ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
-.dormant-hint-heart { animation: dormant-hint-tap 1.6s ease-in-out 500ms infinite; }
-@media (prefers-reduced-motion: reduce) { .dormant-hint, .dormant-hint-heart { animation: none; } }
-`;
 
 function Cover({ cover, children }: { cover: string | null; children?: React.ReactNode }) {
   const styles = useStyles();

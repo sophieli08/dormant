@@ -1,14 +1,16 @@
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import type { FrameSequence } from '@/lib/timelapseMedia';
-import { makeTimelapseVideo, videoSupported } from '@/lib/video';
+import { videoToSave } from '@/lib/api';
+import { videoSupported } from '@/lib/video';
 import { shareFileOnWeb } from '@/lib/webShare';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-// "Save video" → makes an MP4 of the timelapse (with a percentage) → the share sheet
-// (Save Video, Messages, Instagram...) or a download. Hidden in browsers that can't make videos.
-export function SaveVideoButton({ sequence }: { sequence: FrameSequence }) {
+// "Save video" → the MP4 of the timelapse (with a percentage) → the share sheet (Save Video,
+// Messages, Instagram...) or a download. The posted video when there is one (videoToSave), so it
+// isn't made twice. Hidden in browsers that can't make videos.
+export function SaveVideoButton({ sessionId, sequence, shared }: { sessionId: string; sequence: FrameSequence; shared: boolean }) {
   const [progress, setProgress] = useState<number>(); // undefined = not making one
   const [error, setError] = useState<Error>();
 
@@ -18,7 +20,7 @@ export function SaveVideoButton({ sequence }: { sequence: FrameSequence }) {
     setError(undefined);
     setProgress(0);
     try {
-      const video = await makeTimelapseVideo(sequence, setProgress);
+      const video = await videoToSave(sessionId, sequence, shared, setProgress);
       await shareFileOnWeb(video);
     } catch (e) {
       setError(e as Error);
@@ -31,7 +33,7 @@ export function SaveVideoButton({ sequence }: { sequence: FrameSequence }) {
   return (
     <View>
       <Button
-        title={making ? `Making video… ${Math.round(progress * 100)}%` : 'Save video'}
+        title={making ? `Getting video ready… ${Math.round(progress * 100)}%` : 'Save video'}
         icon={making ? undefined : 'videocam-outline'}
         onPress={save}
         disabled={making}

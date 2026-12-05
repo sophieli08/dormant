@@ -172,6 +172,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 - **Both ways:** tagging a friend who has a session at the same time also tags you on theirs. These mirror rows point to the original with `mirror_of`, so untagging removes both. A friend who locks in after you tagged them picks it up when their session starts.
 - **Plans tag by themselves:** when a session starts or ends, everyone on a plan with you (going or maybe, within the recap's hour either side) who was studying in the same place (same spot or same building) at the same time, and is your friend, is tagged.
 - **Hours stay with your own timer.** A tag never adds time by itself. A friend who was tagged but didn't lock in can choose to add the session to their own hours with `join_tagged_session()`. It copies the session's spot, times and pauses onto a new finished session of theirs. That only works once the session has ended, within 7 days, and if they had no session of their own at that time, so nobody counts twice.
+- **Tagged posts in DMs** (`20261204000058`): when a timelapse you're tagged in is posted, the database adds a `post` message (with `session_id`) from its owner to you, once per post and person (`messages_one_post_card`). Tagging on a posted session sends it right away. Removing the tag, or taking the timelapse off the feed, deletes the card. The app can't send these itself.
 - **Notifications:** `my_notifications()` gained the `tagged` kind, plus `minutes` and `claim` columns (`running`, `can_add`, `counted`). It also gained `joined` for team accounts (`is_developer`): every account created after theirs. Auto-friendships with the team start out accepted, so before this the team heard nothing about new sign-ups.
 
 ---
@@ -180,7 +181,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 `20261203000033_messages.sql`, `20261203000034_unsend_and_typing.sql`, `20261203000035_seen.sql`.
 
-- **One-to-one chats between friends.** A message is text, a GIF (GIPHY links only), or a plan card.
+- **One-to-one chats between friends.** A message is text, a GIF (GIPHY links only), a plan card, or a tagged-post card (`post`).
 - **Plan cards** are never sent by the app. The database adds one to the chat whenever someone is invited or asked again, so an invite shows up exactly once.
 - **Only the two people in a chat can read it**, and Realtime uses the same rule.
 - **Swear words are starred out** when a message is sent and again when it's shown (`src/lib/censor.ts`).

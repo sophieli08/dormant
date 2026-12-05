@@ -8,6 +8,7 @@ import { BackButton } from '@/components/IconButton';
 import { GifSheet } from '@/components/messages/GifSheet';
 import { MessageMenu } from '@/components/messages/MessageMenu';
 import { PlanCard } from '@/components/messages/PlanCard';
+import { TaggedPostCard } from '@/components/messages/TaggedPostCard';
 import { TypingDots } from '@/components/messages/TypingDots';
 import { profileHref } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
@@ -353,7 +354,8 @@ const openProfile = (id: string) => router.push(profileHref({ id, isYou: false }
 
 const gap = (a: Message, b: Message) => new Date(b.at).getTime() - new Date(a.at).getTime();
 // plan cards stand alone; texts and GIFs from the same person close together stack
-const sameGroup = (a: Message, b: Message) => a.fromMe === b.fromMe && a.kind !== 'plan' && b.kind !== 'plan' && gap(a, b) <= GROUP_WITHIN;
+const card = (m: Message) => m.kind === 'plan' || m.kind === 'post';
+const sameGroup = (a: Message, b: Message) => a.fromMe === b.fromMe && !card(a) && !card(b) && gap(a, b) <= GROUP_WITHIN;
 
 // The top of the chat: who it's with, big, and a way to their profile. In a new chat it's all there is.
 function ChatIntro({ id, name, username, avatar }: { id: string; name: string; username: string | null; avatar: ImageSourcePropType }) {
@@ -492,6 +494,16 @@ function Content({ message: m, friendFirst, selectable, joinsAfter }: ContentPro
           {m.fromMe ? 'You sent a plan invite' : 'Plan invite'}
         </AppText>
         <PlanCard planId={m.planId} fromMe={m.fromMe} />
+      </>
+    );
+  }
+  if (m.kind === 'post') {
+    return (
+      <>
+        <AppText size={12} color={colors.mutedStrong} style={{ marginBottom: 4 }}>
+          {m.fromMe ? `You tagged ${friendFirst || 'them'} in your timelapse` : `${friendFirst || 'They'} tagged you in their timelapse`}
+        </AppText>
+        <TaggedPostCard sessionId={m.sessionId} />
       </>
     );
   }
