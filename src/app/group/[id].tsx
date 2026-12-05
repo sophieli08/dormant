@@ -39,7 +39,7 @@ import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = 14;
@@ -384,9 +384,27 @@ export default function GroupPage() {
         )}
         <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
           {member
-            ? `${others > 0 ? `You and ${others} ${others === 1 ? 'other' : 'others'}` : 'Just you so far'}${nowStudying.length ? ` · ${nowStudying.length} studying now` : ''}`
+            ? `${others > 0 ? `You and ${others} ${others === 1 ? 'other' : 'others'}` : 'Just you so far'}${invited.length ? ` · ${invited.length} invited` : ''}${nowStudying.length ? ` · ${nowStudying.length} studying now` : ''}`
             : `${group.memberCount} ${group.memberCount === 1 ? 'person' : 'people'}`}
         </AppText>
+        {/* everyone's faces, so it's obvious who's in it and who's invited (the group photo only fits two):
+            people in it first, then the invited ones faded, then +N */}
+        {member && members.length + invited.length > 1 && (
+          <View style={styles.faces} accessibilityLabel={`${members.length} in the group, ${invited.length} invited`}>
+            {[...members.filter((m) => !m.isYou), ...members.filter((m) => m.isYou), ...invited].slice(0, FACES).map((m, i) => (
+              <Image
+                key={m.id}
+                source={m.avatar}
+                style={[styles.face, i > 0 && { marginLeft: -8 }, m.status === 'invited' && { opacity: 0.5 }]}
+              />
+            ))}
+            {members.length + invited.length > FACES && (
+              <View style={[styles.face, styles.moreFaces, { marginLeft: -8 }]}>
+                <AppText weight="bold" size={11} color={colors.forest}>+{members.length + invited.length - FACES}</AppText>
+              </View>
+            )}
+          </View>
+        )}
         {member && streakDays > 0 && (
           <View style={styles.streak} accessibilityLabel={`${streakDays}-day streak`}>
             <AppText size={14} weight="bold">
@@ -936,6 +954,8 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
   );
 }
 
+const FACES = 6; // faces under the group's name before +N
+
 const useStyles = makeStyles((colors) => ({
   top: { alignItems: 'center', gap: 6 },
   nameRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6 },
@@ -977,6 +997,9 @@ const useStyles = makeStyles((colors) => ({
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  faces: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+  face: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.cream, backgroundColor: colors.sageTint },
+  moreFaces: { alignItems: 'center', justifyContent: 'center' },
   cameraBadge: {
     position: 'absolute',
     right: -2,
