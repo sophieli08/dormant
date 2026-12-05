@@ -170,10 +170,10 @@ function Tab({
       style={styles.tab}
     >
       <Reanimated.View style={iconStyle}>
-        <Ionicons name={icon} size={24} color={focused ? colors.forest : colors.mutedStrong} />
+        <Ionicons name={icon} size={26} color={colors.forest} />
       </Reanimated.View>
       {/* the name under the icon, so it's clear what each one is (like BeReal) */}
-      <AppText weight={focused ? 'bold' : 'medium'} size={11} color={focused ? colors.forest : colors.mutedStrong} numberOfLines={1} style={styles.label}>
+      <AppText weight={focused ? 'bold' : 'semibold'} size={11} color={colors.forest} numberOfLines={1} style={styles.label}>
         {label}
       </AppText>
     </Pressable>
@@ -199,6 +199,6 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: TAB_H / 2,
     backgroundColor: colors.glassHighlight,
   },
-  tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  tab: { width: TAB_W, height: TAB_H, alignItems: 'center', justifyContent: 'center', gap: 0 },
   label: { lineHeight: 13 },
 }));

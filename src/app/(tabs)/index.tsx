@@ -132,7 +132,7 @@ export default function Home() {
       </View>
 
       {/* Greeting */}
-      <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 18 }}>
+      <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 2 }}>
         {greeting(firstName)}
       </Heading>
 
