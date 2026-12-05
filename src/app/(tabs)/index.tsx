@@ -4,6 +4,7 @@ import { DormPrompt } from '@/components/DormPrompt';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DormantLogo } from '@/components/DormantMark';
+import { AddPhotoBanner } from '@/components/AddPhotoBanner';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
@@ -138,6 +139,9 @@ export default function Home() {
 
       {/* website on a phone: put it on the home screen */}
       <AddToHomeScreen />
+
+      {/* still on the default profile picture: add one */}
+      {profile.data && <AddPhotoBanner hasPhoto={!!profile.data.avatarUrl} onSaved={reloadProfile} />}
 
       {/* no dorm set yet: "Where do you live?" */}
       <DormPrompt onSet={reloadSpots} />
