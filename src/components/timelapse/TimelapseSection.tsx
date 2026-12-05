@@ -293,7 +293,13 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         // recording on your other device: its live picture, and "Continue here"
         <View style={styles.previewRow}>
           <View style={styles.remoteTile}>
-            <Image source={{ uri: handoff.remote.image }} style={{ width: '100%', height: '100%' }} accessibilityLabel={`What your ${handoff.remote.name} is recording`} />
+            {handoff.remote.image ? (
+              <Image source={{ uri: handoff.remote.image }} style={{ width: '100%', height: '100%' }} accessibilityLabel={`What your ${handoff.remote.name} is recording`} />
+            ) : (
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="videocam-outline" size={26} color="rgba(255,255,255,0.7)" />
+              </View>
+            )}
             <View style={styles.liveBadge}>
               <View style={styles.liveDot} />
               <AppText weight="semibold" size={12} color={colors.white}>{handoff.remote.name}</AppText>

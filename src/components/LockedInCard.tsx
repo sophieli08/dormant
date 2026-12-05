@@ -8,6 +8,7 @@ import { pauseSession, resumeSession } from '@/lib/api';
 import { elapsedMs, formatClock } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import type { StudySession } from '@/types';
+import { useRecordingElsewhere } from '@/lib/handoff';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -61,6 +62,8 @@ export function LockedInCard({ session, onChange, shortName }: Props) {
   }
 
   const openTimer = () => router.push('/session', { inTransition: true });
+  // your other device has the timelapse (phone ↔ Mac): the timer has "Continue here"
+  const elsewhere = useRecordingElsewhere(session.id);
 
   return (
     <Squishy onPress={openTimer} focusable={false} squish={0.98} style={styles.card}>
@@ -86,6 +89,11 @@ export function LockedInCard({ session, onChange, shortName }: Props) {
         />
         <IconButton icon="chevron-forward" label={`Open the timer (${status} at ${session.spot.name})`} onPress={openTimer} size={50} color={text} />
       </View>
+      {elsewhere && (
+        <AppText size={13} color={text} style={{ opacity: 0.85 }}>
+          Your {elsewhere.name} is recording the timelapse. Open the timer to continue it here.
+        </AppText>
+      )}
       {failed && (
         <AppText size={13} color={text} style={{ opacity: 0.85 }}>
           Couldn’t {paused ? 'resume' : 'pause'}. Tap the button to try again.

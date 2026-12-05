@@ -75,7 +75,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Tap the spot to move the session somewhere else.
   - Pick topics.
   - **Who you're working with** (`WorkingWith.tsx`): tag friends, with or without a plan. Friends studying at the same spot are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
-  - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list).
+  - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list that scrolls past six).
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
 - **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").
 - **Timelapse:** see [Timelapse](#timelapse) below.
@@ -140,6 +140,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Full-screen view:** zooms out of the small preview like a FaceTime tile, with stop and pause buttons like the iPhone camera. Dimming options: off, dim but keep the timer, or dim everything.
 - **Leaving Dormant while recording** pauses your session, because phones stop the camera in the background. A wake lock keeps the screen on while recording. Since Dec 3, profile links don't open while recording, so tapping a friend on the timer can't leave the screen and pause it (`src/lib/recording.ts`).
 - **Phone ↔ Mac** (`src/lib/handoff.ts`): lock in and record on your phone, then open the timer on your Mac. The Mac shows what the phone is recording, live, with **Continue here**.
+  - Back and forth as often as you like: each device also says over presence which session it's recording, so the other always offers **Continue here** (a camera icon until the first live picture). A phone that was locked rejoins as soon as it's opened (after 15+ s away), and Home's session card says "Your Mac is recording the timelapse" when the timer isn't open (`useRecordingElsewhere`). One shared channel per account serves both.
   - Only the device you locked in on starts its camera by itself (`dormant.lockedInHere`), so opening the timer on the other one right after doesn't start a second, separate timelapse.
   - Continuing starts the Mac's camera straight away, so there's no gap. The phone stops and turns its timelapse so far into a short video, and the Mac decodes it back into photos ahead of its own. It's one timelapse.
   - The phone then shows what the Mac is recording, and can take it back the same way.

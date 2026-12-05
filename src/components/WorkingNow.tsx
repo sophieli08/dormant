@@ -12,10 +12,13 @@ import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, View } from 'react-native';
+import { LayoutChangeEvent, ScrollView, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-const SHOWN = 6; // friends listed when it's open; the rest are "+ 3 more"
+const SHOWN = 6; // rows you see when it's open; more scroll (half of the next row peeks out to show it)
+const ROW = 36;
+const ROW_GAP = 10;
+const LIST_MAX = SHOWN * (ROW + ROW_GAP) + ROW / 2;
 const EASE = { duration: 260, easing: Easing.out(Easing.cubic) };
 
 type Props = {
@@ -96,7 +99,14 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
         <Reanimated.View style={[{ overflow: 'hidden' }, !listed && { position: 'absolute', left: 0, right: 0, top: '100%' }, listStyle]} pointerEvents={open ? 'auto' : 'none'} aria-hidden={!open}>
           <View onLayout={(e: LayoutChangeEvent) => listHeight.set(e.nativeEvent.layout.height)} style={{ paddingHorizontal: 12, paddingBottom: 12, gap: 10 }}>
             <View style={{ height: 1, backgroundColor: onCamera ? 'rgba(255,255,255,0.2)' : colors.line }} />
-            {list.slice(0, SHOWN).map((f) => (
+            <ScrollView
+              style={{ maxHeight: LIST_MAX, flexGrow: 0 }}
+              contentContainerStyle={{ gap: ROW_GAP }}
+              showsVerticalScrollIndicator={list.length > SHOWN}
+              scrollEnabled={list.length > SHOWN}
+              nestedScrollEnabled
+            >
+            {list.map((f) => (
               <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 {open ? (
                   <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={36} onOpen={onOpenProfile} plain={onCamera} />
@@ -118,11 +128,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                 </AppText>
               </View>
             ))}
-            {list.length > SHOWN && (
-              <AppText size={13} color={soft}>
-                + {list.length - SHOWN} more
-              </AppText>
-            )}
+            </ScrollView>
           </View>
         </Reanimated.View>
       </Glass>

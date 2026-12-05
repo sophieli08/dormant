@@ -13,7 +13,7 @@
 // (20261204000057_timelapse_handoff.sql). Nothing goes through it but small live pictures and
 // these few messages.
 import type { RealtimeChannel } from '@supabase/supabase-js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { downloadHandoffClip, removeHandoffClip, uploadHandoffClip } from './api';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
@@ -82,6 +82,134 @@ export type RemoteRecorder = { from: string; name: string; image: string; at: nu
 // A channel being removed stays registered until the server confirms (see typing.ts, live.ts)
 const removing = new Map<string, Promise<unknown>>();
 
+// ---------- one channel for every screen ----------
+// The timer (useHandoff) and Home (useRecordingElsewhere) both listen, so they share one channel
+// per account. Each device also says, with Realtime presence, which session it's recording: that
+// stays true while the device is connected, even between the small live pictures, so your other
+// device always knows it can take over. Coming back to the app (a phone that was locked, a laptop
+// that slept) joins again straight away instead of waiting for a dead connection to time out.
+type Presence = { device: string; name: string; sessionId: string | null; recording: boolean };
+const hub = {
+  me: '' as string,
+  users: 0,
+  channel: null as RealtimeChannel | null,
+  joined: false,
+  listeners: new Set<(m: Message) => void>(),
+  watchers: new Set<() => void>(),
+  version: 0, // goes up whenever presence (or the connection) changes
+  presence: { device, name: '', sessionId: null, recording: false } as Presence,
+};
+
+function hubOpen() {
+  const topic = `timelapse:${hub.me}`;
+  const me = hub.me;
+  (removing.get(topic) ?? Promise.resolve()).then(() => {
+    if (hub.me !== me || hub.users === 0 || hub.channel) return;
+    const ch = supabase.channel(topic, { config: { private: true, presence: { key: device } } });
+    hub.channel = ch;
+    ch.on('broadcast', { event: 'handoff' }, ({ payload }: { payload: Message }) => {
+      if (payload && payload.from !== device) hub.listeners.forEach((l) => l(payload));
+    });
+    ch.on('presence', { event: 'sync' }, notify);
+    ch.subscribe((state) => {
+      if (hub.channel !== ch) return;
+      hub.joined = state === 'SUBSCRIBED';
+      if (hub.joined) void ch.track({ ...hub.presence, name: deviceName() }); // again after every rejoin
+      notify();
+    });
+  });
+}
+
+function notify() {
+  hub.version++;
+  hub.watchers.forEach((w) => w());
+}
+
+function hubClose() {
+  const ch = hub.channel;
+  hub.channel = null;
+  hub.joined = false;
+  if (!ch) return;
+  const topic = ch.topic.replace(/^realtime:/, '');
+  const removal = supabase.removeChannel(ch).finally(() => {
+    if (removing.get(topic) === removal) removing.delete(topic);
+  });
+  removing.set(topic, removal);
+}
+
+function hubSend(payload: Message) {
+  if (hub.joined) void hub.channel?.send({ type: 'broadcast', event: 'handoff', payload });
+}
+
+function hubTrack(next: Partial<Presence>) {
+  hub.presence = { ...hub.presence, ...next };
+  if (hub.joined) void hub.channel?.track({ ...hub.presence, name: deviceName() });
+}
+
+// Another device of yours recording this session, from presence. `version` is only there so a
+// memoizing compiler sees that the answer changes when presence does.
+function recorderFor(sessionId: string, version: number): { from: string; name: string } | null {
+  void version;
+  const state = hub.channel?.presenceState<Presence>() ?? {};
+  for (const metas of Object.values(state)) {
+    const p = metas[metas.length - 1];
+    if (p && p.device !== device && p.recording && p.sessionId === sessionId) return { from: p.device, name: p.name };
+  }
+  return null;
+}
+
+function useHub(me: string | undefined) {
+  useEffect(() => {
+    if (!me || !device) return;
+    if (hub.me !== me) {
+      hubClose();
+      hub.me = me;
+    }
+    hub.users++;
+    if (hub.users === 1 || !hub.channel) hubOpen();
+    return () => {
+      hub.users--;
+      if (hub.users === 0) hubClose();
+    };
+  }, [me]);
+}
+
+// back to the app after a while away: join again now (the old connection may have died while the
+// phone was locked). Not after a quick look at another tab: a handoff could be mid-message.
+const AWAY_REJOIN = 15_000;
+if (typeof window !== 'undefined') {
+  let hiddenAt = 0;
+  const rejoin = () => {
+    hubClose();
+    hubOpen();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+    else if (hub.users > 0 && (!hub.joined || (hiddenAt && Date.now() - hiddenAt > AWAY_REJOIN))) rejoin();
+  });
+  window.addEventListener('online', () => hub.users > 0 && rejoin());
+}
+
+function subscribeHub(listener: () => void) {
+  hub.watchers.add(listener);
+  return () => {
+    hub.watchers.delete(listener);
+  };
+}
+
+/** The presence version: a component using it draws again whenever presence changes. */
+function useHubPresence() {
+  return useSyncExternalStore(subscribeHub, () => hub.version, () => 0);
+}
+
+/** Home: is your other device recording this session's timelapse? ("Recording on your Mac") */
+export function useRecordingElsewhere(sessionId: string | undefined) {
+  const me = useAuth().user?.id;
+  useHub(me);
+  const version = useHubPresence();
+  return sessionId ? recorderFor(sessionId, version) : null;
+}
+
 /** On the timer: what your other device is recording (remote), and moving the timelapse between them. */
 export function useHandoff(sessionId: string, controls: HandoffControls) {
   const me = useAuth().user?.id;
@@ -89,7 +217,8 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   const [status, setStatus] = useState<{ text: string; percent?: number } | null>(null);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
-  const channel = useRef<RealtimeChannel | null>(null);
+  useHub(me);
+  const presenceVersion = useHubPresence();
   const control = useRef(controls);
   useEffect(() => {
     control.current = controls;
@@ -99,7 +228,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   const handingTo = useRef<{ to: string; name: string; timer?: ReturnType<typeof setTimeout> } | null>(null);
 
   function send(message: Outgoing) {
-    void channel.current?.send({ type: 'broadcast', event: 'handoff', payload: { ...message, from: device, sessionId } });
+    hubSend({ ...message, from: device, sessionId } as Message);
   }
 
   // ---------- giving it to the other device ----------
@@ -147,8 +276,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   }
 
   // ---------- taking it from the other device ----------
-  async function takeOver() {
-    const from = remote;
+  async function takeOver(from: RemoteRecorder | null) {
     if (!from || waitingFor.current) return;
     setError(undefined);
     setNotice(undefined);
@@ -214,17 +342,12 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
 
   // ---------- the channel ----------
   useEffect(() => {
-    if (!me || !device) return;
-    const topic = `timelapse:${me}`;
-    let cancelled = false;
-    let opened: RealtimeChannel | undefined;
-
-    function onMessage({ payload: m }: { payload: Message }) {
-      if (!m || m.from === device || m.sessionId !== sessionId) return;
+    function onMessage(m: Message) {
+      if (m.sessionId !== sessionId) return;
       switch (m.type) {
         case 'preview':
-          // two recording at once (from before this existed): leave them be
-          if (!control.current.recording && !waitingFor.current) setRemote({ from: m.from, name: m.name, image: m.image, at: Date.now() });
+          // two recording at once (from before this existed): leave them be. Mid-handover: not yet.
+          if (!control.current.recording && !waitingFor.current && !handingTo.current) setRemote({ from: m.from, name: m.name, image: m.image, at: Date.now() });
           return;
         case 'takeover':
           if (m.to === device) void handOver(m.from, m.name);
@@ -260,7 +383,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
           handingTo.current = null;
           void deleteTimelapse(sessionId).catch(() => {}); // the other device has all of it now
           setStatus(null);
-          setNotice(`Your ${giving.name} is recording now. Your timelapse so far went with it.`);
+          setNotice(`Your ${giving.name} is recording now. Your timelapse so far went with it. You can take it back here any time.`);
           return;
         }
         case 'import_failed': {
@@ -275,35 +398,27 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
         }
       }
     }
-
-    (removing.get(topic) ?? Promise.resolve()).then(() => {
-      if (cancelled) return;
-      opened = supabase.channel(topic, { config: { private: true } }).on('broadcast', { event: 'handoff' }, onMessage);
-      const ch = opened;
-      ch.subscribe((state) => {
-        if (state === 'SUBSCRIBED' && !cancelled) channel.current = ch;
-      });
-    });
-
+    hub.listeners.add(onMessage);
     return () => {
-      cancelled = true;
-      const ch = opened;
-      if (channel.current === ch) channel.current = null;
-      if (ch) {
-        const removal = supabase.removeChannel(ch).finally(() => {
-          if (removing.get(topic) === removal) removing.delete(topic);
-        });
-        removing.set(topic, removal);
-      }
+      hub.listeners.delete(onMessage);
     };
-  }, [me, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- handlers read refs
+  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- handlers read refs
 
-  // the other device stopped sending pictures: it isn't recording anymore
+  // tell your other devices whether this one is recording this session
   useEffect(() => {
-    if (!remote) return;
-    const timer = setTimeout(() => setRemote((r) => (r && Date.now() - r.at >= LIVE_FOR ? null : r)), LIVE_FOR);
+    hubTrack({ sessionId, recording: controls.recording });
+  }, [sessionId, controls.recording]);
+  useEffect(() => () => hubTrack({ sessionId: null, recording: false }), [sessionId]);
+
+  // the other device stopped sending pictures: draw again when its last one goes stale (presence
+  // may still say it's recording: then its last picture stays up)
+  const [staleAt, setStaleAt] = useState<number>(); // the picture (by its time) that went stale
+  const remoteAt = remote?.at;
+  useEffect(() => {
+    if (!remoteAt) return;
+    const timer = setTimeout(() => setStaleAt(remoteAt), LIVE_FOR);
     return () => clearTimeout(timer);
-  }, [remote]);
+  }, [remoteAt]);
 
   // while recording here: a small live picture for your other devices
   useEffect(() => {
@@ -317,7 +432,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     const ctx = canvas.getContext('2d', { alpha: false })!;
     const timer = setInterval(() => {
       const stream = cameraStream();
-      if (!stream || !channel.current || document.visibilityState !== 'visible' || handingTo.current) return;
+      if (!stream || !hub.joined || document.visibilityState !== 'visible' || handingTo.current) return;
       if (video.srcObject !== stream) {
         video.srcObject = stream;
         video.play().catch(() => {});
@@ -346,8 +461,15 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     if (handingTo.current?.timer) clearTimeout(handingTo.current.timer);
   }, []);
 
-  // recording here: whatever the other device was showing is old news
-  return { remote: controls.recording ? null : remote, status, notice, error, takeOver };
+  // Who's recording: presence (always up to date), or a fresh live picture (an older app version).
+  // Recording here, or mid-handover: nothing to take over.
+  const recorder = recorderFor(sessionId, presenceVersion);
+  const fresh = remote && staleAt !== remote.at ? remote : null;
+  const shown: RemoteRecorder | null = recorder
+    ? { from: recorder.from, name: recorder.name, image: remote?.from === recorder.from ? remote.image : '', at: remote?.at ?? 0 }
+    : fresh;
+  const busy = controls.recording || !!status; // status is up whenever a handover is under way
+  return { remote: busy ? null : shown, status, notice, error, takeOver: () => takeOver(shown) };
 }
 
 function toJpeg(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
