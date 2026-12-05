@@ -4,12 +4,11 @@ import { formatClock } from '@/lib/format';
 import { updateSettings, useSettings, type TimelapseDimming } from '@/lib/settings';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { GlassButton } from '@/components/GlassButton';
-import { IconButton } from '@/components/IconButton';
 import { WorkingNow } from '@/components/WorkingNow';
 import { isComputer } from '@/lib/device';
 import { TimelapseCamera } from './TimelapseCamera';
@@ -40,6 +39,7 @@ type Props = {
 
 const END_SIZE = 76; // the big stop button, like the camera app's record button
 const SIDE_SIZE = 52; // pause / resume beside it
+const TOP_SIZE = 44; // the two buttons at the top
 
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile. Along the bottom,
 // like the iPhone camera while it records: a big stop button in the middle (ends the session) and
@@ -146,10 +146,15 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
           pointerEvents={dimmed ? 'none' : 'box-none'}
           aria-hidden={dimmed}
         >
+          {/* glass circles like the pause and stop buttons, with iPhone-style icons: … for options, ⌄ to shrink it back */}
           {onComputer ? <View /> : (
-            <IconButton icon="settings-outline" label="Dimming settings" onPress={() => { setIdle(false); setSettingsOpen(!settingsOpen); }} size={48} disabled={dimmed} onMedia />
+            <GlassButton label="Screen dimming" onPress={() => { setIdle(false); setSettingsOpen(!settingsOpen); }} size={TOP_SIZE}>
+              <Ionicons name="ellipsis-horizontal" size={22} color="#FFFFFF" aria-hidden />
+            </GlassButton>
           )}
-          <IconButton icon="contract" label="Back to the small preview" onPress={close} size={48} iconSize={24} disabled={dimmed} onMedia />
+          <GlassButton label="Back to the small preview" onPress={close} size={TOP_SIZE}>
+            <Ionicons name="chevron-down" size={22} color="#FFFFFF" style={{ marginTop: 2 }} aria-hidden />
+          </GlassButton>
         </Reanimated.View>
 
         {/* friends studying right now (hidden with the buttons while dimmed) */}
@@ -176,11 +181,14 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
             <View style={{ width: SIDE_SIZE }} />
           </Reanimated.View>
         )}
+        {/* an iPhone pull-down menu: frosted dark glass, the tick on the left, thin lines between */}
         {settingsOpen && (
-          <View style={[styles.settings, { top: insets.top + 66, backgroundColor: colors.surface }]}>
-            <AppText size={16} weight="bold">Screen dimming</AppText>
-            <AppText size={13} color={colors.mutedStrong}>After 5 seconds of inactivity</AppText>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Screen dimming">
+          <>
+            <Pressable onPress={() => setSettingsOpen(false)} accessibilityLabel="Close menu" style={StyleSheet.absoluteFill} />
+            <View style={[styles.menu, { top: insets.top + 12 + TOP_SIZE + 8 }]} accessibilityRole="radiogroup" accessibilityLabel="Screen dimming">
+              <AppText size={13} color="rgba(235,235,245,0.6)" style={styles.menuTitle}>
+                Dim the screen after 5 seconds
+              </AppText>
               {DIMMING_OPTIONS.map(({ value, label }) => (
                 <Pressable
                   key={value}
@@ -191,14 +199,16 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
                     setIdle(false);
                     setSettingsOpen(false);
                   }}
-                  style={({ pressed }) => [styles.setting, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: 'rgba(255,255,255,0.1)' }]}
                 >
-                  <AppText size={15} weight={timelapseDimming === value ? 'bold' : 'regular'}>{label}</AppText>
-                  {timelapseDimming === value && <Ionicons name="checkmark" size={18} color={colors.forest} aria-hidden />}
+                  <View style={styles.tick}>
+                    {timelapseDimming === value && <Ionicons name="checkmark" size={17} color="#FFFFFF" aria-hidden />}
+                  </View>
+                  <AppText size={17} color="#FFFFFF">{label}</AppText>
                 </Pressable>
               ))}
             </View>
-          </View>
+          </>
         )}
         {dimmed && <Pressable onPress={wake} accessibilityRole="button" accessibilityLabel="Wake screen" style={StyleSheet.absoluteFill} />}
       </Reanimated.View>
@@ -222,8 +232,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
   },
-  settings: { position: 'absolute', left: 20, width: 248, maxWidth: '90%', padding: 14, gap: 6, ...squircle(14) },
-  setting: { minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  menu: {
+    position: 'absolute',
+    left: 20,
+    width: 250,
+    maxWidth: '90%',
+    overflow: 'hidden',
+    backgroundColor: 'rgba(40,40,40,0.72)',
+    backdropFilter: 'blur(30px) saturate(180%)',
+    ...squircle(14),
+  } as ViewStyle,
+  menuTitle: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8 },
+  menuRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.15)',
+  },
+  tick: { width: 36, alignItems: 'center' },
   working: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
   controls: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36 },
   // the camera app's red rounded square, in the app's red
