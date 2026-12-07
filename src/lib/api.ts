@@ -390,7 +390,7 @@ type SessionRow = {
   project: string | null;
   project_tag: string | null;
   topics: { topic: { id: string; name: string; color: string } | null }[] | null;
-  notes: string | null;
+  note: { body: string } | null; // session_notes: only ever comes back on your own sessions
   caption: string | null;
   started_at: string;
   ended_at: string | null;
@@ -405,7 +405,10 @@ type SessionRow = {
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, notes, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
+  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
+// Your private notes: a separate table friends can't read (so they never see them). Only on
+// queries for your own sessions; on anyone else's the embed would come back empty anyway.
+const MY_SESSION_COLUMNS = `${SESSION_COLUMNS}, note:session_notes(body)`;
 
 function toSession(row: SessionRow): StudySession {
   return {
@@ -421,7 +424,7 @@ function toSession(row: SessionRow): StudySession {
     topics: (row.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
     project: row.project ?? undefined,
     projectTag: row.project_tag ?? undefined,
-    notes: row.notes ?? undefined,
+    notes: row.note?.body ?? undefined,
     caption: row.caption ?? undefined,
     startedAt: row.started_at,
     endedAt: row.ended_at,
@@ -446,7 +449,7 @@ async function myId() {
 
 /** One session (yours, or a friend's) with its spot. Used by session detail and recap. */
 export async function getSession(id: string): Promise<StudySession> {
-  const { data, error } = await supabase.from('study_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('study_sessions').select(MY_SESSION_COLUMNS).eq('id', id).maybeSingle();
   if (error) throw new Error("Couldn’t load this session. Try again.");
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
@@ -471,7 +474,7 @@ async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | n
 
   const query = supabase
     .from('study_sessions')
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .eq('user_id', me)
     .is('ended_at', null);
   if (signal) query.abortSignal(signal);
@@ -500,7 +503,7 @@ async function loadActiveSession(signal?: AbortSignal): Promise<StudySession | n
 export async function startSession(spotId: string, project?: string, mode: StudyMode = 'open', topicIds: string[] = []): Promise<StudySession> {
   const { data, error } = await supabase
     .rpc('start_session', { spot_id: spotId, project: project || null, mode, topic_ids: topicIds })
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .single();
   if (error) {
     if (/already have a session running|pick a spot|logged out/i.test(error.message)) throw new Error(error.message);
@@ -515,7 +518,7 @@ export async function startSession(spotId: string, project?: string, mode: Study
 // pause_session, resume_session, skip_break, pause_while_away and move_session return the session:
 // read it, with its spot and topics, from that same request (one trip instead of two)
 async function sessionAction(fn: string, args: Record<string, unknown>): Promise<StudySession> {
-  const { data, error } = await supabase.rpc(fn, args).select(SESSION_COLUMNS).single();
+  const { data, error } = await supabase.rpc(fn, args).select(MY_SESSION_COLUMNS).single();
   if (error) throw sessionError(error);
   return noted(toSession(data as unknown as SessionRow));
 }
@@ -551,18 +554,26 @@ export async function updateSession(
       return getSession(sessionId); // only the topics changed
     }
   }
-  const update: { project?: string | null; project_tag?: string | null; notes?: string | null } = {};
+  const failed = "Couldn’t save your changes. Check your connection and try again.";
+  if (changes.notes !== undefined) {
+    const body = changes.notes.trim();
+    const { error } = body
+      ? await supabase.from('session_notes').upsert({ session_id: sessionId, body, updated_at: new Date().toISOString() })
+      : await supabase.from('session_notes').delete().eq('session_id', sessionId);
+    if (error) throw new Error(failed);
+    if (changes.project === undefined && changes.projectTag === undefined) return getSession(sessionId);
+  }
+  const update: { project?: string | null; project_tag?: string | null } = {};
   if (changes.project !== undefined) update.project = changes.project || null;
   if (changes.projectTag !== undefined) update.project_tag = changes.projectTag || null;
-  if (changes.notes !== undefined) update.notes = changes.notes || null;
   const { data, error } = await supabase
     .from('study_sessions')
     .update(update)
     .eq('id', sessionId)
     .eq('user_id', await myId())
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .maybeSingle();
-  if (error) throw new Error("Couldn’t save your changes. Check your connection and try again.");
+  if (error) throw new Error(failed);
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
 }
@@ -625,7 +636,7 @@ function noted(session: StudySession) {
 export async function getRecentSessions(userId?: string): Promise<StudySession[]> {
   const { data, error } = await supabase
     .from('study_sessions')
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null)
     .order('started_at', { ascending: false })
@@ -1002,7 +1013,7 @@ export async function getSessionsOnDay(day: string, userId?: string): Promise<St
   to.setUTCDate(to.getUTCDate() + 2);
   const { data, error } = await supabase
     .from('study_sessions')
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null)
     .gte('started_at', from.toISOString())
@@ -1016,7 +1027,7 @@ export async function getSessionsOnDay(day: string, userId?: string): Promise<St
 export async function getSessionHistory(next?: string, userId?: string): Promise<{ sessions: StudySession[]; next: string | null }> {
   let query = supabase
     .from('study_sessions')
-    .select(SESSION_COLUMNS)
+    .select(MY_SESSION_COLUMNS)
     .eq('user_id', userId ?? (await myId()))
     .not('ended_at', 'is', null);
   if (next) query = query.lt('started_at', next);
