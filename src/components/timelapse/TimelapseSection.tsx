@@ -4,7 +4,6 @@ import { GlassSwitch } from '@/components/GlassSwitch';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { elapsedMs, formatMinutes, type SessionClock } from '@/lib/format';
-import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { browserPermission } from '@/lib/browserPermissions';
 import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, currentCameraId, listCameras, startCamera, stopCamera, switchCamera, useCamera, type CameraChoice } from '@/lib/webCamera';
@@ -47,7 +46,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
   const colors = useColors();
   const styles = useStyles();
   const { live, storageFull } = useCamera();
-  const [on, setOn] = useState(false); // turns on by itself right after you lock in (unless Profile → Timelapse is off)
+  const [on, setOn] = useState(false); // turns on by itself right after you lock in
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string>(); // red line under the switch
   const [notice, setNotice] = useState<string>(); // green line: "Paused while you were away..."
@@ -111,7 +110,8 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
     resumeRecording: () => turnOn('resume'),
   });
 
-  // When the timer opens: start by itself right after you lock in (Profile → Timelapse "On"),
+  // When the timer opens: start by itself right after you lock in, for everyone (the browser asks for the
+  // camera if it hasn't been allowed yet; if it's blocked, the line under the switch says how to allow it),
   // or pick the timelapse back up if this session already has photos (the tab was closed or reloaded).
   // Only on the device you locked in on: opening the timer on your other device (phone ↔ Mac) right
   // after shouldn't start a second, separate timelapse (that one shows "Continue here" instead).
@@ -124,7 +124,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
     countFrames(sessionId)
       .catch(() => 0)
       .then(async (saved) => {
-        if (cancelled || (saved === 0 && !(startedFresh.current && getSettings().timelapse))) return;
+        if (cancelled || (saved === 0 && !startedFresh.current)) return;
         // another tab of this browser is already recording it (same photos): show that tab's picture instead
         if (await recordingInAnotherTab(sessionId)) return;
         if (saved > 0 && pausedNow.current) {

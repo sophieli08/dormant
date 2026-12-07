@@ -25,7 +25,6 @@ import {
   APPEARANCE_OPTIONS,
   FOCUS_OPTIONS,
   labelOf,
-  TIMELAPSE_OPTIONS,
   VISIBILITY_OPTIONS,
 } from '@/lib/settingOptions';
 import { updateSettings, useSettings } from '@/lib/settings';
@@ -47,7 +46,7 @@ const NEAREST = 'nearest'; // Lock in suggests: the nearest spot (otherwise a sp
 const CARD_RADIUS = 18;
 const CARD_PADDING = 4;
 
-type Sheet = 'photo' | 'focus' | 'suggest' | 'dorm' | 'timelapse' | 'visibility' | 'appearance' | null;
+type Sheet = 'photo' | 'focus' | 'suggest' | 'dorm' | 'visibility' | 'appearance' | null;
 
 // Your profile: stats on top, then the settings that matter.
 export default function ProfileScreen() {
@@ -386,7 +385,6 @@ export default function ProfileScreen() {
               onPress={() => setSheet('suggest')}
             />
             <Row icon="bed-outline" label="Dorm" value={houses.data?.find((h) => h.name === dorm)?.shortName ?? 'None'} onPress={() => setSheet('dorm')} />
-            <Row icon="camera-outline" label="Timelapse" value={settings.timelapse ? 'On' : 'Off'} onPress={() => setSheet('timelapse')} />
           </Section>
 
           {/* The Dormant team only: spots people pitched, to add for everyone */}
@@ -494,14 +492,6 @@ export default function ProfileScreen() {
             ]}
             selected={dorm ?? null}
             onSelect={saveDorm}
-            onClose={() => setSheet(null)}
-          />
-          <OptionSheet
-            visible={sheet === 'timelapse'}
-            title="Timelapse"
-            options={TIMELAPSE_OPTIONS}
-            selected={settings.timelapse}
-            onSelect={(timelapse) => updateSettings({ timelapse })}
             onClose={() => setSheet(null)}
           />
           <OptionSheet

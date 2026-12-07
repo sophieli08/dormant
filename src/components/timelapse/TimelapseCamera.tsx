@@ -78,8 +78,9 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
         muted
         onLoadedMetadata={sideways}
         onResize={sideways}
-        // a sideways camera shows whole, with black bars, the way it's recorded (webRecorder.ts)
-        style={{ width: '100%', height: '100%', objectFit: wide ? 'contain' : 'cover', transform: 'scaleX(-1)', display: 'block', background: '#000' }}
+        // the small preview shows a sideways camera whole, with black bars, the way it's recorded
+        // (webRecorder.ts); full screen fills the screen
+        style={{ width: '100%', height: '100%', objectFit: wide && !large ? 'contain' : 'cover', transform: 'scaleX(-1)', display: 'block', background: '#000' }}
       />
       {!stream && (
         // the camera is off (the session is paused, or it's turning on)
