@@ -4,7 +4,7 @@ import { decodedFrames, FRAME_HEIGHT, FRAME_WIDTH, type FrameSequence, type Time
 import Ionicons from '@/components/Ionicons';
 import { useCachedVideo } from '@/lib/videoCache';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 type Props = {
   media: TimelapseMedia;
@@ -15,12 +15,16 @@ type Props = {
 };
 const DOUBLE_TAP_MS = 260;
 export type TapPoint = { pageX: number; pageY: number };
+type FrameSeek = { sequence: FrameSequence; index: number };
 const surface = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } as const;
 
 export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = false }: Props) {
   const styles = useStyles();
   const fill = useRef<HTMLDivElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [frameSeek, setFrameSeek] = useState<FrameSeek>();
   const [localPlaying, setPlaying] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -31,7 +35,19 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   const src = useCachedVideo('video' in media ? media.video : undefined, attempt);
   const progress = useCallback((value: number) => {
     if (fill.current) fill.current.style.transform = `scaleX(${value})`;
+    if (slider.current) slider.current.value = String(value * 100);
   }, []);
+
+  function seek(fraction: number) {
+    if ('video' in media) {
+      const v = video.current;
+      if (!v || !Number.isFinite(v.duration) || v.duration <= 0) return;
+      v.currentTime = fraction * v.duration;
+    } else {
+      setFrameSeek({ sequence: media, index: Math.round(fraction * (media.frames.length - 1)) });
+    }
+    progress(fraction);
+  }
 
   // Plays on its own, muted, on a loop. A phone can refuse to start a video by itself (iPhones in
   // Low Power Mode, or before you've touched the page): that isn't you pausing it, so it tries again
@@ -39,7 +55,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (!playing || held) {
+    if (!playing || held || scrubbing) {
       v.pause();
       return;
     }
@@ -58,7 +74,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       events.forEach((e) => window.removeEventListener(e, start, true));
       document.removeEventListener('visibilitychange', start);
     };
-  }, [playing, held, media, attempt, src]);
+  }, [playing, held, scrubbing, media, attempt, src]);
 
   // With a double tap: the second touch counts the moment your finger comes down (not when it
   // lifts), so the heart shows right away. A single tap waits a moment to make sure it's single.
@@ -101,6 +117,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       return;
     }
     if (failed) {
+      setScrubbing(false);
       setFailed(false);
       setAttempt((n) => n + 1);
       onChange(true);
@@ -108,7 +125,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
   }
 
   return (
-    <Pressable onPress={press} onPressIn={down} style={[styles.frame, { touchAction: 'manipulation' } as ViewStyle]} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'}>
+    <View style={styles.frame}>
       {'video' in media ? (
         src ? (
           <video key={attempt} ref={video} src={src} poster={cover ?? undefined} style={surface} loop muted playsInline preload="auto"
@@ -123,7 +140,7 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       ) : (
         <>
           {cover && <img alt="" src={cover} style={{ ...surface, position: 'absolute' }} />}
-          <SequenceCanvas key={attempt} sequence={media} playing={playing && !held} progress={progress} onError={onError} />
+          <SequenceCanvas key={attempt} sequence={media} seek={frameSeek} playing={playing && !held && !scrubbing} progress={progress} onError={onError} />
         </>
       )}
       {failed ? (
@@ -133,10 +150,26 @@ export function TimelapsePlayer({ media, cover, playback, onDoubleTap, held = fa
       ) : (
         <PauseGlass paused={!playing && !held} />
       )}
+      <Pressable onPress={press} onPressIn={down} style={[StyleSheet.absoluteFill, { touchAction: 'manipulation' } as ViewStyle]} accessibilityRole="button" accessibilityLabel={failed ? 'Retry timelapse' : playing ? 'Pause timelapse' : 'Play timelapse'} />
       <View style={styles.track} pointerEvents="none">
         <div ref={fill} style={{ height: '100%', background: 'white', transformOrigin: 'left', transform: 'scaleX(0)' }} />
       </View>
-    </Pressable>
+      {/* The native slider handles dragging and arrow keys over the existing four-pixel track. */}
+      {!failed && (
+        <input ref={slider} type="range" aria-label="Timelapse playback position" min={0} max={100} step={0.1} defaultValue={0}
+          style={{ position: 'absolute', left: 12, bottom: 0, width: 'calc(100% - 24px)', height: 28, margin: 0, opacity: 0, touchAction: 'none', cursor: 'pointer' }}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            clearTimeout(pendingTap.current);
+            lastDown.current = undefined;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setScrubbing(true);
+          }}
+          onLostPointerCapture={() => setScrubbing(false)}
+          onInput={(e) => seek(e.currentTarget.valueAsNumber / 100)}
+        />
+      )}
+    </View>
   );
 }
 
@@ -185,12 +218,12 @@ const PAUSE_CSS = `
 @media (prefers-reduced-motion: reduce) { @keyframes dormant-pause-in { from { opacity: 0; } } }
 `;
 
-function SequenceCanvas({ sequence, playing, progress, onError }: {
-  sequence: FrameSequence; playing: boolean; progress: (value: number) => void; onError: () => void;
+function SequenceCanvas({ sequence, seek, playing, progress, onError }: {
+  sequence: FrameSequence; seek?: FrameSeek; playing: boolean; progress: (value: number) => void; onError: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const shown = useRef(0);
-  useEffect(() => { shown.current = 0; }, [sequence]);
+  useEffect(() => { shown.current = seek?.sequence === sequence ? seek.index : 0; }, [sequence, seek]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
@@ -228,7 +261,7 @@ function SequenceCanvas({ sequence, playing, progress, onError }: {
     }
     void run().catch(() => { if (active) onError(); });
     return () => { active = false; cancelAnimationFrame(raf); wake?.(); };
-  }, [sequence, playing, progress, onError]);
+  }, [sequence, seek, playing, progress, onError]);
   return <canvas ref={canvas} width={FRAME_WIDTH} height={FRAME_HEIGHT} style={{ ...surface, position: 'relative' }} />;
 }
 
