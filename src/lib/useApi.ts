@@ -34,17 +34,37 @@ export function useApi<T>(fn: () => Promise<T>, deps: unknown[] = [], remember?:
 
   useEffect(() => {
     let cancelled = false; // set when a newer request starts, so an old slow answer is ignored
-    fn()
-      .then((data) => {
-        if (memory) remembered.set(memory, data);
-        if (!cancelled) setResult({ request, key, data });
-      })
-      .catch((e) => {
-        const error = e instanceof Error ? e : new Error(String(e));
-        if (!cancelled) setResult((prev) => ({ request, key, data: prev?.key === key ? prev.data : undefined, error }));
-      });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let whenOnline: (() => void) | undefined;
+    const fail = (e: unknown) => {
+      const error = e instanceof Error ? e : new Error(String(e));
+      if (!cancelled) setResult((prev) => ({ request, key, data: prev?.key === key ? prev.data : undefined, error }));
+    };
+    const load = (again: boolean) =>
+      fn()
+        .then((data) => {
+          if (memory) remembered.set(memory, data);
+          if (!cancelled) setResult({ request, key, data });
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          if (!again) return fail(e);
+          // One more try. A phone coming back to the app often has no connection for a moment, so
+          // the reloads it starts fail: offline, show the error and try again once it's back; online,
+          // try again shortly before showing it.
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            fail(e);
+            whenOnline = () => load(false);
+            window.addEventListener('online', whenOnline, { once: true });
+          } else {
+            retry = setTimeout(() => load(false), 1500);
+          }
+        });
+    load(true);
     return () => {
       cancelled = true;
+      clearTimeout(retry);
+      if (whenOnline) window.removeEventListener('online', whenOnline);
     };
     // `fn` is a new function on every render, so only re-run when the request id changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
