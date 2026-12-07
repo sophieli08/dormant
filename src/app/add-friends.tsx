@@ -4,6 +4,7 @@ import { BackButton, IconButton } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { LoadMoreWhenSeen } from '@/components/LoadMoreWhenSeen';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
 import { PillButton } from '@/components/PillButton';
@@ -377,32 +378,6 @@ function usePeopleToAdd() {
   };
 }
 
-// The spinner at the end of People at Penn: coming into view (or nearly) loads the next page.
-// Keyed by how many are loaded, so each page gets a fresh one.
-function LoadMoreWhenSeen({ error, onLoad }: { error?: Error; onLoad: () => void }) {
-  const colors = useColors();
-  const styles = useStyles();
-  const spot = useRef<ComponentRef<typeof View>>(null);
-  const load = useRef(onLoad);
-  useEffect(() => {
-    load.current = onLoad;
-  });
-  useEffect(() => {
-    const node = spot.current as unknown as Element | null;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const watch = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) load.current();
-    }, { rootMargin: '600px' });
-    watch.observe(node);
-    return () => watch.disconnect();
-  }, []);
-  return (
-    <View ref={spot} style={styles.more}>
-      {error ? <ErrorMessage error={error} onRetry={onLoad} /> : <ActivityIndicator color={colors.forest} />}
-    </View>
-  );
-}
-
 function firstName(p: Person) {
   return p.name.split(' ')[0];
 }
@@ -504,7 +479,6 @@ const useStyles = makeStyles((colors) => ({
   wayIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   divider: { height: 1, backgroundColor: colors.line },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingTop: 6 },
-  more: { height: 56, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: 34,
     minWidth: 34,

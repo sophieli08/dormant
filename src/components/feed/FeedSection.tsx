@@ -2,8 +2,8 @@ import { AppText } from '@/components/AppText';
 import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
-import { Squishy } from '@/components/Squishy';
-import { makeStyles, size, spacing, squircle, useColors } from '@/constants/theme';
+import { LoadMoreWhenSeen } from '@/components/LoadMoreWhenSeen';
+import { makeStyles, size, spacing, useColors } from '@/constants/theme';
 import { getFeed, type FeedCursor } from '@/lib/api';
 import { countFrames } from '@/lib/webFrames';
 import type { FeedPost } from '@/types';
@@ -47,10 +47,9 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
   const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible', () => false);
   const [posts, setPosts] = useState<FeedItem[]>();
   const [next, setNext] = useState<FeedCursor | null>(null);
-  const [loadingMoreVersion, setLoadingMoreVersion] = useState<number>();
   const [error, setError] = useState<Error>();
+  const [moreError, setMoreError] = useState<Error>(); // loading the next page failed: Try again at the bottom
   const loadMore = useRef<AbortController | null>(null);
-  const loadingMore = loadingMoreVersion === version;
 
   // first page (again on every refresh)
   useEffect(() => {
@@ -61,6 +60,7 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
         setPosts(page.posts);
         setNext(page.next);
         setError(undefined);
+        setMoreError(undefined);
       })
       .catch((e) => !cancelled && setError(e as Error))
       .finally(() => {
@@ -77,19 +77,16 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
     if (!next || loading || loadMore.current) return;
     const request = new AbortController();
     loadMore.current = request;
-    setLoadingMoreVersion(version);
+    setMoreError(undefined);
     return await attempt(async () => {
       const page = await loadFeed(own, next, userId);
       if (request.signal.aborted) return;
       setPosts((old) => [...(old ?? []), ...page.posts]);
       setNext(page.next);
     }, (e) => {
-      if (!request.signal.aborted) setError(e as Error);
+      if (!request.signal.aborted) setMoreError(e as Error);
     }, () => {
-      if (loadMore.current === request) {
-        loadMore.current = null;
-        setLoadingMoreVersion(undefined);
-      }
+      if (loadMore.current === request) loadMore.current = null;
     });
   }
 
@@ -112,22 +109,12 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
           <PostCard post={p} localTimelapse={p.localTimelapse} feedActive={focused && visible} />
         </Appear>
       ))}
-      {next && (
-        <Squishy onPress={more} disabled={loading || loadingMore} squish={0.95} accessibilityRole="button" style={styles.more}>
-          {loadingMore ? (
-            <ActivityIndicator color={colors.forest} />
-          ) : (
-            <AppText weight="semibold" size={15}>
-              Show more
-            </AppText>
-          )}
-        </Squishy>
-      )}
+      {/* reaching the bottom loads the next page; a fresh one per page and per refresh */}
+      {posts && next && <LoadMoreWhenSeen key={`${version}-${posts.length}-${loading}`} error={moreError} onLoad={() => void more()} />}
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   feed: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: spacing.section },
-  more: { height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, ...squircle(14) },
 }));
