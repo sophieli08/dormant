@@ -58,7 +58,7 @@ const BOARD_TITLE: Record<HoursRange, { title: string; note: string | null; tota
 
 const JOIN_MODES: { value: GroupJoinMode; label: string }[] = [
   { value: 'approve', label: 'Ask first' },
-  { value: 'open', label: 'Join straight away' },
+  { value: 'open', label: 'Anyone' },
 ];
 
 const openChat = (id: string) => slide('forward', () => router.push({ pathname: '/messages/group/[id]', params: { id } }));
@@ -928,15 +928,15 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
       <View style={styles.settingRow}>
         <View style={{ flex: 1 }}>
           <AppText weight="semibold" size={15}>
-            Study updates in the chat
+            Lock-ins in chat
           </AppText>
           <AppText size={13} color={colors.mutedStrong}>
-            Like “Ryan locked in at Van Pelt”. Only hides them for you.
+            “Ryan locked in at Van Pelt”
           </AppText>
         </View>
         <GlassSwitch
           value={!mute}
-          accessibilityLabel="Study updates in the chat"
+          accessibilityLabel="Lock-ins in chat"
           onValueChange={(on) => {
             setMute(!on);
             onChange(() => muteGroupActivity(group.id, !on));
@@ -948,7 +948,7 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
           <View style={styles.divider} />
           <View style={{ gap: 8, paddingVertical: 10 }}>
             <AppText weight="semibold" size={15}>
-              People with the invite link
+              Who can join with the link
             </AppText>
             <SegmentedControl
               options={JOIN_MODES}
@@ -958,9 +958,6 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
                 onChange(() => updateGroupSettings(group.id, { joinMode: value }));
               }}
             />
-            <AppText size={13} color={colors.mutedStrong}>
-              {mode === 'approve' ? 'They ask, and you (or whoever can invite) let them in.' : 'They’re in as soon as they tap Join.'}
-            </AppText>
           </View>
           <View style={styles.divider} />
           <View style={styles.settingRow}>
@@ -969,7 +966,7 @@ function SettingsCard({ group, onChange }: { group: Group; onChange: (action: ()
                 Only you can invite
               </AppText>
               <AppText size={13} color={colors.mutedStrong}>
-                Everyone else stops seeing Invite and the link.
+                Hides the link from everyone else
               </AppText>
             </View>
             <GlassSwitch
