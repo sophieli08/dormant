@@ -126,8 +126,8 @@ export default function Home() {
       }}
       refreshing={refresh.refreshing}
     >
-      {/* Header: logo, notifications, messages, profile */}
-      <View style={styles.header}>
+      {/* Header: logo, notifications, messages, profile (on a computer they're in the bar across the top) */}
+      {!desktop && <View style={styles.header}>
         <DormantLogo size={26} />
         <View style={styles.headerButtons}>
           {/* a little smaller than your photo, so three fit next to the logo on small phones */}
@@ -138,7 +138,7 @@ export default function Home() {
             <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
           </GlassButton>
         </View>
-      </View>
+      </View>}
 
       {/* Greeting */}
       <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 2 }}>

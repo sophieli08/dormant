@@ -1,7 +1,8 @@
 import { ActiveSessionBar } from '@/components/ActiveSessionBar';
 import { Glass, glassShadow } from '@/components/Glass';
 import { PostingPill } from '@/components/PostingPill';
-import { makeStyles, useColors } from '@/constants/theme';
+import { TopBar } from '@/components/TopBar';
+import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
 import { useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
@@ -42,6 +43,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
   const ignoreClick = useSharedValue(false); // a drag ends with a stray click on the tab it started on
   const active = useCurrentSession(); // the running session, shown as a bar above the tabs
+  const desktop = useDesktopLayout(); // wide windows: the tabs go across the top instead (TopBar.tsx)
   // keeps notifications live everywhere (the bell on Home shows the count)
   useWatchNotifications();
 
@@ -97,6 +99,25 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const scale = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] });
   const translateY = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
   const opacity = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] });
+
+  if (desktop) {
+    return (
+      <>
+        <TopBar
+          tabs={state.routes.map((route) => ({ key: route.key, label: descriptors[route.key].options.title ?? route.name }))}
+          current={state.index}
+          onSelect={selectTab}
+        />
+        {/* what's going on still floats at the bottom: posting a timelapse, the session you're in */}
+        <View pointerEvents="box-none" style={[styles.wrap, { bottom: 16 }]}>
+          <View style={styles.column}>
+            <PostingPill />
+            {active && state.routes[state.index].name !== 'index' && <ActiveSessionBar session={active} width={360} />}
+          </View>
+        </View>
+      </>
+    );
+  }
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>
