@@ -26,10 +26,8 @@ export function Crowned({ on, size, children }: { on: boolean; size: number; chi
             top: -crown * 0.55,
             left: -crown * 0.2,
             transform: [{ rotate: '-25deg' }],
-            shadowColor: '#000',
-            shadowOpacity: 0.25,
-            shadowRadius: 1.5,
-            shadowOffset: { width: 0, height: 1 },
+            // a drop shadow follows the crown's shape; a box shadow (shadowColor...) outlines the whole square on the web
+            filter: 'drop-shadow(0px 1px 1.5px rgba(0, 0, 0, 0.25))',
           }}
         >
           {/* one solid crown: three points and the band all one shape (no separate bar underneath) */}
