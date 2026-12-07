@@ -70,7 +70,9 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
   }));
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={tab ? ['top'] : ['top', 'bottom']}>
+      {/* tab screens: the floating tab bar keeps clear of the home bar itself; other screens (a
+          chat's message box, a form's button) stop above it */}
       <View {...{ dataSet: { motion: 'page' } }} style={[{ flex: 1 }, desktop && { paddingTop: 16 }, canPull && { overflow: 'hidden' }]}>
         {scroll ? (
           <Reanimated.ScrollView
