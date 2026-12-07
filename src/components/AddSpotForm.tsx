@@ -4,6 +4,7 @@ import { GlassSwitch } from '@/components/GlassSwitch';
 import { PillButton } from '@/components/PillButton';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { addMySpot } from '@/lib/api';
+import { getMyLocation } from '@/lib/location';
 import type { LatLng } from '@/lib/spots';
 import { useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
@@ -32,7 +33,10 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
     setAdding(true);
     setError(undefined);
     try {
-      const id = await addMySpot({ name, here, pitch, note });
+      // where you are isn't known yet: ask now (you just tapped Add), so the spot gets a distance
+      // ("0.2 mi away") and Lock in suggests it next time you're here
+      const where = here ?? (await getMyLocation('manual'));
+      const id = await addMySpot({ name, here: where, pitch, note });
       setPitched(pitch);
       setName('');
       setNote('');
