@@ -10,7 +10,7 @@ import type {
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
   Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
-import { frameData, LEGACY_FPS, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
+import { coverPhoto, frameData, LEGACY_FPS, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
@@ -851,7 +851,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const cover = frames[Math.floor(frames.length / 2)];
   // Fastest: upload while encoding, with the cover photo going up alongside
   const streamed = videoSupported
-    ? await Promise.all([streamClip(sessionId, `${me}/${sessionId}/clip.mp4`, sequence, progress, signal), upload('0001.jpg', cover)]).then(([ok]) => ok)
+    ? await Promise.all([streamClip(sessionId, `${me}/${sessionId}/clip.mp4`, sequence, progress, signal), coverPhoto(cover).then((photo) => upload('0001.jpg', photo))]).then(([ok]) => ok)
     : false;
   // Otherwise make the whole video, then upload it. Some browsers expose an encoder but have no
   // usable codec for this device.
@@ -867,7 +867,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   } else if (clip) {
     filename = clip.type === 'video/mp4' ? 'clip.mp4' : 'clip.webm';
     // the video and its cover photo upload side by side
-    await Promise.all([upload(filename, clip), upload('0001.jpg', cover)]);
+    await Promise.all([upload(filename, clip), coverPhoto(cover).then((photo) => upload('0001.jpg', photo))]);
     progress(0.95);
   } else {
     // Browsers without an encoder can still post a bounded, evenly sampled photo sequence.

@@ -17,6 +17,28 @@ export async function frameData(frame: FrameRef): Promise<Blob | string> {
   return typeof frame === 'string' || frame instanceof Blob ? frame : frame.read();
 }
 
+// The cover of a posted video: the photo shown until the video plays, in the feed and on cards. It
+// only shows for a moment, so it's smaller than a frame (480 × 640 at 72%, ~25–35 KB instead of
+// ~100 KB): every friend who scrolls past downloads it. Falls back to the frame as it is.
+const COVER_WIDTH = 480;
+export async function coverPhoto(frame: FrameRef): Promise<Blob> {
+  const data = await frameData(frame);
+  const photo = typeof data === 'string' ? await (await fetch(data)).blob() : data;
+  try {
+    const bitmap = await createImageBitmap(photo);
+    const scale = Math.min(1, COVER_WIDTH / bitmap.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const small = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.72));
+    return small && small.size < photo.size ? small : photo;
+  } catch {
+    return photo;
+  }
+}
+
 // spanMs: how long the camera was recording, first photo to last (photos in this browser only)
 export type FrameSequence = { frames: FrameRef[]; fps: number; spanMs?: number };
 
