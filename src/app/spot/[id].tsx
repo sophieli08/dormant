@@ -2,15 +2,17 @@ import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
+import { AddressAndLocation } from '@/components/AddressAndLocation';
+import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { spacing, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { getActiveSession, getMyProfile, getSpot, placeMySpot, removeMySpot, startSession } from '@/lib/api';
+import { amDeveloper, getActiveSession, getMyProfile, getSpot, placeMySpot, removeMySpot, setSpotAddress, startSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
-import { spotMeta, withDistances } from '@/lib/spots';
+import { spotMeta, withDistances, type LatLng } from '@/lib/spots';
 import { useLiveSpotCounts } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { useMyLocation } from '@/lib/useMyLocation';
@@ -100,6 +102,10 @@ export default function SpotDetail() {
       setPlacing(false);
     });
   }
+
+  // The team can fix a spot's address and where it is on the map (not one only you see: that's above)
+  const developer = useApi(() => amDeveloper(), []);
+  const [editing, setEditing] = useState(false);
 
   function openMaps() {
     if (!spot) return;
@@ -257,9 +263,55 @@ export default function SpotDetail() {
               <ErrorMessage error={removeError} />
             </View>
           )}
+
+          {developer.data && !spot.mine && (
+            <View style={{ marginTop: 8 }}>
+              <Button outline title="Edit address" icon="create-outline" onPress={() => setEditing(true)} />
+              <BottomSheet visible={editing} title={`Where is ${spot.name}?`} onClose={() => setEditing(false)}>
+                {/* mounted only while open, so it starts from what's saved each time */}
+                {editing && (
+                  <EditAddress
+                    spotId={spot.id}
+                    address={spot.address}
+                    where={spot.latitude != null && spot.longitude != null ? { latitude: spot.latitude, longitude: spot.longitude } : null}
+                    onSaved={() => {
+                      setEditing(false);
+                      reload();
+                    }}
+                  />
+                )}
+              </BottomSheet>
+            </View>
+          )}
         </>
       )}
     </Screen>
+  );
+}
+
+// The Edit address sheet's form (the team): type the address to put it there on the map, or use where you are
+function EditAddress({ spotId, address: saved, where: savedWhere, onSaved }: { spotId: string; address: string; where: LatLng | null; onSaved: () => void }) {
+  const [address, setAddress] = useState(saved);
+  const [where, setWhere] = useState(savedWhere);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<Error>();
+  async function save() {
+    setSaving(true);
+    setError(undefined);
+    await attempt(async () => {
+      await setSpotAddress(spotId, address, where);
+      onSaved();
+    }, (e) => {
+      setError(e as Error);
+      setSaving(false);
+    });
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <AddressAndLocation address={address} onAddress={setAddress} where={where} onWhere={setWhere} savedAs="Where it is now" lookUpFirst={!savedWhere} />
+      <ErrorMessage error={error} />
+      <Button title="Save" onPress={save} loading={saving} />
+    </View>
   );
 }
 

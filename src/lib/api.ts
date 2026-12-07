@@ -154,6 +154,12 @@ export async function placeMySpot(spotId: string, here: { latitude: number; long
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t move that spot. Try again.");
 }
 
+/** The team changes a spot's address and where it is on the map (a spot on everyone's list). */
+export async function setSpotAddress(spotId: string, address: string, where: { latitude: number; longitude: number } | null): Promise<void> {
+  const { error } = await supabase.rpc('set_spot_address', { spot: spotId, address, lat: where?.latitude ?? null, lng: where?.longitude ?? null });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t save the address. Try again.");
+}
+
 // ---------- Reviewing spot pitches (developers, 20261204000060) ----------
 
 export type SpotHours = { opens: string; closes: string } | 'open24' | 'closed';

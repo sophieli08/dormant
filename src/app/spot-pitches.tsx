@@ -1,3 +1,4 @@
+import { AddressAndLocation } from '@/components/AddressAndLocation';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -14,9 +15,7 @@ import {
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { shrinkSpotPhoto } from '@/lib/spotPhoto';
-import { milesBetween } from '@/lib/spots';
 import { useApi } from '@/lib/useApi';
-import { useMyLocation } from '@/lib/useMyLocation';
 import type { Feature } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
 import { createElement, useState } from 'react';
@@ -73,7 +72,6 @@ export default function SpotPitches() {
 function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const here = useMyLocation();
   const spots = useApi(() => getSpots(), [], 'spots');
   const buildings = [...new Set((spots.data ?? []).filter((s) => !s.mine && s.building).map((s) => s.building!))].sort();
 
@@ -85,7 +83,6 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
   const [building, setBuilding] = useState(pitch.building);
   const [choosingBuilding, setChoosingBuilding] = useState(false);
   const [where, setWhere] = useState(pitch.latitude != null && pitch.longitude != null ? { latitude: pitch.latitude, longitude: pitch.longitude } : null);
-  const [movedHere, setMovedHere] = useState(false);
   const [week, setWeek] = useState<SpotHours[]>(pitch.week);
   const [features, setFeatures] = useState<Feature[]>(pitch.features);
   const [photo, setPhoto] = useState<{ file: string | null; preview?: string; blob?: Blob }>({ file: pitch.photo, preview: pitch.photoUrl });
@@ -139,13 +136,6 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
   }
 
   const setDay = (i: number, h: SpotHours) => setWeek((w) => w.map((d, j) => (j === i ? h : d)));
-  const away = where && here ? milesBetween(here, where) : null;
-  const whereLine = !where
-    ? 'No location yet: Lock in can’t suggest it until it has one'
-    : movedHere
-      ? 'Where you are now'
-      : `Where ${pitch.by.name.split(' ')[0]} added it${away != null ? ` · ${Math.max(0.1, Math.round(away * 10) / 10)} mi from you` : ''}`;
-
   return (
     <View style={styles.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -204,31 +194,14 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
           <Field label="About">
             <Input value={about} onChangeText={setAbout} maxLength={300} multiline placeholder="What it’s like: quiet upstairs, busy at lunch…" style={{ minHeight: 72, paddingTop: 10 }} />
           </Field>
-          <Field label="Address">
-            <Input value={address} onChangeText={setAddress} maxLength={120} placeholder="3606 Chestnut Street" />
-          </Field>
-
-          <Field label="Location">
-            <AppText size={14} color={colors.mutedStrong}>
-              {whereLine}
-            </AppText>
-            {here && (
-              <Squishy
-                onPress={() => {
-                  setWhere(here);
-                  setMovedHere(true);
-                }}
-                squish={0.95}
-                accessibilityRole="button"
-                style={styles.smallButton}
-              >
-                <Ionicons name="navigate-outline" size={16} color={colors.forest} />
-                <AppText weight="semibold" size={14}>
-                  Use where I am now
-                </AppText>
-              </Squishy>
-            )}
-          </Field>
+          <AddressAndLocation
+            address={address}
+            onAddress={setAddress}
+            where={where}
+            onWhere={setWhere}
+            savedAs={`Where ${pitch.by.name.split(' ')[0]} added it`}
+            lookUpFirst={pitch.latitude == null}
+          />
 
           <Field label="In a building (groups it under “Where in …?”)">
             <Squishy onPress={() => setChoosingBuilding(true)} squish={0.97} accessibilityRole="button" style={[styles.input, styles.select]}>
