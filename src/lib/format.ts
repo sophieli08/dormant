@@ -71,8 +71,9 @@ export function formatCountdown(ms: number) {
 
 // How long a session has been studied so far, in ms: (now, or when the pause started) − start − earlier pauses.
 // Worked out from the clock, so it stays right after leaving the screen or reopening the app.
+export type SessionClock = { startedAt: string; pausedAt: string | null; pausedSeconds: number };
 export function elapsedMs(
-  session: { startedAt: string; pausedAt: string | null; pausedSeconds: number },
+  session: SessionClock,
   now = Date.now(),
 ) {
   const end = session.pausedAt ? new Date(session.pausedAt).getTime() : now;

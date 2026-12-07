@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { heroNumber, squircle, useColors } from '@/constants/theme';
-import { formatClock } from '@/lib/format';
+import { elapsedMs, formatClock, type SessionClock } from '@/lib/format';
 import { updateSettings, useSettings, type TimelapseDimming } from '@/lib/settings';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +18,16 @@ export type Rect = { x: number; y: number; width: number; height: number };
 // Fast start, gentle stop, no overshoot (close to iOS's own zoom curve)
 const ZOOM_EASING = Easing.bezier(0.2, 0.9, 0.2, 1);
 
+// The big timer: only this text draws again every second, not the whole camera view
+function Clock({ clock }: { clock: SessionClock }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <>{formatClock(elapsedMs(clock, now))}</>;
+}
+
 const DIM_AFTER_MS = 5000;
 const DIMMING_OPTIONS: { value: TimelapseDimming; label: string }[] = [
   { value: 'off', label: 'No dimming' },
@@ -28,7 +38,7 @@ type Props = {
   from: Rect;                 // where the small preview is: the view zooms out of it and back into it
   sessionId: string;
   paused: boolean;
-  elapsedMs: number;          // the session timer, shown large
+  clock: SessionClock;        // the session's timer, shown large (it counts by itself)
   closing: boolean;           // true = play the zoom-back animation
   onRequestClose: () => void; // close button / Escape: parent sets `closing`
   onClosed: () => void;       // zoom-back finished: parent removes the viewer
@@ -44,7 +54,7 @@ const TOP_SIZE = 44; // the two buttons at the top
 // Full-screen camera that zooms out of the small preview, like a FaceTime tile. Along the bottom,
 // like the iPhone camera while it records: a big stop button in the middle (ends the session) and
 // pause / resume beside it.
-export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, onRequestClose, onClosed, onTogglePause, onEnd, ending = false }: Props) {
+export function TimelapseViewer({ from, sessionId, paused, clock, closing, onRequestClose, onClosed, onTogglePause, onEnd, ending = false }: Props) {
   const colors = useColors();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -131,7 +141,7 @@ export function TimelapseViewer({ from, sessionId, paused, elapsedMs, closing, o
 
         <Reanimated.View pointerEvents="none" aria-hidden={dimmed && timelapseDimming === 'all'} style={[styles.clockWrap, { top: insets.top + 64 }, clockStyle]}>
           <AppText weight="bold" size={56} color={colors.white} style={[styles.clock, heroNumber(56, { timer: true })]}>
-            {formatClock(elapsedMs)}
+            <Clock clock={clock} />
           </AppText>
           {(paused || dimmed) && (
             <AppText weight="medium" size={15} color="rgba(255,255,255,0.8)">

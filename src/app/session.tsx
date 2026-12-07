@@ -329,7 +329,7 @@ export default function StudySessionScreen() {
         <TimelapseSection
           sessionId={s.id}
           paused={paused || ending}
-          elapsedMs={elapsedMs}
+          clock={s}
           onSessionChange={setSession}
           onTogglePause={togglePause}
           onEnd={handleEnd}

@@ -3,7 +3,7 @@ import { noteRecording } from '@/lib/recording';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { formatMinutes } from '@/lib/format';
+import { elapsedMs, formatMinutes, type SessionClock } from '@/lib/format';
 import { getSettings } from '@/lib/settings';
 import { timelapseSupported } from '@/lib/timelapse';
 import { browserPermission } from '@/lib/browserPermissions';
@@ -24,7 +24,7 @@ import { attempt, attemptSync } from '@/lib/attempt';
 type Props = {
   sessionId: string;
   paused: boolean;
-  elapsedMs: number;
+  clock: SessionClock; // the session's start and pauses: changes on pause and resume, not every second
   onSessionChange?: (session: StudySession) => void; // after the time away was counted as paused
   onTogglePause?: () => void; // full screen's pause / resume and end buttons
   onEnd?: () => void;
@@ -45,7 +45,7 @@ const awayText = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : fo
 //     same timelapse (or, if the camera can't turn on by itself, says the photos are safe)
 //   - desktop browsers ask "Leave site?" before closing a recording tab
 //   - the browser's storage is full: stops and says so (what's recorded is kept)
-export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange, onTogglePause, onEnd, ending }: Props) {
+export function TimelapseSection({ sessionId, paused, clock, onSessionChange, onTogglePause, onEnd, ending }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const { live, storageFull } = useCamera();
@@ -121,7 +121,8 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   // or pick the timelapse back up if this session already has photos (the tab was closed or reloaded).
   // Only on the device you locked in on: opening the timer on your other device (phone ↔ Mac) right
   // after shouldn't start a second, separate timelapse (that one shows "Continue here" instead).
-  const startedFresh = useRef(elapsedMs < 60_000 && lockedInHere(sessionId));
+  const [fresh] = useState(() => elapsedMs(clock) < 60_000 && lockedInHere(sessionId));
+  const startedFresh = useRef(fresh);
   useEffect(() => {
     if (!timelapseSupported) return;
     let cancelled = false;
@@ -382,7 +383,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
               from={zoomFrom}
               sessionId={sessionId}
               paused={paused}
-              elapsedMs={elapsedMs}
+              clock={clock}
               closing={closing}
               onRequestClose={() => setClosing(true)}
               onClosed={closeViewer}
