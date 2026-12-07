@@ -391,7 +391,13 @@ export default function GroupPage() {
         {/* everyone's faces, so it's obvious who's in it and who's invited (the group photo only fits two):
             people in it first, then the invited ones faded, then +N */}
         {member && members.length + invited.length > 1 && (
-          <View style={styles.faces} accessibilityLabel={`${members.length} in the group, ${invited.length} invited`}>
+          // tap: down to People, where everyone in it and everyone invited is listed
+          <Pressable
+            onPress={() => document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+            accessibilityRole="button"
+            accessibilityLabel={`${members.length} in the group, ${invited.length} invited. See everyone.`}
+            style={styles.faces}
+          >
             {[...members.filter((m) => !m.isYou), ...members.filter((m) => m.isYou), ...invited].slice(0, FACES).map((m, i) => (
               <Image
                 key={m.id}
@@ -404,7 +410,7 @@ export default function GroupPage() {
                 <AppText weight="bold" size={11} color={colors.forest}>+{members.length + invited.length - FACES}</AppText>
               </View>
             )}
-          </View>
+          </Pressable>
         )}
         {member && streakDays > 0 && (
           <View style={styles.streak} accessibilityLabel={`${streakDays}-day streak`}>
@@ -602,7 +608,8 @@ export default function GroupPage() {
 
       {member && group.canInvite && <GroupLinkCard group={group} />}
 
-      {/* who's in it */}
+      {/* who's in it (the faces at the top scroll here: nativeID is the element's id on the web) */}
+      <View nativeID="group-people" style={{ scrollMarginTop: 16 } as object}>
       <Card title={<CardTitle text="People" count={members.length + invited.length} />}>
         {[...members, ...invited].map((m, i) => (
           <Fragment key={m.id}>
@@ -618,6 +625,7 @@ export default function GroupPage() {
           </Fragment>
         ))}
       </Card>
+      </View>
 
       {member && <SettingsCard group={group} onChange={run} />}
 
