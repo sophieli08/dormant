@@ -43,7 +43,8 @@ type SpotRow = {
   weekly_hours: Record<string, [string, string] | null> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
   building: string | null;
-  created_by: string | null; // null = on everyone's list; else someone's own spot
+  created_by: string | null; // someone's own spot; null = ours, or its owner deleted their account
+  is_public: boolean;         // on everyone's list
   is_dorm: boolean;
 };
 type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
@@ -325,7 +326,7 @@ export async function setMyDorm(house: string | null): Promise<void> {
 export const getSpots = (search = '') => shared(`spots:${search}`, () => loadSpots(search));
 async function loadSpots(search: string): Promise<Spot[]> {
   // everyone's spots, and your own (friends' own spots can be read, for "Studying at", but aren't listed)
-  let query = supabase.from('spots').select('*').eq('archived', false).or(`created_by.is.null,created_by.eq.${await myId()}`);
+  let query = supabase.from('spots').select('*').eq('archived', false).or(`is_public.eq.true,created_by.eq.${await myId()}`);
   // drop characters that have special meaning in Supabase filters
   const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
   if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);
