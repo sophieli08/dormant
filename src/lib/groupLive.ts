@@ -7,11 +7,12 @@ import { supabase } from './supabase';
 // announces on a private Realtime channel, "group-live:<group id>", that only members can hear:
 //   session: someone in the group started, paused, resumed or ended a session
 //   read:    someone read the group chat ("Seen by")
+//   reaction: someone added, changed or took back a reaction in the chat
 // The messages themselves still arrive through useLiveMessages (live.ts).
 //
 // Several changes close together → one call. A screen you can't see calls once when you're back.
 
-type Events = { onSession?: () => void; onRead?: () => void };
+type Events = { onSession?: () => void; onRead?: () => void; onReaction?: () => void };
 
 // A channel being removed stays registered until the server confirms (see live.ts and typing.ts),
 // so reopening the same group waits for that.
@@ -53,7 +54,8 @@ export function useGroupLive(groupId: string | undefined, events: Events) {
       opened = supabase
         .channel(topic, { config: { private: true } })
         .on('broadcast', { event: 'session' }, () => fire('onSession'))
-        .on('broadcast', { event: 'read' }, () => fire('onRead'));
+        .on('broadcast', { event: 'read' }, () => fire('onRead'))
+        .on('broadcast', { event: 'reaction' }, () => fire('onReaction'));
       let joined = false;
       opened.subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
@@ -61,6 +63,7 @@ export function useGroupLive(groupId: string | undefined, events: Events) {
           // reconnected: catch up on anything missed while it was down
           fire('onSession');
           fire('onRead');
+          fire('onReaction');
         }
         joined = true;
       });

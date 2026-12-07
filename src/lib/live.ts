@@ -180,7 +180,7 @@ export const useLiveMessages = (onChange: () => void, cares?: (change: LiveChang
 export const inChatWith = (personId: string) => (c: LiveChange) =>
   c.table === 'messages' && (c.row.sender_id === personId || c.row.recipient_id === personId);
 export const inGroupChat = (groupId: string) => (c: LiveChange) =>
-  (c.table === 'group_messages' || c.table === 'group_message_reactions') && c.row.group_id === groupId;
+  c.table === 'group_messages' && c.row.group_id === groupId;
 export const useLiveNotifications = (onChange: () => void) => useLive('notifications', onChange);
 
 // Notifications, for something that's always on screen (the tab bar's count): no screen focus to

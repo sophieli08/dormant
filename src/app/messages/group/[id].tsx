@@ -67,7 +67,7 @@ export default function GroupChat() {
 
   useLiveMessages(latest.reload, inGroupChat(id)); // this group's new messages, unsends and reactions
   useLiveNotifications(group.reload); // someone joined or left: names and the header
-  useGroupLive(id, { onRead: reads.reload }); // someone read the chat: "Seen by"
+  useGroupLive(id, { onRead: reads.reload, onReaction: latest.reload }); // "Seen by", and others' reactions
 
   // You've read up to the newest message. Only when there's a newer one: everyone hears about each
   // read ("Seen by"), and hearing about one shouldn't make you read again.
