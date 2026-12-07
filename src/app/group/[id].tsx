@@ -27,7 +27,7 @@ import {
   transferGroup, updateGroupSettings,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatHours, formatMinutes } from '@/lib/format';
+import { formatHours } from '@/lib/format';
 import { useGroupLive } from '@/lib/groupLive';
 import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { ChatBubble } from '@/components/messages/MessagesButton';
@@ -41,6 +41,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
+import { CountingMinutes } from '@/components/CountingMinutes';
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = spacing.card;
@@ -100,7 +101,7 @@ export default function GroupPage() {
   useLiveNotifications(reloadGroup); // someone joined, left, asked or was invited
   useLiveMessages(reloadGroup); // the chat's unread count
   // someone in it started or ended a session: the group's own live channel covers everyone in it,
-  // friends or not (useLiveSessions also brings your own, and the every-minute refresh)
+  // friends or not (useLiveSessions also brings your own)
   const sessionsChanged = useCallback(() => {
     reloadStudying();
     reloadBoard();
@@ -489,7 +490,7 @@ export default function GroupPage() {
                       </AppText>
                     </View>
                     <AppText weight="bold" size={14} color={colors.mutedStrong}>
-                      {formatMinutes(s.minutes)}
+                      <CountingMinutes minutes={s.minutes} />
                     </AppText>
                   </View>
                 </Fragment>

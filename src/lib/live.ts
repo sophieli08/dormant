@@ -12,10 +12,11 @@ import { supabase } from './supabase';
 //   onLiveNotifications: a comment, like, reaction, friend request or tag for you (see notifications.ts)
 // Screens pass a reload function; it's called (at most a few times a second) when something changes,
 // and also, so a screen never sits on old data:
-//   - when you come back to the tab (phones cut the live connection while
-//     you're away, and changes made meanwhile aren't sent again)
+//   - when you come back to the tab after at least 30 seconds away (phones cut the live connection
+//     while you're away, and changes made meanwhile aren't sent again); a glance at another app
+//     doesn't reload every screen
 //   - when the live connection reconnects after dropping
-//   - every minute while you're looking, so "studying · 12m" keeps counting
+// ("studying · 12m" counts up by itself on the phone: CountingMinutes, not by reloading.)
 // Screens you can't see right now skip these and reload once when you're back on them.
 
 type Kind = 'sessions' | 'spot-counts' | 'messages' | 'notifications';
@@ -128,15 +129,23 @@ function useLive(kind: Kind, onChange: () => void) {
   }, [kind]);
 }
 
-// Back in the tab, and once a minute while it's showing: reload every live screen
-const EVERY_MINUTE = 60_000;
+// Back in the tab after a while: reload every live screen
+const AWAY_FOR_MS = 30_000;
 let watching = false;
 function watchComingBack() {
   if (watching) return;
   watching = true;
   const refreshAll = () => (['sessions', 'spot-counts', 'messages', 'notifications'] as Kind[]).forEach(notifyAll);
-  AppState.addEventListener('change', (state) => state === 'active' && refreshAll());
-  setInterval(() => AppState.currentState === 'active' && notifyAll('sessions'), EVERY_MINUTE);
+  let leftAt: number | undefined;
+  AppState.addEventListener('change', (state) => {
+    if (state !== 'active') {
+      leftAt ??= Date.now();
+      return;
+    }
+    const away = leftAt === undefined ? 0 : Date.now() - leftAt;
+    leftAt = undefined;
+    if (away >= AWAY_FOR_MS) refreshAll();
+  });
 }
 
 export const useLiveSessions = (onChange: () => void) => useLive('sessions', onChange);

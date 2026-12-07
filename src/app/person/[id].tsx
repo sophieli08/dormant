@@ -22,7 +22,6 @@ import { SharedGroups } from '@/components/groups/SharedGroups';
 import { ChatBubble } from '@/components/messages/MessagesButton';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson } from '@/lib/api';
-import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -30,6 +29,7 @@ import type { HoursRange } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { CountingMinutes } from '@/components/CountingMinutes';
 
 const RANGES: { value: HoursRange; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -115,7 +115,7 @@ export default function PersonPage() {
           )}
           {now && (
             <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>
-              Studying at {now.studyingAt} · {formatMinutes(now.studyingForMin ?? 0)}
+              Studying at {now.studyingAt} · <CountingMinutes minutes={now.studyingForMin ?? 0} />
             </AppText>
           )}
         </View>

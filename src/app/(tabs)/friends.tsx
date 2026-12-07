@@ -23,7 +23,6 @@ import {
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
-import { formatMinutes } from '@/lib/format';
 import { VISIBILITY_OPTIONS } from '@/lib/settingOptions';
 import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -33,6 +32,7 @@ import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { CountingMinutes } from '@/components/CountingMinutes';
 
 const PREVIEW = 3; // friends (and comments) shown before "See all"
 
@@ -294,7 +294,7 @@ function FriendRow({ friend }: { friend: Friend }) {
       </View>
       {friend.studyingForMin !== undefined && (
         <AppText weight="bold" size={14} color={colors.mutedStrong}>
-          {formatMinutes(friend.studyingForMin)}
+          <CountingMinutes minutes={friend.studyingForMin} />
         </AppText>
       )}
     </View>

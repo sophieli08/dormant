@@ -21,16 +21,16 @@ import {
 import { OptionSheet } from '@/components/OptionSheet';
 import { PillButton } from '@/components/PillButton';
 import { confirm } from '@/lib/confirm';
-import { formatMinutes } from '@/lib/format';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
 import { clock, EARLY_START_MS, hoursThatDay, isHappening, isOver, planDay, relative, STATUS_LABEL, useNow, usualLabel } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Plan, PlanNote, PlanPerson, PlanPresence, PlanStatus, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, ReactNode, useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Fragment, ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { CountingMinutes } from '@/components/CountingMinutes';
 
 // One plan, like an event invite: photo, when and where (and how busy it usually is then),
 // who's going, a short notes thread, and your answer.
@@ -57,12 +57,23 @@ export default function PlanPage() {
   const reloadPlan = planApi.reload;
   const reloadNotes = notesApi.reload;
   // also the plan itself and its notes (when you come back to it, and every minute while you're
-  // looking): other people's answers, the host moving or cancelling it, new notes
+  // looking: they have no live updates of their own): other people's answers, the host moving or
+  // cancelling it, new notes
   useLiveSessions(() => {
     reloadPresence();
     reloadPlan();
     reloadNotes();
   });
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      reloadPlan();
+      reloadNotes();
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [focused, reloadPlan, reloadNotes]);
   useLiveSpotCounts(reloadPresence); // someone started or stopped at a spot: also hears guests whose sessions you can't see live
 
   // the host renames it (any time) or moves it to another spot (until it starts)
@@ -388,7 +399,7 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
             <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={32} online isYou={p.isYou} />
             <PersonName person={p} weight="semibold" size={15} style={{ flex: 1 }} />
             <AppText size={14} color={colors.mutedStrong}>
-              {p.onBreak ? 'on a break' : 'studying'} · {formatMinutes(p.minutes)}
+              {p.onBreak ? 'on a break' : 'studying'} · <CountingMinutes minutes={p.minutes} counting={!p.onBreak} />
             </AppText>
           </View>
         ))

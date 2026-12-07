@@ -7,13 +7,13 @@ import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import { getFriendsStudying } from '@/lib/api';
-import { formatMinutes } from '@/lib/format';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, ScrollView, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { CountingMinutes } from '@/components/CountingMinutes';
 
 const SHOWN = 6; // rows you see when it's open; more scroll (half of the next row peeks out to show it)
 const ROW = 36;
@@ -124,7 +124,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                   </AppText>
                 </View>
                 <AppText weight="bold" size={14} color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>
-                  {formatMinutes(f.studyingForMin ?? 0)}
+                  <CountingMinutes minutes={f.studyingForMin ?? 0} />
                 </AppText>
               </View>
             ))}
