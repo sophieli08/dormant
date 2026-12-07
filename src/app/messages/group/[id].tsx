@@ -17,7 +17,7 @@ import {
   sendGroupMessage, unsendGroupMessage,
 } from '@/lib/api';
 import { useGroupLive } from '@/lib/groupLive';
-import { useLiveMessages, useLiveNotifications } from '@/lib/live';
+import { inGroupChat, useLiveMessages, useLiveNotifications } from '@/lib/live';
 import { listNames } from '@/lib/plans';
 import { useGroupTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
@@ -65,7 +65,7 @@ export default function GroupChat() {
   const [knownIds, setKnownIds] = useState<Set<string> | null>(null);
   const [awayFrom, setAwayFrom] = useState<number | null>(null);
 
-  useLiveMessages(latest.reload); // new messages, unsends and reactions
+  useLiveMessages(latest.reload, inGroupChat(id)); // this group's new messages, unsends and reactions
   useLiveNotifications(group.reload); // someone joined or left: names and the header
   useGroupLive(id, { onRead: reads.reload }); // someone read the chat: "Seen by"
 

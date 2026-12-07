@@ -13,7 +13,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import { deleteMessage, getFriendsStudying, getMessages, getPerson, markChatRead, MESSAGE_PAGE, sendGif, sendMessage, unsendMessage } from '@/lib/api';
-import { useLiveMessages, useLiveSessions } from '@/lib/live';
+import { inChatWith, useLiveMessages, useLiveSessions } from '@/lib/live';
 import { useSeenAt } from '@/lib/seen';
 import { whenOnScreen } from '@/lib/onScreen';
 import { useTyping } from '@/lib/typing';
@@ -63,14 +63,21 @@ export default function Chat() {
   const [knownIds, setKnownIds] = useState<Set<string> | null>(null); // here on arrival: no slide-in
   const [awayFrom, setAwayFrom] = useState<number | null>(null); // scrolled up: how many messages there were then
 
-  useLiveMessages(latest.reload);
+  useLiveMessages(latest.reload, inChatWith(id)); // only this chat's messages
   useLiveSessions(studying.reload);
 
-  // everything shown here counts as read, once you can see it (not in a hidden tab)
+  // everything shown here counts as read, once you can see it (not in a hidden tab). Only when
+  // there's a newer message: they hear about each read ("Seen"), and a reload with nothing new
+  // shouldn't count as reading again.
+  const newestId = latest.data?.[latest.data.length - 1]?.id;
+  const markedId = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!latest.data) return;
-    return whenOnScreen(() => void markChatRead(id).catch(() => {}));
-  }, [latest.data, id]);
+    if (!latest.data || markedId.current === (newestId ?? '')) return;
+    return whenOnScreen(() => {
+      markedId.current = newestId ?? '';
+      markChatRead(id).catch(() => {});
+    });
+  }, [latest.data, newestId, id]);
 
   const loaded = latest.data ?? [];
   const loadedIds = new Set([...earlier, ...loaded].map((m) => m.id));

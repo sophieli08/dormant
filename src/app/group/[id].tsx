@@ -29,7 +29,7 @@ import {
 import { confirm } from '@/lib/confirm';
 import { formatHours } from '@/lib/format';
 import { useGroupLive } from '@/lib/groupLive';
-import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
+import { inGroupChat, useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { ChatBubble } from '@/components/messages/MessagesButton';
 import { isOver } from '@/lib/plans';
 import { slide } from '@/lib/slide';
@@ -99,7 +99,7 @@ export default function GroupPage() {
   const reloadHistory = history.reload;
   const reloadStreak = streak.reload;
   useLiveNotifications(reloadGroup); // someone joined, left, asked or was invited
-  useLiveMessages(reloadGroup); // the chat's unread count
+  useLiveMessages(reloadGroup, inGroupChat(id)); // the chat's unread count
   // someone in it started or ended a session: the group's own live channel covers everyone in it,
   // friends or not (useLiveSessions also brings your own)
   const sessionsChanged = useCallback(() => {
