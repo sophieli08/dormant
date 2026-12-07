@@ -383,17 +383,22 @@ function oneLine(m: GroupMessage): string {
 }
 
 // "Ryan joined", "You named the group “bome”", "Carol locked in at Van Pelt": small, centered,
-// between messages. Study updates have a little dot or flag.
+// between messages. Study updates start with the app's own marks, in its greens: a dot when someone
+// locks in (like the "studying now" dot on faces), a check when they finish.
 function EventLine({ message: m }: { message: GroupMessage }) {
   const colors = useColors();
   const who = m.fromMe ? 'You' : (m.sender?.name ?? 'Someone').split(' ')[0];
   const activity = m.kind === 'activity';
   const finished = activity && m.body?.startsWith('finished');
   return (
-    <AppText size={12} color={colors.mutedStrong} style={{ alignSelf: 'center', textAlign: 'center', marginTop: 10, maxWidth: '86%' }}>
-      {activity ? (finished ? '✅ ' : '🟢 ') : ''}
-      {activity ? <AppText weight="semibold" size={12} color={colors.mutedStrong}>{who}</AppText> : who} {m.body}
-    </AppText>
+    <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, maxWidth: '86%' }}>
+      {activity && (finished
+        ? <Ionicons name="checkmark-circle" size={14} color={colors.sage} aria-hidden />
+        : <View aria-hidden style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.sage }} />)}
+      <AppText size={12} color={colors.mutedStrong} style={{ textAlign: 'center', flexShrink: 1 }}>
+        {activity ? <AppText weight="semibold" size={12} color={colors.mutedStrong}>{who}</AppText> : who} {m.body}
+      </AppText>
+    </View>
   );
 }
 
