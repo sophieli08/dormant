@@ -44,3 +44,8 @@ example
 .env
 .vercel
 .env*
+
+# local logs and Supabase CLI state
+error.log
+supabase/.temp/
+supabase/.branches/
