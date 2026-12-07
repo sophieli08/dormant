@@ -158,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     // Always clears the session on this device, even if the network call fails.
     signOut: async () => {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' }); // other devices stay logged in
     },
   };
 
