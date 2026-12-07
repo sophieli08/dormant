@@ -5,8 +5,10 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <!-- No zooming, like an app: maximum-scale also stops iPhones zooming in when you tap a text box.
          viewport-fit=cover lets the page reach under the notch and home bar, and makes
-         env(safe-area-inset-*) real numbers (they're 0 without it), so screens can keep clear of them. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
+         env(safe-area-inset-*) real numbers (they're 0 without it), so screens can keep clear of them.
+         interactive-widget=resizes-content: on Android the page gets shorter when the keyboard opens,
+         so a chat's message box sits above it (iPhones: src/lib/keyboard.ts). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#E8ECE3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1A16" media="(prefers-color-scheme: dark)" />
     <title>%WEB_TITLE%</title>

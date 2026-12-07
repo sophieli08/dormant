@@ -6,6 +6,7 @@ import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-n
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useKeyboardInset } from '@/lib/keyboard';
 
 // The curve iOS uses for its own sheets: quick to start, then a long, soft settle (no hard stop).
 // Closing uses the same feel, a bit faster.
@@ -29,6 +30,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
   const { width } = useWindowDimensions();
   const desktop = width >= desktopLayout.breakpoint;
   const focused = useIsFocused();
+  const keyboard = useKeyboardInset();
   const progress = useSharedValue(0); // 0 = hidden, 1 = fully open
   const [mounted, setMounted] = useState(visible); // stays true while the closing animation plays
 
@@ -62,7 +64,8 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
 
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: desktop ? 'center' : 'flex-end' }}>
+      {/* above the keyboard while it's open (iPhone: src/lib/keyboard.ts) */}
+      <View style={{ flex: 1, justifyContent: desktop ? 'center' : 'flex-end', paddingBottom: keyboard }}>
         <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
         </Reanimated.View>

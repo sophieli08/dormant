@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen';
 import { getActiveSession, getMyProfile } from '@/lib/api';
 import { noteCurrentSession } from '@/lib/currentSession';
 import { watchForLeavingSpots } from '@/lib/leftSpot';
+import { watchKeyboard } from '@/lib/keyboard';
 import { useTabTitle } from '@/lib/useTabTitle';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
@@ -141,6 +142,8 @@ function ScreenLoadError({ error }: ErrorBoundaryProps) {
 // first, so remember where the link pointed and go there once you've logged in or signed up.
 const AFTER_LOGIN = 'dormant.afterLogin';
 const AFTER_LOGIN_FOR_MS = 24 * 60 * 60 * 1000; // a link from yesterday shouldn't pop up next week
+watchKeyboard(); // iPhone: the page fits above the on-screen keyboard (keyboard.ts)
+
 if (typeof window !== 'undefined' && /^\/(join|add-friend)\/[^/]+\/?$/.test(window.location.pathname)) {
   try {
     localStorage.setItem(AFTER_LOGIN, JSON.stringify({ path: window.location.pathname, at: Date.now() }));

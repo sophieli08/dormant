@@ -216,6 +216,10 @@ export default function Chat() {
         onContentSizeChange={() => {
           if (stickToBottom.current) scroller.current?.scrollToEnd({ animated: false });
         }}
+        // the keyboard opening makes the chat shorter: keep the newest message in view
+        onLayout={() => {
+          if (stickToBottom.current) scroller.current?.scrollToEnd({ animated: false });
+        }}
       >
         {latest.error ? (
           <ErrorMessage error={latest.error} onRetry={latest.reload} />
