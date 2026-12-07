@@ -166,6 +166,12 @@ function recorderFor(sessionId: string, version: number): { from: string; name: 
   return null;
 }
 
+// Is another device (or tab) of yours connected? Only then is anyone there to see a live picture.
+function anotherDeviceHere() {
+  const state = hub.channel?.presenceState<Presence>() ?? {};
+  return Object.keys(state).some((key) => key !== device);
+}
+
 // Another tab of this browser; another browser on this computer (the same kind of computer: two
 // Macs of yours would look the same, but that's rare); or your other device
 function whereIs(otherBrowser: string | undefined, name: string): Where {
@@ -483,6 +489,8 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     const stop = every(() => {
       const stream = cameraStream();
       if (!stream || !hub.joined || (document.visibilityState !== 'visible' && !isComputer()) || handingTo.current) return;
+      // nobody to see it: each picture is a Realtime message (they count against the plan)
+      if (!anotherDeviceHere()) return;
       if (video.srcObject !== stream) {
         video.srcObject = stream;
         video.play().catch(() => {});
