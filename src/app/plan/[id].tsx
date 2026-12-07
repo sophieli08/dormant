@@ -32,6 +32,7 @@ import { Fragment, ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 import { attempt } from '@/lib/attempt';
+import { isComputer } from '@/lib/device';
 
 // One plan, like an event invite: photo, when and where (and how busy it usually is then),
 // who's going, a short notes thread, and your answer.
@@ -448,6 +449,7 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<Error>();
+  const onComputer = isComputer(); // on a phone you hold your note to delete it; a mouse or keyboard gets a button
 
   async function post() {
     if (posting || !text.trim()) return;
@@ -496,9 +498,16 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
                 <PersonName person={{ ...n.author, isYou: n.isYou }} weight="bold" size={12} />{' '}
                 · {n.ago}
               </AppText>
-              <Pressable onLongPress={n.isYou ? () => remove(n.id) : undefined} accessibilityHint={n.isYou ? 'Hold to delete' : undefined}>
+              <Pressable onLongPress={n.isYou ? () => remove(n.id) : undefined} accessibilityHint={n.isYou && !onComputer ? 'Hold to delete' : undefined}>
                 <AppText size={15}>{n.body}</AppText>
               </Pressable>
+              {n.isYou && onComputer && (
+                <Pressable onPress={() => remove(n.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Delete note" style={{ alignSelf: 'flex-start' }}>
+                  <AppText weight="semibold" size={12} color={colors.mutedStrong}>
+                    Delete
+                  </AppText>
+                </Pressable>
+              )}
             </View>
           </View>
         ))

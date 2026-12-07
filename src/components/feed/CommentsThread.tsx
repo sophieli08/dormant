@@ -12,6 +12,7 @@ import type { FeedPost, PostComment } from '@/types';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle } from 'react-native';
 import { attempt } from '@/lib/attempt';
+import { isComputer } from '@/lib/device';
 
 // Just what the comments need from a post
 export type CommentsPost = { session: Pick<FeedPost['session'], 'id'>; author: Pick<FeedPost['author'], 'id' | 'name' | 'isYou'> };
@@ -109,6 +110,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
     input.current?.focus();
   }
 
+  const onComputer = isComputer();
   function row(c: PostComment, isReply: boolean) {
     const mine = liked[c.id] ?? c.likedByMe;
     const likes = c.likes + (mine === c.likedByMe ? 0 : mine ? 1 : -1);
@@ -144,6 +146,14 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
                 Reply
               </AppText>
             </Pressable>
+            {/* on a phone you hold the comment; a mouse or keyboard gets a button */}
+            {c.canDelete && onComputer && (
+              <Pressable onPress={() => remove(c)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Delete comment">
+                <AppText weight="semibold" size={12} color={colors.mutedStrong}>
+                  Delete
+                </AppText>
+              </Pressable>
+            )}
             {byCreator && (
               <View style={styles.byCreator}>
                 <Ionicons name="heart" size={11} color={colors.error} />
