@@ -126,6 +126,8 @@ export default function GroupPage() {
   // (the first page reloads live; the ones after it stay, and nothing shows twice)
   const [older, setOlder] = useState<{ sessions: GroupSession[]; next: string | null }[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [allPeople, setAllPeople] = useState(false); // People too
+  const [allHistory, setAllHistory] = useState(false); // History shows the latest few until "See all"
   const firstPage = history.data;
   const pages = firstPage ? [firstPage, ...older] : [];
   const seenSessions = new Set<string>();
@@ -393,7 +395,10 @@ export default function GroupPage() {
         {member && members.length + invited.length > 1 && (
           // tap: down to People, where everyone in it and everyone invited is listed
           <Pressable
-            onPress={() => document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+            onPress={() => {
+              setAllPeople(true); // the faces stand for everyone: show the whole list
+              requestAnimationFrame(() => document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+            }}
             accessibilityRole="button"
             accessibilityLabel={`${members.length} in the group, ${invited.length} invited. See everyone.`}
             style={styles.faces}
@@ -589,15 +594,25 @@ export default function GroupPage() {
               <AppText color={colors.mutedStrong}>No sessions yet. Lock in and you’ll be first.</AppText>
             ) : (
               <>
-                {sessions.map((s, i) => (
+                {(allHistory ? sessions : sessions.slice(0, HISTORY_PREVIEW)).map((s, i) => (
                   <Fragment key={s.sessionId}>
                     {i > 0 && <View style={[styles.divider, { marginLeft: 54 }]} />}
                     <HistoryRow session={s} />
                   </Fragment>
                 ))}
-                {next && (
+                {!allHistory && (sessions.length > HISTORY_PREVIEW || next) && (
+                  <PillButton onPress={() => setAllHistory(true)} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
+                    <AppText weight="semibold" size={13}>See all</AppText>
+                  </PillButton>
+                )}
+                {allHistory && next && (
                   <PillButton onPress={showMore} disabled={loadingMore} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
                     {loadingMore ? <ActivityIndicator color={colors.forest} /> : <AppText weight="semibold" size={13}>Show more</AppText>}
+                  </PillButton>
+                )}
+                {allHistory && !next && sessions.length > HISTORY_PREVIEW && (
+                  <PillButton onPress={() => setAllHistory(false)} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
+                    <AppText weight="semibold" size={13}>Show less</AppText>
                   </PillButton>
                 )}
               </>
@@ -611,7 +626,7 @@ export default function GroupPage() {
       {/* who's in it (the faces at the top scroll here: nativeID is the element's id on the web) */}
       <View nativeID="group-people" style={{ scrollMarginTop: 16 } as object}>
       <Card title={<CardTitle text="People" count={members.length + invited.length} />}>
-        {[...members, ...invited].map((m, i) => (
+        {(allPeople ? [...members, ...invited] : [...members, ...invited].slice(0, PEOPLE_PREVIEW)).map((m, i) => (
           <Fragment key={m.id}>
             {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
             <MemberRow
@@ -624,6 +639,11 @@ export default function GroupPage() {
             />
           </Fragment>
         ))}
+        {members.length + invited.length > PEOPLE_PREVIEW && (
+          <PillButton onPress={() => setAllPeople(!allPeople)} accessibilityRole="button" style={[styles.chip, { alignSelf: 'center', marginTop: 6 }]}>
+            <AppText weight="semibold" size={13}>{allPeople ? 'Show less' : `See all ${members.length + invited.length}`}</AppText>
+          </PillButton>
+        )}
       </Card>
       </View>
 
@@ -741,6 +761,9 @@ function Action({ icon, label, onPress, badge = 0 }: { icon: ComponentProps<type
     </Squishy>
   );
 }
+
+const PEOPLE_PREVIEW = 5; // people shown in People before "See all"
+const HISTORY_PREVIEW = 3; // sessions shown in History before "See all"
 
 function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
   const styles = useStyles();
