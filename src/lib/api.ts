@@ -1576,8 +1576,10 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
 // A link signed again is a new address, so the browser would download the file again: every cover
 // and video in the feed, each time the app was opened, and every download counts against the
 // Supabase plan's bandwidth. (Videos are also kept on the phone by what they are: videoCache.ts.)
-const LINK_LIFE = 7 * 24 * 60 * 60; // seconds
-const REUSE_FOR = 24 * 60 * 60_000; // reuse a link only if it works for at least this much longer
+// A day, not longer: a link keeps working until it runs out, even after the post is taken down or
+// you're unfriended. (Videos are kept by file, not by link, so a new link doesn't download one again.)
+const LINK_LIFE = 24 * 60 * 60; // seconds
+const REUSE_FOR = 6 * 60 * 60_000; // reuse a link only if it works for at least this much longer
 const LINKS_KEY = 'dormant.timelapseLinks';
 const links = new Map<string, { url: string; until: number }>(loadLinks());
 
