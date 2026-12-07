@@ -9,11 +9,15 @@ let stream: MediaStream | null = null;
 let pending: Promise<boolean> | undefined;
 let cameraGeneration = 0;
 let storageFull = false;
-let version = 0; // goes up on every change, so screens redraw (including the camera stopping by itself)
 const listeners = new Set<() => void>();
+// What screens see. A new object on every change (including the camera stopping by itself), so they
+// redraw: React Compiler keeps a hook's result unless what it reads from React changes.
+type CameraState = { stream: MediaStream | null; live: boolean; storageFull: boolean };
+const off: CameraState = { stream: null, live: false, storageFull: false };
+let state = off;
 
 function changed() {
-  version++;
+  state = { stream, live: cameraLive(), storageFull };
   listeners.forEach((l) => l());
 }
 
@@ -140,8 +144,7 @@ export function reportStorageFull() {
 
 /** The camera stream (null when off), redrawing whenever it starts, stops or is interrupted. */
 export function useCamera() {
-  useSyncExternalStore(subscribe, () => version, () => 0);
-  return { stream, live: cameraLive(), storageFull };
+  return useSyncExternalStore(subscribe, () => state, () => off);
 }
 
 /** "Not allowed", "no camera"...: a message for a failed startCamera(). */

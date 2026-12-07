@@ -1,5 +1,6 @@
 import { Breathe } from '@/components/Breathe';
 import { AppText } from '@/components/AppText';
+import Ionicons from '@/components/Ionicons';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { reportStorageFull, useCamera } from '@/lib/webCamera';
 import { recordCamera } from '@/lib/webRecorder';
@@ -80,6 +81,12 @@ export function TimelapseCamera({ sessionId, paused, large = false, badgeTop, st
         // a sideways camera shows whole, with black bars, the way it's recorded (webRecorder.ts)
         style={{ width: '100%', height: '100%', objectFit: wide ? 'contain' : 'cover', transform: 'scaleX(-1)', display: 'block', background: '#000' }}
       />
+      {!stream && (
+        // the camera is off (the session is paused, or it's turning on)
+        <View pointerEvents="none" style={styles.off}>
+          <Ionicons name={paused ? 'pause' : 'videocam-outline'} size={large ? 40 : 26} color="rgba(255,255,255,0.7)" />
+        </View>
+      )}
       {badgeTop !== undefined ? (
         <View pointerEvents="none" style={[styles.badgeTop, { top: badgeTop }]}>
           <View style={[styles.badgeRow, styles.badgeBig]}>{badge}</View>
@@ -99,5 +106,6 @@ const useStyles = makeStyles((colors) => ({
   badgeBig: { height: 30, paddingHorizontal: 12, gap: 6, borderRadius: 15 },
   badgeBigSpot: { left: 20, bottom: 40 },
   badgeTop: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  off: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.error },
 }));

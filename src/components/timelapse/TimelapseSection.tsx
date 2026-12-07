@@ -131,6 +131,12 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         if (cancelled || (saved === 0 && !(startedFresh.current && getSettings().timelapse))) return;
         // another tab of this browser is already recording it (same photos): show that tab's picture instead
         if (await recordingInAnotherTab(sessionId)) return;
+        if (saved > 0 && pausedNow.current) {
+          // opened while paused: the camera stays off until you resume (below)
+          keepStorage();
+          setOn(true);
+          return;
+        }
         const allowed = (await browserPermission('camera')) === 'granted';
         const ok = await turnOn(saved > 0 ? 'resume' : 'lock-in', () => cancelled);
         if (cancelled) return;
@@ -158,6 +164,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
         return;
       }
       queueMicrotask(settleAway);
+      if (pausedNow.current) return; // the camera is off while paused: resuming turns it on
       // give the phone a moment to hand the camera back (it unmutes by itself when it can)
       await new Promise((resolve) => setTimeout(resolve, 1200));
       if (document.visibilityState !== 'visible') return;
@@ -185,9 +192,30 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     };
   }, [recording, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pausing the session turns the camera off (the light goes out, nothing records); resuming turns it
+  // back on. Ending doesn't: the camera stays on until the recap.
+  const cameraOff = paused && !ending;
+  useEffect(() => {
+    if (!on) return;
+    if (cameraOff) {
+      stopCamera();
+      return;
+    }
+    if (cameraLive()) return;
+    let cancelled = false;
+    queueMicrotask(async () => {
+      if (cancelled) return;
+      const ok = await turnOn('manual', () => cancelled);
+      if (!ok && !cancelled) setOn(false); // says why under the switch
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [on, cameraOff]);
+
   // The camera stopped while you're looking (another app took it, the phone interrupted it): try once more
   useEffect(() => {
-    if (!recording || live || starting || document.visibilityState !== 'visible') return;
+    if (!recording || cameraOff || live || starting || document.visibilityState !== 'visible') return;
     const retry = setTimeout(async () => {
       if (cameraLive()) return;
       try {
@@ -197,7 +225,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
       setProblem('The camera stopped. Turn it back on to keep recording.');
     }, 1000);
     return () => clearTimeout(retry);
-  }, [recording, live, starting]);
+  }, [recording, cameraOff, live, starting]);
 
   // More than one camera (a laptop's own and an iPhone through Continuity Camera, or a webcam):
   // say which one is recording and let you pick. The pick is remembered on this device.
@@ -225,7 +253,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     }
   }
 
-  useWakeLock(recording);
+  useWakeLock(recording && !cameraOff); // paused: the screen can turn off
   // Tells this browser's other tabs that this one is recording the session (so they don't start too)
   useEffect(() => (recording ? holdRecording(sessionId) : undefined), [recording, sessionId]);
   // profile links don't open while recording: leaving the timer would pause it (recording.ts)
@@ -280,7 +308,9 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
           </AppText>
         ) : notice || recording ? (
           <AppText size={13} color={colors.mutedStrong}>
-            {notice ?? (isComputer()
+            {notice ?? (cameraOff
+              ? 'Paused. The camera is off until you resume.'
+              : isComputer()
               ? 'Keeps recording in the background as long as this tab stays open.'
               : 'Keep this tab open and on screen to record.')}
           </AppText>
