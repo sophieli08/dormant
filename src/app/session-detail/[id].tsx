@@ -279,7 +279,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
       <ErrorMessage error={saveError} />
       {editing ? (
         <>
-          <Button big title="Save changes" icon="checkmark" onPress={save} loading={saving} />
+          <Button title="Save changes" icon="checkmark" onPress={save} loading={saving} />
           <Button outline title="Cancel" onPress={cancel} disabled={saving} />
         </>
       ) : (

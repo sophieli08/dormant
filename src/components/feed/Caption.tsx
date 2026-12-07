@@ -30,6 +30,7 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
   const [justSaved, setJustSaved] = useState(false);
   const open = form || editing;
   const changed = text.trim() !== (caption ?? '');
+  const saveTextColor = colors.dark ? colors.cream : colors.white;
 
   async function save() {
     setSaving(true);
@@ -101,8 +102,8 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
         )}
         {(editing || changed) && (
           <Squishy onPress={() => void save()} disabled={saving || !changed} squish={0.95} hitSlop={6} accessibilityRole="button" style={[styles.button, styles.save, !changed && { opacity: 0.5 }]}>
-            {saving ? <ActivityIndicator size="small" color={colors.white} /> : (
-              <AppText weight="semibold" size={14} color={colors.white}>{text.trim() || !caption ? 'Save' : 'Remove'}</AppText>
+            {saving ? <ActivityIndicator size="small" color={saveTextColor} /> : (
+              <AppText weight="semibold" size={14} color={saveTextColor}>{text.trim() || !caption ? 'Save' : 'Remove'}</AppText>
             )}
           </Squishy>
         )}
