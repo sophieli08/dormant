@@ -2251,9 +2251,9 @@ async function loadConversations(): Promise<Conversation[]> {
 /** How many chats (one-to-one and group chats) have messages you haven't read (the badge on Messages). */
 export const getUnreadChats = () => shared('unread', loadUnreadChats);
 async function loadUnreadChats(): Promise<number> {
-  const [chats, groups] = await Promise.all([supabase.rpc('my_conversations'), supabase.rpc('my_groups')]);
+  const [chats, groups] = await Promise.all([supabase.rpc('my_conversations'), supabase.rpc('unread_group_chats')]);
   const dms = chats.error ? 0 : (chats.data as { unread: number }[]).filter((r) => r.unread > 0).length;
-  const gcs = groups.error ? 0 : ((groups.data ?? []) as { unread: number }[]).filter((g) => g.unread > 0).length;
+  const gcs = groups.error ? 0 : Number(groups.data ?? 0);
   return dms + gcs;
 }
 
@@ -2421,10 +2421,14 @@ async function loadMyGroups(): Promise<Group[]> {
 
 /** One of your groups (or one you're invited to). */
 export const NOT_IN_GROUP = 'You’re not in this group';
-export async function getGroup(id: string): Promise<Group> {
-  const group = (await getMyGroups()).find((g) => g.id === id);
+export const getGroup = (id: string) => shared(`group:${id}`, () => loadGroup(id));
+async function loadGroup(id: string): Promise<Group> {
+  const me = await myId();
+  const { data, error } = await supabase.rpc('my_groups_where', { only_group: id });
+  if (error) throw new Error("Couldn’t load this group. Try again.");
+  const group = ((data ?? []) as GroupJson[])[0];
   if (!group) throw new Error(NOT_IN_GROUP);
-  return group;
+  return toGroup(group, me);
 }
 
 /** Makes a group with you in it and invites friends. Returns its id. */
