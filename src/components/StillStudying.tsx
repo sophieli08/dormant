@@ -9,6 +9,7 @@ import { endSessionAt } from '@/lib/api';
 import { getCurrentSession, useCurrentSession } from '@/lib/currentSession';
 import { elapsedMs, formatDuration } from '@/lib/format';
 import { leftSpotStore } from '@/lib/leftSpot';
+import { MovedSpot } from '@/components/MovedSpot';
 import type { StudySession } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -131,7 +132,10 @@ export function StillStudying() {
   }
 
   return (
-    // mounted on the tabs and on the timer: a "Yes" in one also answers the other
+    <>
+    {/* "Studying at Van Pelt now?" when the app sees you at another spot */}
+    <MovedSpot />
+    {/* mounted on the tabs and on the timer: a "Yes" in one also answers the other */}
     <BottomSheet
       visible={!!open && (picking || saving || !!left || needsAsking(open))}
       title={left ? `You left ${left.session.spot.name}` : picking ? 'When did you stop?' : 'Still studying?'}
@@ -175,5 +179,6 @@ export function StillStudying() {
         </View>
       )}
     </BottomSheet>
+    </>
   );
 }

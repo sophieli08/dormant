@@ -47,6 +47,7 @@ export type StudySession = {
   userId: string;
   spot: Pick<Spot, 'id' | 'name' | 'image'> & Partial<Pick<Spot, 'latitude' | 'longitude'>>; // where it is: ends it when you leave (StillStudying.tsx)
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
+  stops?: SessionStop[];        // moved during the session: each place, in order ([] or missing = all at spot)
   project?: string;             // older sessions: typed text from before topics ("Dormant")
   projectTag?: string;          // older sessions: "Spark Work"
   notes?: string;               // your own notes on the session (session page)
@@ -61,6 +62,9 @@ export type StudySession = {
   breakMinutes?: number;        // focus mode: minutes per break (missing = 5)
   mates: SessionMate[];         // friends tagged as working with you ("with Shaurya"); [] = nobody
 };
+
+// A place a session moved to: from `studiedFrom` seconds studied on, the time counts there (spotTimes in format.ts)
+export type SessionStop = { spotId: string; name: string; studiedFrom: number };
 
 // A friend tagged on a session: you were working together (20261204000055_studying_together.sql)
 export type SessionMate = { id: string; name: string; avatar: ImageSourcePropType; isYou?: boolean };

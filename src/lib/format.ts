@@ -79,3 +79,30 @@ export function elapsedMs(
   const end = session.pausedAt ? new Date(session.pausedAt).getTime() : now;
   return end - new Date(session.startedAt).getTime() - session.pausedSeconds * 1000;
 }
+
+/** Where a session's time went: each place it moved to, in order, with its minutes (pauses left out,
+ *  split where you moved: 20261207000095_session_stops.sql). One entry when it never moved. */
+export function spotTimes(
+  session: SessionClock & { endedAt: string | null; spot: { id: string; name: string }; stops?: { spotId: string; name: string; studiedFrom: number }[] },
+  now = Date.now(),
+): { id: string; name: string; minutes: number }[] {
+  const end = session.endedAt ? new Date(session.endedAt).getTime() : now;
+  const totalSec = Math.max(0, elapsedMs(session, end) / 1000);
+  const stops = session.stops ?? [];
+  if (stops.length < 2) return [{ id: session.spot.id, name: session.spot.name, minutes: totalSec / 60 }];
+  const out: { id: string; name: string; minutes: number }[] = [];
+  stops.forEach((st, i) => {
+    const from = Math.min(st.studiedFrom, totalSec);
+    const to = Math.min(stops[i + 1]?.studiedFrom ?? totalSec, totalSec);
+    const seen = out.find((o) => o.id === st.spotId);
+    if (seen) seen.minutes += Math.max(0, to - from) / 60;
+    else out.push({ id: st.spotId, name: st.name, minutes: Math.max(0, to - from) / 60 });
+  });
+  return out;
+}
+
+/** "Hill Atrium", or "Hill Atrium & Van Pelt" for a session that moved (every place it was). */
+export function placesLabel(session: Parameters<typeof spotTimes>[0]) {
+  const names = spotTimes(session).map((p) => p.name);
+  return names.length <= 2 ? names.join(' & ') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+}

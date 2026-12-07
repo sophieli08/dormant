@@ -403,10 +403,11 @@ type SessionRow = {
   timelapse_frames: number | null;
   spot: { id: string; name: string; image_url: string | null; latitude?: number | null; longitude?: number | null } | null;
   mates: { user_id: string; created_at: string; profile: ProfileRow | null }[] | null;
+  stops?: { spot_id: string; studied_from: number; spot: { name: string } | null }[] | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url))';
+  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url)), stops:session_stops(spot_id, studied_from, spot:spots(name))';
 // Your private notes: a separate table friends can't read (so they never see them). Only on
 // queries for your own sessions; on anyone else's the embed would come back empty anyway.
 const MY_SESSION_COLUMNS = `${SESSION_COLUMNS}, note:session_notes(body)`;
@@ -423,6 +424,9 @@ function toSession(row: SessionRow): StudySession {
       longitude: row.spot?.longitude ?? null,
     },
     topics: (row.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
+    stops: (row.stops ?? [])
+      .map((st) => ({ spotId: st.spot_id, name: st.spot?.name ?? 'Unknown spot', studiedFrom: st.studied_from }))
+      .sort((a, b) => a.studiedFrom - b.studiedFrom),
     project: row.project ?? undefined,
     projectTag: row.project_tag ?? undefined,
     notes: row.note?.body ?? undefined,
@@ -612,9 +616,10 @@ export function pauseWhileAway(sessionId: string, since: number, until: number):
   });
 }
 
-/** Moves your running session to another spot (wrong spot picked, or you moved). The time studied stays the same. */
-export function moveSession(sessionId: string, spotId: string): Promise<StudySession> {
-  return sessionAction('move_session', { session_id: sessionId, spot_id: spotId });
+/** Moves your running session to another spot. You moved: the time so far stays where it was and the
+ *  rest counts at the new spot (20261207000095_session_stops.sql). whole: it was the wrong spot, so all of it moves. */
+export function moveSession(sessionId: string, spotId: string, whole = false): Promise<StudySession> {
+  return sessionAction('move_session', { session_id: sessionId, spot_id: spotId, whole });
 }
 
 export async function endSession(sessionId: string): Promise<void> {
@@ -1523,14 +1528,14 @@ const PAGE = 8;
 const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, song:session_songs(apple_id, title, artist, artwork_url, preview_url, apple_url), comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
 
 /** own: your sessions, all of them. userId: one friend's sessions, all of them (their profile).
- *  Otherwise: your friends' sessions that have a timelapse. Newest first, a page at a time. */
+ *  Otherwise: your friends' sessions, with or without a timelapse. Newest first, a page at a time. */
 export async function getFeed(own: boolean, next?: FeedCursor, userId?: string): Promise<{ posts: FeedPost[]; next: FeedCursor | null }> {
   const me = await myId();
   let query = supabase
     .from('study_sessions')
     .select(POST_COLUMNS)
     .not('ended_at', 'is', null);
-  query = own ? query.eq('user_id', me) : userId ? query.eq('user_id', userId) : query.neq('user_id', me).gt('timelapse_frames', 0);
+  query = own ? query.eq('user_id', me) : userId ? query.eq('user_id', userId) : query.neq('user_id', me);
   if (next) query = query.or(`ended_at.lt.${next.endedAt},and(ended_at.eq.${next.endedAt},id.lt.${next.id})`);
   const { data, error } = await query.order('ended_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE + 1);
   if (error) throw new Error("Couldn’t load the feed. Try again.");

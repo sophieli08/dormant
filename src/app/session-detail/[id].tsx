@@ -17,7 +17,7 @@ import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { deleteSession, getSession, getSessionSong, setSessionSong, unshareTimelapse, updateSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { fullDayLabel, sessionDuration, timeLabel } from '@/lib/format';
+import { formatDuration, fullDayLabel, placesLabel, sessionDuration, spotTimes, timeLabel } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
 import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
@@ -186,8 +186,17 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
 
       <View style={{ gap: 6 }}>
         <Heading mobileSize={34}>
-          {session.spot.name}
+          {placesLabel(session)}
         </Heading>
+        {/* moved partway: how long at each place */}
+        {spotTimes(session).length > 1 && (
+          <View style={styles.inline}>
+            <Ionicons name="location-outline" size={22} color={colors.forest} />
+            <AppText weight="medium" style={{ flexShrink: 1 }}>
+              {spotTimes(session).map((p) => `${formatDuration(p.minutes)} at ${p.name}`).join(', then ')}
+            </AppText>
+          </View>
+        )}
         <View style={styles.inline}>
           <Ionicons name="calendar-outline" size={22} color={colors.forest} />
           <AppText weight="medium">{fullDayLabel(session.startedAt)}</AppText>

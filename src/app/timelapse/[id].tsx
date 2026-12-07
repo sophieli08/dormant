@@ -8,7 +8,7 @@ import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { desktopLayout, makeStyles, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSession, getSharedTimelapse, getSharedTimelapseInfo } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { fullDayLabel, sessionDuration } from '@/lib/format';
+import { fullDayLabel, placesLabel, sessionDuration } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
@@ -53,7 +53,7 @@ export default function WatchTimelapse() {
         )}
         {s && (
           <AppText weight="medium" size={16} color={colors.mutedStrong}>
-            {sessionDuration(s)} at {s.spot.name} · {fullDayLabel(s.startedAt)}
+            {sessionDuration(s)} at {placesLabel(s)} · {fullDayLabel(s.startedAt)}
             {s.topics.length ? ` · ${s.topics.map((t) => t.name).join(', ')}` : s.project ? ` · ${s.project}` : ''}
           </AppText>
         )}

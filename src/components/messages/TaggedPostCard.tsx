@@ -4,7 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getPost } from '@/lib/api';
-import { sessionDuration } from '@/lib/format';
+import { placesLabel, sessionDuration } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { router } from 'expo-router';
 import { ActivityIndicator, Image, View } from 'react-native';
@@ -45,7 +45,7 @@ export function TaggedPostCard({ sessionId }: { sessionId: string | null }) {
       onPress={() => router.push({ pathname: '/post/[id]', params: { id: s.id } })}
       squish={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${p.author.name}’s timelapse at ${s.spot.name}. Open it.`}
+      accessibilityLabel={`${p.author.name}’s timelapse at ${placesLabel(s)}. Open it.`}
       style={styles.card}
     >
       <View style={styles.author}>
@@ -62,7 +62,7 @@ export function TaggedPostCard({ sessionId }: { sessionId: string | null }) {
       </View>
       <View style={{ gap: 1, paddingHorizontal: 2 }}>
         <AppText weight="semibold" size={14} numberOfLines={1}>
-          {s.spot.name} · {sessionDuration(s)}
+          {placesLabel(s)} · {sessionDuration(s)}
         </AppText>
         {withLine && (
           <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>

@@ -5,7 +5,7 @@ import { PersonName } from '@/components/PersonLink';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
+import { dayLabel, placesLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
@@ -69,7 +69,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
             style={styles.details}
           >
             <View style={styles.metadata}>
-              <AppText weight="bold" size={16}>{s.spot.name}</AppText>
+              <AppText weight="bold" size={16}>{placesLabel(s)}</AppText>
               <AppText size={13} color={colors.mutedStrong}>
                 {sessionDuration(s)} · {dayLabel(s.startedAt)}, {timeLabel(s.startedAt)}
               </AppText>
@@ -84,7 +84,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
           <View style={styles.metadata}>
             <PersonName person={post.author} weight="bold" size={16} numberOfLines={1} />
             <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
-              {s.spot.name} · {sessionDuration(s)}
+              {placesLabel(s)} · {sessionDuration(s)}
             </AppText>
             <MatesLine mates={s.mates} />
           </View>

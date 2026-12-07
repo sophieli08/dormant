@@ -8,7 +8,7 @@ import { SearchBar } from '@/components/SearchBar';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
 import { getFriends, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
-import { sessionDuration } from '@/lib/format';
+import { placesLabel, sessionDuration } from '@/lib/format';
 import { frameData, type FrameSequence } from '@/lib/timelapseMedia';
 import { useApi } from '@/lib/useApi';
 import { videoSupported } from '@/lib/video';
@@ -140,7 +140,7 @@ export function ShareCard({ session, sequence, posted }: Props) {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <AppText weight="bold" size={17} numberOfLines={1}>{day} · {time}</AppText>
-          <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>{session.spot.name}</AppText>
+          <AppText size={15} color={colors.mutedStrong} numberOfLines={1}>{placesLabel(session)}</AppText>
           <AppText size={13} color={colors.mutedStrong}>{sessionDuration(session)}</AppText>
         </View>
       </View>

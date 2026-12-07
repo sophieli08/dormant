@@ -28,9 +28,9 @@ import {
 import { StillStudying } from '@/components/StillStudying';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { confirm } from '@/lib/confirm';
-import { getCurrentSession } from '@/lib/currentSession';
+import { getCurrentSession, onCurrentSessionChange } from '@/lib/currentSession';
 import { useLiveSessions, useLiveSpotCounts } from '@/lib/live';
-import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatMinutes } from '@/lib/format';
+import { elapsedMs as elapsedOf, formatClock, formatCountdown, formatDuration, formatMinutes, placesLabel } from '@/lib/format';
 import { pomodoro } from '@/lib/pomodoro';
 import { getSettings, useSettings } from '@/lib/settings';
 import { milesBetween, plural } from '@/lib/spots';
@@ -58,6 +58,17 @@ export default function StudySessionScreen() {
   const [actionError, setActionError] = useState<Error>();
   const [loadError, setLoadError] = useState<Error>();
   const [attempt, setAttempt] = useState(0); // bumped by "Tap to try again"
+
+  // Changed outside this screen (moved from the "Studying at Van Pelt now?" sheet): show it here too
+  useEffect(() => {
+    const stop = onCurrentSessionChange(() => {
+      const current = getCurrentSession();
+      if (current) setSession((shown) => (shown?.id === current.id ? current : shown));
+    });
+    return () => {
+      stop();
+    };
+  }, []);
 
   // Lock in already has a confirmed session. Show it immediately and verify in the background.
   useEffect(() => {
@@ -195,7 +206,7 @@ export default function StudySessionScreen() {
 
   async function handleEnd() {
     const minutes = Math.floor(elapsedMs / 60000);
-    const ok = await confirm('End this session?', `You studied ${minutes < 1 ? 'less than a minute' : formatMinutes(minutes)} at ${s.spot.name}.`, 'End');
+    const ok = await confirm('End this session?', `You studied ${minutes < 1 ? 'less than a minute' : formatMinutes(minutes)} at ${placesLabel(s)}.`, 'End');
     if (!ok) return;
     endingHere.current = true;
     setEnding(true);
@@ -356,7 +367,8 @@ export default function StudySessionScreen() {
 }
 
 // The spot at the top: tap to move the session somewhere else (picked the wrong spot, or you moved).
-// The timer keeps going; only where the time counts changes.
+// The timer keeps going. Moving splits the session between the places (posts say both); the wrong
+// spot moves all of it.
 function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySession; placeName: string; onBreak: boolean; onMoved: (s: StudySession) => void }) {
   const colors = useColors();
   const styles = useStyles();
@@ -377,25 +389,30 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
       });
   }
 
-  async function move(spotId: string) {
+  // Picked a new spot: did you move there (the time so far stays where it was), or was the session at
+  // the wrong spot all along (all of it moves)? Under a minute in, there's nothing to split: it just moves.
+  const [moveTo, setMoveTo] = useState<{ id: string; name: string }>();
+  function pick(spotId: string) {
     if (spotId === session.spot.id) return;
     const name = spots?.find((sp) => sp.id === spotId)?.name ?? 'the new spot';
-    const ok = await confirm(
-      `Move to ${name}?`,
-      `All of this session will count at ${name}. To split it between the two, end it and start a new one there.`,
-      'Move',
-    );
-    if (!ok) return;
+    setChoosing(false);
+    if (elapsedOf(session) < 60_000) void move(spotId, true);
+    else setMoveTo({ id: spotId, name });
+  }
+
+  async function move(spotId: string, whole: boolean) {
+    setMoveTo(undefined);
     setMoving(true);
     setError(undefined);
     await attemptTo(async () => {
-      onMoved(await moveSession(session.id, spotId));
+      onMoved(await moveSession(session.id, spotId, whole));
     }, (e) => {
       setError(e as Error);
     }, () => {
       setMoving(false);
     });
   }
+  const soFar = formatDuration(elapsedOf(session) / 60000);
 
   // closest first when we know where you are
   const distanceTo = (sp: Spot) =>
@@ -429,8 +446,19 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
         title="Where are you studying now?"
         options={options}
         selected={session.spot.id}
-        onSelect={move}
+        onSelect={pick}
         onClose={() => setChoosing(false)}
+      />
+      <OptionSheet
+        visible={!!moveTo}
+        selected=""
+        title={`Move to ${moveTo?.name ?? ''}?`}
+        options={[
+          { value: 'moved', label: `I moved to ${moveTo?.name ?? 'here'}`, sub: `Your ${soFar} so far stays at ${session.spot.name}. The rest counts at ${moveTo?.name ?? 'the new spot'}.` },
+          { value: 'wrong', label: 'I picked the wrong spot', sub: `All ${soFar} counts at ${moveTo?.name ?? 'the new spot'}.` },
+        ]}
+        onSelect={(how) => moveTo && void move(moveTo.id, how === 'wrong')}
+        onClose={() => setMoveTo(undefined)}
       />
     </View>
   );

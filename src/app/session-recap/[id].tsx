@@ -12,7 +12,7 @@ import { WorkingWith } from '@/components/WorkingWith';
 import { useColors } from '@/constants/theme';
 import { getSession, getSessionSong, setSessionSong, unshareTimelapse } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { sessionDuration } from '@/lib/format';
+import { placesLabel, sessionDuration } from '@/lib/format';
 import { deleteTimelapse } from '@/lib/timelapse';
 import { useTimelapse } from '@/lib/useLocalTimelapse';
 import { useApi } from '@/lib/useApi';
@@ -89,7 +89,7 @@ export default function SessionRecap() {
         </Heading>
         {session && (
           <AppText weight="medium" size={18} color={colors.mutedStrong}>
-            {sessionDuration(session)} at {session.spot.name}
+            {sessionDuration(session)} at {placesLabel(session)}
           </AppText>
         )}
       </View>
