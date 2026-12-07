@@ -176,7 +176,9 @@ function Tab({
 }
 
 const useStyles = makeStyles((colors) => ({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  // pinned to the browser window (fixed), not the app's box: if anything ever makes a page's box
+  // taller than the window, the bar still sits at the bottom of the screen, never below it
+  wrap: { position: 'fixed' as 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10 },
   column: { alignItems: 'center', gap: 8 },
   shadow: { borderRadius: 999, ...glassShadow },
   pill: {
