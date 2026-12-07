@@ -4,7 +4,7 @@ import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { BackButton, goBack } from '@/components/IconButton';
-import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles } from '@/components/messages/ChatParts';
+import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles, useKeepSlidOut } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/messages/GifSheet';
 import { MessageMenu } from '@/components/messages/MessageMenu';
 import { TypingDots } from '@/components/messages/TypingDots';
@@ -45,6 +45,7 @@ export default function GroupChat() {
   const latest = useApi(() => getGroupMessages(id), [id], 'group-messages');
   const me = useApi(() => getMyProfile(), [], 'my-profile');
   const [earlier, setEarlier] = useState<GroupMessage[]>([]);
+  useKeepSlidOut(latest.data, earlier, setEarlier); // messages the newest page slid past stay
   const [hasEarlier, setHasEarlier] = useState(true);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [sent, setSent] = useState<GroupMessage[]>([]); // yours, shown before the reload brings them back

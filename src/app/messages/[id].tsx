@@ -4,7 +4,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, goBack } from '@/components/IconButton';
-import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles } from '@/components/messages/ChatParts';
+import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles, useKeepSlidOut } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/messages/GifSheet';
 import { MessageMenu } from '@/components/messages/MessageMenu';
 import { TypingDots } from '@/components/messages/TypingDots';
@@ -42,6 +42,7 @@ export default function Chat() {
   const person = useApi(() => getPerson(id), [id], 'person');
   const latest = useApi(() => getMessages(id), [id], 'messages');
   const [earlier, setEarlier] = useState<Message[]>([]); // pages loaded with "Show earlier"
+  useKeepSlidOut(latest.data, earlier, setEarlier);
   const [hasEarlier, setHasEarlier] = useState(true);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [sent, setSent] = useState<Message[]>([]); // yours, shown before the reload brings them back

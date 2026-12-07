@@ -446,3 +446,23 @@ export const useChatStyles = makeStyles((colors) => ({
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
   gifButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06) },
 }));
+
+// The newest page of a chat reloads as messages arrive, and slides forward: after "Show earlier",
+// the messages that slid out of it were in neither the newest page nor the earlier ones, and
+// vanished. They join the earlier pages instead. (Runs while drawing, React's way to adjust state
+// to new data without drawing the gap first.)
+export function useKeepSlidOut<T extends { id: string; at: string }>(
+  latest: T[] | undefined,
+  earlier: T[],
+  setEarlier: (messages: T[]) => void,
+) {
+  const [shown, setShown] = useState(latest);
+  if (latest === shown) return;
+  setShown(latest);
+  if (!shown || !latest || !earlier.length) return;
+  const now = new Set(latest.map((m) => m.id));
+  const kept = new Set(earlier.map((m) => m.id));
+  const start = latest[0]?.at;
+  const slid = shown.filter((m) => !now.has(m.id) && !kept.has(m.id) && (!start || m.at < start));
+  if (slid.length) setEarlier([...earlier, ...slid]);
+}
