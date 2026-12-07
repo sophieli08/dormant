@@ -17,6 +17,7 @@ import { FeedTimelapse } from './FeedTimelapse';
 import type { TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { ReactionBar, useReactions } from './Reactions';
 import { ShareToGroupsSheet } from '@/components/groups/GroupSheets';
+import { ChatBubble } from '@/components/messages/MessagesButton';
 
 // commentsBelow: the post's own page, which shows the comments under it (no Comments button or sheet)
 export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean; commentsBelow?: boolean }) {
@@ -99,7 +100,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
           {!commentsBelow && (
             <>
               <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
-                <Ionicons name="chatbubble-outline" size={18} color={colors.forest} />
+                <ChatBubble size={18} color={colors.forest} />
                 <AppText weight="semibold" size={14}>
                   {comments === 0 ? 'Add a comment' : comments === 1 ? '1 comment' : `${comments} comments`}
                 </AppText>

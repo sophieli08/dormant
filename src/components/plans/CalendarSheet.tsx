@@ -14,6 +14,7 @@ import { useApi } from '@/lib/useApi';
 import type { Plan } from '@/types';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { ChatBubble } from '@/components/messages/MessagesButton';
 
 type Props = { plan: Plan; visible: boolean; onClose: () => void };
 type Mode = 'menu' | 'email' | 'message';
@@ -127,7 +128,7 @@ export function CalendarSheet({ plan, visible, onClose }: Props) {
           <Row icon="logo-google" label="Google Calendar" onPress={google} />
           <Row icon="logo-apple" label="Apple Calendar / other" onPress={ics} />
           <Row icon="mail-outline" label="Invite by email" onPress={() => go('email')} chevron />
-          <Row icon="chatbubble-outline" label="Send in a message" onPress={() => go('message')} chevron last />
+          <Row icon="chat" label="Send in a message" onPress={() => go('message')} chevron last />
         </View>
       )}
 
@@ -216,12 +217,13 @@ export function CalendarSheet({ plan, visible, onClose }: Props) {
   );
 }
 
-function Row({ icon, label, onPress, chevron, last }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; chevron?: boolean; last?: boolean }) {
+// icon 'chat': the speech bubble used for chat everywhere (MessagesButton.tsx)
+function Row({ icon, label, onPress, chevron, last }: { icon: keyof typeof Ionicons.glyphMap | 'chat'; label: string; onPress: () => void; chevron?: boolean; last?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <Squishy onPress={onPress} squish={0.97} accessibilityRole="button" accessibilityLabel={label} style={[styles.row, !last && styles.rowLine]}>
-      <Ionicons name={icon} size={22} color={colors.forest} aria-hidden />
+      {icon === 'chat' ? <ChatBubble size={22} color={colors.forest} /> : <Ionicons name={icon} size={22} color={colors.forest} aria-hidden />}
       <AppText weight="semibold" size={17} style={{ flex: 1 }}>
         {label}
       </AppText>
