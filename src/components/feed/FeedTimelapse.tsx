@@ -24,7 +24,8 @@ function scrollBox(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
-export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; active: boolean; onDoubleTap?: (at: TapPoint) => void }) {
+// onShowingChange: whether it's playing on screen right now (the post's song plays along: PostCard)
+export function FeedTimelapse({ post, active, onDoubleTap, onShowingChange }: { post: FeedPost; active: boolean; onDoubleTap?: (at: TapPoint) => void; onShowingChange?: (showing: boolean) => void }) {
   const media = useRef<HTMLDivElement>(null);
   const cache = useRef<Cache | null>(null);
   const [inView, setInView] = useState(() => typeof IntersectionObserver === 'undefined');
@@ -61,6 +62,15 @@ export function FeedTimelapse({ post, active, onDoubleTap }: { post: FeedPost; a
       nearby.disconnect();
     };
   }, []);
+
+  const showing = active && inView && playing;
+  const report = useRef(onShowingChange);
+  useEffect(() => {
+    report.current = onShowingChange;
+  });
+  useEffect(() => {
+    report.current?.(showing);
+  }, [showing]);
 
   return (
     <div ref={media} style={{ width: '100%' }}>

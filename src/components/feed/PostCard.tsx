@@ -9,7 +9,9 @@ import { dayLabel, sessionDuration, timeLabel } from '@/lib/format';
 import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
-import { type ComponentRef, Fragment, useRef, useState } from 'react';
+import { type ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
+import { SongRow } from '@/components/songs/SongRow';
+import { playSong, stopSong } from '@/lib/songPlayer';
 import { Pressable, View } from 'react-native';
 import { Caption } from './Caption';
 import { CommentsSheet } from './CommentsSheet';
@@ -35,6 +37,16 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
   const caption = captioned && captioned.original === s.caption ? captioned.caption : s.caption;
   const [hearts, setHearts] = useState<HeartAt[]>([]); // one per double tap, where you tapped
   const media = useRef<ComponentRef<typeof View>>(null);
+
+  // The session's song plays while its timelapse plays on screen, and stops once you scroll past
+  const [showing, setShowing] = useState(false);
+  const songUrl = post.song?.preview;
+  useEffect(() => {
+    if (!songUrl) return;
+    if (showing) playSong(songUrl, s.id);
+    else stopSong(s.id);
+  }, [showing, songUrl, s.id]);
+  useEffect(() => () => stopSong(s.id), [s.id]);
 
   function doubleTap(at: TapPoint) {
     if (!shared) return;
@@ -82,7 +94,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
 
       {(shared || localTimelapse) && (
         <View ref={media}>
-          <FeedTimelapse post={post} active={feedActive && !commenting} onDoubleTap={shared ? doubleTap : undefined} />
+          <FeedTimelapse post={post} active={feedActive && !commenting} onDoubleTap={shared ? doubleTap : undefined} onShowingChange={setShowing} />
           {hearts.map((h) => (
             <Heart key={h.id} at={h} onDone={() => setHearts((list) => list.filter((x) => x.id !== h.id))} />
           ))}
@@ -91,6 +103,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
       {shared && (
         <Caption key={caption ?? ''} sessionId={s.id} caption={caption} editable={post.author.isYou} onSaved={(c) => setCaptioned({ caption: c, original: s.caption })} />
       )}
+      {post.song && <SongRow song={post.song} owner={s.id} />}
       {shared && <ReactionBar reactions={reactions} />}
       <ErrorMessage error={reactions.error} />
       {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}

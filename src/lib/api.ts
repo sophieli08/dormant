@@ -1515,12 +1515,12 @@ export async function getMutualFriends(userId: string): Promise<Friend[]> {
 // Friends' shared timelapses on Home, and all of your finished sessions on Sessions.
 // Shared timelapses have comment threads (20261203000028_feed.sql).
 
-type FeedRow = FriendSessionRow & { ended_at: string; timelapse_video: string | null; comments: { count: number }[] | null; reactions: ReactionRow[] | null };
+type FeedRow = FriendSessionRow & { ended_at: string; timelapse_video: string | null; song: SongRow | SongRow[] | null; comments: { count: number }[] | null; reactions: ReactionRow[] | null };
 export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
 /** One page of the feed. Pass the last page's `next` to get the following one. */
-const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
+const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, song:session_songs(apple_id, title, artist, artwork_url, preview_url, apple_url), comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
 
 /** own: your sessions, all of them. userId: one friend's sessions, all of them (their profile).
  *  Otherwise: your friends' sessions that have a timelapse. Newest first, a page at a time. */
@@ -1571,6 +1571,7 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
     cover: coverById.get(r.id) ?? null,
     video: videoById.get(r.id) ?? null,
     linksUntil,
+    song: toSong(Array.isArray(r.song) ? r.song[0] : r.song),
     comments: r.comments?.[0]?.count ?? 0,
     reactions: toReactions(r.reactions ?? [], me),
     ago: timeAgo(r.ended_at),
@@ -2860,7 +2861,10 @@ export async function getSessionSong(sessionId: string): Promise<Song | null> {
     .eq('session_id', sessionId)
     .maybeSingle();
   if (error) throw new Error("Couldn’t load the session’s song. Try again.");
-  const r = data as SongRow | null;
+  return toSong(data as SongRow | null);
+}
+
+function toSong(r: SongRow | null | undefined): Song | null {
   return r ? { appleId: r.apple_id, title: r.title, artist: r.artist, artwork: r.artwork_url, preview: r.preview_url, appleUrl: r.apple_url } : null;
 }
 

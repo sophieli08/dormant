@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import type { Song } from '@/lib/songs';
 
 export type Feature = 'wifi' | 'outlets' | 'open_seating' | 'group_rooms' | 'quiet';
 
@@ -211,6 +212,7 @@ export type FeedPost = {
   cover: string | null;         // a photo from the middle of the timelapse (a link that works for an hour)
   video: string | null;         // the shared timelapse video, if it's one (a link that works for an hour)
   linksUntil: number;           // when cover and video links stop working (ms): load fresh ones after
+  song: Song | null;            // the song picked for the session: plays while the timelapse is on screen
   comments: number;
   reactions: PostReaction[];    // every reaction, newest first (chips group them by emoji)
   ago: string;                  // "3h ago" (when the session ended)

@@ -84,7 +84,7 @@ function SessionSong({ sessionId }: { sessionId: string }) {
   if (song === undefined) return null; // loading
   return (
     <>
-      <SongPicker song={song} onChange={change} disabled={saving} />
+      <SongPicker song={song} onChange={change} disabled={saving} autoplay />
       <ErrorMessage error={error} />
     </>
   );

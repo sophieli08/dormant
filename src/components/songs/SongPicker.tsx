@@ -6,36 +6,18 @@ import { PillButton } from '@/components/PillButton';
 import { SearchBar } from '@/components/SearchBar';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { artworkAt, searchSongs, type Song } from '@/lib/songs';
+import { playSong, stopSong, toggleSong, useSongPlayer } from '@/lib/songPlayer';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 
-// One preview playing at a time, anywhere on the page
-let playing: { audio: HTMLAudioElement; stop: () => void } | null = null;
+// The app's one song player (songPlayer.ts): one song at a time, anywhere
+const PICKER = 'song-picker';
 function usePreview() {
-  const [on, setOn] = useState<string | null>(null); // the preview URL playing
-  const mine = useRef<HTMLAudioElement | null>(null);
-  // leaving the page stops the preview this picker started
-  useEffect(() => () => {
-    if (playing && playing.audio === mine.current) playing.stop();
-  }, []);
-  function toggle(url: string | null) {
-    if (!url) return;
-    const wasThis = on === url;
-    playing?.stop();
-    if (wasThis) return;
-    const audio = new Audio(url);
-    mine.current = audio;
-    const stop = () => {
-      audio.pause();
-      setOn((cur) => (cur === url ? null : cur));
-      if (playing?.audio === audio) playing = null;
-    };
-    audio.addEventListener('ended', stop);
-    playing = { audio, stop };
-    setOn(url);
-    audio.play().catch(stop);
-  }
-  return { on, toggle };
+  const player = useSongPlayer();
+  const on = player.owner === PICKER && player.playing ? player.url : null; // the preview URL playing
+  // leaving the page stops the song this picker started
+  useEffect(() => () => stopSong(PICKER), []);
+  return { on, toggle: (url: string | null) => toggleSong(url, PICKER) };
 }
 
 function PlayButton({ song, preview }: { song: Song; preview: ReturnType<typeof usePreview> }) {
@@ -57,11 +39,16 @@ function PlayButton({ song, preview }: { song: Song; preview: ReturnType<typeof 
 
 // After a session ends (the recap, before Done): "Add a song", like Latent. Optional: with no song
 // picked, Done just closes. `song` is the pick so far; the recap saves it when you tap Done.
-export function SongPicker({ song, onChange, disabled = false }: { song: Song | null; onChange: (song: Song | null) => void; disabled?: boolean }) {
+// autoplay: the session's page plays its song when it opens.
+export function SongPicker({ song, onChange, disabled = false, autoplay = false }: { song: Song | null; onChange: (song: Song | null) => void; disabled?: boolean; autoplay?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const preview = usePreview();
+  const [autoplayed] = useState(song?.preview); // only the song it opened with, not one you just picked
+  useEffect(() => {
+    if (autoplay && autoplayed) playSong(autoplayed, PICKER);
+  }, [autoplay, autoplayed]);
 
   return (
     <>
