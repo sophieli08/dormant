@@ -111,7 +111,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                 {open ? (
                   <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={36} onOpen={onOpenProfile} plain={onCamera} />
                 ) : (
-                  <Avatar source={f.avatar} size={36} />
+                  <Avatar source={f.avatar} size={36} name={f.name} id={f.id} />
                 )}
                 <View style={{ flex: 1 }}>
                   {open ? (

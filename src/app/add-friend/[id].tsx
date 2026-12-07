@@ -55,7 +55,7 @@ export default function AddFriendFromLink() {
         <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
       ) : (
         <View style={{ alignItems: 'center', gap: 10, marginTop: 30 }}>
-          <Avatar source={person.avatar} size={110} />
+          <Avatar source={person.avatar} size={110} name={person.name} id={person.id} />
           <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
             {person.name}
           </AppText>

@@ -218,7 +218,12 @@ export default function Home() {
             ) : (
               <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
                 {friends.data?.slice(0, MAX_AVATARS).map((f) => (
-                  <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={avatarSize} online />
+                  <View key={f.id} style={{ width: avatarSize, alignItems: 'center', gap: 4 }}>
+                    <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={avatarSize} online />
+                    <AppText size={12} color={colors.mutedStrong} numberOfLines={1} style={{ maxWidth: avatarSize + 6 }}>
+                      {f.name.split(' ')[0] || 'A friend'}
+                    </AppText>
+                  </View>
                 ))}
                 {extraFriends > 0 && (
                   <View style={[styles.more, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }]}>

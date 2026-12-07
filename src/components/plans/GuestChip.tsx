@@ -24,7 +24,7 @@ export function GuestChip({ friend, picked, onToggle, label, detailed = false }:
       accessibilityLabel={label ?? `Invite ${friend.name}`}
       style={[styles.chip, detailed && styles.detailed, picked && styles.picked]}
     >
-      <Avatar source={friend.avatar} size={detailed ? 34 : 26} />
+      <Avatar source={friend.avatar} size={detailed ? 34 : 26} name={friend.name} id={friend.id} />
       {detailed ? (
         <View style={{ flexShrink: 1 }}>
           <AppText weight="semibold" size={14} color={text} numberOfLines={1}>{friend.name}</AppText>
