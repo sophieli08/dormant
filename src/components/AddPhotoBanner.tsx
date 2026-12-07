@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { AvatarCropSheet } from '@/components/AvatarCropSheet';
+import { AvatarCropSheet } from '@/components/LazySheets';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
 import { PillButton } from '@/components/PillButton';

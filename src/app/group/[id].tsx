@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { AvatarCropSheet } from '@/components/AvatarCropSheet';
+import { AvatarCropSheet, NewPlanSheet } from '@/components/LazySheets';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GlassSwitch } from '@/components/GlassSwitch';
@@ -11,7 +11,6 @@ import { BackButton, goBack } from '@/components/IconButton';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
-import { NewPlanSheet } from '@/components/plans/NewPlanSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';

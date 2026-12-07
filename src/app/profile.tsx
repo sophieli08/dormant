@@ -2,7 +2,7 @@ import { DevBadge } from '@/components/DevBadge';
 import { Heading } from '@/components/Heading';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
-import { AvatarCropSheet } from '@/components/AvatarCropSheet';
+import { AvatarCropSheet } from '@/components/LazySheets';
 import { Badges } from '@/components/badges/Badges';
 import { BottomSheet } from '@/components/BottomSheet';
 import { GlassSwitch } from '@/components/GlassSwitch';

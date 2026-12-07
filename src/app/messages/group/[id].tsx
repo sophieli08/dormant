@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { BackButton, goBack } from '@/components/IconButton';
 import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles, useKeepSlidOut } from '@/components/messages/ChatParts';
-import { GifSheet } from '@/components/messages/GifSheet';
+import { GifSheet } from '@/components/LazySheets';
 import { MessageMenu } from '@/components/messages/MessageMenu';
 import { TypingDots } from '@/components/messages/TypingDots';
 import { PersonAvatar } from '@/components/PersonAvatar';

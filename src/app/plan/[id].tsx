@@ -5,7 +5,7 @@ import { PersonName } from '@/components/PersonLink';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { BackButton, IconButton, goBack } from '@/components/IconButton';
-import { CalendarSheet } from '@/components/plans/CalendarSheet';
+import { CalendarSheet } from '@/components/LazySheets';
 import { InviteSheet } from '@/components/plans/InviteSheet';
 import { RescheduleSheet } from '@/components/plans/RescheduleSheet';
 import { dayAndTime } from '@/components/plans/PlansSection';
