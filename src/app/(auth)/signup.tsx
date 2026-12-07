@@ -75,6 +75,7 @@ export default function Signup() {
         onChangeText={setName}
         autoCapitalize="words"
         autoComplete="name"
+        maxLength={60}
         error={errors.name}
         returnKeyType="next"
         submitBehavior="submit"
