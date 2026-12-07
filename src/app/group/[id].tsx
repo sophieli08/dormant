@@ -30,6 +30,7 @@ import { confirm } from '@/lib/confirm';
 import { formatHours, formatMinutes } from '@/lib/format';
 import { useGroupLive } from '@/lib/groupLive';
 import { useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
+import { ChatBubble } from '@/components/messages/MessagesButton';
 import { isOver } from '@/lib/plans';
 import { slide } from '@/lib/slide';
 import { useApi } from '@/lib/useApi';
@@ -422,7 +423,7 @@ export default function GroupPage() {
 
       {member ? (
         <View style={styles.actions}>
-          <Action icon="chatbubbles-outline" label="Chat" badge={group.unread} onPress={() => openChat(group.id)} />
+          <Action icon="chat" label="Chat" badge={group.unread} onPress={() => openChat(group.id)} />
           <Action icon="calendar-outline" label="Plan" onPress={() => setPlanning(true)} />
           {group.canInvite && <Action icon="person-add-outline" label="Invite" onPress={() => setInviting(true)} />}
         </View>
@@ -710,13 +711,14 @@ export default function GroupPage() {
   );
 }
 
-function Action({ icon, label, onPress, badge = 0 }: { icon: ComponentProps<typeof Ionicons>['name']; label: string; onPress: () => void; badge?: number }) {
+// icon 'chat': the speech bubble of the Messages button in the header, so chat looks the same everywhere
+function Action({ icon, label, onPress, badge = 0 }: { icon: ComponentProps<typeof Ionicons>['name'] | 'chat'; label: string; onPress: () => void; badge?: number }) {
   const colors = useColors();
   const styles = useStyles();
   return (
     <Squishy onPress={onPress} squish={0.92} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge} unread` : label} style={styles.action}>
       <View>
-        <Ionicons name={icon} size={24} color={colors.forest} aria-hidden />
+        {icon === 'chat' ? <ChatBubble size={24} color={colors.forest} /> : <Ionicons name={icon} size={24} color={colors.forest} aria-hidden />}
         {badge > 0 && (
           <View style={styles.badge}>
             <AppText weight="bold" size={10} color={colors.onPrimary}>
