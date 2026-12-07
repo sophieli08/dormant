@@ -1,7 +1,8 @@
 """Draws the dormant icons for the website: the house from src/components/DormantMark.tsx (a house with
 an arched window, a crescent moon in it and a sill), in dark green on a white square, with a white moon and sill.
   public/icons/          home screen icons (iPhone, Android, installed app)
-  assets/images/favicon  browser tab
+  public/favicon.ico     browser tab (16, 32 and 48 px), for browsers without SVG icons
+  public/favicon.svg     browser tab: sharp at any size, light house in dark mode
 
 Same shape as DormantMark.tsx, on its 100 × 100 grid: change one, change the other.
 Run from the project folder:  python3 scripts/make_web_icons.py
@@ -74,6 +75,28 @@ def icon(house_share, corner=0.0):
     return img
 
 
+def tab_icon():
+    """The browser tab: the house alone, filling the square (a tile around it shrinks it to a speck at 16 px)."""
+    img = Image.new("RGBA", (BIG, BIG), (0, 0, 0, 0))
+    house(img, BIG * 0.02, BIG * 0.01, BIG * 0.96)
+    return img
+
+
+# Same house as DormantMark.tsx. In dark mode the house is light and the moon and sill dark, as in the app.
+FAVICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<style>
+.house{fill:#183C30}.win{fill:#536F40}.moon{fill:#fff}
+@media (prefers-color-scheme:dark){.house{fill:#E8EDE6}.win{fill:#9DBB80}.moon{fill:#0F1A16}}
+</style>
+<path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/>
+<path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/>
+<circle class="moon" cx="50" cy="62" r="10"/>
+<circle class="win" cx="55.5" cy="57" r="8.5"/>
+<rect class="moon" x="24" y="82" width="52" height="7" rx="3.5"/>
+</svg>
+"""
+
+
 def save(img, size, path):
     img.resize((size, size), Image.LANCZOS).save(path, optimize=True)
 
@@ -85,5 +108,7 @@ if __name__ == "__main__":
     save(rounded_tile, 192, OUT / "icon-192.png")
     save(rounded_tile, 512, OUT / "icon-512.png")
     save(icon(0.46), 512, OUT / "icon-maskable-512.png")  # Android, which may crop it to a circle
-    save(icon(0.62, corner=0.24), 48, ROOT / "assets/images/favicon.png")
-    print("Saved icons to", OUT, "and the favicon")
+    tab = tab_icon()
+    tab.resize((256, 256), Image.LANCZOS).save(ROOT / "public/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    (ROOT / "public/favicon.svg").write_text(FAVICON_SVG)
+    print("Saved icons to", OUT, "and the favicons")

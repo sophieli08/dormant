@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- The link preview (public/og.png, 1200 × 630): what iMessage, Slack, Instagram DMs and X show
+     for a dormant link. Rendered by scripts/make_og_image.sh with headless Chrome.
+     The house is DormantMark.tsx's, on its 100 × 100 grid. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Figtree; font-weight: 800; src: url('../../node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800ExtraBold.ttf'); }
+  @font-face { font-family: Figtree; font-weight: 600; src: url('../../node_modules/@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'); }
+  @font-face { font-family: Figtree; font-weight: 500; src: url('../../node_modules/@expo-google-fonts/figtree/500Medium/Figtree_500Medium.ttf'); }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: #E8ECE3;
+    color: #183C30;
+    font-family: Figtree, sans-serif;
+    position: relative;
+  }
+  /* a big soft house in the corner, like a watermark */
+  .ghost { position: absolute; right: -90px; bottom: -150px; width: 620px; height: 620px; opacity: 0.06; }
+  .content { position: absolute; left: 96px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+  .lockup { display: flex; align-items: center; gap: 30px; }
+  .mark { width: 132px; height: 132px; flex: none; }
+  .word { font-weight: 800; font-size: 128px; line-height: 1; letter-spacing: -5px; margin-top: -10px; }
+  .tagline { font-weight: 600; font-size: 46px; letter-spacing: -0.5px; line-height: 1.15; max-width: 760px; }
+  .sub { font-weight: 500; font-size: 28px; color: #4E6458; margin-top: -18px; }
+</style>
+</head>
+<body>
+  <svg class="ghost" viewBox="0 0 100 100"><path fill="#183C30" fill-rule="evenodd" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/></svg>
+  <div class="content">
+    <div class="lockup">
+      <svg class="mark" viewBox="0 0 100 100">
+        <path fill="#183C30" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/>
+        <path fill="#536F40" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/>
+        <circle cx="50" cy="62" r="10" fill="#fff"/>
+        <circle cx="55.5" cy="57" r="8.5" fill="#536F40"/>
+        <rect x="24" y="82" width="52" height="7" rx="3.5" fill="#fff"/>
+      </svg>
+      <div class="word">dormant</div>
+    </div>
+    <div class="tagline">Lock in with your friends.</div>
+    <div class="sub">See who’s studying, where, and for how long.</div>
+  </div>
+</body>
+</html>

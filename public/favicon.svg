@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<style>
+.house{fill:#183C30}.win{fill:#536F40}.moon{fill:#fff}
+@media (prefers-color-scheme:dark){.house{fill:#E8EDE6}.win{fill:#9DBB80}.moon{fill:#0F1A16}}
+</style>
+<path class="house" d="M44.4 6.2 Q50 2 55.6 6.2 L91.6 33.2 Q98 38 98 46 L98 92 Q98 98 92 98 L8 98 Q2 98 2 92 L2 46 Q2 38 8.4 33.2 Z"/>
+<path class="win" d="M30 84 V58 A20 20 0 0 1 70 58 V84 Z"/>
+<circle class="moon" cx="50" cy="62" r="10"/>
+<circle class="win" cx="55.5" cy="57" r="8.5"/>
+<rect class="moon" x="24" y="82" width="52" height="7" rx="3.5"/>
+</svg>

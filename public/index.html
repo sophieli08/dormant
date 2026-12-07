@@ -12,6 +12,26 @@
     <meta name="theme-color" content="#E8ECE3" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0F1A16" media="(prefers-color-scheme: dark)" />
     <title>%WEB_TITLE%</title>
+    <meta name="description" content="Lock in with your friends. See who’s studying, where, and for how long." />
+    <!-- Browser tab: the SVG is sharp at any size and switches to a light house in dark mode; the .ico
+         is for browsers without SVG icons (both from scripts/make_web_icons.py) -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <!-- Link previews (iMessage, Slack, Instagram DMs, X): public/og.png, from scripts/make_og_image.sh.
+         Crawlers need full addresses, not paths. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="dormant" />
+    <meta property="og:title" content="dormant" />
+    <meta property="og:description" content="Lock in with your friends. See who’s studying, where, and for how long." />
+    <meta property="og:url" content="https://trydormant.vercel.app/" />
+    <meta property="og:image" content="https://trydormant.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The dormant house logo and wordmark: Lock in with your friends." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="dormant" />
+    <meta name="twitter:description" content="Lock in with your friends. See who’s studying, where, and for how long." />
+    <meta name="twitter:image" content="https://trydormant.vercel.app/og.png" />
     <!-- "Add to Home Screen": the icon, name and full-screen look when opened from the home screen -->
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

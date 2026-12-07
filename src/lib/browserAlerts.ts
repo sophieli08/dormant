@@ -27,7 +27,7 @@ function ring({ title, body }: BrowserAlert) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   if (document.visibilityState === 'visible') return; // they're looking at the timer: the chime is enough
   try {
-    new Notification(title, { body, icon: '/favicon.ico', tag: 'dormant-phase' });
+    new Notification(title, { body, icon: '/icons/icon-192.png', tag: 'dormant-phase' });
   } catch {
     // Chrome on Android only shows notifications from a service worker; the chime still played
   }

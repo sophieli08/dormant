@@ -5,8 +5,7 @@
     "version": "1.0.0",
     "userInterfaceStyle": "automatic",
     "web": {
-      "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single"
     },
     "plugins": ["expo-router", "expo-font"],
     "experiments": {
