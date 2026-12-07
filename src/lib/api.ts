@@ -823,8 +823,9 @@ async function downloadPostedVideo(sessionId: string, onProgress: (fraction: num
   return new Blob(chunks as BlobPart[], { type });
 }
 
-// how long a phone may keep a posted file without asking again (a week: a link lasts that long)
-const TIMELAPSE_CACHE = String(7 * 24 * 60 * 60);
+// How long a phone or the CDN may keep a posted file without asking again: a year. A posted file
+// doesn't change (posting again after taking a post down forgets the old one: forgetTimelapseLinks).
+const TIMELAPSE_CACHE = String(365 * 24 * 60 * 60);
 
 async function postTimelapse(sessionId: string, sequence: FrameSequence, progress: (n: number) => void, signal: AbortSignal) {
   const me = await myId();
