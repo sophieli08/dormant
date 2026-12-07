@@ -227,11 +227,13 @@ export default function GroupPage() {
 
   async function cancelRequest() {
     if (!group || running.current) return;
+    running.current = true; // stays set on success: we're leaving the page
     setError(undefined);
     try {
       await leaveGroup(group.id);
       goBack('/friends');
     } catch (e) {
+      running.current = false;
       setError(e as Error);
     }
   }
