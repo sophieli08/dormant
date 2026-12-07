@@ -9,6 +9,7 @@ import { Screen } from '@/components/Screen';
 import { getActiveSession, getMyProfile } from '@/lib/api';
 import { noteCurrentSession } from '@/lib/currentSession';
 import { watchForLeavingSpots } from '@/lib/leftSpot';
+import { settleAllAway } from '@/lib/awayPause';
 import { watchKeyboard } from '@/lib/keyboard';
 import { useTabTitle } from '@/lib/useTabTitle';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -170,6 +171,7 @@ function RootStack() {
   // Loaded once here; api.ts keeps it up to date after that.
   useEffect(() => {
     if (user) watchForLeavingSpots(); // leaving the building ends your session (leftSpot.ts)
+    if (user) settleAllAway(); // closed while a timelapse recorded: count only the time away as paused (awayPause.ts)
     if (user) getActiveSession().catch(() => {});
     else noteCurrentSession(null);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps

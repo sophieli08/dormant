@@ -10,7 +10,7 @@ import { browserPermission } from '@/lib/browserPermissions';
 import { cameraAlwaysAllowTip, cameraErrorMessage, cameraLive, currentCameraId, listCameras, startCamera, stopCamera, switchCamera, useCamera, type CameraChoice } from '@/lib/webCamera';
 import { OptionSheet } from '@/components/OptionSheet';
 import { countFrames, keepStorage } from '@/lib/webFrames';
-import { pauseWhileAway } from '@/lib/api';
+import { claimAway, noteAway } from '@/lib/awayPause';
 import { holdRecording, recordingInAnotherTab, useHandoff, type RemoteRecorder } from '@/lib/handoff';
 import { isComputer } from '@/lib/device';
 import type { StudySession } from '@/types';
@@ -32,8 +32,6 @@ type Props = {
 };
 
 const NOTICE_AFTER_MS = 15_000; // away longer than this: say the session paused
-const MIN_PAUSE_MS = 5_000; // shorter than this (a glance at a notification) isn't worth pausing for
-const awayKey = (sessionId: string) => `dormant.awaySince.${sessionId}`;
 
 const awayText = (ms: number) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : formatMinutes(ms / 60000));
 
@@ -72,17 +70,13 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
     pausedNow.current = paused;
     changed.current = onSessionChange;
   });
+  // Only the time between leaving and coming back counts, even if the app was closed and opened
+  // on another screen first (awayPause.ts)
   async function settleAway() {
-    const since = Number(localStorage.getItem(awayKey(sessionId)));
-    localStorage.removeItem(awayKey(sessionId));
-    const away = since ? Date.now() - since : 0;
-    if (away < MIN_PAUSE_MS) return;
-    await attempt(async () => {
-      changed.current?.(await pauseWhileAway(sessionId, since));
-      if (away > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(away)}).`);
-    }, () => {
-      // couldn't reach the server: the time just counts as studied
-    });
+    const settled = await claimAway(sessionId);
+    if (!settled) return; // too short, or couldn't reach the server: the time just counts as studied
+    changed.current?.(settled.session);
+    if (settled.awayMs > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(settled.awayMs)}).`);
   }
 
   async function turnOn(access: 'lock-in' | 'resume' | 'manual', cancelled = () => false) {
@@ -161,7 +155,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
       if (document.visibilityState === 'hidden') {
         if (isComputer()) return; // keeps recording in the background (webRecorder.ts)
         // remembered in storage, so it still counts if the tab is closed while you're away
-        if (!pausedNow.current) localStorage.setItem(awayKey(sessionId), String(Date.now()));
+        if (!pausedNow.current) noteAway(sessionId);
         tellAway();
         return;
       }

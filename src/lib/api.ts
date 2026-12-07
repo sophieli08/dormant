@@ -604,8 +604,12 @@ export async function removeMyTag(tagId: string): Promise<void> {
 }
 
 /** Timelapse recording: you left at `since` and you're back, so that time counts as paused (it can only take time off). */
-export function pauseWhileAway(sessionId: string, since: number): Promise<StudySession> {
-  return sessionAction('pause_while_away', { session_id: sessionId, away_since: new Date(since).toISOString() });
+export function pauseWhileAway(sessionId: string, since: number, until: number): Promise<StudySession> {
+  return sessionAction('pause_while_away', {
+    session_id: sessionId,
+    away_since: new Date(since).toISOString(),
+    away_until: new Date(until).toISOString(),
+  });
 }
 
 /** Moves your running session to another spot (wrong spot picked, or you moved). The time studied stays the same. */
