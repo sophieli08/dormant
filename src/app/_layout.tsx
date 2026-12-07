@@ -94,10 +94,25 @@ function hideLoadingScreen() {
   setTimeout(fade, Math.max(0, BOOT_MAX_MS - performance.now()));
 }
 
+// A screen's code is a separate file named after its contents. After a new version goes live, an
+// app that was already open asks for the old file, which is gone: that's not a crash, the app just
+// needs the new version. Reload once (not again within a minute, so a real outage can't loop).
+const RELOADED_AT = 'dormant-reloaded-for-update';
+function reloadForNewVersion(error: Error) {
+  const missingCode = error.name === 'AsyncRequireError' || /unknown module|Loading chunk|dynamically imported module/i.test(error.message);
+  if (!missingCode) return false;
+  const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
+  if (Date.now() - last < 60_000) return false;
+  sessionStorage.setItem(RELOADED_AT, String(Date.now()));
+  window.location.reload();
+  return true;
+}
+
 function ScreenLoadError({ error }: ErrorBoundaryProps) {
   const desktop = useDesktopLayout();
   // Shown instead of a screen that crashed: keep the real error in the console so it can be found
   useEffect(() => {
+    if (reloadForNewVersion(error)) return;
     console.error('Screen crashed:', error);
   }, [error]);
 
