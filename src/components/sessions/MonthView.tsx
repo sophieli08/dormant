@@ -29,7 +29,6 @@ function shade(colors: Palette, hours: number) {
 // friend: on a friend's profile, their id and first name (the day's sessions are theirs)
 export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id: string; name: string } }) {
   const colors = useColors();
-  const spotColors = [colors.forest, colors.sage, colors.spot3, colors.spot4]; // "where the time went" colors
   const styles = useStyles();
   const [picked, setPicked] = useState<number | null>(null); // day of the month (1–31), or null = whole month
   const pickedSpot = picked === null ? null : data.daySpots[picked - 1];
@@ -42,7 +41,6 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
   const cells: (number | null)[] = [...Array(data.firstWeekday).fill(null), ...data.days.map((_, i) => i + 1)];
   while (cells.length % 7) cells.push(null);
   const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
-  const spotTotal = data.bySpot.reduce((sum, s) => sum + s.hours, 0) || 1;
 
   return (
     <StatsCard
@@ -86,36 +84,23 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
         ))}
       </View>
 
-      {/* where the hours went */}
-      <View style={{ gap: 10 }}>
-        <View style={styles.split}>
-          {data.bySpot.map((s, i) => (
-            <View
-              key={s.name}
-              style={{
-                flex: s.hours / spotTotal,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: spotColors[i % spotColors.length],
-                opacity: picked === null || s.name === pickedSpot ? 1 : 0.25,
-              }}
-            />
-          ))}
+      {data.bySpot.length > 0 && (
+        <View style={{ gap: 10 }}>
+          <AppText weight="semibold" size={14}>Time by spot in {data.monthLabel}</AppText>
+          <View style={styles.spotList}>
+            {data.bySpot.map((s) => (
+              <View key={s.name} style={[styles.spotRow, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
+                <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
+                  {s.name}
+                </AppText>
+                <AppText weight="bold" size={13}>
+                  {formatHours(s.hours)}
+                </AppText>
+              </View>
+            ))}
+          </View>
         </View>
-        <View style={styles.legend}>
-          {data.bySpot.map((s, i) => (
-            <View key={s.name} style={[styles.legendItem, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
-              <View style={[styles.legendDot, { backgroundColor: spotColors[i % spotColors.length] }]} />
-              <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
-                {s.name}
-              </AppText>
-              <AppText weight="bold" size={13}>
-                {formatHours(s.hours)}
-              </AppText>
-            </View>
-          ))}
-        </View>
-      </View>
+      )}
 
       {/* the tapped day's sessions */}
       {picked !== null && data.days[picked - 1] > 0 && <DaySessions day={`${data.month}-${String(picked).padStart(2, '0')}`} friend={friend} />}
@@ -166,9 +151,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(TILE_RADIUS + RING_GAP), // concentric, going outward: 8 + 3 = 11
   },
   empty: { flex: 1, height: 30 },
-  split: { flexDirection: 'row', gap: 3 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 16 },
-  legendItem: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  spotList: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: 16 },
+  spotRow: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: 6 },
   divider: { height: 1, backgroundColor: colors.line },
 }));
