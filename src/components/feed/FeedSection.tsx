@@ -99,13 +99,12 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
         <Heading level={2} mobileSize={size.h2}>
           {own ? 'Your feed' : userId ? 'Sessions' : 'Feed'}
         </Heading>
-        {!own && !userId && <AppText size={14} color={colors.mutedStrong}>Timelapses from your friends’ sessions</AppText>}
       </View>
       <ErrorMessage error={error} onRetry={reload} />
       {!posts && !error && <ActivityIndicator color={colors.forest} style={{ alignSelf: 'flex-start' }} />}
       {posts?.length === 0 && (
         <AppText color={colors.mutedStrong}>
-          {own ? 'No sessions yet. Lock in!' : userId ? `${name ?? 'They'} hasn’t finished a session yet.` : 'Nothing yet. Friends’ timelapses show up here.'}
+          {own ? 'No sessions yet. Lock in!' : userId ? `${name ?? 'They'} hasn’t finished a session yet.` : 'Nothing yet. Friends’ sessions show up here.'}
         </AppText>
       )}
       {posts?.map((p) => (
