@@ -96,7 +96,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
           ) : (
             <ScrollView style={{ maxHeight: height * 0.36 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {friends.data.map((f) => (
-                <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to the group`} />
+                <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to the group`} detailed />
               ))}
             </ScrollView>
           )}
@@ -174,7 +174,7 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
         <>
           <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
             {list.map((f) => (
-              <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to ${group.name}`} />
+              <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to ${group.name}`} detailed />
             ))}
           </ScrollView>
           <ErrorMessage error={error} />
