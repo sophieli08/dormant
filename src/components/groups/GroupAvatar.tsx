@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { useColors } from '@/constants/theme';
 import type { Group } from '@/types';
 import { Image, View } from 'react-native';
+import { Face } from '@/components/Initials';
 
 // A group's picture: its photo, if someone in it picked one. Otherwise like iMessage's group
 // chats: two of the people in it, one up-left and one down-right, overlapping. Other people's
@@ -43,7 +44,7 @@ export function GroupAvatar({ group, size = 56, onCard = false }: { group: Shown
   const ring = Math.max(2, Math.round(size / 28));
   return (
     <View aria-hidden style={{ width: size, height: size }}>
-      <Image source={shown[0].avatar} style={{ position: 'absolute', top: 0, left: 0, width: small, height: small, borderRadius: small / 2 }} />
+      <Face source={shown[0].avatar} name={shown[0].name} id={shown[0].id} size={small} style={{ position: 'absolute', top: 0, left: 0 }} />
       <View
         style={{
           position: 'absolute',
@@ -54,7 +55,7 @@ export function GroupAvatar({ group, size = 56, onCard = false }: { group: Shown
           backgroundColor: onCard ? colors.surface : colors.cream,
         }}
       >
-        <Image source={shown[1].avatar} style={{ width: small, height: small, borderRadius: small / 2 }} />
+        <Face source={shown[1].avatar} name={shown[1].name} id={shown[1].id} size={small} />
       </View>
     </View>
   );

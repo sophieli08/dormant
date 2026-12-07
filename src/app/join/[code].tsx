@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Face } from '@/components/Initials';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
@@ -10,7 +11,7 @@ import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 const openGroup = (id: string) => router.replace({ pathname: '/group/[id]', params: { id } });
@@ -91,7 +92,7 @@ export default function JoinGroupFromLink() {
           {g.members.length > 0 && (
             <View style={styles.faces} accessibilityLabel={`In it: ${listNames(g.members.map((m) => m.name.split(' ')[0]))}`}>
               {g.members.map((m, i) => (
-                <Image key={m.id} source={m.avatar} style={[styles.face, i > 0 && { marginLeft: -10 }]} />
+                <Face key={m.id} source={m.avatar} name={m.name} id={m.id} size={36} style={[styles.face, i > 0 && { marginLeft: -10 }]} />
               ))}
             </View>
           )}

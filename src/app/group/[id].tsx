@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { Face } from '@/components/Initials';
 import { AvatarCropSheet, NewPlanSheet } from '@/components/LazySheets';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -39,7 +40,7 @@ import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 import { attempt } from '@/lib/attempt';
 
@@ -407,9 +408,12 @@ export default function GroupPage() {
             style={styles.faces}
           >
             {[...members.filter((m) => !m.isYou), ...members.filter((m) => m.isYou), ...invited].slice(0, FACES).map((m, i) => (
-              <Image
+              <Face
                 key={m.id}
                 source={m.avatar}
+                name={m.name}
+                id={m.id}
+                size={30}
                 style={[styles.face, i > 0 && { marginLeft: -8 }, m.status === 'invited' && { opacity: 0.5 }]}
               />
             ))}
