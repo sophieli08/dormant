@@ -20,7 +20,7 @@ import { attempt } from '@/lib/attempt';
 
 type Props = {
   session: StudySession;
-  sequence?: FrameSequence; // the photos in this browser (gone once posted)
+  sequence?: FrameSequence; // local photos or frames from an older post
   posted: boolean;          // on the friends' feed: needed before it can be sent to friends
 };
 
@@ -31,7 +31,7 @@ function when(iso: string) {
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return { day, time };
 }
-export function videoName(session: Pick<StudySession, 'startedAt' | 'spot'>) {
+function videoName(session: Pick<StudySession, 'startedAt' | 'spot'>) {
   const { day, time } = when(session.startedAt);
   return `dormant ${day}, ${time.replace(':', '.')}, ${session.spot.name}`.replace(/[\\/:*?"<>|]/g, '').slice(0, 120);
 }

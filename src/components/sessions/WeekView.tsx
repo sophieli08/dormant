@@ -37,7 +37,7 @@ export function WeekView({ data }: { data: HoursSummary }) {
     <StatsCard
       label={picked === null ? 'This week' : DAY_NAMES[picked]}
       total={formatHours(picked === null ? data.totalHours : data.bars[picked].hours)}
-      right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel="vs last week" /> : undefined}
+      right={picked === null ? <ChangeBadge pct={data.changePct} compareLabel="vs this time last week" /> : undefined}
     >
       <View>
         <View style={{ flexDirection: 'row', gap: 8 }}>

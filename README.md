@@ -1,100 +1,60 @@
-# dormant
+# Dormant
 
-**Find a spot. Lock in. Study with friends.**
+Dormant helps Penn students find a place to study, see which friends are there, and track time together. It runs in a browser and can be added to a phone’s home screen. Sign up with a Penn email address, including school subdomains such as `@seas.upenn.edu`.
 
-Dormant is a study app for Penn students. You find study spots on campus, see how many people are studying there, start a timed study session, and see what your friends are working on. Only people with a Penn email (`@upenn.edu`, including school subdomains like `@seas.upenn.edu`) can make an account.
+[Open Dormant](https://trydormant.vercel.app) · [Spark Blue final project design](https://www.figma.com/design/8wCWWuTEAoTrIyi7rhw2Eg/Spark-Final-Project)
 
-Spark Blue final project.
+## Using Dormant
 
-- **Design:** [Figma — Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIyi7rhw2Eg/Spark-Final-Project)
+- **Find a spot.** Explore campus study spots by location, hours, amenities, and how many people are studying there.
+- **Track a session.** Start an open timer or use Focus mode for timed work blocks and breaks. Tag topics and study partners, move between spots, and optionally record a camera timelapse.
+- **Share a timelapse.** Recorded timelapses post to your friends’ feed. Add a caption or song, send the post to friends in Dormant, or share the video from the recap or session history. On supported phones, the share sheet offers destinations such as Instagram, Messages, and Photos. Other browsers can download the file.
+- **Study together.** Add friends by username or QR link, join groups, invite people to study plans, and coordinate in direct or group messages.
+- **Review your hours.** Sessions shows daily bars for the week, a monthly calendar, and all-time stats. The weekly percentage compares completed study hours with the same weekday and time last week. Weeks begin on Monday in Philadelphia.
 
-## Features
+## Local development
 
-| Screen | What it does |
-| --- | --- |
-| **Auth** | Sign up with a Penn email, log in, and reset your password. |
-| **Home** | Time-of-day greeting, streak, weekly hours, nearby study spots, and friends studying now. Pull down and release to refresh. Friends' shared timelapses autoplay in the feed and have comments. |
-| **Explore** | Search and browse campus study spots. Spot details show photos, amenities, hours, a map, and how many people are studying there. |
-| **Study session** | Start an Open or Focus session, tag topics, and pause or end the timer. Record a camera timelapse and use the full-screen gear to choose no dimming, dimming with the timer visible, or dimming everything. |
-| **Sessions** | Browse weekly, monthly, and all-time stats. Your feed includes sessions with or without timelapses. Timelapses autoplay, and shared posts show comments. |
-| **Friends & plans** | Add friends, see who's studying and check the weekly leaderboard, or invite friends to a study plan. Pick a start time and length using scroll wheels. New plans suggest the next 15-minute start. |
-| **Profile** | Set your name, username, and study preferences. Drag or zoom a photo in a circular preview before saving it. Tap profile photos or names in feeds and comments to open profiles. |
+Use Node.js 22.13+ on the 22.x line or 24.3+ on the 24.x line. From a checkout of this repository, run:
 
-## Tech stack
-
-| Layer | Choice |
-| --- | --- |
-| Website | [Expo](https://expo.dev) for the web (React Native Web) + TypeScript, hosted on [Vercel](https://vercel.com) at [trydormant.vercel.app](https://trydormant.vercel.app) |
-| Navigation | Expo Router (file-based routes, bottom tabs) |
-| Backend | [Supabase](https://supabase.com): Postgres database, auth, realtime |
-| Auth | Supabase email + password with email confirmation, limited to `upenn.edu` |
-
-Dormant is a website only (no App Store app). On phones, people add it to their home screen, where it opens full screen like an app.
-
-## Getting started
-
-### Prerequisites
-
-- [Node.js](https://nodejs.org) 20 or newer
-
-### Setup
-
-```bash
-git clone https://github.com/sophieli08/dormant.git
-cd dormant
-npm install
-cp .env.example .env    # then fill in the Supabase values (ask a teammate)
-npm start               # opens the site in your browser and reloads as you save
+```sh
+npm ci
+cp .env.example .env
 ```
 
-`npm run build` makes the production site in `dist/` (what Vercel runs). To try it on your phone before it goes live, deploy a preview with `vercel` (not `vercel --prod`): phones only allow the camera on `https` sites, so the timelapse won't work from your laptop's dev server.
+Fill in the public client settings for your development project, then run `npm start` to open the web app with live reload.
 
-### Environment variables
-
-| Name | Where to find it |
+| Variable | Purpose |
 | --- | --- |
-| `EXPO_PUBLIC_SUPABASE_URL` | Supabase dashboard → Project Settings → API |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase dashboard → Project Settings → API |
+| `EXPO_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Public anon key for that project |
+| `EXPO_PUBLIC_GIPHY_API_KEY` | Optional key for GIF search in messages |
 
-Never commit `.env`. Only `.env.example`, which has no real values, goes in git.
+| Command | Purpose |
+| --- | --- |
+| `npx expo install <package>` | Add a dependency compatible with the project’s Expo SDK |
+| `npx expo lint` | Run ESLint |
+| `npx tsc --noEmit` | Check TypeScript |
+| `npm run build` | Export the production website to `dist/` |
+| `vercel` | Deploy an HTTPS preview for testing camera and sharing on a phone |
 
-## Project structure
+Open a pull request for review before merging to `main`. Vercel deploys `main` to production. Database changes ship separately through Supabase migrations.
 
-```
-src/
-  app/                  Screens (Expo Router: each file is a route)
-    (auth)/             Login, sign up, forgot password
-    (tabs)/             Home, Explore, Sessions, Friends
-    spot/[id].tsx       Study spot detail
-    session.tsx         Active study session timer
-  components/           Reusable UI (buttons, cards, inputs, tab bar)
-  constants/theme.ts    Colors, fonts, spacing from the Figma file
-  lib/api.ts            Every data call the app makes (see below)
-  lib/supabase.ts       Supabase client
-  types/                Shared TypeScript types
-assets/images/          Photos and images exported from Figma
-supabase/migrations/    Database schema and policies (SQL)
-```
+## Repository guide
 
-### How frontend and backend connect
+The frontend uses Expo SDK 58, React Native Web, TypeScript, and Expo Router. Supabase provides authentication, Postgres, Realtime, and file storage.
 
-Most data calls go through `src/lib/api.ts`, including study spots, sessions, and friends. Supabase stores shared data. Unshared timelapse frames stay in the browser's IndexedDB.
+| Path | Contents |
+| --- | --- |
+| `src/app/` | Routes for Home, Explore, Sessions, Friends, and their detail screens |
+| `src/components/` | Shared UI, including session charts, chats, and timelapse controls |
+| `src/lib/` | Data access, authentication, browser recording, and video sharing |
+| `src/constants/theme.ts` | Colors, typography, and spacing |
+| `public/` | Browser page shell, home-screen manifest, and icons |
+| `supabase/` | Database migrations, seed data, email templates, and the storage cleanup function |
 
-What's built: [Frontend](docs/FRONTEND_GUIDE.md) · [Backend](docs/BACKEND_TASKS.md)
-
-## Contributing
-
-1. Pull the latest `main`: `git checkout main && git pull`
-2. Make a branch: `git checkout -b feature/explore-search`
-3. Commit small, clear changes: `git commit -m "Add search bar to Explore"`
-4. Push: `git push -u origin feature/explore-search`
-5. Open a pull request on GitHub. Your teammate reviews it, then you merge.
-
-Don't push straight to `main`.
+For screen behavior, see the [frontend guide](docs/FRONTEND_GUIDE.md). For data access rules, database functions, and backend setup notes, see the [backend guide](docs/BACKEND_TASKS.md).
 
 ## Team
 
-| Name | Role |
-| --- | --- |
-| Sophie Li | Frontend: screens, components, navigation |
-| Kevin Chen | Backend: Supabase schema, auth, data, realtime |
+Sophie Li — frontend, components, and navigation.
+Kevin Chen — database, authentication, and realtime features.

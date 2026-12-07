@@ -9,8 +9,7 @@ import { Squishy } from '@/components/Squishy';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { WorkingWith } from '@/components/WorkingWith';
 import { SongPicker } from '@/components/songs/SongPicker';
-import { SaveVideoButton } from '@/components/timelapse/SaveVideoButton';
-import { videoName } from '@/components/timelapse/ShareCard';
+import { ShareCard } from '@/components/timelapse/ShareCard';
 import { ShareTimelapse } from '@/components/timelapse/ShareTimelapse';
 import { Caption } from '@/components/feed/Caption';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
@@ -42,7 +41,7 @@ export default function SessionDetail() {
       <BackButton />
 
       {session ? (
-        <Details session={session} onSaved={setSaved} />
+        <Details key={session.id} session={session} onSaved={setSaved} />
       ) : error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : (
@@ -93,6 +92,7 @@ function SessionSong({ sessionId }: { sessionId: string }) {
 function Details({ session, onSaved }: { session: StudySession; onSaved: (s: StudySession) => void }) {
   const colors = useColors();
   const styles = useStyles();
+  const [postedHere, setPostedHere] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<Error>();
@@ -257,8 +257,8 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <TimelapsePlayer media={media} />
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
           <SessionSong sessionId={session.id} />
-          <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} />
-          <SaveVideoButton sessionId={session.id} sequence={sequence} shared={!!session.sharedFrames} name={videoName(session)} />
+          <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />
+          <ShareCard session={session} sequence={'frames' in media ? media : undefined} posted={postedHere || !!session.sharedFrames} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />
         </>
       )}

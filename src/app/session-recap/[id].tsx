@@ -113,7 +113,7 @@ export default function SessionRecap() {
       {session && <WorkingWith session={session} onChange={setSaved} />}
       {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
       {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />}
-      {media && session && <ShareCard session={session} sequence={sequence} posted={postedHere || !!session.sharedFrames} />}
+      {media && session && <ShareCard session={session} sequence={'frames' in media ? media : undefined} posted={postedHere || !!session.sharedFrames} />}
       {session && <SongPicker song={song} onChange={setSong} disabled={finishing} />}
       <ErrorMessage error={doneError} />
       <Button outline title="Done" onPress={handleDone} loading={finishing} />

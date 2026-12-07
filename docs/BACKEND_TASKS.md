@@ -105,7 +105,7 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 | Function | Gives |
 |---|---|
 | `get_home_stats()` | Day streak and hours this week (Home) |
-| `get_hours('week')` | This week's total, change vs last week (`null` when last week was empty), one bar per day |
+| `get_hours('week')` | This week's total, change vs completed hours by this time last week (`null` when that total was zero), one bar per day |
 | `get_month_summary()` | This month: total, change vs last month, hours per day, top spot per day, hours per spot |
 | `get_all_time_summary()` | Total hours, sessions, longest streak, longest and average session, favorite spot |
 | `get_topic_hours(range)` | Hours per topic for week / month / all. A session with several topics is split equally between them (since Dec 4, `20261204000053_split_topic_hours.sql`), so the topics add up to the time studied |
