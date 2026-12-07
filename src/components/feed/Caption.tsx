@@ -5,6 +5,7 @@ import { CAPTION_MAX, setCaption } from '@/lib/api';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   sessionId: string;
@@ -33,17 +34,17 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
   async function save() {
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const saved = await setCaption(sessionId, text);
       setText(saved ?? '');
       onSaved?.(saved);
       setEditing(false);
       setJustSaved(true);
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   function cancel() {

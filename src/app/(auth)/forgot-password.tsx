@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { validateEmail } from '@/lib/validation';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { attempt } from '@/lib/attempt';
 
 export default function ForgotPassword() {
   const { sendPasswordReset } = useAuth();
@@ -20,15 +21,15 @@ export default function ForgotPassword() {
     if (problem) return;
 
     setLoading(true);
-    try {
+    await attempt(async () => {
       await sendPasswordReset(email.trim());
       // next: type the 6-digit code from the email, then choose a new password
       router.push({ pathname: '/reset-password', params: { email: email.trim().toLowerCase() } });
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
-    } finally {
+    }, () => {
       setLoading(false);
-    }
+    });
   }
 
   return (

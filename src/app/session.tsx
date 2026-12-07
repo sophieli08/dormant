@@ -42,6 +42,7 @@ import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, useWindowDimensions, Vibration, View } from 'react-native';
+import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the retry count
 const SESSION_LOAD_TIMEOUT = 10_000;
 
 export default function StudySessionScreen() {
@@ -182,14 +183,14 @@ export default function StudySessionScreen() {
     if (busy) return;
     setBusy(true);
     setActionError(undefined);
-    try {
+    await attemptTo(async () => {
       setSession(paused ? await resumeSession(s.id) : await pauseSession(s.id));
       setNow(Date.now());
-    } catch (e) {
+    }, (e) => {
       setActionError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   async function handleEnd() {
@@ -199,15 +200,15 @@ export default function StudySessionScreen() {
     endingHere.current = true;
     setEnding(true);
     setActionError(undefined);
-    try {
+    await attemptTo(async () => {
       await endSession(s.id);
       syncPhaseAlerts(null); // no more block/break notifications
       router.replace(`/session-recap/${s.id}`); // the recap: the timelapse if there is one, and a song for the session
-    } catch (e) {
+    }, (e) => {
       setActionError(e as Error);
       endingHere.current = false;
       setEnding(false);
-    }
+    });
   }
 
   function goBack() {
@@ -236,14 +237,14 @@ export default function StudySessionScreen() {
     if (busy) return;
     setBusy(true);
     setActionError(undefined);
-    try {
+    await attemptTo(async () => {
       setSession(await skipBreak(s.id, Math.ceil(pomo.phaseLeftMs / 1000)));
       setNow(Date.now());
-    } catch (e) {
+    }, (e) => {
       setActionError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   return (
@@ -387,13 +388,13 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
     if (!ok) return;
     setMoving(true);
     setError(undefined);
-    try {
+    await attemptTo(async () => {
       onMoved(await moveSession(session.id, spotId));
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setMoving(false);
-    }
+    });
   }
 
   // closest first when we know where you are
@@ -517,13 +518,13 @@ function TopicCard({ session, onChange }: { session: StudySession; onChange: (s:
   async function choose(topics: Topic[]) {
     setSaving(true);
     setError(undefined);
-    try {
+    await attemptTo(async () => {
       onChange(await updateSession(session.id, { topicIds: topics.map((t) => t.id) }));
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

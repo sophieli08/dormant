@@ -9,16 +9,17 @@ import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { attempt, attemptSync } from '@/lib/attempt';
 
 const HIDDEN_KEY = 'dormant.dormPrompt.hidden';
 const OFF_CAMPUS = '(off campus)';
 
 function wasHidden() {
-  try {
+  return attemptSync(() => {
     return localStorage.getItem(HIDDEN_KEY) === '1';
-  } catch {
+  }, () => {
     return false;
-  }
+  });
 }
 
 // Home: "Which college house do you live in?" for anyone who hasn't set a dorm yet (new accounts,
@@ -39,9 +40,9 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
   if (hidden || set || dorm.data !== null) return null; // undefined = still loading: nothing yet either
 
   function hide() {
-    try {
+    attemptSync(() => {
       localStorage.setItem(HIDDEN_KEY, '1');
-    } catch {}
+    }, () => {});
     setHidden(true);
   }
 
@@ -49,14 +50,14 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
     if (house === OFF_CAMPUS) return hide();
     setError(undefined);
     setSet(true);
-    try {
+    await attempt(async () => {
       await setMyDorm(house);
       dorm.reload();
       onSet?.(); // Home's spots: "My dorm" is one now
-    } catch (e) {
+    }, (e) => {
       setSet(false);
       setError(e as Error);
-    }
+    });
   }
 
   return (

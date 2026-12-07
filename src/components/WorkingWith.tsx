@@ -13,6 +13,7 @@ import { useApi } from '@/lib/useApi';
 import type { SessionMate, StudySession } from '@/types';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const MAX_MATES = 10;
 
@@ -113,14 +114,14 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
     if (!changed) return onClose();
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       onSaved(await setSessionMates(session.id, picked));
       onClose();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   const pickedNames = list.filter((f) => picked.includes(f.id)).map((f) => f.name.split(' ')[0]);

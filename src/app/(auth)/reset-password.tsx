@@ -12,6 +12,7 @@ import { validateMatch, validatePassword } from '@/lib/validation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Forgot password, after the code is emailed:
 //   1. "Check your email": type the 6-digit code
@@ -49,15 +50,15 @@ export default function ResetPassword() {
     busy.current = true;
     setLoading(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await verifyResetCode(email, entered);
       setStep('password');
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
-    } finally {
+    }, () => {
       busy.current = false;
       setLoading(false);
-    }
+    });
   }
 
   async function save() {
@@ -65,14 +66,14 @@ export default function ResetPassword() {
     setErrors(next);
     if (next.password || next.confirm) return;
     setLoading(true);
-    try {
+    await attempt(async () => {
       await updatePassword(password);
       setStep('done');
-    } catch (e) {
+    }, (e) => {
       setErrors({ password: (e as Error).message });
-    } finally {
+    }, () => {
       setLoading(false);
-    }
+    });
   }
 
   if (step === 'done') {

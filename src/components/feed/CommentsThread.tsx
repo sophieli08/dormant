@@ -11,6 +11,7 @@ import { useApi } from '@/lib/useApi';
 import type { FeedPost, PostComment } from '@/types';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Just what the comments need from a post
 export type CommentsPost = { session: Pick<FeedPost['session'], 'id'>; author: Pick<FeedPost['author'], 'id' | 'name' | 'isYou'> };
@@ -64,7 +65,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
     if (posting || !text.trim()) return;
     setPosting(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await addPostComment(post.session.id, text, replyingTo?.id);
       if (replyingTo) setOpened((s) => new Set(s).add(replyingTo.parentId ?? replyingTo.id));
       setText('');
@@ -72,35 +73,35 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
       setLiked({});
       comments.reload();
       onChanged?.(list.length + 1);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setPosting(false);
-    }
+    });
   }
 
   async function remove(c: PostComment) {
     const replies = c.parentId ? 0 : repliesTo(c.id).length;
     if (!(await confirm(replies ? 'Delete this comment and its replies?' : 'Delete this comment?', undefined, 'Delete'))) return;
-    try {
+    await attempt(async () => {
       await deletePostComment(c.id);
       setLiked({});
       comments.reload();
       onChanged?.(Math.max(0, list.length - 1 - replies));
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function toggleLike(c: PostComment) {
     const now = !(liked[c.id] ?? c.likedByMe);
     setLiked((l) => ({ ...l, [c.id]: now }));
-    try {
+    await attempt(async () => {
       await likeComment(c.id, now);
-    } catch (e) {
+    }, (e) => {
       setLiked((l) => ({ ...l, [c.id]: !now }));
       setError(e as Error);
-    }
+    });
   }
 
   function reply(c: PostComment) {

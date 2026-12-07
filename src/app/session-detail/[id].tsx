@@ -27,6 +27,7 @@ import Ionicons from '@/components/Ionicons';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
 export default function SessionDetail() {
@@ -70,14 +71,14 @@ function SessionSong({ sessionId }: { sessionId: string }) {
     setSong(next); // show it straight away; put the old one back if saving fails
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await setSessionSong(sessionId, next);
-    } catch (e) {
+    }, (e) => {
       setSong(before);
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   if (song === undefined) return null; // loading
@@ -105,13 +106,13 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
   async function chooseTopics(topics: Topic[]) {
     setSavingTopic(true);
     setSaveError(undefined);
-    try {
+    await attempt(async () => {
       onSaved(await updateSession(session.id, { topicIds: topics.map((t) => t.id) }));
-    } catch (e) {
+    }, (e) => {
       setSaveError(e as Error);
-    } finally {
+    }, () => {
       setSavingTopic(false);
-    }
+    });
   }
 
   // Leaving (back arrow or swipe) with unsaved edits: ask first
@@ -143,40 +144,40 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
     if (!ok) return;
     setDeleting(true);
     setSaveError(undefined);
-    try {
+    await attempt(async () => {
       await deleteSession(session.id);
       if (sequence) await deleteTimelapse(session.id);
       goBack(); // Sessions refreshes its list when it's shown again
-    } catch (e) {
+    }, (e) => {
       setSaveError(e as Error);
       setDeleting(false);
-    }
+    });
   }
 
   // the only way to take a timelapse off your friends' feed: delete it
   async function removeTimelapse() {
     if (!(await confirm('Delete this timelapse?', 'It’ll come off your friends’ feed too.', 'Delete'))) return;
     setSaveError(undefined);
-    try {
+    await attempt(async () => {
       await unshareTimelapse(session.id);
       await deleteTimelapse(session.id);
       clear();
-    } catch (e) {
+    }, (e) => {
       setSaveError(e as Error);
-    }
+    });
   }
 
   async function save() {
     setSaving(true);
     setSaveError(undefined);
-    try {
+    await attempt(async () => {
       onSaved(await updateSession(session.id, { notes: notes.trim() }));
       setEditing(false);
-    } catch (e) {
+    }, (e) => {
       setSaveError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

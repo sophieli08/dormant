@@ -16,6 +16,7 @@ import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // After a plan: time studied together, each person's share, shared timelapses, and one tap to do it again.
 // Counts sessions at the plan's spot that overlap the plan (give or take an hour).
@@ -34,14 +35,14 @@ export default function PlanRecapScreen() {
     if (!plan) return;
     setRepeating(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const next = await repeatPlan(plan.id);
       router.replace({ pathname: '/plan/[id]', params: { id: next } });
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setRepeating(false);
-    }
+    });
   }
 
   const loadError = planApi.error ?? recapApi.error;

@@ -10,6 +10,7 @@ import type { Group } from '@/types';
 import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = spacing.card;
@@ -130,13 +131,13 @@ function AskedRow({ group: g, onCancelled }: { group: Group; onCancelled: () => 
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await leaveGroup(g.id);
       onCancelled();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
       setBusy(false);
-    }
+    });
   }
   return (
     <View style={{ paddingVertical: 10, gap: 6 }}>
@@ -171,15 +172,15 @@ export function InviteRow({ group: g, onAnswered, afterJoin = openGroup }: { gro
   async function answer(join: boolean) {
     setAnswering(join ? 'join' : 'decline');
     setError(undefined);
-    try {
+    await attempt(async () => {
       await respondToGroup(g.id, join);
       onAnswered();
       if (join) afterJoin(g.id);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setAnswering(undefined);
-    }
+    });
   }
 
   return (

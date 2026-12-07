@@ -12,6 +12,10 @@ import Svg, { Path } from 'react-native-svg';
 // Home, top right, just left of your photo: opens Messages. The same glass as the profile button,
 // with the icon right on the glass (no disc behind it). A red count
 // shows how many chats have something you haven't read.
+// Messages and a chat, loaded ahead of the first tap
+const messagesScreen = () => import('@/app/messages');
+const chatScreen = () => import('@/app/messages/[id]');
+
 export function MessagesButton({ unread, size = 58 }: { unread: number; size?: number }) {
   const colors = useColors();
   const styles = useStyles();
@@ -28,7 +32,7 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
   }, [unread]);
   // the screens' code too, so the first tap slides straight away (Messages, then a chat)
   useEffect(() => {
-    const stops = [warmScreen(() => import('@/app/messages')), warmScreen(() => import('@/app/messages/[id]'))];
+    const stops = [warmScreen(messagesScreen), warmScreen(chatScreen)];
     return () => stops.forEach((stop) => stop());
   }, []);
   return (

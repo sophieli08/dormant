@@ -11,6 +11,7 @@ import { cleanUsername, validateEmail, validateMatch, validatePassword, validate
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Errors = { name?: string; username?: string; email?: string; password?: string; confirm?: string };
 
@@ -48,7 +49,7 @@ export default function Signup() {
     // 2. Create the account
     setFormError(undefined);
     setLoading(true);
-    try {
+    return await attempt(async () => {
       // check once more right before signing up (someone may have just taken it)
       if (!(await usernameAvailable(username))) {
         setErrors({ username: `@${cleanUsername(username)} is taken. Try another.` });
@@ -57,11 +58,11 @@ export default function Signup() {
       await signUp(name.trim(), cleanUsername(username), email.trim(), password);
       // next: type the 6-digit code from the email
       router.replace({ pathname: '/verify', params: { email: email.trim().toLowerCase() } });
-    } catch (e) {
+    }, (e) => {
       setFormError((e as Error).message);
-    } finally {
+    }, () => {
       setLoading(false);
-    }
+    });
   }
 
   return (

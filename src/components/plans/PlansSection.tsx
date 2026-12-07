@@ -18,6 +18,7 @@ import { router } from 'expo-router';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { NewPlanSheet } from './NewPlanSheet';
+import { attempt } from '@/lib/attempt';
 
 const CARD_RADIUS = 20;
 
@@ -212,14 +213,14 @@ function HappeningNow({ plan }: { plan: Plan }) {
     setError(undefined);
     if (active.data) return router.push('/session', { inTransition: true }); // one session at a time: go to the running one
     setJoining(true);
-    try {
+    await attempt(async () => {
       await startSession(plan.spot.id, undefined, 'open', plan.myTopics.map((t) => t.id)); // with your topics for the plan
       router.push('/session', { inTransition: true });
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setJoining(false);
-    }
+    });
   }
 
   return (
@@ -288,14 +289,14 @@ function Invite({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
   async function answer(status: Exclude<PlanStatus, 'invited'>) {
     setSending(status);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await respondToPlan(plan.id, status);
       onAnswered();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(undefined);
-    }
+    });
   }
 
   return (

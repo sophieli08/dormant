@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // After signing up (or logging in before confirming): "Check your email" + the 6-digit code.
 // The right code logs you in, and the app switches to Home by itself.
@@ -26,14 +27,14 @@ export default function VerifyEmail() {
     busy.current = true;
     setLoading(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await verifySignupCode(email, entered);
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
-    } finally {
+    }, () => {
       busy.current = false;
       setLoading(false);
-    }
+    });
   }
 
   function changeEmail() {

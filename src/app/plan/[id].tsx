@@ -31,6 +31,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { Fragment, ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
+import { attempt } from '@/lib/attempt';
 
 // One plan, like an event invite: photo, when and where (and how busy it usually is then),
 // who's going, a short notes thread, and your answer.
@@ -87,39 +88,39 @@ export default function PlanPage() {
     if (naming.trim() === plan.title) return setNaming(null);
     setSavingName(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await renamePlan(plan.id, naming);
       setNaming(null);
       planApi.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSavingName(false);
-    }
+    });
   }
 
   async function moveTo(spotId: string) {
     if (!plan || spotId === plan.spot.id) return;
     setError(undefined);
-    try {
+    await attempt(async () => {
       await movePlan(plan.id, spotId);
       planApi.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function saveTopics(topics: Topic[]) {
     if (!plan) return;
     setMyTopics(topics);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await setMyPlanTopics(plan.id, topics.map((t) => t.id));
       planApi.reload();
-    } catch (e) {
+    }, (e) => {
       setMyTopics(undefined);
       setError(e as Error);
-    }
+    });
   }
 
 
@@ -127,12 +128,12 @@ export default function PlanPage() {
     if (!plan) return;
     const ok = await confirm('Cancel this plan?', 'It’ll be removed for everyone you invited.', 'Cancel plan', 'Keep plan');
     if (!ok) return;
-    try {
+    await attempt(async () => {
       await cancelPlan(plan.id);
       goBack();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   // cancelled while you were looking: don't keep showing it
@@ -369,7 +370,7 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
     setError(undefined);
     if (active.data) return router.push('/session', { inTransition: true });
     setStarting(true);
-    try {
+    await attempt(async () => {
       // showing up counts as Going, so a late joiner who never answered is in the recap
       if (plan.myStatus === 'invited') {
         await respondToPlan(plan.id, 'going');
@@ -377,11 +378,11 @@ function AtThePlanNow({ plan, topics, there, early, onJoined }: { plan: Plan; to
       }
       await startSession(plan.spot.id, undefined, 'open', topics.map((t) => t.id)); // with your topics for the plan
       router.push('/session', { inTransition: true });
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setStarting(false);
-    }
+    });
   }
 
   return (
@@ -452,25 +453,25 @@ function Notes({ planId, notes }: { planId: string; notes: { data?: PlanNote[]; 
     if (posting || !text.trim()) return;
     setPosting(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await addPlanNote(planId, text);
       setText('');
       notes.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setPosting(false);
-    }
+    });
   }
 
   async function remove(noteId: string) {
     if (!(await confirm('Delete your note?', undefined, 'Delete'))) return;
-    try {
+    await attempt(async () => {
       await deletePlanNote(noteId);
       notes.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   return (
@@ -531,14 +532,14 @@ function Answer({ plan, onAnswered }: { plan: Plan; onAnswered: () => void }) {
     if (status === plan.myStatus) return;
     setSending(status);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await respondToPlan(plan.id, status);
       onAnswered();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(undefined);
-    }
+    });
   }
 
   return (

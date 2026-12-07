@@ -11,6 +11,7 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { PostCard } from './PostCard';
+import { attempt } from '@/lib/attempt';
 
 type FeedItem = FeedPost & { localTimelapse?: boolean };
 
@@ -77,19 +78,19 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
     const request = new AbortController();
     loadMore.current = request;
     setLoadingMoreVersion(version);
-    try {
+    return await attempt(async () => {
       const page = await loadFeed(own, next, userId);
       if (request.signal.aborted) return;
       setPosts((old) => [...(old ?? []), ...page.posts]);
       setNext(page.next);
-    } catch (e) {
+    }, (e) => {
       if (!request.signal.aborted) setError(e as Error);
-    } finally {
+    }, () => {
       if (loadMore.current === request) {
         loadMore.current = null;
         setLoadingMoreVersion(undefined);
       }
-    }
+    });
   }
 
   return (

@@ -8,6 +8,7 @@ import { getMyLocation } from '@/lib/location';
 import type { LatLng } from '@/lib/spots';
 import { useState } from 'react';
 import { ActivityIndicator, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   here?: LatLng | null; // the spot goes where you are now, on its own (not inside a nearby building)
@@ -32,7 +33,7 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
     if (adding || !name.trim()) return;
     setAdding(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       // where you are isn't known yet: ask now (you just tapped Add), so the spot gets a distance
       // ("0.2 mi away") and Lock in suggests it next time you're here
       const where = here ?? (await getMyLocation('manual'));
@@ -41,11 +42,11 @@ export function AddSpotForm({ here, placeholder = 'Name it, e.g. 3rd floor loung
       setName('');
       setNote('');
       onAdded(id);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setAdding(false);
-    }
+    });
   }
 
   return (

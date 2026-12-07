@@ -15,6 +15,7 @@ import type { Plan } from '@/types';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { ChatBubble } from '@/components/messages/MessagesButton';
+import { attempt } from '@/lib/attempt';
 
 type Props = { plan: Plan; visible: boolean; onClose: () => void };
 type Mode = 'menu' | 'email' | 'message';
@@ -103,15 +104,15 @@ export function CalendarSheet({ plan, visible, onClose }: Props) {
     setSending(true);
     setError(undefined);
     const text = `Add “${plan.title}” to your calendar: ${googleCalendarUrl(event)}`;
-    try {
+    await attempt(async () => {
       for (const id of picked) await sendMessage(id, text);
       setSent(true);
       setPicked([]);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   const list = friends.data ?? [];

@@ -18,6 +18,7 @@ import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   spots: Spot[] | undefined;
@@ -120,13 +121,13 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
     const s = spots?.find((x) => x.id === spotId);
     if (!s || !(await confirm(`Remove ${s.name}?`, 'Your sessions there stay in your history.', 'Remove'))) return;
     setRemoveError(undefined);
-    try {
+    await attempt(async () => {
       await removeMySpot(spotId);
       if (pickedId === spotId) setPickedId(undefined);
       onSpotsChanged?.();
-    } catch (e) {
+    }, (e) => {
       setRemoveError(e as Error);
-    }
+    });
   }
 
   async function start(spotId: string) {
@@ -138,19 +139,19 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
     pending.current = true;
     setStarting(true);
     setStartError(undefined);
-    try {
+    await attempt(async () => {
       await startSession(spotId, undefined, mode, topics.map((t) => t.id));
       setPickedId(undefined);
       setTopics([]);
       onStarted?.();
       router.push('/session', { inTransition: true });
-    } catch (e) {
+    }, (e) => {
       setStartError(e as Error);
       onStarted?.(); // e.g. a session was already running: Home shows it
-    } finally {
+    }, () => {
       pending.current = false;
       setStarting(false);
-    }
+    });
   }
 
   return (

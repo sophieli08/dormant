@@ -21,6 +21,7 @@ import type { Feature } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
 import { createElement, useState } from 'react';
 import { ActivityIndicator, Image, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Profile → Spot pitches (the Dormant team only): the spots people pitched, oldest first. Approve one
 // with its photo, hours, address and features, and it goes on everyone's list (the same spot, so the
@@ -93,14 +94,14 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
 
   async function pickPhoto() {
     setError(undefined);
-    try {
+    return await attempt(async () => {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (result.canceled) return;
       const blob = await shrinkSpotPhoto(result.assets[0].uri);
       setPhoto({ file: null, preview: URL.createObjectURL(blob), blob });
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function approve() {
@@ -108,7 +109,7 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
     if (!photo.file && !photo.blob) return setError(new Error('Add a photo'));
     setBusy('approve');
     setError(undefined);
-    try {
+    await attempt(async () => {
       const file = photo.blob ? await uploadSpotPhoto(pitch.spotId, photo.blob) : photo.file;
       if (photo.blob) setPhoto({ file, preview: photo.preview });
       await approveSpotPitch({
@@ -117,10 +118,10 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
         week, features, photo: file,
       });
       onDone();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
       setBusy(null);
-    }
+    });
   }
 
   async function decline() {
@@ -128,13 +129,13 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
     if (!(await confirm(`Decline ${pitch.name}?`, `It stays on ${pitch.by.name.split(' ')[0]}’s own list.`, 'Decline'))) return;
     setBusy('decline');
     setError(undefined);
-    try {
+    await attempt(async () => {
       await declineSpotPitch(pitch.id);
       onDone();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
       setBusy(null);
-    }
+    });
   }
 
   const setDay = (i: number, h: SpotHours) => setWeek((w) => w.map((d, j) => (j === i ? h : d)));

@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Chip, Row, Section } from './NewPlanSheet';
 import { PlanTimeWheels } from './PlanTimeWheels';
+import { attempt } from '@/lib/attempt';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,15 +57,15 @@ export function RescheduleSheet({ plan, visible, onClose, onMoved }: Props) {
     if (saving || unchanged) return;
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await reschedulePlan(plan.id, startsAt, endsAt);
       onClose();
       onMoved();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

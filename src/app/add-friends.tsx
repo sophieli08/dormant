@@ -31,6 +31,7 @@ import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { ComponentRef, Fragment, ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ImageSourcePropType, Pressable, TextInput, View } from 'react-native';
+import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the retry count
 
 // One row: a search result, a request, or a friend
 type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
@@ -93,11 +94,11 @@ export default function AddFriends() {
   async function invite() {
     if (!user) return;
     setActionError(undefined);
-    try {
+    await attemptTo(async () => {
       await shareInvite(user.id);
-    } catch {
+    }, () => {
       setActionError(new Error('Couldn’t open sharing. Try again.'));
-    }
+    });
   }
   const [actionError, setActionError] = useState<Error>();
 
@@ -106,7 +107,7 @@ export default function AddFriends() {
     if (busyId) return;
     setBusyId(p.id);
     setActionError(undefined);
-    try {
+    await attemptTo(async () => {
       await action(p.id);
       // People at Penn keeps its place: the row just changes ("Add" ↔ "Requested") instead of reloading
       people.setStatus(p.id, action === sendFriendRequest ? 'requested' : action === acceptFriendRequest ? 'friends' : 'none');
@@ -114,11 +115,11 @@ export default function AddFriends() {
       requests.reload();
       sent.reload();
       friends.reload();
-    } catch (e) {
+    }, (e) => {
       setActionError(e as Error);
-    } finally {
+    }, () => {
       setBusyId(undefined);
-    }
+    });
   }
 
   async function confirmThen(p: Person, title: string, okText: string, action: (id: string) => Promise<void>) {
@@ -347,7 +348,7 @@ function usePeopleToAdd() {
     if (loading.current || !list) return;
     loading.current = true;
     setError(undefined);
-    try {
+    await attemptTo(async () => {
       // people you've asked since this loaded aren't on the server's list any more (they're in Sent
       // requests), so count only the rest, or the next page would skip someone
       const asked = list.filter((p) => p.status !== 'none').length;
@@ -357,11 +358,11 @@ function usePeopleToAdd() {
         return [...(old ?? []), ...page.people.filter((p) => !seen.has(p.id))];
       });
       setTotal(page.total + asked);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       loading.current = false;
-    }
+    });
   }
 
   return {

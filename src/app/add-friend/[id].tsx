@@ -14,6 +14,7 @@ import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Opened by an invite link or a scanned QR code: who this is, and a button to add them.
 export default function AddFriendFromLink() {
@@ -27,14 +28,14 @@ export default function AddFriendFromLink() {
   async function act(action: (userId: string) => Promise<void>) {
     setBusy(true);
     setActionError(undefined);
-    try {
+    await attempt(async () => {
       await action(id);
       reload();
-    } catch (e) {
+    }, (e) => {
       setActionError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   const first = person?.name.split(' ')[0] ?? '';

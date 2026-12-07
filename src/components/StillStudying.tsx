@@ -13,6 +13,7 @@ import type { StudySession } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
+import { attempt, attemptSync } from '@/lib/attempt';
 
 const ASK_AFTER_MS = 3 * 60 * 60 * 1000; // 3 hours studied, then every 3 hours after a "Yes"
 const STEP_MS = 5 * 60 * 1000;
@@ -29,11 +30,11 @@ function timeLabel(t: number) {
 }
 
 function lastYes(id: string) {
-  try {
+  return attemptSync(() => {
     return Number(localStorage.getItem(asked(id))) || 0;
-  } catch {
+  }, () => {
     return 0;
-  }
+  });
 }
 
 // Should we ask? Only when you come back to the app (not while you're using it): a running,
@@ -98,9 +99,9 @@ export function StillStudying() {
   function yes() {
     if (left) leftSpotStore.stay();
     if (s) {
-      try {
+      attemptSync(() => {
         localStorage.setItem(asked(s.id), String(Date.now()));
-      } catch {}
+      }, () => {});
     }
     setOpen(null);
   }
@@ -115,18 +116,18 @@ export function StillStudying() {
     if (!s) return;
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await endSessionAt(s.id, new Date(stop));
       syncPhaseAlerts(null);
       leftSpotStore.done();
       setOpen(null);
       setPicking(false);
       router.push(`/session-recap/${s.id}`); // the recap, like ending it from the timer
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

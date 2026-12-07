@@ -10,6 +10,10 @@ import { View } from 'react-native';
 
 // Home, top right, left of Messages: a bell that opens Notifications (sliding in, like Messages).
 // The same plain glass as the Messages button, with a red count of what's new.
+// the page and a post's page (where a notification goes), loaded ahead of the first tap
+const notificationsScreen = () => import('@/app/notifications');
+const postScreen = () => import('@/app/post/[id]');
+
 export function NotificationsButton({ size = 58 }: { size?: number }) {
   const colors = useColors();
   const styles = useStyles();
@@ -17,7 +21,7 @@ export function NotificationsButton({ size = 58 }: { size?: number }) {
   const disc = size - 10;
   // the page and a post's page (where a notification goes) are ready before the first tap
   useEffect(() => {
-    const stops = [warmScreen(() => import('@/app/notifications')), warmScreen(() => import('@/app/post/[id]'))];
+    const stops = [warmScreen(notificationsScreen), warmScreen(postScreen)];
     return () => stops.forEach((stop) => stop());
   }, []);
   return (

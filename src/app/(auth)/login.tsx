@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { Link } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 export default function Login() {
   const colors = useColors();
@@ -28,16 +29,16 @@ export default function Login() {
     setError(undefined);
     setUnconfirmedEmail(undefined);
     setLoading(true);
-    try {
+    await attempt(async () => {
       await signIn(email.trim(), password);
       // No navigation needed: when `user` is set, the root layout switches to the tabs.
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
       const err = e as { code?: string; email?: string };
       if (err.code === 'email_not_confirmed') setUnconfirmedEmail(err.email);
-    } finally {
+    }, () => {
       setLoading(false);
-    }
+    });
   }
 
   return (

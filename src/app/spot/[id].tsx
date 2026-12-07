@@ -20,6 +20,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Icon + label for each feature a spot can have (Ionicons like the rest of the app, plus a
 // drawn chair, see Icon.tsx)
@@ -52,15 +53,15 @@ export default function SpotDetail() {
     if (!spot) return;
     setStartError(undefined);
     setStarting(true);
-    try {
+    await attempt(async () => {
       await startSession(spot.id, undefined, mode);
       router.replace('/session', { inTransition: true }); // replace: going "back" from the timer shouldn't land here
-    } catch (e) {
+    }, (e) => {
       setStartError((e as Error).message);
       reloadActive(); // maybe one was started on another device: then offer to go to it
-    } finally {
+    }, () => {
       setStarting(false);
-    }
+    });
   }
 
   // A spot you added yourself (not your dorm: that's Profile → Dorm) can be taken off your list
@@ -72,14 +73,14 @@ export default function SpotDetail() {
     if (!ok) return;
     setRemoving(true);
     setRemoveError(undefined);
-    try {
+    await attempt(async () => {
       await removeMySpot(spot.id);
       if (router.canGoBack()) router.back();
       else router.replace('/explore');
-    } catch (e) {
+    }, (e) => {
       setRemoveError(e as Error);
       setRemoving(false);
-    }
+    });
   }
 
   // ...or moved to where you are, so Lock in suggests it when you're here
@@ -89,15 +90,15 @@ export default function SpotDetail() {
     if (!spot || !here) return;
     setPlacing(true);
     setRemoveError(undefined);
-    try {
+    await attempt(async () => {
       await placeMySpot(spot.id, here);
       setPlaced(true);
       reload();
-    } catch (e) {
+    }, (e) => {
       setRemoveError(e as Error);
-    } finally {
+    }, () => {
       setPlacing(false);
-    }
+    });
   }
 
   function openMaps() {

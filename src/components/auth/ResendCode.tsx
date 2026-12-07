@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { useColors } from '@/constants/theme';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const WAIT_SECONDS = 60; // between resends, like Swipe4Impact
 
@@ -22,15 +23,15 @@ export function ResendCode({ send, disabled }: { send: () => Promise<void>; disa
   async function resend() {
     setSending(true);
     setNote(undefined);
-    try {
+    await attempt(async () => {
       await send();
       setWait(WAIT_SECONDS);
       setNote({ ok: true, text: 'A new 6-digit code is on its way.' });
-    } catch (e) {
+    }, (e) => {
       setNote({ ok: false, text: (e as Error).message });
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   return (

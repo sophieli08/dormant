@@ -204,31 +204,40 @@ function SequenceCanvas({ sequence, playing, progress, onError }: {
       let index = shown.current;
       let deadline = 0;
       let missed = 0;
-      for await (const image of decodedFrames(sequence, index, true, playing ? 8 : 1)) {
-        if (!active) break;
+      await eachOf(decodedFrames(sequence, index, true, playing ? 8 : 1), async (image) => {
+        if (!active) return false;
         if (!image) {
-          if (++missed >= n) { onError(); break; }
+          missed += 1;
+          if (missed >= n) { onError(); return false; }
         } else {
           missed = 0;
           // Align paints to the display clock. A slow download holds the last clear picture.
           while (performance.now() + 1 < deadline && active) {
             await new Promise<void>((resolve) => { wake = resolve; raf = requestAnimationFrame(() => resolve()); });
           }
-          if (!active) break;
+          if (!active) return false;
           ctx!.drawImage(image, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
           shown.current = index;
           progress(n === 1 ? 1 : index / (n - 1));
-          if (!playing || n === 1) break;
+          if (!playing || n === 1) return false;
           const now = performance.now();
           deadline = deadline && now - deadline < period ? deadline + period : now + period;
         }
         index = (index + 1) % n;
-      }
+      });
     }
     void run().catch(() => { if (active) onError(); });
     return () => { active = false; cancelAnimationFrame(raf); wake?.(); };
   }, [sequence, playing, progress, onError]);
   return <canvas ref={canvas} width={FRAME_WIDTH} height={FRAME_HEIGHT} style={{ ...surface, position: 'relative' }} />;
+}
+
+// for await, as a call (the React Compiler can't compile a component with a for-await loop):
+// stops, and closes the source, when `each` returns false
+async function eachOf<T>(source: AsyncIterable<T>, each: (item: T) => Promise<boolean | void>) {
+  for await (const item of source) {
+    if ((await each(item)) === false) break;
+  }
 }
 
 const useStyles = makeStyles((colors) => ({

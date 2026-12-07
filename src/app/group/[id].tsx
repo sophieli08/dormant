@@ -42,6 +42,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
+import { attempt } from '@/lib/attempt';
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = spacing.card;
@@ -138,29 +139,29 @@ export default function GroupPage() {
   async function showMore() {
     if (!next || loadingMore) return;
     setLoadingMore(true);
-    try {
+    await attempt(async () => {
       const page = await getGroupHistory(id, next);
       setOlder((o) => [...o, page]);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setLoadingMore(false);
-    }
+    });
   }
 
   async function answer(join: boolean) {
     if (!group) return;
     setAnswering(join ? 'join' : 'decline');
     setError(undefined);
-    try {
+    await attempt(async () => {
       await respondToGroup(group.id, join);
       if (join) reloadGroup();
       else goBack('/friends');
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setAnswering(undefined);
-    }
+    });
   }
 
   async function saveName() {
@@ -168,39 +169,39 @@ export default function GroupPage() {
     if (naming.trim() === group.name) return setNaming(null);
     setSavingName(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await renameGroup(group.id, naming);
       setNaming(null);
       reloadGroup();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSavingName(false);
-    }
+    });
   }
 
   async function pickPhoto() {
     setPhotoMenu(false);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (!result.canceled) setPhotoDraft(result.assets[0].uri);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function savePhoto(save: () => Promise<unknown>) {
     setSavingPhoto(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await save();
       reloadGroup();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSavingPhoto(false);
-    }
+    });
   }
 
   async function removePhoto() {
@@ -216,27 +217,27 @@ export default function GroupPage() {
     if (running.current) return;
     running.current = true;
     setError(undefined);
-    try {
+    await attempt(async () => {
       await action();
       reloadGroup();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       running.current = false;
-    }
+    });
   }
 
   async function cancelRequest() {
     if (!group || running.current) return;
     running.current = true; // stays set on success: we're leaving the page
     setError(undefined);
-    try {
+    await attempt(async () => {
       await leaveGroup(group.id);
       goBack('/friends');
-    } catch (e) {
+    }, (e) => {
       running.current = false;
       setError(e as Error);
-    }
+    });
   }
 
   async function makeOwner(person: GroupMember) {
@@ -259,12 +260,12 @@ export default function GroupPage() {
     );
     if (!ok) return;
     setError(undefined);
-    try {
+    await attempt(async () => {
       await deleteGroup(group.id);
       goBack('/friends');
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function leave() {
@@ -279,12 +280,12 @@ export default function GroupPage() {
     );
     if (!ok) return;
     setError(undefined);
-    try {
+    await attempt(async () => {
       await leaveGroup(group.id);
       goBack('/friends');
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function remove(person: GroupMember) {
@@ -298,12 +299,12 @@ export default function GroupPage() {
     );
     if (!ok) return;
     setError(undefined);
-    try {
+    await attempt(async () => {
       await removeFromGroup(group.id, person.id);
       reloadGroup();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   // left, removed, or the group was deleted: don't keep showing the copy from before

@@ -11,6 +11,7 @@ import type { Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // '#4F7CA8' + 0.16 → 'rgba(79,124,168,0.16)': a soft tint of the topic's color
 export function tint(hex: string, alpha: number) {
@@ -100,16 +101,16 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
     if (adding || !name.trim()) return;
     setAdding(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const topic = await createTopic(name); // a name you already have just gives back that topic
       setName('');
       if (!isPicked(topic)) toggle(topic);
       topics.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setAdding(false);
-    }
+    });
   }
 
   async function recolor(topic: Topic, color: string) {
@@ -118,25 +119,25 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
     const changed = { ...topic, color };
     setEditing(changed);
     setPicked((p) => p.map((x) => (x.id === topic.id ? changed : x)));
-    try {
+    await attempt(async () => {
       await setTopicColor(topic.id, color);
       topics.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function remove(topic: Topic) {
     const ok = await confirm(`Delete “${topic.name}”?`, 'Your sessions stay. They just won’t have this topic.', 'Delete');
     if (!ok) return;
-    try {
+    await attempt(async () => {
       await deleteTopic(topic.id);
       setPicked((p) => p.filter((x) => x.id !== topic.id));
       setEditing(null);
       topics.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   const list = topics.data;

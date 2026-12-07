@@ -11,6 +11,7 @@ import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const openGroup = (id: string) => router.replace({ pathname: '/group/[id]', params: { id } });
 
@@ -35,29 +36,29 @@ export default function JoinGroupFromLink() {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const result = await joinGroupByCode(code);
       if (result.status === 'member') openGroup(result.groupId);
       else group.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   async function cancelRequest() {
     if (!g || busy) return;
     setBusy(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await leaveGroup(g.id);
       group.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   return (

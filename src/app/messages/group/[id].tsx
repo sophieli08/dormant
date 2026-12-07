@@ -26,6 +26,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Ionicons from '@/components/Ionicons';
+import { attempt } from '@/lib/attempt';
 
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
 
@@ -105,16 +106,16 @@ export default function GroupChat() {
     if (!oldest || loadingEarlier) return;
     setLoadingEarlier(true);
     stickToBottom.current = false;
-    try {
+    await attempt(async () => {
       const page = await getGroupMessages(id, oldest.at);
       setKnownIds((k) => new Set([...(k ?? []), ...page.map((m) => m.id)]));
       setEarlier((e) => [...page, ...e]);
       setHasEarlier(page.length === MESSAGE_PAGE);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setLoadingEarlier(false);
-    }
+    });
   }
 
   // The box clears straight away, so you can type the next one while this one sends.
@@ -130,49 +131,49 @@ export default function GroupChat() {
       setText('');
     }
     queue.current = queue.current.then(async () => {
-      try {
+      await attempt(async () => {
         const message = 'gif' in what ? await sendGroupGif(id, what.gif, answering) : await sendGroupMessage(id, what.text, answering);
         setSent((s) => [...s, message]);
-      } catch (e) {
+      }, (e) => {
         setError(e as Error);
         if ('text' in what) setText((t) => t || what.text);
-      } finally {
+      }, () => {
         setSending((n) => n - 1);
-      }
+      });
     });
   }
 
   async function unsend(m: GroupMessage) {
     setUnsent((u) => new Set(u).add(m.id));
     setError(undefined);
-    try {
+    await attempt(async () => {
       await unsendGroupMessage(m.id);
-    } catch (e) {
+    }, (e) => {
       setUnsent((u) => {
         const next = new Set(u);
         next.delete(m.id);
         return next;
       });
       setError(e as Error);
-    }
+    });
   }
 
   // your emoji on a message (null: take it back), shown right away
   async function react(m: GroupMessage, emoji: string | null) {
     setMyReactions((r) => new Map(r).set(m.id, emoji));
     setError(undefined);
-    try {
+    await attempt(async () => {
       if (emoji) await reactToGroupMessage(id, m.id, emoji);
       else await removeGroupReaction(m.id);
       latest.reload();
-    } catch (e) {
+    }, (e) => {
       setMyReactions((r) => {
         const next = new Map(r);
         next.delete(m.id);
         return next;
       });
       setError(e as Error);
-    }
+    });
   }
 
   function startReply(m: GroupMessage) {

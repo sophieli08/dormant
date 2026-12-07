@@ -23,6 +23,7 @@ import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ImageSourcePropType, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // A chat with one friend. Their messages on the left with their photo by the last one in each
 // group, yours on the right, plan invites as cards you can answer right here.
@@ -104,16 +105,16 @@ export default function Chat() {
     if (!oldest || loadingEarlier) return;
     setLoadingEarlier(true);
     stickToBottom.current = false;
-    try {
+    await attempt(async () => {
       const page = await getMessages(id, oldest.at);
       setKnownIds((k) => new Set([...(k ?? []), ...page.map((m) => m.id)])); // older ones don't slide in
       setEarlier((e) => [...page, ...e]);
       setHasEarlier(page.length === MESSAGE_PAGE);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setLoadingEarlier(false);
-    }
+    });
   }
 
   // The box clears straight away, so you can type the next one while this one sends.
@@ -127,30 +128,31 @@ export default function Chat() {
       setText('');
     }
     queue.current = queue.current.then(async () => {
-      try {
+      await attempt(async () => {
         const message = 'gif' in what ? await sendGif(id, what.gif) : await sendMessage(id, what.text);
         setSent((s) => [...s, message]);
-      } catch (e) {
+      }, (e) => {
         setError(e as Error);
         if ('text' in what) setText((t) => t || what.text);
-      } finally {
+      }, () => {
         setSending((n) => n - 1);
-      }
+      });
     });
   }
 
   async function change(m: Message, to: 'unsent' | 'deleted') {
     setChanged((c) => ({ ...c, [m.id]: to }));
     setError(undefined);
-    try {
+    await attempt(async () => {
       await (to === 'unsent' ? unsendMessage(m.id) : deleteMessage(m.id));
-    } catch (e) {
+    }, (e) => {
       setChanged((c) => {
-        const { [m.id]: _undone, ...rest } = c;
+        const rest = { ...c };
+        delete rest[m.id];
         return rest;
       });
       setError(e as Error);
-    }
+    });
   }
 
   if (person.error) {

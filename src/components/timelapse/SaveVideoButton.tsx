@@ -6,6 +6,7 @@ import { videoSupported } from '@/lib/video';
 import { shareFileOnWeb } from '@/lib/webShare';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // "Save video" → the MP4 of the timelapse (with a percentage) → the share sheet (Save Video,
 // Messages, Instagram...) or a download. The posted video when there is one (videoToSave), so it
@@ -20,14 +21,14 @@ export function SaveVideoButton({ sessionId, sequence, shared, name }: { session
   async function save() {
     setError(undefined);
     setProgress(0);
-    try {
+    await attempt(async () => {
       const video = await videoToSave(sessionId, sequence, shared, setProgress);
       await shareFileOnWeb(video, name);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setProgress(undefined);
-    }
+    });
   }
 
   const making = progress !== undefined;

@@ -7,9 +7,10 @@ import { desktopLayout, makeStyles, screenPadding, size, useColors, useDesktopLa
 import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { attempt } from '@/lib/attempt';
 
 // A month heading ("November 2026") or a session
 type Item = { kind: 'month'; key: string; label: string } | { kind: 'session'; key: string; session: StudySession };
@@ -32,22 +33,26 @@ export default function SessionHistory() {
     if (loading.current) return;
     loading.current = true;
     setError(undefined);
-    try {
+    await attempt(async () => {
       const page = await getSessionHistory(fromStart ? undefined : (next ?? undefined), friendId);
       setSessions((old) => (fromStart || !old ? page.sessions : [...old, ...page.sessions]));
       setNext(page.next);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       loading.current = false;
-    }
+    });
   }
 
   // first page, and again when coming back from a session you edited or deleted
+  // the latest load, without loading again whenever it changes
+  const latestLoad = useRef(load);
+  useEffect(() => {
+    latestLoad.current = load;
+  });
   useFocusEffect(
     useCallback(() => {
-      load(true);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
+      latestLoad.current(true);
     }, []),
   );
 

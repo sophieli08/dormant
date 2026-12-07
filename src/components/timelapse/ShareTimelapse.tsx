@@ -8,6 +8,7 @@ import { usePosting } from '@/lib/postingStatus';
 import Ionicons from '@/components/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   sessionId: string;
@@ -31,12 +32,12 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart, onP
   async function post() {
     if (!sequence) return;
     setError(undefined);
-    try {
+    await attempt(async () => {
       setShared(await shareTimelapse(sessionId, sequence));
       onPosted?.();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   // not posted yet (just finished, or an earlier upload didn't finish): post it now, once

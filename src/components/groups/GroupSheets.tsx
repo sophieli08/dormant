@@ -12,6 +12,7 @@ import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const NAME_MAX = 40;
 
@@ -46,15 +47,15 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
     setError(undefined);
     if (!ready) return setError(new Error('Give your group a name'));
     setSending(true);
-    try {
+    await attempt(async () => {
       const id = await createGroup(name, picked);
       onClose();
       onCreated(id);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   return (
@@ -147,15 +148,15 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
     if (sending || picked.length === 0) return;
     setSending(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await inviteToGroup(group.id, picked);
       onClose();
       onInvited();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   return (
@@ -226,15 +227,15 @@ export function ShareToGroupsSheet({ sessionId, visible, onClose }: { sessionId:
     if (sending || picked.length === 0) return;
     setSending(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await shareToGroups(sessionId, picked);
       setSent(listNames(names));
       setPicked([]);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   return (

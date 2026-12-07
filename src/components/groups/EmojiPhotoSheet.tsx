@@ -6,6 +6,7 @@ import Ionicons from '@/components/Ionicons';
 import { fonts, makeStyles, useColors } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View, type ViewStyle } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // iMessage's group photo backgrounds: soft top-to-bottom gradients, lighter at the top, one for
 // each of iPhone's system colors, in the same order as its color pickers.
@@ -98,13 +99,13 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
   async function save() {
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       onSave(await renderEmojiPhoto(emoji, bg));
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

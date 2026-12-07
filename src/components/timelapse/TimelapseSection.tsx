@@ -19,6 +19,7 @@ import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
+import { attempt, attemptSync } from '@/lib/attempt';
 
 type Props = {
   sessionId: string;
@@ -76,29 +77,29 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
     localStorage.removeItem(awayKey(sessionId));
     const away = since ? Date.now() - since : 0;
     if (away < MIN_PAUSE_MS) return;
-    try {
+    await attempt(async () => {
       changed.current?.(await pauseWhileAway(sessionId, since));
       if (away > NOTICE_AFTER_MS) setNotice(`Your session paused while you were away (${awayText(away)}).`);
-    } catch {
+    }, () => {
       // couldn't reach the server: the time just counts as studied
-    }
+    });
   }
 
   async function turnOn(access: 'lock-in' | 'resume' | 'manual', cancelled = () => false) {
     setProblem(undefined);
     setStarting(true);
-    try {
+    return await attempt(async () => {
       const started = await startCamera(access);
       if (!started || cancelled()) return false;
       keepStorage();
       setOn(true);
       return true;
-    } catch (e) {
+    }, (e) => {
       if (!cancelled()) setProblem(cameraErrorMessage(e));
       return false;
-    } finally {
+    }, () => {
       if (!cancelled()) setStarting(false);
-    }
+    });
   }
 
   function turnOff() {
@@ -246,11 +247,11 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
   const cameraName = cameras.find((c) => c.id === cameraNow)?.label;
   async function chooseCamera(id: string) {
     setProblem(undefined);
-    try {
+    await attempt(async () => {
       await switchCamera(id);
-    } catch (e) {
+    }, (e) => {
       setProblem(cameraErrorMessage(e));
-    }
+    });
   }
 
   useWakeLock(recording && !cameraOff); // paused: the screen can turn off
@@ -397,7 +398,7 @@ export function TimelapseSection({ sessionId, paused, elapsedMs, onSessionChange
 }
 
 function lockedInHere(sessionId: string) {
-  try { return localStorage.getItem('dormant.lockedInHere') === sessionId; } catch { return true; }
+  return attemptSync(() => { return localStorage.getItem('dormant.lockedInHere') === sessionId; }, () => { return true; });
 }
 
 // "this phone", "this computer": for the Continue here card
@@ -438,11 +439,11 @@ function remoteCard(remote: RemoteRecorder) {
 // were allowed (the focus-block alerts ask), and phones often don't at all; the notice on return covers that.
 function tellAway() {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-  try {
+  attemptSync(() => {
     new Notification('Your timelapse paused', { body: 'Come back to dormant to keep recording.', icon: '/icons/icon-192.png', tag: 'dormant-timelapse' });
-  } catch {
+  }, () => {
     // Chrome on Android only shows notifications from a service worker
-  }
+  });
 }
 
 // Keeps the screen on while recording (a locked phone can't take photos). The browser lets go of

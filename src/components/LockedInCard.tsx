@@ -12,6 +12,7 @@ import { useRecordingElsewhere } from '@/lib/handoff';
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   session: StudySession;
@@ -50,15 +51,15 @@ export function LockedInCard({ session, onChange, shortName }: Props) {
     if (busy) return;
     setBusy(true);
     setFailed(false);
-    try {
+    await attempt(async () => {
       const next = paused ? await resumeSession(session.id) : await pauseSession(session.id);
       onChange(next);
       syncPhaseAlerts(next); // no block/break notifications while paused
-    } catch {
+    }, () => {
       setFailed(true);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   const openTimer = () => router.push('/session', { inTransition: true });

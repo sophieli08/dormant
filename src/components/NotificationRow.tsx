@@ -12,6 +12,7 @@ import type { Notification } from '@/types';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // What happened, after the name: "commented on your timelapse", "reacted 🔥 to your timelapse"...
 function whatHappened(note: Notification) {
@@ -71,54 +72,56 @@ export function NotificationRow({ note }: { note: Notification }) {
   async function answer(accept: boolean) {
     setAnswering(accept ? 'accept' : 'delete');
     setAnswerError(undefined);
-    try {
+    await attempt(async () => {
       if (accept) await acceptFriendRequest(note.author.id);
       else await removeFriend(note.author.id);
       setAnswered(accept ? 'accepted' : 'deleted');
       void refreshNotifications();
-    } catch (e) {
+    }, (e) => {
       setAnswerError((e as Error).message); // say why, and leave the buttons so they can try again
-    } finally {
+    }, () => {
       setAnswering(undefined);
-    }
+    });
   }
 
   // Tagged on a friend's session you weren't timing: add it to your hours, or take yourself off it
   async function answerTag(add: boolean) {
-    if (!note.tagId) return;
+    const tagId = note.tagId;
+    if (!tagId) return;
     setTagAnswer(add ? 'adding' : 'removing');
     setAnswerError(undefined);
-    try {
-      if (add) await joinTaggedSession(note.tagId);
-      else await removeMyTag(note.tagId);
+    await attempt(async () => {
+      if (add) await joinTaggedSession(tagId);
+      else await removeMyTag(tagId);
       setTagAnswer(add ? 'added' : 'removed');
       void refreshNotifications();
-    } catch (e) {
+    }, (e) => {
       setTagAnswer(undefined);
       setAnswerError((e as Error).message);
-    }
+    });
   }
 
   // Invited to a group: join (then open it) or decline. Someone asked to join yours: let them in, or not.
   async function answerGroup(join: boolean) {
-    if (!note.groupId) return;
+    const groupId = note.groupId;
+    if (!groupId) return;
     setGroupAnswer(join ? 'joining' : 'declining');
     setAnswerError(undefined);
-    try {
+    return await attempt(async () => {
       if (note.kind === 'group_request') {
-        await answerJoinRequest(note.groupId, note.author.id, join);
+        await answerJoinRequest(groupId, note.author.id, join);
         setGroupAnswer(join ? 'joined' : 'declined');
         void refreshNotifications();
         return;
       }
-      await respondToGroup(note.groupId, join);
+      await respondToGroup(groupId, join);
       setGroupAnswer(join ? 'joined' : 'declined');
       void refreshNotifications();
-      if (join) router.push({ pathname: '/group/[id]', params: { id: note.groupId } });
-    } catch (e) {
+      if (join) router.push({ pathname: '/group/[id]', params: { id: groupId } });
+    }, (e) => {
       setGroupAnswer(undefined); // leave the buttons, so they can try again
       setAnswerError((e as Error).message);
-    }
+    });
   }
 
   if (answered === 'deleted' || tagAnswer === 'removed' || groupAnswer === 'declined') return null;

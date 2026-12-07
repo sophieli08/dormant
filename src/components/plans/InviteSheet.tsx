@@ -12,6 +12,7 @@ import type { Friend, Plan } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, useWindowDimensions } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   plan: Plan;
@@ -70,17 +71,17 @@ export function InviteSheet({ plan, visible, onClose, onInvited }: Props) {
       );
     setSending(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await inviteToPlan(plan.id, picked);
       // the plan invite went out: a failed group invite doesn't undo it
       if (alsoToGroup && g) await inviteToGroup(g.id, outsideGroup.map((f) => f.id)).catch(() => {});
       onClose();
       onInvited();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   return (

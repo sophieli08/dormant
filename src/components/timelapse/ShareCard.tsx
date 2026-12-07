@@ -16,6 +16,7 @@ import { canShareFile, downloadFile, shareFileOnWeb } from '@/lib/webShare';
 import type { StudySession } from '@/types';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Props = {
   session: StudySession;
@@ -105,7 +106,7 @@ export function ShareCard({ session, sequence, posted }: Props) {
   const sheetWorks = canShareFile();
   async function shareOut(how: 'instagram' | 'messages' | 'save' | 'more') {
     setNote(undefined);
-    try {
+    return await attempt(async () => {
       const blob = video ?? (await makeVideo());
       if (how === 'save' && !sheetWorks) {
         downloadFile(blob, `${name}.${blob.type === 'video/mp4' ? 'mp4' : 'webm'}`);
@@ -118,9 +119,9 @@ export function ShareCard({ session, sequence, posted }: Props) {
           ? `Saved to your downloads. Open dormant on your phone to share it straight to ${how === 'instagram' ? 'Instagram' : 'Messages'}.`
           : 'Saved to your downloads');
       }
-    } catch (e) {
+    }, (e) => {
       setVideoError(e as Error);
-    }
+    });
   }
 
   const ready = !!video;
@@ -231,15 +232,15 @@ function SendToFriendsSheet({ sessionId, visible, onClose }: { sessionId: string
     if (busy || picked.length === 0) return;
     setBusy(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await shareToFriends(sessionId, picked);
       setSent(listNames(names));
       setPicked([]);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setBusy(false);
-    }
+    });
   }
 
   return (

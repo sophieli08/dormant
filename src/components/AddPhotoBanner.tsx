@@ -9,6 +9,7 @@ import { updateAvatar } from '@/lib/api';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { attempt, attemptSync } from '@/lib/attempt';
 
 const HIDDEN_KEY = 'dormant.hideAddPhoto';
 /** Whether the card will show for someone without a photo (Home shows one card at a time). */
@@ -17,11 +18,11 @@ export function addPhotoHidden() {
 }
 
 function wasHidden() {
-  try {
+  return attemptSync(() => {
     return localStorage.getItem(HIDDEN_KEY) === '1';
-  } catch {
+  }, () => {
     return false;
-  }
+  });
 }
 
 // On Home, for anyone still on the default profile picture: "Add a profile photo", so friends can
@@ -39,32 +40,32 @@ export function AddPhotoBanner({ hasPhoto, onSaved, onHide }: { hasPhoto: boolea
 
   async function pick() {
     setError(undefined);
-    try {
+    await attempt(async () => {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (!result.canceled) setDraft(result.assets[0].uri);
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function save(photo: Blob) {
     setDraft(undefined);
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await updateAvatar(photo);
       onSaved();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   function hide() {
-    try {
+    attemptSync(() => {
       localStorage.setItem(HIDDEN_KEY, '1');
-    } catch {}
+    }, () => {});
     setHidden(true);
   }
 

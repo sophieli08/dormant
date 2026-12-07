@@ -120,8 +120,11 @@ function FriendAverage({ board, label }: { board: LeaderboardEntry[]; label: str
   const styles = useStyles();
   const friends = board.filter((e) => !e.isYou);
   if (friends.length === 0) return null;
-  const average = Math.round((friends.reduce((sum, e) => sum + e.hours, 0) / friends.length) * 60) / 60; // whole minutes
-  const mine = board.find((e) => e.isYou)?.hours ?? 0;
+  let total = 0;
+  for (const e of friends) total += e.hours;
+  const average = Math.round((total / friends.length) * 60) / 60; // whole minutes
+  const you = board.find((e) => e.isYou);
+  const mine = you ? you.hours : 0;
   const diff = Math.round(Math.abs(mine - average) * 60) / 60;
   // nothing on the right when you're exactly at the average
   const compare = diff === 0 ? null : mine > average ? `you’re ${formatHours(diff)} ahead` : `${formatHours(diff)} to catch up`;

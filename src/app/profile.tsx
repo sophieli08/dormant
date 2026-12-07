@@ -40,6 +40,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect } from 'expo-router';
 import { Children, Fragment, ReactNode, useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 const PHOTO = 76;
 const NEAREST = 'nearest'; // Lock in suggests: the nearest spot (otherwise a spot's id)
@@ -83,25 +84,25 @@ export default function ProfileScreen() {
     setSavingPhoto(true);
     setPhotoError(undefined);
     if (preview !== undefined) setChanges((c) => ({ ...c, avatarUrl: preview }));
-    try {
+    await attempt(async () => {
       const url = await action();
       setChanges((c) => ({ ...c, avatarUrl: url ?? null }));
-    } catch (e) {
+    }, (e) => {
       setChanges((c) => ({ ...c, avatarUrl: before })); // put the old photo back
       setPhotoError(e as Error);
-    } finally {
+    }, () => {
       setSavingPhoto(false);
-    }
+    });
   }
 
   async function changePhoto() {
     setPhotoError(undefined);
-    try {
+    await attempt(async () => {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (!result.canceled) setPhotoDraft(result.assets[0].uri);
-    } catch (error) {
+    }, (error) => {
       setPhotoError(error as Error);
-    }
+    });
   }
 
   function saveCrop(photo: Blob) {
@@ -136,7 +137,7 @@ export default function ProfileScreen() {
     if (usernameChanged && usernameCheck.status === 'taken') return setNameError(new Error(usernameCheck.message));
     setSavingName(true);
     setNameError(undefined);
-    try {
+    await attempt(async () => {
       if (usernameChanged) {
         const username = await updateMyUsername(usernameDraft);
         setChanges((c) => ({ ...c, username }));
@@ -146,11 +147,11 @@ export default function ProfileScreen() {
         setChanges((c) => ({ ...c, name }));
       }
       setEditingName(false);
-    } catch (e) {
+    }, (e) => {
       setNameError(e as Error); // stays open so nothing typed is lost
-    } finally {
+    }, () => {
       setSavingName(false);
-    }
+    });
   }
 
   // ---------- settings saved on your profile ----------
@@ -158,25 +159,25 @@ export default function ProfileScreen() {
   async function saveDorm(house: string | null) {
     setDormChange(house);
     setSettingError(undefined);
-    try {
+    await attempt(async () => {
       await setMyDorm(house);
       spots.reload();
-    } catch (e) {
+    }, (e) => {
       setDormChange(undefined);
       setSettingError(e as Error);
-    }
+    });
   }
 
   async function saveSetting(next: Partial<ProfileSettings>) {
     const before = changes;
     setChanges((c) => ({ ...c, ...next }));
     setSettingError(undefined);
-    try {
+    await attempt(async () => {
       await updateMySettings(next);
-    } catch (e) {
+    }, (e) => {
       setChanges(before);
       setSettingError(e as Error);
-    }
+    });
   }
 
   // Lock in suggests: "Nearest spot" (needs location: ask now, and keep the old choice if it's not
@@ -226,13 +227,13 @@ export default function ProfileScreen() {
     if (!ok) return;
     setDeleting(true);
     setDeleteError(undefined);
-    try {
+    await attempt(async () => {
       await syncPhaseAlerts(null);
       await deleteMyAccount(); // logs you out, which closes this screen
-    } catch (e) {
+    }, (e) => {
       setDeleteError(e as Error);
       setDeleting(false);
-    }
+    });
   }
 
   const focusValue = profile ? `${profile.focusMinutes}/${profile.breakMinutes}` : '25/5';

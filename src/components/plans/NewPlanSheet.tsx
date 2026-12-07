@@ -17,6 +17,7 @@ import Ionicons from '@/components/Ionicons';
 import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import { PlanTimeWheels } from './PlanTimeWheels';
+import { attempt } from '@/lib/attempt';
 
 const DEFAULT_LENGTH = 60; // minutes
 const MAX_TOPICS = 5;
@@ -142,14 +143,14 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
   async function addTopic() {
     if (!newTopic?.trim()) return setNewTopic(undefined);
     setError(undefined);
-    try {
+    await attempt(async () => {
       const topic = await createTopic(newTopic);
       setTopicIds((ids) => (ids.includes(topic.id) || ids.length >= MAX_TOPICS ? ids : [...ids, topic.id]));
       setNewTopic(undefined);
       topics.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    }
+    });
   }
 
   async function send() {
@@ -166,7 +167,7 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
         'Just the plan',
       );
     setSending(true);
-    try {
+    await attempt(async () => {
       const id = await createPlan({
         spotId: chosenSpot.id,
         title: title.trim() || suggestedTitle,
@@ -184,11 +185,11 @@ export function NewPlanSheet({ visible, onClose, onCreated, friendId, groupId }:
       if (groupFailed && chosenGroup) {
         void notice('Plan made', `Couldn’t add them to ${chosenGroup.name}. You can invite them from the group’s page.`);
       }
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(false);
-    }
+    });
   }
 
   const loading = !spotList || !friends.data || !topics.data;

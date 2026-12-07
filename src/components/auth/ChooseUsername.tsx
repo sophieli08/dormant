@@ -10,6 +10,7 @@ import { useUsernameCheck } from '@/lib/useUsernameCheck';
 import { validateUsername } from '@/lib/validation';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 // Shown after logging in to an account that has no username yet (made before usernames existed,
 // or the one picked at sign-up was taken at the last second). You can't use the app until you pick one,
@@ -27,14 +28,14 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
     if (problem) return setError(problem);
     setSaving(true);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await updateMyUsername(username); // also catches one taken at the last second
       onDone();
-    } catch (e) {
+    }, (e) => {
       setError((e as Error).message);
-    } finally {
+    }, () => {
       setSaving(false);
-    }
+    });
   }
 
   return (

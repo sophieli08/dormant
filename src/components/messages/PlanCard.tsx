@@ -12,6 +12,7 @@ import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { attempt } from '@/lib/attempt';
 
 type Answer = Exclude<PlanStatus, 'invited'>;
 const ANSWERS: { value: Answer; label: string }[] = [
@@ -55,14 +56,14 @@ export function PlanCard({ planId, fromMe }: { planId: string | null; fromMe: bo
   async function answer(status: Answer) {
     setSending(status);
     setError(undefined);
-    try {
+    await attempt(async () => {
       await respondToPlan(p.id, status);
       plan.reload();
-    } catch (e) {
+    }, (e) => {
       setError(e as Error);
-    } finally {
+    }, () => {
       setSending(undefined);
-    }
+    });
   }
 
   return (

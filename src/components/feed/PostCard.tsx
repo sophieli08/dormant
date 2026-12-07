@@ -177,7 +177,7 @@ function Heart({ at, onDone }: { at: HeartAt; onDone: () => void }) {
         width: HEART,
         height: HEART,
         pointerEvents: 'none',
-        ['--tilt' as string]: `${at.tilt}deg`,
+        ...({ '--tilt': `${at.tilt}deg` } as object), // the CSS animation's tilt (not a React style)
         animation: 'dormant-heart 820ms cubic-bezier(.2,.8,.3,1) both',
         willChange: 'transform, opacity',
       }}
