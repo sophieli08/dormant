@@ -5,6 +5,7 @@
 // audio player has to be started by a tap once. So there's one player for the whole app, started
 // silently by your first tap anywhere; after that, songs can start by themselves as you scroll.
 // Before that first tap a song that tries to start waits, and starts with the tap.
+import { previewFrom, previewStart } from './songs';
 import { useSyncExternalStore } from 'react';
 
 const SOUND_KEY = 'dormant.songSound';
@@ -33,10 +34,13 @@ function readSound() {
 
 let audio: HTMLAudioElement | null = null;
 let unlocked = false;
+let needsStart = false;
 function player() {
   if (!audio && typeof Audio !== 'undefined') {
     audio = new Audio();
-    audio.loop = true; // a 30-second preview, again while the post stays on screen
+    audio.addEventListener('ended', () => {
+      if (state.url && state.soundOn && !document.hidden) tryPlay(true);
+    });
     audio.addEventListener('playing', () => set({ playing: true }));
     audio.addEventListener('pause', () => set({ playing: false }));
   }
@@ -57,7 +61,7 @@ function unlock() {
   a.muted = true;
   a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; // silence
   a.play().then(() => {
-    a.pause();
+    if (!state.url) a.pause();
     a.muted = false;
   }, () => {
     a.muted = false;
@@ -79,10 +83,16 @@ if (typeof document !== 'undefined') {
   });
 }
 
-function tryPlay() {
+function tryPlay(restart = false) {
   const a = player();
   if (!a || !state.url) return;
-  if (a.src !== state.url) a.src = state.url;
+  const source = previewFrom(state.url, 0);
+  const newSource = a.src !== source;
+  if (newSource) a.src = source;
+  if (newSource || restart || needsStart) {
+    a.currentTime = previewStart(state.url);
+    needsStart = false;
+  }
   a.muted = false;
   a.play().catch(() => {
     // not allowed yet (no tap so far): it starts with the first tap (unlock)
@@ -94,12 +104,9 @@ function tryPlay() {
 export function playSong(url: string | null | undefined, owner: string) {
   if (!url) return;
   if (state.url === url && state.owner === owner && (state.playing || !state.soundOn)) return;
-  const a = player();
-  if (a && state.url !== url) {
-    a.pause();
-    a.currentTime = 0;
-  }
-  set({ url, owner });
+  audio?.pause();
+  set({ url, owner, playing: false });
+  needsStart = true;
   if (state.soundOn) tryPlay();
 }
 
@@ -132,7 +139,7 @@ export function toggleSong(url: string | null | undefined, owner: string) {
     localStorage.setItem(SOUND_KEY, 'on');
   } catch {}
   set({ url, owner });
-  tryPlay();
+  tryPlay(true);
 }
 
 export function useSongPlayer() {

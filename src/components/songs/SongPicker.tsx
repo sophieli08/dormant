@@ -1,3 +1,4 @@
+import { SongStartPicker } from './SongStartPicker';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -63,7 +64,7 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
           <PillButton onPress={() => setOpen(true)} disabled={disabled} accessibilityRole="button" accessibilityLabel="Change the song" style={styles.chip}>
             <AppText weight="semibold" size={13}>Change</AppText>
           </PillButton>
-          <Pressable onPress={() => onChange(null)} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel="Remove the song" style={({ pressed }) => [pressed && { opacity: 0.6 }]}>
+          <Pressable onPress={() => { stopSong(PICKER); onChange(null); }} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel="Remove the song" style={({ pressed }) => [pressed && { opacity: 0.6 }]}>
             <Ionicons name="close" size={20} color={colors.mutedStrong} aria-hidden />
           </Pressable>
         </View>
@@ -79,10 +80,13 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
           <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} aria-hidden />
         </Pressable>
       )}
+      {song?.preview && <SongStartPicker key={song.preview} url={song.preview} disabled={disabled}
+        onOpen={() => stopSong(PICKER)} onSave={(url) => onChange({ ...song, preview: url })} />}
       <SongSearchSheet
         visible={open}
         onClose={() => setOpen(false)}
         onPick={(picked) => {
+          stopSong(PICKER);
           onChange(picked);
           setOpen(false);
         }}

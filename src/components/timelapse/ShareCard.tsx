@@ -80,7 +80,7 @@ export function ShareCard({ session, sequence, posted }: Props) {
   const [videoError, setVideoError] = useState<Error>();
   const [note, setNote] = useState<string>();
   const making = useRef<Promise<Blob> | null>(null);
-  const canMake = videoSupported && (!!sequence?.frames.length || posted);
+  const canMake = posted || (videoSupported && !!sequence?.frames.length);
   function makeVideo() {
     if (!making.current) {
       setVideoError(undefined);

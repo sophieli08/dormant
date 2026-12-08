@@ -256,7 +256,11 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           </Heading>
           <TimelapsePlayer media={media} />
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
-          <SessionSong sessionId={session.id} />
+        </>
+      )}
+      <SessionSong sessionId={session.id} />
+      {media && (
+        <>
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />
           <ShareCard session={session} sequence={'frames' in media ? media : undefined} posted={postedHere || !!session.sharedFrames} />
           <Button outline title="Delete timelapse" icon="trash-outline" onPress={removeTimelapse} />

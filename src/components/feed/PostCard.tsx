@@ -10,6 +10,7 @@ import type { FeedPost, SessionMate } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { type ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
+import { ShareCard } from '@/components/timelapse/ShareCard';
 import { SongRow } from '@/components/songs/SongRow';
 import { playSong, stopSong } from '@/lib/songPlayer';
 import { Pressable, View } from 'react-native';
@@ -27,6 +28,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
   const styles = useStyles();
   const [commenting, setCommenting] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [shareExpanded, setShareExpanded] = useState(false);
   const [edited, setEdited] = useState<{ count: number; original: number }>();
   const comments = edited?.original === post.comments ? edited.count : post.comments;
   const s = post.session;
@@ -109,7 +111,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
       {s.topics.length > 0 && <TopicChips topics={s.topics} size={13} />}
 
       {shared && (!commentsBelow || post.author.isYou) && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
           {!commentsBelow && (
             <>
               <Squishy onPress={() => setCommenting(true)} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.comments}>
@@ -120,6 +122,13 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
               </Squishy>
               <CommentsSheet post={post} visible={commenting} onClose={() => setCommenting(false)} onChanged={(count) => setEdited({ count, original: post.comments })} />
             </>
+          )}
+          {post.author.isYou && !commentsBelow && (
+            <Squishy onPress={() => setShareExpanded(!shareExpanded)} squish={0.95} hitSlop={6}
+              accessibilityRole="button" aria-expanded={shareExpanded} style={styles.comments}>
+              <Ionicons name="share-outline" size={18} color={colors.forest} />
+              <AppText weight="semibold" size={14}>Save &amp; share</AppText>
+            </Squishy>
           )}
           {/* your own: send it into your group chats */}
           {post.author.isYou && s.endedAt && (
@@ -134,6 +143,9 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
             </>
           )}
         </View>
+      )}
+      {post.author.isYou && shared && (commentsBelow || shareExpanded) && (
+        <ShareCard key={s.id} session={s} posted />
       )}
     </View>
   );

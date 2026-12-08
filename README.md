@@ -8,7 +8,7 @@ Dormant helps Penn students find a place to study, see which friends are there, 
 
 - **Find a spot.** Explore campus study spots by location, hours, amenities, and how many people are studying there.
 - **Track a session.** Start an open timer or use Focus mode for timed work blocks and breaks. Tag topics and study partners, move between spots, and optionally record a camera timelapse.
-- **Share a timelapse.** Recorded timelapses post to your friends’ feed. Add a caption or song, send the post to friends in Dormant, or share the video from the recap or session history. On supported phones, the share sheet offers destinations such as Instagram, Messages, and Photos. Other browsers can download the file.
+- **Share a timelapse.** Recorded timelapses post to your friends’ feed. Add a caption, choose where a song preview starts, send the post to friends in Dormant, or share the video from the recap, session history, or your posted timelapse. In the feed, tap **Save & share** on your post. On supported phones, the share sheet offers destinations such as Instagram, Messages, and Photos. Other browsers can download the file.
 - **Study together.** Add friends by username or QR link, join groups, invite people to study plans, and coordinate in direct or group messages.
 - **Review your hours.** Sessions shows daily bars for the week, a monthly calendar, and all-time stats. The weekly percentage compares completed study hours with the same weekday and time last week. Weeks begin on Monday in Philadelphia.
 

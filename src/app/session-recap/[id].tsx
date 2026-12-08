@@ -54,7 +54,8 @@ export default function SessionRecap() {
 
   async function handleDone() {
     if (finishing) return;
-    const same = (song?.appleId ?? song?.title ?? null) === (savedSong?.appleId ?? savedSong?.title ?? null);
+    const same = (song?.appleId ?? song?.title ?? null) === (savedSong?.appleId ?? savedSong?.title ?? null)
+      && song?.preview === savedSong?.preview;
     if (!same) {
       setDoneError(undefined);
       setFinishing(true);

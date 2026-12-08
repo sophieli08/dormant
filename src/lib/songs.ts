@@ -51,3 +51,13 @@ export async function searchSongs(query: string, signal?: AbortSignal): Promise<
 export function artworkAt(song: Pick<Song, 'artwork'>, size: number) {
   return song.artwork?.replace(/\/\d+x\d+bb\.(jpg|png)$/, `/${size}x${size}bb.$1`) ?? null;
 }
+
+// Keep the cue with the preview URL so every post and session uses the same start.
+export function previewStart(url: string) {
+  return Number(url.match(/#t=(\d+)$/)?.[1] ?? 0);
+}
+
+export function previewFrom(url: string, seconds: number) {
+  const source = url.split('#')[0];
+  return seconds > 0 ? `${source}#t=${seconds}` : source;
+}

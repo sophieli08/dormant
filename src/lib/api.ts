@@ -809,19 +809,22 @@ export async function videoToSave(sessionId: string, sequence: FrameSequence | u
     }
   }
   if (shared && !posting.has(sessionId)) {
-    const posted = await downloadPostedVideo(sessionId, onProgress).catch(() => null);
-    if (posted) return await plainMp4(posted);
+    const media = await getSharedTimelapse(sessionId).catch(() => null);
+    if (media && 'video' in media) {
+      const posted = await downloadPostedVideo(media.video, onProgress).catch(() => null);
+      if (posted) return await plainMp4(posted);
+    } else if (media && !sequence) {
+      sequence = media; // older posts store individual photos instead of a video
+    }
   }
   if (!sequence) throw new Error("Couldn’t download your timelapse. Try again.");
   return makeTimelapseVideo(sequence, onProgress);
 }
 
-async function downloadPostedVideo(sessionId: string, onProgress: (fraction: number) => void) {
-  const media = await getSharedTimelapse(sessionId);
-  if (!('video' in media)) return null; // an old post of photos: make the video instead
-  const stored = await storedVideo(media.video).catch(() => undefined); // watched on this phone already
+async function downloadPostedVideo(url: string, onProgress: (fraction: number) => void) {
+  const stored = await storedVideo(url).catch(() => undefined); // watched on this phone already
   if (stored) return stored;
-  const response = await fetch(media.video);
+  const response = await fetch(url);
   if (!response.ok || !response.body) return null;
   const total = Number(response.headers.get('Content-Length')) || 0;
   const reader = response.body.getReader();

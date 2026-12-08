@@ -4,6 +4,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
 import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
+import { ShareCard } from '@/components/timelapse/ShareCard';
 import { TimelapsePlayer } from '@/components/timelapse/TimelapsePlayer';
 import { desktopLayout, makeStyles, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import { getSession, getSharedTimelapse, getSharedTimelapseInfo } from '@/lib/api';
@@ -74,6 +75,9 @@ export default function WatchTimelapse() {
           <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
             Tap to pause
           </AppText>
+          {s && s.userId === user?.id && (
+            <ShareCard key={s.id} session={s} sequence={'frames' in links.data ? links.data : undefined} posted />
+          )}
         </>
       ) : (
         <View style={styles.placeholder}>
