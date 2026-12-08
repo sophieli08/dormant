@@ -2244,16 +2244,18 @@ async function loadConversations(): Promise<Conversation[]> {
   const { data, error } = await supabase.rpc('my_conversations');
   if (error) throw new Error("Couldn’t load your messages. Try again.");
   const rows = data as {
-    friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number; last_unsent: boolean;
+    friend_id: string; last_kind: Message['kind']; last_body: string | null; last_from_me: boolean; last_at: string; unread: number; last_unsent: boolean; last_shared?: boolean;
     friend_name: string | null; friend_username: string | null; friend_avatar_url: string | null;
   }[];
   return rows.map((r) => {
     const p: ProfileRow | null = r.friend_name == null ? null : { id: r.friend_id, full_name: r.friend_name, avatar_url: r.friend_avatar_url, username: r.friend_username };
-    const first = p?.full_name.split(' ')[0] || 'They';
+    const first = p?.full_name.trim().split(/\s+/)[0] || (r.last_from_me ? 'them' : 'They');
     const what =
       r.last_unsent ? (r.last_from_me ? 'You unsent a message' : `${first} unsent a message`)
       : r.last_kind === 'gif' ? (r.last_from_me ? 'Sent a GIF' : `${first} sent a GIF`)
       : r.last_kind === 'plan' ? (r.last_from_me ? `You invited ${first} to a plan` : `${first} invited you to a plan`)
+      : r.last_kind === 'post' && r.last_shared === false
+        ? (r.last_from_me ? `You tagged ${first} in a timelapse` : `${first} tagged you in a timelapse`)
       : r.last_kind === 'post' ? (r.last_from_me ? `You sent ${first} a timelapse` : `${first} sent a timelapse`)
       : `${r.last_from_me ? 'You: ' : ''}${censor(r.last_body ?? '')}`;
     return {
