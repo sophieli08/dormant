@@ -216,7 +216,7 @@ export default function Home() {
                 </Squishy>
               </View>
             ) : (
-              <Pressable onPress={() => router.push('/friends')} style={styles.friendsRow}>
+              <View style={styles.friendsRow}>
                 {friends.data?.slice(0, MAX_AVATARS).map((f) => (
                   <View key={f.id} style={{ width: avatarSize, alignItems: 'center', gap: 4 }}>
                     <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={avatarSize} online />
@@ -226,13 +226,18 @@ export default function Home() {
                   </View>
                 ))}
                 {extraFriends > 0 && (
-                  <View style={[styles.more, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }]}>
+                  <Pressable
+                    onPress={() => router.push({ pathname: '/friends', params: { section: 'now-studying' } })}
+                    accessibilityRole="button"
+                    accessibilityLabel="See all friends studying now"
+                    style={[styles.more, { width: avatarSize, height: avatarSize, borderRadius: avatarSize / 2 }]}
+                  >
                     <AppText weight="bold" size={18}>
                       +{extraFriends}
                     </AppText>
-                  </View>
+                  </Pressable>
                 )}
-              </Pressable>
+              </View>
             )}
           </>
         )}

@@ -15,7 +15,8 @@ export function watchKeyboard() {
   if (!viewport || !root) return;
   const update = () => {
     const hidden = Math.max(0, Math.round(window.innerHeight - viewport.height));
-    const open = hidden > 80; // a keyboard, not the browser's toolbar coming and going
+    // Pinch zoom also reduces viewport.height. Leave page sizing and panning to the browser during zoom.
+    const open = viewport.scale === 1 && hidden > 80;
     root.style.height = open ? `${Math.round(viewport.height)}px` : '';
     if (open && (window.scrollY || viewport.offsetTop)) window.scrollTo(0, 0); // undo Safari's slide
     const next = open ? hidden : 0;

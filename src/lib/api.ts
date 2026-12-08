@@ -1704,8 +1704,7 @@ export async function getPostComments(sessionId: string, postOwnerId: string): P
       isYou: c.user_id === me,
       canDelete: c.user_id === me || postOwnerId === me,
       parentId: c.parent_id,
-      // "@Ryan" unless it answers their own comment (or one that's been deleted)
-      replyTo: answered && answered.user_id !== c.user_id ? firstName(answered) : null,
+      replyTo: answered ? { name: firstName(answered), body: answered.body } : null,
       likes: likes.length,
       likedByMe: likes.some((l) => l.user_id === me),
       likedByCreator: likes.some((l) => l.user_id === postOwnerId),

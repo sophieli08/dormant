@@ -29,8 +29,8 @@ import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
 import Ionicons from '@/components/Ionicons';
-import { router } from 'expo-router';
-import { Fragment, ReactNode, useCallback, useState } from 'react';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 
@@ -113,6 +113,20 @@ export default function Friends() {
   const noFriends = board !== undefined && board.every((e) => e.isYou); // the leaderboard is you + your friends
   const [showAll, setShowAll] = useState(false);
 
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const focused = useIsFocused();
+  // The profile banner, plans and groups above the target can grow on the first load.
+  const layoutReady = !meApi.loading && !plansApi.loading && !groupsApi.loading;
+  useEffect(() => {
+    if (!focused || section !== 'now-studying' || !layoutReady) return;
+    const frame = requestAnimationFrame(() => {
+      setShowAll(true);
+      document.getElementById('now-studying')?.scrollIntoView({ block: 'start' });
+      router.setParams({ section: undefined });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focused, section, layoutReady]);
+
   const shown = showAll ? studying : studying?.slice(0, PREVIEW);
   const hasMore = (studying?.length ?? 0) > PREVIEW;
 
@@ -183,6 +197,7 @@ export default function Friends() {
 
       {/* Now studying */}
       <Card
+        id="now-studying"
         title={
           <AppText weight="bold" size={18}>
             Now studying{' '}
@@ -267,10 +282,10 @@ export default function Friends() {
 }
 
 // White rounded card with a title row (and an optional button on the right)
-function Card({ title, action, children }: { title: ReactNode; action?: ReactNode; children: ReactNode }) {
+function Card({ id, title, action, children }: { id?: string; title: ReactNode; action?: ReactNode; children: ReactNode }) {
   const styles = useStyles();
   return (
-    <View style={styles.card}>
+    <View nativeID={id} style={styles.card}>
       <View style={styles.titleRow}>
         {title}
         {action}

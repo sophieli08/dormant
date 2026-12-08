@@ -23,7 +23,7 @@ function whatHappened(note: Notification) {
     case 'reply': return 'replied to your comment';
     case 'comment_like': return 'liked your comment';
     case 'reaction': return `reacted ${note.emoji ?? ''} to ${where}`;
-    case 'also': return theirs ? `replied on ${where}` : `also commented on ${where}`;
+    case 'also': return `also commented on ${where}`;
     case 'friend_request': return 'sent you a friend request';
     case 'now_friends': return 'is now your friend';
     case 'friend_accepted': return 'accepted your friend request';

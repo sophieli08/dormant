@@ -230,7 +230,7 @@ export type PostComment = {
   isYou: boolean;
   canDelete: boolean;           // yours, or anyone's on your own post
   parentId: string | null;      // a reply: the top-level comment whose thread it's in (null = top-level)
-  replyTo: string | null;       // a reply: who it answers ("Ryan", shown as @Ryan); null when it's their own thread
+  replyTo: { name: string; body: string } | null; // the exact comment answered, if it still exists
   likes: number;
   likedByMe: boolean;
   likedByCreator: boolean;      // the person who posted the timelapse liked it ("♥ by Ryan")

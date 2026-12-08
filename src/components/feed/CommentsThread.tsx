@@ -29,7 +29,7 @@ const SHOWN_REPLIES = 2; // a longer thread starts folded: "View 3 more replies"
 
 // A post's comments (in the feed's Comments sheet, and on a post's own page), like Instagram's: each comment has a heart (with a count, and "♥ by Ryan" when
 // the person who posted liked it) and Reply. Replies sit under their comment, indented along a
-// thread line, with "@Ryan" when they answer someone else in it. Hold your comment (or any on your
+// thread line, with the comment they answer quoted above them. Hold your comment (or any on your
 // own post) to delete it; deleting a comment deletes its replies.
 export function CommentsThread({ post, active, onChanged, header, highlight, scrollStyle }: Props) {
   const colors = useColors();
@@ -127,14 +127,12 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
           <AppText size={13} color={colors.mutedStrong}>
             <PersonName person={{ ...c.author, isYou: c.isYou }} weight="bold" size={13} /> · {c.ago}
           </AppText>
-          <AppText size={15}>
-            {c.replyTo && (
-              <AppText weight="semibold" size={15} color={colors.mutedStrong}>
-                @{c.replyTo}{' '}
-              </AppText>
-            )}
-            {c.body}
-          </AppText>
+          {c.replyTo && (
+            <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
+              Replying to {c.replyTo.name === 'You' ? 'you' : c.replyTo.name} · “{c.replyTo.body}”
+            </AppText>
+          )}
+          <AppText size={15}>{c.body}</AppText>
           <View style={styles.actions}>
             {likes > 0 && (
               <AppText weight="semibold" size={12} color={colors.mutedStrong}>
@@ -214,7 +212,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
       {replyingTo && (
         <View style={styles.replying}>
           <AppText size={13} color={colors.mutedStrong} style={{ flex: 1 }} numberOfLines={1}>
-            Replying to <AppText weight="bold" size={13}>{replyingTo.isYou ? 'yourself' : replyingTo.author.name}</AppText>
+            Replying to <AppText weight="bold" size={13}>{replyingTo.isYou ? 'yourself' : replyingTo.author.name}</AppText> · “{replyingTo.body}”
           </AppText>
           <Pressable onPress={() => setReplyingTo(undefined)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Cancel reply">
             <Ionicons name="close" size={18} color={colors.mutedStrong} />
