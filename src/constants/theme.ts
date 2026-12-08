@@ -36,6 +36,7 @@ const light = {
   breakBg: '#DAE4D0', breakRing: '#7BAE5C', breakText: '#4F6B3A', breakPill: 'rgba(255,255,255,0.7)',
   pauseBg: 'rgba(108,135,79,0.5)',
   glassBorder: 'rgba(255,255,255,0.4)',
+  glassFill: 'rgba(255,255,255,0.28)',
   glassHighlight: 'rgba(24,60,48,0.12)',
   photoDim: 0, // dark layer over photos (0 = none)
 };
@@ -71,6 +72,7 @@ const dark: typeof light = {
   breakBg: '#142219', breakRing: '#9DBB7F', breakText: '#B5CF9A', breakPill: 'rgba(232,237,230,0.08)',
   pauseBg: 'rgba(157,187,128,0.22)',
   glassBorder: 'rgba(255,255,255,0.08)',
+  glassFill: 'rgba(32,46,40,0.45)',
   glassHighlight: 'rgba(232,237,230,0.12)', // the raised segment in the segmented control
   photoDim: 0.18, // photos are dimmed a little so they don't glare at night
 };
@@ -86,21 +88,24 @@ const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(232,237,23
 // Bryan’s account keeps access even if he changes his username.
 export const BRYAN_ACCOUNT_ID = '5190c06b-9989-4a3b-9460-ad929d54e80c';
 
+// Override neutral surfaces and text. Brand accents come from each mode's original palette.
 const monochromeLight: Palette = {
   ...lightPalette,
-  cream: '#F5F5F5', surface: '#FFFFFF', forest: '#121212', gray: '#D6D6D6',
-  muted: '#545454', mutedStrong: '#545454', field: '#EBEBEB', placeholder: '#686868',
-  line: 'rgba(0,0,0,0.12)', glassHighlight: 'rgba(0,0,0,0.10)',
-  primary: '#126C41', sage: '#26794B', pine: '#202020', barPale: '#D9D9D9',
-  ink: (a) => `rgba(0,0,0,${a})`,
+  cream: '#F1F1EE', surface: '#FFFFFF', forest: '#232623', gray: '#DDDFDA',
+  muted: '#585E58', mutedStrong: '#474C47', field: '#E9EAE6', placeholder: '#666C65',
+  sageTint: '#E7ECE3', barPale: '#D9DFD5',
+  line: 'rgba(35,38,35,0.10)', glassHighlight: 'rgba(35,38,35,0.08)',
+  glassFill: 'rgba(255,255,255,0.66)',
+  ink: (a) => `rgba(35,38,35,${a})`,
 };
 const monochromeDark: Palette = {
   ...darkPalette,
-  cream: '#000000', surface: '#181818', forest: '#FFFFFF', white: '#FFFFFF', gray: '#393939',
-  muted: '#B8B8B8', mutedStrong: '#B8B8B8', field: '#292929', placeholder: '#A0A0A0',
-  line: 'rgba(255,255,255,0.16)', glassHighlight: 'rgba(255,255,255,0.12)',
-  primary: '#26784B', sage: '#80DFA4', pine: '#252525', barPale: '#414141',
-  ink: (a) => `rgba(255,255,255,${a})`,
+  cream: '#141615', surface: '#202321', forest: '#EFF0EB', gray: '#353935',
+  muted: '#AFB4AD', mutedStrong: '#C3C8C0', field: '#2A2E2B', placeholder: '#A0A69E',
+  sageTint: '#2D372E', barPale: '#39443A',
+  line: 'rgba(239,240,235,0.10)', glassHighlight: 'rgba(239,240,235,0.09)',
+  glassFill: 'rgba(36,39,37,0.72)',
+  ink: (a) => `rgba(239,240,235,${a})`,
 };
 
 export const PaletteContext = createContext(lightPalette);

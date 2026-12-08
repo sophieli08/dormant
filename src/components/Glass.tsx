@@ -23,7 +23,7 @@ export function Glass({ children, style }: { children: ReactNode; style?: StyleP
     pointerEvents: 'none',
     backdropFilter: refracts() ? `url(#${FILTER_ID}) ${blur}` : blur,
     WebkitBackdropFilter: blur, // Safari reads this one; it can't bend the background
-    backgroundColor: colors.dark ? 'rgba(32,46,40,0.45)' : 'rgba(255,255,255,0.28)',
+    backgroundColor: colors.glassFill,
     boxShadow: colors.dark
       ? 'inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(255,255,255,0.05), inset 0 0 12px rgba(255,255,255,0.06)'
       : 'inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 0 rgba(255,255,255,0.35), inset 0 0 12px rgba(255,255,255,0.35)',
