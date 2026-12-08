@@ -1,6 +1,7 @@
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AddToHomeScreen, addToHomeScreenShowing } from '@/components/AddToHomeScreen';
 import { DormPrompt } from '@/components/DormPrompt';
+import { BryanPalettePicker } from '@/components/BryanPalettePicker';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DormantLogo } from '@/components/DormantMark';
@@ -19,7 +20,7 @@ import { ScreenColumns } from '@/components/ScreenColumns';
 import { SpotCard } from '@/components/SpotCard';
 import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
-import { desktopLayout, makeStyles, screenPadding, size, spacing, useColors } from '@/constants/theme';
+import { BRYAN_ACCOUNT_ID, desktopLayout, makeStyles, screenPadding, size, spacing, useColors } from '@/constants/theme';
 import { freeUpPostedTimelapses, getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
@@ -144,6 +145,8 @@ export default function Home() {
       <Heading mobileSize={size.h1} style={{ marginTop: desktop ? 0 : 2 }}>
         {greeting(firstName)}
       </Heading>
+
+      {user?.id === BRYAN_ACCOUNT_ID && <View style={{ alignItems: 'flex-start' }}><BryanPalettePicker /></View>}
 
       {/* website on a phone: put it on the home screen */}
       {homeScreenCard && <AddToHomeScreen onHide={nextCard} />}

@@ -8,6 +8,8 @@ export type TimelapseDimming = 'off' | 'timer' | 'all';
 export type AppearanceSetting = 'system' | 'light' | 'dark';
 type LocalSettings = {
   appearance: AppearanceSetting; // 'system' = follow the phone's Light/Dark setting
+  bryanPaletteLight?: boolean;
+  bryanPaletteDark?: boolean;
   alerts: boolean;        // focus mode: buzz + notify when a block or break ends
   timelapse: boolean;     // start recording a timelapse automatically when you lock in (on unless turned off)
   timelapseDimming: TimelapseDimming;

@@ -1,6 +1,6 @@
 import '@/constants/interactions.css';
 import '@/lib/newIcon'; // first: checks what was saved before anything else saves (newIcon.ts)
-import { useColors, useDesktopLayout } from '@/constants/theme';
+import { PaletteContext, useAccountPalette, useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
@@ -26,16 +26,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 
 export default function RootLayout() {
-  const colors = useColors();
   const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--field-focus', colors.sage);
-    document.documentElement.style.setProperty('--field-error', colors.error);
-    document.documentElement.style.setProperty('--field-bg', colors.surface);
-    document.documentElement.style.setProperty('--field-text', colors.forest);
-  }, [colors]);
 
   useEffect(() => {
     loadSettings().finally(() => setSettingsReady(true));
@@ -49,23 +41,37 @@ export default function RootLayout() {
 
   if ((!loaded && !error) || !settingsReady) return null;
 
+  return <AuthProvider><ThemedApp /></AuthProvider>;
+}
+
+function ThemedApp() {
+  const { user } = useAuth();
+  const colors = useAccountPalette(user?.id);
+  useEffect(() => {
+    document.body.style.backgroundColor = colors.cream;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', colors.cream));
+    document.documentElement.style.setProperty('--field-focus', colors.sage);
+    document.documentElement.style.setProperty('--field-error', colors.error);
+    document.documentElement.style.setProperty('--field-bg', colors.surface);
+    document.documentElement.style.setProperty('--field-text', colors.forest);
+  }, [colors]);
+
   return (
-    // GestureHandlerRootView: needed for the slide gesture on the tab bar
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
-      {/* The router's own background (shown for a moment while a page is drawn): the app's cream,
-          not its default light grey, so switching pages doesn't flash */}
-      <ThemeProvider
-        value={{
-          ...(colors.dark ? DarkTheme : DefaultTheme),
-          colors: { ...(colors.dark ? DarkTheme : DefaultTheme).colors, background: colors.cream, card: colors.cream },
-        }}
-      >
-        <AuthProvider>
+    <PaletteContext.Provider value={colors}>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
+        {/* The router's own background (shown for a moment while a page is drawn): the app's cream,
+            not its default light grey, so switching pages doesn't flash */}
+        <ThemeProvider
+          value={{
+            ...(colors.dark ? DarkTheme : DefaultTheme),
+            colors: { ...(colors.dark ? DarkTheme : DefaultTheme).colors, background: colors.cream, card: colors.cream },
+          }}
+        >
           <RootStack />
-        </AuthProvider>
-        <ConfirmDialog />
-      </ThemeProvider>
-    </GestureHandlerRootView>
+          <ConfirmDialog />
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </PaletteContext.Provider>
   );
 }
 

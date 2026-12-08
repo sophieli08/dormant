@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import { useSettings } from '@/lib/settings';
 import { StyleSheet, TextStyle, useColorScheme, useWindowDimensions, ViewStyle } from 'react-native';
 
@@ -82,26 +83,52 @@ export type Palette = typeof light & {
 const lightPalette: Palette = { ...light, dark: false, ink: (a) => `rgba(24,60,48,${a})` };
 const darkPalette: Palette = { ...dark, dark: true, ink: (a) => `rgba(232,237,230,${a})` };
 
-// The colors for the phone's current Light/Dark setting. Screens that call this
-// re-draw the moment the setting changes, with no restart.
-// Light or Dark picked on Profile wins over the phone's setting.
-export function useColors(): Palette {
+// Bryan’s account keeps access even if he changes his username.
+export const BRYAN_ACCOUNT_ID = '5190c06b-9989-4a3b-9460-ad929d54e80c';
+
+const monochromeLight: Palette = {
+  ...lightPalette,
+  cream: '#F5F5F5', surface: '#FFFFFF', forest: '#121212', gray: '#D6D6D6',
+  muted: '#545454', mutedStrong: '#545454', field: '#EBEBEB', placeholder: '#686868',
+  line: 'rgba(0,0,0,0.12)', glassHighlight: 'rgba(0,0,0,0.10)',
+  primary: '#126C41', sage: '#26794B', pine: '#202020', barPale: '#D9D9D9',
+  ink: (a) => `rgba(0,0,0,${a})`,
+};
+const monochromeDark: Palette = {
+  ...darkPalette,
+  cream: '#000000', surface: '#181818', forest: '#FFFFFF', white: '#FFFFFF', gray: '#393939',
+  muted: '#B8B8B8', mutedStrong: '#B8B8B8', field: '#292929', placeholder: '#A0A0A0',
+  line: 'rgba(255,255,255,0.16)', glassHighlight: 'rgba(255,255,255,0.12)',
+  primary: '#26784B', sage: '#80DFA4', pine: '#252525', barPale: '#414141',
+  ink: (a) => `rgba(255,255,255,${a})`,
+};
+
+export const PaletteContext = createContext(lightPalette);
+
+export function useAccountPalette(userId?: string): Palette {
   const system = useColorScheme();
-  const { appearance } = useSettings();
+  const { appearance, bryanPaletteLight, bryanPaletteDark } = useSettings();
   const scheme = appearance === 'system' ? system : appearance;
-  return scheme === 'dark' ? darkPalette : lightPalette;
+  if (scheme === 'dark') return userId === BRYAN_ACCOUNT_ID && bryanPaletteDark ? monochromeDark : darkPalette;
+  return userId === BRYAN_ACCOUNT_ID && bryanPaletteLight ? monochromeLight : lightPalette;
 }
 
-// Builds a file's styles for both themes once, then hands back the right set:
-//   const useStyles = makeStyles((colors) => ({ card: { backgroundColor: colors.surface } }));
-//   ...inside the component: const styles = useStyles();
-type StyleGroup = Parameters<typeof StyleSheet.create>[0]; // what StyleSheet.create accepts
+export function useColors(): Palette {
+  return useContext(PaletteContext);
+}
+
+type StyleGroup = Parameters<typeof StyleSheet.create>[0];
 
 export function makeStyles<S extends StyleGroup>(build: (colors: Palette) => S & StyleGroup) {
-  const forLight = StyleSheet.create(build(lightPalette));
-  const forDark = StyleSheet.create(build(darkPalette));
+  const styles = new Map<Palette, S>();
   return function useStyles() {
-    return useColors().dark ? forDark : forLight;
+    const colors = useColors();
+    let sheet = styles.get(colors);
+    if (!sheet) {
+      sheet = StyleSheet.create(build(colors));
+      styles.set(colors, sheet);
+    }
+    return sheet;
   };
 }
 
