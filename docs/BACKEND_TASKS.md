@@ -59,7 +59,7 @@ There are **17 public spots**: Amy Gutmann Hall, ARB, Biotech Commons, Fisher Fi
 
 **Photos** are in the public `spot-photos` bucket. `image_url` holds the file name and the app builds the link. On Dec 3 the four largest were shrunk to 1200 px JPEGs (Tangen's was a 4.7 MB PNG). The originals are kept outside the repo.
 
-**Hours by day** (`20261201000018_weekly_hours.sql`). `opens_at` / `closes_at` are a spot's usual hours, and null for both means open 24 hours. `weekly_hours` lists only the days that differ, for example `{"sat": ["10:00", "18:00"], "sun": null}` for 10 AM to 6 PM Saturdays and closed Sundays. Closing after midnight works. `spot_is_open()` follows each day's hours, including spots still open from the night before.
+**Hours by day** (`20261201000018_weekly_hours.sql`). `opens_at` / `closes_at` are a spot's usual hours, and null for both means open 24 hours. `weekly_hours` lists only the days that differ, for example `{"sat": ["10:00", "18:00"], "sun": null}` for 10 AM to 6 PM Saturdays and closed Sundays. Closing after midnight works. `spot_is_open()` follows each day's hours, including spots still open from the night before. A day can also have several openings, for places that close between meals: `{"mon": [["07:00", "14:00"], ["17:00", "21:30"]]}` (`20261209000101_hours_with_breaks.sql`, Hill Dining Hall uses it). Pitch review's hours editor can add them ("Closes for a break? Add hours").
 
 **"N studying here"** (`spot_status`, `studying_count`). The count at every spot, for everyone, comes from a locked-down function that returns only a number, never who. Paused sessions aren't counted.
 

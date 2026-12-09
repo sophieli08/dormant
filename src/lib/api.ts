@@ -42,7 +42,7 @@ type SpotRow = {
   longitude: number | null;
   opens_at: string | null; // "08:00:00"
   closes_at: string | null;
-  weekly_hours: Record<string, [string, string] | null> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
+  weekly_hours: Record<string, StoredDay> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
   building: string | null;
   created_by: string | null; // someone's own spot; null = ours, or its owner deleted their account
@@ -86,11 +86,19 @@ function hoursText(open: string | null, close: string | null) {
   return open && close ? `${formatTime(open)}-${formatTime(close)}` : 'Open 24 hours';
 }
 
-// One day's hours: that day's entry in weekly_hours if it has one (null = closed), else the usual hours
+// One day in weekly_hours: one opening ["07:00", "14:00"], several for a place that closes between
+// meals [["07:00", "14:00"], ["17:00", "21:30"]], or null = closed (20261209000101_hours_with_breaks.sql)
+type StoredDay = [string, string] | [string, string][] | null;
+function openings(day: [string, string] | [string, string][]): [string, string][] {
+  return Array.isArray(day[0]) ? (day as [string, string][]) : [day as [string, string]];
+}
+
+// One day's hours: that day's entry in weekly_hours if it has one (null = closed), else the usual
+// hours. Several openings: "7:00 AM-2:00 PM, 5:00 PM-9:30 PM".
 function dayHours(row: SpotRow, key: string) {
   if (row.weekly_hours && key in row.weekly_hours) {
     const day = row.weekly_hours[key];
-    return day ? hoursText(day[0], day[1]) : 'Closed';
+    return day ? openings(day).map(([o, c]) => hoursText(o, c)).join(', ') : 'Closed';
   }
   return hoursText(row.opens_at, row.closes_at);
 }
@@ -164,7 +172,8 @@ export async function setSpotAddress(spotId: string, address: string, where: { l
 
 // ---------- Reviewing spot pitches (developers, 20261204000060) ----------
 
-export type SpotHours = { opens: string; closes: string } | 'open24' | 'closed';
+export type Opening = { opens: string; closes: string };
+export type SpotHours = Opening[] | 'open24' | 'closed'; // one or more openings (a dining hall closes between meals)
 export type SpotPitch = {
   id: string;
   note: string | null;
@@ -203,11 +212,11 @@ export async function getSpotPitches(): Promise<SpotPitch[]> {
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t load the pitches. Try again.");
   const hhmm = (t: string) => t.slice(0, 5);
   return (data as PitchRow[]).map((r) => {
-    const usual: SpotHours = r.opens_at && r.closes_at ? { opens: hhmm(r.opens_at), closes: hhmm(r.closes_at) } : 'open24';
+    const usual: SpotHours = r.opens_at && r.closes_at ? [{ opens: hhmm(r.opens_at), closes: hhmm(r.closes_at) }] : 'open24';
     const week = DAY_KEYS.map((key): SpotHours => {
       if (r.weekly_hours && key in r.weekly_hours) {
         const d = r.weekly_hours[key];
-        return d ? { opens: hhmm(d[0]), closes: hhmm(d[1]) } : 'closed';
+        return d ? openings(d).map(([o, c]) => ({ opens: hhmm(o), closes: hhmm(c) })) : 'closed';
       }
       return usual;
     });
@@ -232,24 +241,29 @@ export async function getSpotPitches(): Promise<SpotPitch[]> {
   });
 }
 
-/** Mon → Sun hours as the spots table keeps them: the most common day is the usual hours (both
- *  null = open 24 hours), and weekly_hours lists the days that differ. Open-24 days other than the
- *  usual become 00:00-23:59. */
+/** Mon → Sun hours as the spots table keeps them: the most common day with one opening is the
+ *  usual hours (both null = open 24 hours), and weekly_hours lists the days that differ, including
+ *  every day with breaks. Open-24 days other than the usual become 00:00-23:59. */
 export function toStoredHours(week: SpotHours[]) {
-  const key = (h: SpotHours) => (typeof h === 'string' ? h : `${h.opens}-${h.closes}`);
+  if (week.every((h) => h === 'closed')) throw new Error('A spot has to be open at least one day');
+  const key = (h: SpotHours) => (typeof h === 'string' ? h : h.map((o) => `${o.opens}-${o.closes}`).join(','));
   const counts = new Map<string, number>();
-  week.forEach((h) => h !== 'closed' && counts.set(key(h), (counts.get(key(h)) ?? 0) + 1));
-  const usualKey = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
-  if (!usualKey) throw new Error('A spot has to be open at least one day');
-  const usual = week.find((h) => key(h) === usualKey)!;
-  const weekly: Record<string, [string, string] | null> = {};
+  week.forEach((h) => (h === 'open24' || (h !== 'closed' && h.length === 1)) && counts.set(key(h), (counts.get(key(h)) ?? 0) + 1));
+  const usualKey = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]; // undefined: every open day has breaks
+  const usual = week.find((h) => key(h) === usualKey);
+  const weekly: Record<string, StoredDay> = {};
   week.forEach((h, i) => {
-    if (key(h) === usualKey) return;
-    weekly[DAY_KEYS[i]] = h === 'closed' ? null : h === 'open24' ? ['00:00', '23:59'] : [h.opens, h.closes];
+    if (usualKey && key(h) === usualKey) return;
+    weekly[DAY_KEYS[i]] =
+      h === 'closed' ? null
+      : h === 'open24' ? ['00:00', '23:59']
+      : h.length === 1 ? [h[0].opens, h[0].closes]
+      : h.map((o): [string, string] => [o.opens, o.closes]);
   });
+  const one = Array.isArray(usual) ? usual[0] : null;
   return {
-    opens_at: typeof usual === 'string' ? null : usual.opens,
-    closes_at: typeof usual === 'string' ? null : usual.closes,
+    opens_at: one?.opens ?? null,
+    closes_at: one?.closes ?? null,
     weekly_hours: Object.keys(weekly).length ? weekly : null,
   };
 }

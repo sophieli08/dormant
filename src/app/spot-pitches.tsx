@@ -271,12 +271,12 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
   );
 }
 
-// One day: its hours (two time pickers), open 24 hours, or closed
+// One day: its hours (one or more openings, for places that close between meals), open 24 hours, or closed
 function DayHours({ day, hours, onChange }: { day: string; hours: SpotHours; onChange: (h: SpotHours) => void }) {
   const colors = useColors();
   const styles = useStyles();
   const kind = typeof hours === 'string' ? hours : 'hours';
-  const last = typeof hours === 'string' ? { opens: '08:00', closes: '22:00' } : hours;
+  const last = typeof hours === 'string' ? [{ opens: '08:00', closes: '22:00' }] : hours;
   const kinds: { value: 'hours' | 'open24' | 'closed'; label: string }[] = [
     { value: 'hours', label: 'Hours' },
     { value: 'open24', label: '24 h' },
@@ -317,15 +317,46 @@ function DayHours({ day, hours, onChange }: { day: string; hours: SpotHours; onC
           </Squishy>
         ))}
       </View>
-      {typeof hours !== 'string' && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 46 }}>
-          {time(hours.opens, (opens) => onChange({ ...hours, opens }), 'opens')}
-          <AppText color={colors.mutedStrong}>to</AppText>
-          {time(hours.closes, (closes) => onChange({ ...hours, closes }), 'closes')}
-        </View>
+      {typeof hours !== 'string' && hours.map((o, i) => {
+        const set = (next: typeof o) => onChange(hours.map((x, j) => (j === i ? next : x)));
+        const which = hours.length > 1 ? ` (${i + 1})` : '';
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 46 }}>
+            {time(o.opens, (opens) => set({ ...o, opens }), `opens${which}`)}
+            <AppText color={colors.mutedStrong}>to</AppText>
+            {time(o.closes, (closes) => set({ ...o, closes }), `closes${which}`)}
+            {hours.length > 1 && (
+              <Squishy onPress={() => onChange(hours.filter((_, j) => j !== i))} squish={0.85} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${day} opening ${i + 1}`}>
+                <Ionicons name="remove-circle-outline" size={22} color={colors.mutedStrong} />
+              </Squishy>
+            )}
+          </View>
+        );
+      })}
+      {typeof hours !== 'string' && hours.length < 6 && (
+        <Squishy
+          // a break: the next opening starts an hour after the last one closes
+          onPress={() => onChange([...hours, { opens: laterBy(hours[hours.length - 1].closes, 60), closes: laterBy(hours[hours.length - 1].closes, 180) }])}
+          squish={0.95}
+          accessibilityRole="button"
+          accessibilityLabel={`Add another ${day} opening`}
+          style={[styles.smallButton, { marginLeft: 46 }]}
+        >
+          <Ionicons name="add" size={16} color={colors.forest} />
+          <AppText weight="semibold" size={13}>
+            Closes for a break? Add hours
+          </AppText>
+        </Squishy>
       )}
     </View>
   );
+}
+
+// "14:00" + 60 → "15:00" (wraps past midnight)
+function laterBy(hhmm: string, minutes: number) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const t = (h * 60 + m + minutes) % (24 * 60);
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

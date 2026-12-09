@@ -10,14 +10,15 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getFriends, setSessionMates } from '@/lib/api';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
-import type { SessionMate, StudySession } from '@/types';
+import type { Friend, SessionMate, StudySession } from '@/types';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 const MAX_MATES = 10;
 
-/** "Who are you working with?": tag the friends you're studying with, on the timer or afterwards.
+/** "Who are you working with?": tag the friends you're studying with, on the timer or afterwards
+ *  (Home's Lock in card tags them before you start, with MatesSheet below).
  *  They show on your post ("with Shaurya"), and you on theirs if they were timing too. */
 export function WorkingWith({ session, onChange }: { session: StudySession; onChange: (s: StudySession) => void }) {
   const colors = useColors();
@@ -50,13 +51,19 @@ export function WorkingWith({ session, onChange }: { session: StudySession; onCh
         </View>
         <Ionicons name="chevron-forward" size={20} color={colors.mutedStrong} />
       </Squishy>
-      <MatesSheet session={session} visible={picking} onClose={() => setPicking(false)} onSaved={onChange} />
+      <MatesSheet
+        visible={picking}
+        mates={mates}
+        spot={session.endedAt ? undefined : session.spot}
+        onClose={() => setPicking(false)}
+        onSave={async (ids) => onChange(await setSessionMates(session.id, ids))}
+      />
     </>
   );
 }
 
 // Up to 3 overlapping faces
-function Faces({ mates }: { mates: SessionMate[] }) {
+export function Faces({ mates }: { mates: SessionMate[] }) {
   const styles = useStyles();
   const shown = mates.slice(0, 3);
   return (
@@ -70,8 +77,15 @@ function Faces({ mates }: { mates: SessionMate[] }) {
   );
 }
 
-// Your friends as chips, the ones studying at the same spot right now first.
-function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySession; visible: boolean; onClose: () => void; onSaved: (s: StudySession) => void }) {
+// Your friends as chips, the ones studying at `spot` right now first (the session's spot while it
+// runs, or the one Lock in is about to start at). onSave gets the ids picked, and those friends.
+export function MatesSheet({ visible, mates, spot, onClose, onSave }: {
+  visible: boolean;
+  mates: SessionMate[];
+  spot?: { id: string; name: string };
+  onClose: () => void;
+  onSave: (ids: string[], friends: Friend[]) => Promise<void>;
+}) {
   const colors = useColors();
   const styles = useStyles();
   const { height } = useWindowDimensions();
@@ -85,16 +99,15 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
   if (visible !== wasVisible) {
     setWasVisible(visible);
     if (visible) {
-      setPicked(session.mates.map((m) => m.id));
+      setPicked(mates.map((m) => m.id));
       setError(undefined);
     }
   }
 
-  const running = !session.endedAt;
-  const here = (f: { studyingAtId?: string }) => running && f.studyingAtId === session.spot.id; // the spot, not its name
+  const here = (f: { studyingAtId?: string }) => !!spot && f.studyingAtId === spot.id; // the spot, not its name
   const list = [...(friends.data ?? [])].sort((a, b) => Number(here(b)) - Number(here(a)));
   const hereNames = list.filter(here).map((f) => f.name.split(' ')[0]);
-  const current = session.mates.map((m) => m.id);
+  const current = mates.map((m) => m.id);
   const changed = picked.length !== current.length || picked.some((id) => !current.includes(id));
 
   function toggle(id: string) {
@@ -115,7 +128,7 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
     setSaving(true);
     setError(undefined);
     await attempt(async () => {
-      onSaved(await setSessionMates(session.id, picked));
+      await onSave(picked, list.filter((f) => picked.includes(f.id)));
       onClose();
     }, (e) => {
       setError(e as Error);
@@ -142,7 +155,7 @@ function MatesSheet({ session, visible, onClose, onSaved }: { session: StudySess
         <>
           <AppText size={14} color={colors.mutedStrong}>
             {hereNames.length > 0
-              ? `${listNames(hereNames)} ${hereNames.length === 1 ? 'is' : 'are'} at ${session.spot.name} now. `
+              ? `${listNames(hereNames)} ${hereNames.length === 1 ? 'is' : 'are'} at ${spot?.name} now. `
               : 'They’ll show on your timelapse, and you on theirs. '}
             Only your own timer counts toward your hours.
           </AppText>

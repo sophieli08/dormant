@@ -7,13 +7,15 @@ import { OptionSheet } from '@/components/OptionSheet';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
+import { Faces, MatesSheet } from '@/components/WorkingWith';
 import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout } from '@/constants/theme';
-import { placeMySpot, removeMySpot, startSession } from '@/lib/api';
+import { placeMySpot, removeMySpot, setSessionMates, startSession } from '@/lib/api';
+import { listNames } from '@/lib/plans';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useSettings } from '@/lib/settings';
 import { LatLng, milesBetween, nearestSpot } from '@/lib/spots';
-import type { Profile, Spot, StudyMode, Topic } from '@/types';
+import type { Profile, SessionMate, Spot, StudyMode, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -52,7 +54,7 @@ export function LockInPlaceholder() {
 }
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
-// Open or Focus, and Lock in. Starts the session right here.
+// who you're with, Open or Focus, and Lock in. Starts the session right here.
 export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: Props) {
   const colors = useColors();
   const styles = useStyles();
@@ -63,6 +65,8 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
   const [mode, setMode] = useState<StudyMode>('open');
   const [topics, setTopics] = useState<Topic[]>([]); // what you'll work on (optional)
   const [pickingTopic, setPickingTopic] = useState(false);
+  const [mates, setMates] = useState<SessionMate[]>([]); // friends you're working with (optional)
+  const [pickingMates, setPickingMates] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<Error>();
 
@@ -140,9 +144,12 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
     setStarting(true);
     setStartError(undefined);
     await attempt(async () => {
-      await startSession(spotId, undefined, mode, topics.map((t) => t.id));
+      const session = await startSession(spotId, undefined, mode, topics.map((t) => t.id));
+      // The session has started either way: if tagging fails, they can tag again on the timer
+      if (mates.length) await setSessionMates(session.id, mates.map((m) => m.id)).catch(() => {});
       setPickedId(undefined);
       setTopics([]);
+      setMates([]);
       onStarted?.();
       router.push('/session', { inTransition: true });
     }, (e) => {
@@ -201,6 +208,27 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
         <Ionicons name="chevron-down" size={20} color={colors.forest} />
       </Squishy>
 
+      {/* Who: optional, can also be changed on the timer or afterwards */}
+      <Squishy
+        onPress={() => setPickingMates(true)}
+        squish={0.97}
+        accessibilityRole="button"
+        accessibilityLabel={mates.length ? `Working with ${listNames(mates.map((m) => m.name))}. Change who you're with.` : 'Tag friends you’re working with'}
+        style={styles.where}
+      >
+        {mates.length > 0 ? <Faces mates={mates} /> : (
+          <View style={styles.pin}>
+            <Ionicons name="people-outline" size={24} color={colors.forest} />
+          </View>
+        )}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText weight="semibold" size={16} color={mates.length ? colors.forest : colors.mutedStrong} numberOfLines={1}>
+            {mates.length ? `With ${listNames(mates.map((m) => m.name.split(' ')[0]))}` : 'Who are you working with?'}
+          </AppText>
+        </View>
+        <Ionicons name="chevron-down" size={20} color={colors.forest} />
+      </Squishy>
+
       {/* Phones: the switch, then a full-width Lock in under it. Desktop: side by side, the same height. */}
       <View style={desktop ? styles.startRow : { gap: 12 }}>
         <View style={desktop && { flex: 1 }}>
@@ -218,6 +246,13 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
       <ErrorMessage error={startError} />
       <ErrorMessage error={removeError} />
 
+      <MatesSheet
+        visible={pickingMates}
+        mates={mates}
+        spot={spot}
+        onClose={() => setPickingMates(false)}
+        onSave={async (_ids, friends) => setMates(friends.map((f) => ({ id: f.id, name: f.name, avatar: f.avatar })))}
+      />
       <TopicSheet visible={pickingTopic} selected={topics} onDone={setTopics} onClose={() => setPickingTopic(false)} />
       <BuildingSheet
         building={pickingIn}
