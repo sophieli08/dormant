@@ -1,4 +1,4 @@
-import { Glass, glassShadow } from '@/components/Glass';
+import { Glass } from '@/components/Glass';
 import { makeStyles, useColors } from '@/constants/theme';
 import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, View } from 'react-native';
@@ -126,7 +126,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
 }
 
 const useStyles = makeStyles((colors) => ({
-  shadow: { borderRadius: 999, ...glassShadow, shadowOpacity: 0.12 }, // a little softer: it sits on the page, not floating
+  shadow: { borderRadius: 999, boxShadow: '0 8px 24px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06)' }, // glassShadow, a little softer: it sits on the page, not floating
   pill: { padding: PAD },
   row: { flexDirection: 'row', gap: GAP },
   blob: { position: 'absolute', left: 0, top: 0, backgroundColor: colors.glassHighlight },

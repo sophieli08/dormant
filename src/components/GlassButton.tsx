@@ -4,12 +4,10 @@ import { ReactNode } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 
 // A soft shadow so the glass floats a little off the page (lighter than the tab bar's)
+// boxShadow, not shadowColor/shadowOpacity: iOS has to work those out again from the pixels on
+// every frame for a see-through view like this one.
 const FLOAT: ViewStyle = {
-  shadowColor: '#000',
-  shadowOpacity: 0.12,
-  shadowRadius: 10,
-  shadowOffset: { width: 0, height: 4 },
-  elevation: 5,
+  boxShadow: '0 4px 10px rgba(0,0,0,0.12)',
 };
 
 type Props = {

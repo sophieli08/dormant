@@ -36,8 +36,10 @@ export function FeedTimelapse({ post, active, onDoubleTap, onShowingChange }: { 
     return media;
   }, [post.video, post.linksUntil]);
 
-  // where it is on the screen (another tab's feed is still mounted: `active` covers that)
+  // where it is on the screen. Only while the feed is showing: another tab's feed is still
+  // mounted, and checking every card 4 times a second there is work nobody sees.
   useEffect(() => {
+    if (!active) return;
     let stopped = false;
     const check = () => {
       box.current?.measureInWindow((_x, y, _width, height) => {
@@ -58,7 +60,7 @@ export function FeedTimelapse({ post, active, onDoubleTap, onShowingChange }: { 
       stopped = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [active]);
 
   const showing = active && inView && playing;
   const report = useRef(onShowingChange);

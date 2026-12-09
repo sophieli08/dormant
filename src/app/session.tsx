@@ -39,7 +39,7 @@ import { hasTimelapse } from '@/lib/timelapse';
 import { stopCamera } from '@/lib/webCamera';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, useWindowDimensions, Vibration, View } from 'react-native';
 import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the retry count
@@ -143,13 +143,27 @@ export default function StudySessionScreen() {
 
   const paused = !!session?.pausedAt;
 
-  // Tick once a second while running. The time is always computed from the clock (below),
-  // so it stays right even if the phone pauses the app in the background.
+  // Tick once a second while running and on screen. The time is always computed from the clock
+  // (below), so it stays right even if the phone pauses the app in the background.
+  const focused = useIsFocused();
   useEffect(() => {
-    if (paused) return;
+    if (paused || !focused) return;
+    const frame = requestAnimationFrame(() => setNow(Date.now())); // back on screen: right away
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [paused]);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(timer);
+    };
+  }, [paused, focused]);
+
+  // Under another screen, focus mode wakes only when a block or break ends, so PhaseBuzz still
+  // buzzes on time without redrawing this whole screen every second.
+  useEffect(() => {
+    if (paused || focused || !session || session.mode !== 'focus') return;
+    const { phaseLeftMs } = pomodoro(elapsedOf(session, Date.now()), session.focusMinutes, session.breakMinutes);
+    const timer = setTimeout(() => setNow(Date.now()), phaseLeftMs + 50);
+    return () => clearTimeout(timer);
+  }, [paused, focused, session, now]);
 
   // Focus mode: schedule the "Break time" / "Back to it" notifications for when the phone is locked.
   // Runs again after a pause, resume or skipped break (those change these fields).
