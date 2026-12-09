@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { OptionSheet } from '@/components/OptionSheet';
+import { afterSheetCloses } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
@@ -419,7 +420,7 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
     const name = spots?.find((sp) => sp.id === spotId)?.name ?? 'the new spot';
     setChoosing(false);
     if (elapsedOf(session) < 60_000) void move(spotId, true);
-    else setMoveTo({ id: spotId, name });
+    else afterSheetCloses(() => setMoveTo({ id: spotId, name })); // the picker closes first (iPhone)
   }
 
   async function move(spotId: string, whole: boolean) {

@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { desktopLayout, makeStyles, squircle } from '@/constants/theme';
 import { useIsFocused } from 'expo-router';
 import { ReactNode, useLayoutEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Reanimated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -13,6 +13,13 @@ import { useKeyboardInset } from '@/lib/keyboard';
 const IOS_SHEET = Easing.bezier(0.32, 0.72, 0, 1);
 const OPEN = { duration: 230, easing: IOS_SHEET };
 const CLOSE = { duration: 155, easing: IOS_SHEET };
+
+/** Opening a sheet right as another closes: on iPhone a modal can't be shown while another is still
+ *  on screen (the new one silently never appears), so wait for the first to finish closing. */
+export function afterSheetCloses(fn: () => void) {
+  if (Platform.OS === 'web') fn();
+  else setTimeout(fn, CLOSE.duration + 150);
+}
 
 type Props = {
   visible: boolean;

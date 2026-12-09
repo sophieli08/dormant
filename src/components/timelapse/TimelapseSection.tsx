@@ -279,16 +279,18 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
           <AppText weight="semibold" size={18} style={{ flexShrink: 1 }}>
             Record timelapse
           </AppText>
-          <GlassSwitch
-            value={recording}
-            onValueChange={(v) => {
-              if (v && handoff.remote) void handoff.takeOver();
-              else if (v) turnOn('manual');
-              else turnOff();
-            }}
-            disabled={starting}
-            accessibilityLabel="Record timelapse"
-          />
+          {/* recording somewhere else: the card below has "Continue here", so no switch */}
+          {(recording || !handoff.remote) && (
+            <GlassSwitch
+              value={recording}
+              onValueChange={(v) => {
+                if (v) turnOn('manual');
+                else turnOff();
+              }}
+              disabled={starting}
+              accessibilityLabel="Record timelapse"
+            />
+          )}
         </View>
         {handoff.error && (
           <RevealText key={handoff.error} size={13} color={colors.error}>{handoff.error}</RevealText>
