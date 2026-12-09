@@ -1713,7 +1713,8 @@ export async function getPostComments(sessionId: string, postOwnerId: string): P
   const byId = new Map(rows.map((c) => [c.id, c]));
   const firstName = (c: CommentRow) => (c.user_id === me ? 'You' : (c.profile?.full_name || 'A friend').split(' ')[0]);
   const toComment = (c: CommentRow): PostComment => {
-    const answered = c.reply_to_id ? byId.get(c.reply_to_id) : undefined;
+    // a reply to the thread's own comment is plain from where it sits; only a reply to another reply names who it answers
+    const answered = c.reply_to_id && c.reply_to_id !== c.parent_id ? byId.get(c.reply_to_id) : undefined;
     const likes = c.likes ?? [];
     return {
       id: c.id,
