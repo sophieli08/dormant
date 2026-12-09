@@ -419,7 +419,7 @@ export default function GroupPage() {
         {member && streakDays > 0 && (
           <View style={styles.streak} accessibilityLabel={`${streakDays}-day streak`}>
             <AppText size={14} weight="bold">
-              🔥 {streakDays}-day streak
+              {streakDays}-day streak
             </AppText>
             {!streak.data?.today && (
               <AppText size={13} color={colors.mutedStrong}>

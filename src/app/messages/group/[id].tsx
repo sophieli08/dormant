@@ -401,7 +401,7 @@ function EventLine({ message: m }: { message: GroupMessage }) {
   );
 }
 
-// Monday's recap: "Last week: 41h together. Ryan won with 9h 20m 👑, Carol’s up 3h."
+// Monday’s recap: "Last week: 41h together. Ryan won with 9h 20m, Carol’s up 3h. 12-day streak."
 function RecapCard({ message: m, onMenu }: { message: GroupMessage; onMenu: () => void }) {
   const colors = useColors();
   const styles = useChatStyles();
