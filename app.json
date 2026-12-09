@@ -99,6 +99,12 @@
         "projectId": "9f3b008d-1e5f-4e0a-9d33-a07d3f345cb9"
       }
     },
-    "owner": "sophieli08"
+    "owner": "sophieli08",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/9f3b008d-1e5f-4e0a-9d33-a07d3f345cb9"
+    }
   }
 }
