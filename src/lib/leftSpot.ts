@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { isVisible, onVisibilityChange } from './visibility';
 // Leaving the building ends your session: you can't be studying in two places, and it stops
 // sessions left running for hours after you've gone home.
 //
@@ -173,7 +175,7 @@ function onFix(fix: Fix) {
 let started = false;
 /** Once, when you're logged in (_layout.tsx). */
 export function watchForLeavingSpots() {
-  if (started || typeof document === 'undefined') return;
+  if (started || (Platform.OS === 'web' && typeof document === 'undefined')) return;
   started = true;
   onLocationFix(onFix);
   // follow your position while a session runs (location.ts only watches while someone listens)
@@ -192,7 +194,7 @@ export function watchForLeavingSpots() {
   };
   follow();
   onCurrentSessionChange(follow);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && getCurrentSession()) void getMyLocation('silent');
+  onVisibilityChange(() => {
+    if (isVisible() && getCurrentSession()) void getMyLocation('silent');
   });
 }

@@ -5,6 +5,7 @@ import type { Message } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentProps, Fragment, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { copyText } from '@/lib/clipboard';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '👍', '😮', '😢'];
 
@@ -42,7 +43,7 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
     if (onReply && !m.unsent) actions.push({ key: 'reply', icon: 'return-down-forward', label: 'Reply', run: () => onReply(m) });
     if (m.kind === 'text' && !m.unsent && m.body) {
       const body = m.body;
-      actions.push({ key: 'copy', icon: 'copy-outline', label: 'Copy', run: () => navigator.clipboard?.writeText(body).catch(() => {}) });
+      actions.push({ key: 'copy', icon: 'copy-outline', label: 'Copy', run: () => copyText(body).catch(() => {}) });
     }
     if (m.fromMe && !m.unsent && (m.kind === 'text' || m.kind === 'gif')) { // cards come from the database
       actions.push({ key: 'unsend', icon: 'arrow-undo-outline', label: 'Unsend', sub: group ? 'Removes it for everyone' : `Removes it for you and ${them}`, danger: true, run: () => onUnsend(m) });

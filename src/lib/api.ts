@@ -17,6 +17,7 @@ import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { deleteTimelapse } from './timelapse';
 import { localTimelapseSessions, openThisVisit } from './webFrames';
+import { frameBytes } from './frameBytes';
 import { forgetVideos, storedVideo } from './videoCache';
 import { notice } from './confirm';
 import { sessionDuration } from './format';
@@ -853,9 +854,8 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const bucket = supabase.storage.from('timelapses');
   async function upload(name: string, ref: FrameRef | Blob) {
     signal.throwIfAborted();
-    const frame = await frameData(ref);
-    const blob = typeof frame === 'string' ? await (await fetch(frame)).blob() : frame;
-    const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob, { contentType: blob.type, upsert: true, cacheControl: TIMELAPSE_CACHE });
+    const blob = await frameBytes(await frameData(ref));
+    const { error } = await bucket.upload(`${me}/${sessionId}/${name}`, blob.body, { contentType: blob.type, upsert: true, cacheControl: TIMELAPSE_CACHE });
     if (error) {
       postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `upload ${name} (${Math.round(blob.size / 1e5) / 10} MB): ${describe(error)}`]);
       // the server answered (a status): it was there, so don't blame the connection

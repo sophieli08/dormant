@@ -9,6 +9,7 @@ import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/cons
 import { getFriends, sendMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { googleCalendarUrl, icsFile, parseEmails, planEvent } from '@/lib/calendar';
+import { addToPhoneCalendar } from '@/lib/phoneCalendar';
 import { listNames } from '@/lib/plans';
 import { useApi } from '@/lib/useApi';
 import type { Plan } from '@/types';
@@ -68,7 +69,11 @@ export function CalendarSheet({ plan, visible, onClose }: Props) {
   // iPhone Safari opens a text/calendar data link in its own "Add to Calendar" sheet; everywhere
   // else the file downloads and opens in the computer's calendar app
   function ics() {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web') {
+      // the iOS app: iOS's own New Event sheet, filled in
+      void addToPhoneCalendar(event).catch(() => {}).finally(onClose);
+      return;
+    }
     const text = icsFile(event);
     const a = document.createElement('a');
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -127,7 +132,7 @@ export function CalendarSheet({ plan, visible, onClose }: Props) {
       {mode === 'menu' && (
         <View>
           <Row icon="logo-google" label="Google Calendar" onPress={google} />
-          <Row icon="logo-apple" label="Apple Calendar / other" onPress={ics} />
+          <Row icon="logo-apple" label={Platform.OS === 'web' ? 'Apple Calendar / other' : 'iPhone Calendar'} onPress={ics} />
           <Row icon="mail-outline" label="Invite by email" onPress={() => go('email')} chevron />
           <Row icon="chat" label="Send in a message" onPress={() => go('message')} chevron last />
         </View>

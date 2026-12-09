@@ -15,6 +15,7 @@ import { useTabTitle } from '@/lib/useTabTitle';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/useApi';
 import { loadSettings } from '@/lib/settings';
+import { hydrateStorage } from '@/lib/storageShim';
 import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
@@ -30,7 +31,8 @@ export default function RootLayout() {
   const [settingsReady, setSettingsReady] = useState(false); // Light/Dark choice applied before anything shows
 
   useEffect(() => {
-    loadSettings().finally(() => setSettingsReady(true));
+    // the iOS app's saved small things (storageShim.native.ts) load with the settings
+    Promise.all([loadSettings(), hydrateStorage()]).finally(() => setSettingsReady(true));
   }, []);
 
   useEffect(() => {

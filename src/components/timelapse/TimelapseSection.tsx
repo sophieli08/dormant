@@ -16,7 +16,9 @@ import { isComputer } from '@/lib/device';
 import type { StudySession } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, View } from 'react-native';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { isVisible, onVisibilityChange } from '@/lib/visibility';
 import { TimelapseCamera } from './TimelapseCamera';
 import { Rect, TimelapseViewer } from './TimelapseViewer';
 import { attempt, attemptSync } from '@/lib/attempt';
@@ -154,7 +156,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
   useEffect(() => {
     if (!recording) return;
     async function visibility() {
-      if (document.visibilityState === 'hidden') {
+      if (!isVisible()) {
         if (isComputer()) return; // keeps recording in the background (webRecorder.ts)
         // remembered in storage, so it still counts if the tab is closed while you're away
         if (!pausedNow.current) noteAway(sessionId);
@@ -165,7 +167,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
       if (pausedNow.current) return; // the camera is off while paused: resuming turns it on
       // give the phone a moment to hand the camera back (it unmutes by itself when it can)
       await new Promise((resolve) => setTimeout(resolve, 1200));
-      if (document.visibilityState !== 'visible') return;
+      if (!isVisible()) return;
       if (!cameraLive()) {
         try {
           if (await startCamera('resume')) return;
@@ -182,11 +184,11 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
       e.returnValue = '';
     }
 
-    document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('beforeunload', beforeUnload);
+    const stopWatching = onVisibilityChange(() => void visibility());
+    if (Platform.OS === 'web') window.addEventListener('beforeunload', beforeUnload);
     return () => {
-      document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('beforeunload', beforeUnload);
+      stopWatching();
+      if (Platform.OS === 'web') window.removeEventListener('beforeunload', beforeUnload);
     };
   }, [recording, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -213,7 +215,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
 
   // The camera stopped while you're looking (another app took it, the phone interrupted it): try once more
   useEffect(() => {
-    if (!recording || cameraOff || live || starting || document.visibilityState !== 'visible') return;
+    if (!recording || cameraOff || live || starting || !isVisible()) return;
     const retry = setTimeout(async () => {
       if (cameraLive()) return;
       try {
@@ -310,7 +312,9 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
               ? 'Paused. The camera is off until you resume.'
               : isComputer()
               ? 'Keeps recording in the background as long as this tab stays open.'
-              : 'Keep this tab open and on screen to record.')}
+              : Platform.OS === 'web'
+              ? 'Keep this tab open and on screen to record.'
+              : 'Keep dormant open and on screen to record.')}
           </AppText>
         ) : null}
         {recording && cameras.length > 1 && (
@@ -400,6 +404,7 @@ function lockedInHere(sessionId: string) {
 
 // "this phone", "this computer": for the Continue here card
 function deviceNoun() {
+  if (Platform.OS === 'ios') return Platform.isPad ? 'iPad' : 'phone';
   const ua = navigator.userAgent;
   if (/iPhone|iPod|Android.*Mobile/.test(ua)) return 'phone';
   if (/iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'tablet';
@@ -447,6 +452,11 @@ function tellAway() {
 // it whenever the tab is hidden, so ask again each time you come back.
 function useWakeLock(active: boolean) {
   useEffect(() => {
+    // the iOS app: keep the screen on while recording (iOS's own, not the browser's)
+    if (active && Platform.OS !== 'web') {
+      activateKeepAwakeAsync('timelapse').catch(() => {});
+      return () => { deactivateKeepAwake('timelapse').catch(() => {}); };
+    }
     if (!active || !('wakeLock' in navigator)) return;
     let lock: WakeLockSentinel | undefined;
     let stopped = false;

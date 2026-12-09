@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import { isVisible, onVisibilityChange } from './visibility';
+import { hydrateStorage } from './storageShim';
 // While a phone records a timelapse, leaving dormant pauses your session (TimelapseSection.tsx).
 // Phones freeze the page as soon as you leave, so the app writes down when you left, and when you're
 // back (the page shows again, or the app opens again after being closed) it writes down that too.
@@ -53,10 +56,12 @@ function markBack() {
     if (away && away.until === undefined) write(id, { ...away, until: now });
   }
 }
-if (typeof document !== 'undefined') {
-  markBack();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') markBack();
+// (the iOS app keeps these in storageShim.native.ts: wait for it to load what was saved)
+if (Platform.OS !== 'web' || typeof document !== 'undefined') {
+  if (Platform.OS === 'web') markBack();
+  else void hydrateStorage().then(markBack);
+  onVisibilityChange(() => {
+    if (isVisible()) markBack();
   });
 }
 

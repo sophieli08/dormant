@@ -12,6 +12,7 @@ import { ComponentProps, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { attempt } from '@/lib/attempt';
+import { copyText } from '@/lib/clipboard';
 
 const CARD_RADIUS = 20;
 const CARD_PADDING = spacing.card;
@@ -44,7 +45,7 @@ export function GroupLinkCard({ group }: { group: Group }) {
   async function copy() {
     if (!current) return;
     await attempt(async () => {
-      await navigator.clipboard.writeText(groupInviteLink(current));
+      await copyText(groupInviteLink(current));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }, () => {

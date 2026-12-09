@@ -1,8 +1,10 @@
+import { Platform } from 'react-native';
 import { flushCapture } from './webRecorder';
 import { countFrames, deleteFrames } from './webFrames';
 
-export const timelapseSupported =
-  typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof indexedDB !== 'undefined';
+// The iOS app records with its own camera and keeps the photos as files (TimelapseCamera.native.tsx)
+export const timelapseSupported = Platform.OS !== 'web' ||
+  (typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof indexedDB !== 'undefined');
 
 export async function hasTimelapse(sessionId: string) {
   await flushCapture(sessionId);

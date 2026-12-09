@@ -4,8 +4,10 @@ import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
 import { fonts, makeStyles, useColors } from '@/constants/theme';
-import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, type ViewStyle } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { viewPhoto } from '@/lib/viewPhoto';
 import { attempt } from '@/lib/attempt';
 
 // iMessage's group photo backgrounds: soft top-to-bottom gradients, lighter at the top, one for
@@ -95,12 +97,14 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
   const [typing, setTyping] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
+  const shot = useRef<ComponentRef<typeof View>>(null);
 
   async function save() {
     setSaving(true);
     setError(undefined);
     await attempt(async () => {
-      onSave(await renderEmojiPhoto(emoji, bg));
+      // the iOS app has no canvas: it saves a picture of the square drawn below instead
+      onSave(Platform.OS === 'web' ? await renderEmojiPhoto(emoji, bg) : await viewPhoto(shot, 600, 0.92));
     }, (e) => {
       setError(e as Error);
     }, () => {
@@ -114,6 +118,22 @@ export function EmojiPhotoSheet({ visible, onClose, onSave }: { visible: boolean
         <View style={{ alignItems: 'center' }}>
           <EmojiCircle emoji={emoji} bg={bg} size={168} />
         </View>
+        {Platform.OS !== 'web' && (
+          // what the iOS app saves: the emoji on its background, square (shown round, like any group
+          // photo), drawn off screen
+          <View ref={shot} collapsable={false} pointerEvents="none" style={{ position: 'absolute', left: -10000, top: 0, width: 300, height: 300, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={300} height={300} style={{ position: 'absolute', left: 0, top: 0 }}>
+              <Defs>
+                <LinearGradient id="emoji-bg" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={EMOJI_BACKGROUNDS[bg][0]} />
+                  <Stop offset="1" stopColor={EMOJI_BACKGROUNDS[bg][1]} />
+                </LinearGradient>
+              </Defs>
+              <Rect x={0} y={0} width={300} height={300} fill="url(#emoji-bg)" />
+            </Svg>
+            <Text allowFontScaling={false} style={{ fontSize: Math.round(300 * EMOJI_SHARE), lineHeight: Math.round(300 * 0.8), marginTop: 300 * 0.07 }}>{emoji}</Text>
+          </View>
+        )}
 
         {/* every color in one row you can swipe, like iMessage's */}
         <ScrollView
