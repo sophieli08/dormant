@@ -1,9 +1,15 @@
 {
   "expo": {
-    "name": "dormant",
+    "name": "Dormant",
     "slug": "dormant",
     "version": "1.0.0",
+    "scheme": "dormant",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.trydormant.app",
+      "buildNumber": "1",
+      "supportsTablet": false
+    },
     "web": {
       "output": "single"
     },
