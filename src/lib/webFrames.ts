@@ -140,7 +140,7 @@ export async function localTimelapseSessions(): Promise<string[]> {
       const cursor = req.result;
       if (!cursor) return resolve(ids);
       const id = (cursor.key as [string, number])[0];
-      ids.push(id);
+      ids.push(id); // (staged-… keys too: your other device's photos for a session, see frameSync.ts)
       cursor.continue([id, Number.MAX_SAFE_INTEGER]); // straight to the next session
     };
   });
@@ -175,19 +175,62 @@ export async function frameInfo(sessionId: string): Promise<{ count: number; las
 
 /** Before bringing photos over: drops any here from up to `end` (left from an earlier handoff, or
  *  the second this device's camera overlapped the other's), so the two parts don't interleave. */
-export async function dropFramesUpTo(sessionId: string, end: number) {
+export async function dropFramesUpTo(sessionId: string, end: number, keep?: Set<number>) {
   const tx = (await db()).transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).delete(IDBKeyRange.bound([sessionId, 0], [sessionId, end]));
+  const store = tx.objectStore(STORE);
+  const upTo = IDBKeyRange.bound([sessionId, 0], [sessionId, end]);
+  if (!keep) store.delete(upTo);
+  else {
+    // keep: photos that already count (brought over earlier): only the others go
+    const keys = store.getAllKeys(upTo);
+    keys.onsuccess = () => (keys.result as [string, number][]).forEach((k) => { if (!keep.has(k[1])) store.delete(k); });
+  }
   await done(tx);
 }
 
 /** Writes photos brought over from another device (a few at a time, so they're never all in memory). */
-export async function writeImportedFrames(sessionId: string, rows: { time: number; blob: Blob }[], interval: number, fps: number) {
-  const buffers = await Promise.all(rows.map((r) => r.blob.arrayBuffer()));
+export async function writeImportedFrames(sessionId: string, rows: { time: number; bytes: Uint8Array }[], interval: number, fps: number) {
   const tx = (await db()).transaction(STORE, 'readwrite');
   const store = tx.objectStore(STORE);
-  rows.forEach((r, i) => store.put({ sessionId, time: r.time, blob: buffers[i], interval, fps } satisfies Frame));
+  rows.forEach((r) => store.put({ sessionId, time: r.time, blob: copy(r.bytes), interval, fps } satisfies Frame));
   await done(tx);
+}
+
+// its own ArrayBuffer, exactly the photo's bytes (a view may share a bigger buffer)
+function copy(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+/** Every photo's time, oldest first (without loading the photos). */
+export async function frameTimes(sessionId: string): Promise<number[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  const store = (await db()).transaction(STORE).objectStore(STORE);
+  const keys = (await request(store.getAllKeys(range(sessionId)))) as [string, number][];
+  return keys.map((k) => k[1]);
+}
+
+/** Up to `limit` photos taken after `after`, oldest first, with their bytes (to send to your other device). */
+export async function framesAfter(sessionId: string, after: number, limit: number): Promise<{ time: number; bytes: Uint8Array }[]> {
+  if (typeof indexedDB === 'undefined') return [];
+  const store = (await db()).transaction(STORE).objectStore(STORE);
+  const rows = (await request(store.getAll(IDBKeyRange.bound([sessionId, after], [sessionId, Number.MAX_SAFE_INTEGER], true), limit))) as Frame[];
+  return Promise.all(rows.map(async (r) => ({ time: r.time, bytes: new Uint8Array(r.blob instanceof Blob ? await r.blob.arrayBuffer() : r.blob) })));
+}
+
+/** Moves every photo of one key to another (your other device's photos, kept aside until you take
+ *  the timelapse over, become this session's), in batches. keep: only these times; the rest are dropped. */
+export async function moveFrames(from: string, to: string, keep?: Set<number>) {
+  for (;;) {
+    const tx = (await db()).transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const rows = (await request(store.getAll(range(from), 200))) as Frame[];
+    rows.forEach((r) => {
+      store.delete([from, r.time]);
+      if (!keep || keep.has(r.time)) store.put({ ...r, sessionId: to });
+    });
+    await done(tx);
+    if (rows.length < 200) return;
+  }
 }
 
 /** After the other device's photos are in: one continuous timelapse. The photos this device took

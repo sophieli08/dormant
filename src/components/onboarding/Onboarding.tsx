@@ -3,6 +3,7 @@ import { Button } from '@/components/Button';
 import { DormantMark } from '@/components/DormantMark';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
+import { Enter, RevealText } from '@/components/Reveal';
 import Ionicons from '@/components/Ionicons';
 import { AvatarCropSheet } from '@/components/LazySheets';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
@@ -18,6 +19,7 @@ import { startCamera, stopCamera } from '@/lib/webCamera';
 import type { Profile } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 // The first thing a new account sees (after picking a username): a few steps, one screen each.
@@ -49,15 +51,20 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (the
   const styles = useStyles();
   const colors = useColors();
   const [index, setIndex] = useState(0);
+  const [forward, setForward] = useState(true); // which way the next step slides in from
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<Error>();
   const step: Step = STEPS[index];
 
   const next = () => {
     tap();
+    setForward(true);
     setIndex((i) => Math.min(i + 1, STEPS.length - 1));
   };
-  const back = () => setIndex((i) => Math.max(i - 1, 0));
+  const back = () => {
+    setForward(false);
+    setIndex((i) => Math.max(i - 1, 0));
+  };
 
   async function finish(then?: string) {
     if (finishing) return;
@@ -84,14 +91,14 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (the
         )}
         <View style={styles.dots} accessibilityLabel={`Step ${index + 1} of ${STEPS.length}`}>
           {STEPS.map((s, i) => (
-            <View key={s} style={[styles.dot, i === index && styles.dotOn, i < index && styles.dotDone]} />
+            <Dot key={s} state={i === index ? 'on' : i < index ? 'done' : 'ahead'} />
           ))}
         </View>
         <View style={styles.back} />
       </View>
 
-      {/* a new key each step: the page's appear animation plays again */}
-      <View key={step} style={{ flex: 1 }} {...{ dataSet: { motion: 'appear' } }}>
+      {/* a new key each step: it slides in from the way you're going (Reveal.tsx), and its parts follow */}
+      <Enter key={step} x={forward ? 36 : -36} y={0} duration={420} style={{ flex: 1 }}>
         {step === 'welcome' && <Welcome name={profile.name} onNext={next} />}
         {step === 'photo' && <PhotoStep initial={profile.avatarUrl} onNext={next} />}
         {step === 'dorm' && <DormStep onNext={next} />}
@@ -99,12 +106,26 @@ export function Onboarding({ profile, onDone }: { profile: Profile; onDone: (the
         {step === 'camera' && <PermissionStep kind="camera" onNext={next} />}
         {step === 'tour' && <TourStep onNext={next} />}
         {step === 'friends' && <FriendsStep finishing={finishing} onFinish={finish} error={error} />}
-      </View>
+      </Enter>
     </Screen>
   );
 }
 
 // ---------- the pieces every step shares ----------
+
+// One of the progress dots: the current one stretches into a pill; they grow and change color smoothly
+function Dot({ state }: { state: 'on' | 'done' | 'ahead' }) {
+  const colors = useColors();
+  const calm = useReducedMotion();
+  const on = useSharedValue(state === 'on' ? 1 : 0);
+  useEffect(() => {
+    const to = state === 'on' ? 1 : 0;
+    on.set(calm ? to : withSpring(to, { damping: 18, stiffness: 180 }));
+  }, [calm, on, state]);
+  const grow = useAnimatedStyle(() => ({ width: 8 + 14 * on.get() }));
+  const color = state === 'on' ? colors.forest : state === 'done' ? colors.sage : colors.ink(0.15);
+  return <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: color }, grow]} />;
+}
 
 function StepLayout({
   art,
@@ -124,18 +145,19 @@ function StepLayout({
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
-        <View style={styles.art}>{art}</View>
+        {/* the art first (a soft settle), then the title a word at a time, then the words under it */}
+        <Enter spring scale={0.86} y={14} delay={60} style={styles.art}>{art}</Enter>
         <View style={{ gap: 8, alignItems: 'center' }}>
           <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
             {title}
           </Heading>
-          <AppText size={17} color={colors.mutedStrong} style={{ textAlign: 'center', maxWidth: 320 }}>
+          <RevealText delay={260} size={17} color={colors.mutedStrong} style={{ textAlign: 'center', maxWidth: 320 }}>
             {body}
-          </AppText>
+          </RevealText>
         </View>
         {children}
       </ScrollView>
-      <View style={styles.actions}>{actions}</View>
+      <Enter delay={380} y={16} style={styles.actions}>{actions}</Enter>
     </View>
   );
 }

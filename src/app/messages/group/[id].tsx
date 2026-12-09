@@ -1,6 +1,7 @@
 import { whenOnScreen } from '@/lib/onScreen';
 import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
+import { ReportSheet } from '@/components/ReportSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { BackButton, goBack } from '@/components/IconButton';
@@ -55,6 +56,7 @@ export default function GroupChat() {
   const [error, setError] = useState<Error>();
   const [pickingGif, setPickingGif] = useState(false);
   const [menuFor, setMenuFor] = useState<GroupMessage | null>(null);
+  const [reporting, setReporting] = useState<GroupMessage | null>(null); // someone else's message, being reported
   const [unsent, setUnsent] = useState<Set<string>>(new Set()); // shown right away; the reload confirms it
   const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
   const [myReactions, setMyReactions] = useState<Map<string, string | null>>(new Map()); // yours, shown right away
@@ -350,6 +352,12 @@ export default function GroupChat() {
         onReply={(m) => startReply(m as GroupMessage)}
         onReact={(m, emoji) => react(m as GroupMessage, emoji)}
         myReaction={menuFor?.reactions.find((r) => r.isYou)?.emoji ?? null}
+        onReport={(m) => setReporting(m as GroupMessage)}
+      />
+      <ReportSheet
+        target={reporting?.sender ? { kind: 'group_message', userId: reporting.sender.id, name: reporting.sender.name, itemId: reporting.id, snapshot: reporting.body ?? reporting.gif?.title ?? undefined } : null}
+        onClose={() => setReporting(null)}
+        onBlocked={() => latest.reload()}
       />
       <GifSheet
         visible={pickingGif}

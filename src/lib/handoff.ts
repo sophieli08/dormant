@@ -1,47 +1,40 @@
 // Moving a running timelapse between your own devices: you locked in and started recording on
 // your phone, then sat down at your Mac. The Mac's timer shows what the phone is recording, live,
-// with "Continue here". Tapping it:
-//   1. the Mac's camera starts recording straight away (no gap)
-//   2. the phone stops, turns its photos so far into a short video (about a tenth of their size),
-//      uploads it to your own folder in storage, and says where it is
-//   3. the Mac decodes it back into photos ahead of its own, thins its own to the same pace, and
-//      says it has them; only then does the phone delete its copy
-// Now the phone shows what the Mac is recording, and can take it back the same way. One timelapse
-// throughout, posted by whichever device has it when the session ends.
+// with "Continue here". While it's open there, the phone uploads its photos as it goes (frameSync.ts),
+// and the Mac takes them in, so tapping "Continue here":
+//   1. starts the Mac's camera straight away (no gap)
+//   2. the phone stops, sends its last few seconds of photos, and says how far it got
+//   3. the Mac moves the photos it already has into this session, thins its own to the same pace,
+//      and says it has them; the phone keeps its copy aside (taking it back is just as quick)
+// If the phone doesn't answer (closed, locked, offline), the Mac carries on from what it uploaded.
+// One timelapse throughout, posted by whichever device has it when the session ends.
 //
 // The devices talk over a private Realtime channel only you can join, "timelapse:<your id>"
 // (20261204000057_timelapse_handoff.sql). Nothing goes through it but small live pictures and
-// these few messages.
+// these few messages; the photos go through your own storage folder.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { downloadHandoffClip, removeHandoffClip, uploadHandoffClip } from './api';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
 import { deleteTimelapse } from './timelapse';
-import { FRAME_HEIGHT, FRAME_WIDTH } from './timelapseMedia';
-import { makeTimelapseVideo, videoSupported } from './video';
 import { isComputer } from './device';
-import { every } from './ticker';
-import { cameraStream } from './webCamera';
-import { dropFramesUpTo, frameInfo, readFrames, settleImport, writeImportedFrames } from './webFrames';
-import { flushCapture } from './webRecorder';
+import { adoptSynced, hasSynced, pullSynced, sendNew, setAside, SEND_EVERY, type SyncList } from './frameSync';
+import { startPreview } from './handoffPreview';
 import { isVisible, onVisibilityChange } from './visibility';
 import { Platform } from 'react-native';
 
-const PREVIEW_EVERY = 1000;
 const LIVE_FOR = 6000;              // no picture for this long: the other device stopped recording
-const WAIT_FOR_CLIP = 4 * 60_000;   // the other device has this long to send its part
-const WAIT_FOR_IMPORT = 6 * 60_000; // and this long to say it has it
-const PREVIEW_W = 210;
-const PREVIEW_H = 280;
-const BATCH = 30;                   // photos written to storage at a time while bringing them over
+const ANSWER_WAIT = 12_000;         // no word from the other device for this long: carry on from what it uploaded
+const WORKING_WAIT = 30_000;        // once it answered: this long between its progress messages (it sends one every few seconds)
+const HEARTBEAT = 3000;
+const WAIT_FOR_IMPORT = 3 * 60_000; // the other device has this long to say it has the photos
 
 // A random id. The iOS app (Hermes) has no global crypto: Math.random there.
 function randomId() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-// This browser, remembered: two tabs in it share their photos (one IndexedDB)
+// This myBrowser(), remembered: two tabs in it share their photos (one IndexedDB)
 function thisBrowser() {
   try {
     let id = localStorage.getItem('dormant.deviceId');
@@ -54,15 +47,20 @@ function thisBrowser() {
     return Math.random().toString(36).slice(2);
   }
 }
-// The iOS app has no localStorage, so thisBrowser() gives it a new id each launch (it has no other
-// tabs to share photos with)
-const browser = typeof window === 'undefined' ? '' : thisBrowser();
+// Read on first use, not when this file loads: in the iOS app, localStorage (storageShim.native.ts)
+// is filled in from the app's storage a moment after launch, and the id has to last between launches
+let browserCache = '';
+function myBrowser() {
+  if (!browserCache && typeof window !== 'undefined') browserCache = thisBrowser();
+  return browserCache;
+}
 // This tab: what the devices (and tabs) address each other by
 const device = typeof window === 'undefined' ? '' : randomId();
 
 // What to call this device on the other one: "your iPhone", "your Mac"
 function deviceName() {
-  const ua = navigator.userAgent;
+  if (Platform.OS === 'ios') return Platform.isPad ? 'iPad' : 'iPhone';
+  const ua = navigator.userAgent ?? '';
   if (/iPhone|iPod/.test(ua)) return 'iPhone';
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
   if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'phone' : 'tablet';
@@ -78,7 +76,8 @@ type Message =
   | (Base & { type: 'yielded'; to: string })
   | (Base & { type: 'takeover'; to: string; name: string })
   | (Base & { type: 'progress'; to: string; percent: number })
-  | (Base & { type: 'handoff'; to: string; path: string | null; count: number; end: number; interval: number; fps: number })
+  | (Base & { type: 'synced' })              // the recording device uploaded more photos (frameSync.ts)
+  | (Base & { type: 'handoff'; to: string; end: number; interval: number; fps: number })
   | (Base & { type: 'handoff_failed'; to: string })
   | (Base & { type: 'imported'; to: string })
   | (Base & { type: 'import_failed'; to: string });
@@ -92,9 +91,11 @@ export type HandoffControls = {
   resumeRecording: () => Promise<boolean>; // the other device couldn't take it after all
 };
 
-// where: another tab of this browser, another browser on this computer, or your other device
+// where: another tab of this myBrowser(), another browser on this computer, or your other device
 export type Where = 'tab' | 'window' | 'device';
-export type RemoteRecorder = { from: string; name: string; image: string; at: number; where: Where };
+// gone: it stopped (closed, or lost its connection) after uploading some of the timelapse, which
+// can carry on here
+export type RemoteRecorder = { from: string; name: string; image: string; at: number; where: Where; gone?: boolean; browser?: string };
 
 // A channel being removed stays registered until the server confirms (see typing.ts, live.ts)
 const removing = new Map<string, Promise<unknown>>();
@@ -105,7 +106,8 @@ const removing = new Map<string, Promise<unknown>>();
 // stays true while the device is connected, even between the small live pictures, so your other
 // device always knows it can take over. Coming back to the app (a phone that was locked, a laptop
 // that slept) joins again straight away instead of waiting for a dead connection to time out.
-type Presence = { device: string; browser: string; name: string; sessionId: string | null; recording: boolean };
+// took: the browser (or app install) this one took the timelapse from when it didn't answer: it stops if it comes back
+type Presence = { device: string; browser: string; name: string; sessionId: string | null; recording: boolean; took?: string | null };
 const hub = {
   me: '' as string,
   users: 0,
@@ -114,7 +116,7 @@ const hub = {
   listeners: new Set<(m: Message) => void>(),
   watchers: new Set<() => void>(),
   version: 0, // goes up whenever presence (or the connection) changes
-  presence: { device, browser, name: '', sessionId: null, recording: false } as Presence,
+  presence: { device, browser: '', name: '', sessionId: null, recording: false } as Presence,
 };
 
 function hubOpen() {
@@ -131,7 +133,7 @@ function hubOpen() {
     ch.subscribe((state) => {
       if (hub.channel !== ch) return;
       hub.joined = state === 'SUBSCRIBED';
-      if (hub.joined) void ch.track({ ...hub.presence, name: deviceName() }); // again after every rejoin
+      if (hub.joined) void ch.track({ ...hub.presence, browser: myBrowser(), name: deviceName() }); // again after every rejoin
       notify();
     });
   });
@@ -160,17 +162,39 @@ function hubSend(payload: Message) {
 
 function hubTrack(next: Partial<Presence>) {
   hub.presence = { ...hub.presence, ...next };
-  if (hub.joined) void hub.channel?.track({ ...hub.presence, name: deviceName() });
+  if (hub.joined) void hub.channel?.track({ ...hub.presence, browser: myBrowser(), name: deviceName() });
 }
 
 // Another device of yours recording this session, from presence. `version` is only there so a
 // memoizing compiler sees that the answer changes when presence does.
-function recorderFor(sessionId: string, version: number): { from: string; name: string; where: Where } | null {
+function recorderFor(sessionId: string, version: number): { from: string; name: string; where: Where; browser?: string } | null {
   void version;
   const state = hub.channel?.presenceState<Presence>() ?? {};
   for (const metas of Object.values(state)) {
     const p = metas[metas.length - 1];
-    if (p && p.device !== device && p.recording && p.sessionId === sessionId) return { from: p.device, name: p.name, where: whereIs(p.browser, p.name) };
+    if (p && p.device !== device && p.recording && p.sessionId === sessionId) return { from: p.device, name: p.name, where: whereIs(p.browser, p.name), browser: p.browser };
+  }
+  return null;
+}
+
+// Another device of yours with this session's timer open, not recording (not a tab of this
+// browser: those share the photos): someone to send the photos to as they're taken
+function watcherFor(sessionId: string, version: number): boolean {
+  void version;
+  const state = hub.channel?.presenceState<Presence>() ?? {};
+  return Object.values(state).some((metas) => {
+    const p = metas[metas.length - 1];
+    return p && p.device !== device && !p.recording && p.sessionId === sessionId && whereIs(p.browser, p.name) !== 'tab';
+  });
+}
+
+// The device that took this session's timelapse from this one while it was away, if any
+function takenBy(sessionId: string, version: number): string | null {
+  void version;
+  const state = hub.channel?.presenceState<Presence>() ?? {};
+  for (const metas of Object.values(state)) {
+    const p = metas[metas.length - 1];
+    if (p && p.device !== device && p.recording && p.sessionId === sessionId && p.took && (p.took === myBrowser() || p.took === device)) return p.name;
   }
   return null;
 }
@@ -184,7 +208,7 @@ function anotherDeviceHere() {
 // Another tab of this browser; another browser on this computer (the same kind of computer: two
 // Macs of yours would look the same, but that's rare); or your other device
 function whereIs(otherBrowser: string | undefined, name: string): Where {
-  if (otherBrowser && otherBrowser === browser) return 'tab';
+  if (otherBrowser && otherBrowser === myBrowser()) return 'tab';
   if (isComputer() && name === deviceName()) return 'window';
   return 'device';
 }
@@ -256,13 +280,16 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     control.current = controls;
   });
   // taking over: who we're waiting on. Handing over: who's taking it.
-  const waitingFor = useRef<{ from: string; name: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const waitingFor = useRef<{ from: string; name: string; browser?: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   const handingTo = useRef<{ to: string; name: string; timer?: ReturnType<typeof setTimeout> } | null>(null);
   const yieldWaiters = useRef(new Map<string, () => void>()).current;
 
   function send(message: Outgoing) {
     hubSend({ ...message, from: device, sessionId } as Message);
   }
+
+  // what this device knows your other device uploaded (so it can carry on if that one goes away)
+  const [synced, setSynced] = useState<SyncList | null>(null);
 
   // ---------- giving it to the other device ----------
   async function handOver(to: string, name: string) {
@@ -272,27 +299,19 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     setNotice(undefined);
     setStatus({ text: `Moving your timelapse to your ${name}…`, percent: 0 });
     control.current.stopRecording();
+    // "working on it" every few seconds, so the other device doesn't give up while a big part goes up
+    let percent = 0;
+    send({ type: 'progress', to, percent });
+    const heartbeat = setInterval(() => send({ type: 'progress', to, percent }), HEARTBEAT);
     try {
-      await flushCapture(sessionId);
-      const info = await frameInfo(sessionId);
-      if (!info) {
-        send({ type: 'handoff', to, path: null, count: 0, end: 0, interval: 0, fps: 0 }); // nothing recorded yet
-      } else {
-        if (!videoSupported) throw new Error('This browser can’t send its timelapse over.');
-        const sequence = await readFrames(sessionId);
-        let lastSent = -1;
-        const clip = await makeTimelapseVideo(sequence, (fraction) => {
-          const percent = Math.floor(fraction * 80);
-          setStatus({ text: `Moving your timelapse to your ${name}…`, percent });
-          if (percent >= lastSent + 5) {
-            lastSent = percent;
-            send({ type: 'progress', to, percent });
-          }
-        });
-        const path = await uploadHandoffClip(sessionId, clip);
-        send({ type: 'handoff', to, path, count: sequence.frames.length, end: info.lastTime, interval: info.interval, fps: info.fps });
-      }
-      setStatus({ text: `Your ${name} is putting it together…`, percent: 90 });
+      // usually just the last few seconds: the rest went up while your other device watched
+      const result = await sendNew(sessionId, { name: deviceName(), browser: myBrowser() }, (fraction) => {
+        percent = Math.floor(fraction * 100);
+        setStatus({ text: `Moving your timelapse to your ${name}…`, percent });
+      }).finally(() => clearInterval(heartbeat));
+      const list = result?.list;
+      send({ type: 'handoff', to, end: list?.end ?? 0, interval: list?.interval ?? 0, fps: list?.fps ?? 0 });
+      setStatus({ text: `Your ${name} is putting it together…` });
       handingTo.current.timer = setTimeout(() => {
         // no answer: keep the photos here (they may be the only copy)
         handingTo.current = null;
@@ -309,6 +328,22 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   }
 
   // ---------- taking it from the other device ----------
+  // no word in `ms`: carry on from what it uploaded (and if it answers after all, still take its last part: late)
+  const late = useRef<{ from: string; name: string } | null>(null);
+  function waitForAnswer(from: string, name: string, browserId: string | undefined, ms: number) {
+    if (waitingFor.current) clearTimeout(waitingFor.current.timer);
+    waitingFor.current = {
+      from,
+      name,
+      browser: browserId,
+      timer: setTimeout(() => {
+        waitingFor.current = null;
+        late.current = { from, name };
+        void carryOn(name, browserId ?? from);
+      }, ms),
+    };
+  }
+
   async function takeOver(from: RemoteRecorder | null) {
     if (!from || waitingFor.current) return;
     setError(undefined);
@@ -317,16 +352,10 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     // the camera first, while this is still your tap (browsers only ask for the camera from a tap)
     if (!(await control.current.startRecording())) return;
     setRemote(null);
-    setStatus({ text: `Bringing over your ${from.name}’s timelapse…`, percent: 0 });
-    waitingFor.current = {
-      from: from.from,
-      name: from.name,
-      timer: setTimeout(() => {
-        waitingFor.current = null;
-        setStatus(null);
-        setError(`Your ${from.name} didn’t answer, so this is a new timelapse from here on.`);
-      }, WAIT_FOR_CLIP),
-    };
+    setStatus({ text: `Bringing over your ${from.name}’s timelapse…` });
+    if (from.gone) return carryOn(from.name, from.browser ?? null);
+    late.current = null;
+    waitForAnswer(from.from, from.name, from.browser, ANSWER_WAIT);
     send({ type: 'takeover', to: from.from, name: deviceName() });
   }
 
@@ -351,47 +380,50 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
     else setError('Couldn’t start the camera here. Turn on Record timelapse to try again.');
   }
 
-  async function bringIn(message: Extract<Message, { type: 'handoff' }>, name: string) {
-    setStatus({ text: `Bringing over your ${name}’s timelapse…`, percent: 80 });
-    try {
-      if (message.path && message.count > 0) {
-        const clip = await downloadHandoffClip(message.path);
-        const { Input, BlobSource, ALL_FORMATS, CanvasSink } = await import('mediabunny');
-        const input = new Input({ source: new BlobSource(clip), formats: ALL_FORMATS });
-        const track = await input.getPrimaryVideoTrack();
-        if (!track || !(await track.canDecode())) throw new Error('This browser can’t open that timelapse.');
+  function showProgress(name: string) {
+    return (fraction: number) => setStatus({ text: `Bringing over your ${name}’s timelapse…`, percent: Math.floor(fraction * 100) });
+  }
 
-        await dropFramesUpTo(sessionId, message.end);
-        const start = message.end - (message.count - 1) * message.interval;
-        const sink = new CanvasSink(track, { width: FRAME_WIDTH, height: FRAME_HEIGHT, fit: 'fill' });
-        let batch: { time: number; blob: Blob }[] = [];
-        let i = 0;
-        for await (const { canvas } of sink.canvases()) {
-          if (i >= message.count) break;
-          batch.push({ time: start + i * message.interval, blob: await toJpeg(canvas) });
-          i++;
-          if (batch.length === BATCH) {
-            await writeImportedFrames(sessionId, batch, message.interval, message.fps);
-            batch = [];
-            setStatus({ text: `Bringing over your ${name}’s timelapse…`, percent: 80 + Math.floor((i / message.count) * 19) });
-          }
-        }
-        if (batch.length) await writeImportedFrames(sessionId, batch, message.interval, message.fps);
-        if (i === 0) throw new Error('That timelapse came over empty.');
-        await settleImport(sessionId, message.end, message.interval, message.fps);
-        void removeHandoffClip(message.path);
-      }
+  // The other device answered: its last photos are up. Take in what's left, and make them this session's.
+  // late: this device already carried on without it (it answered after ANSWER_WAIT): add its last part
+  async function bringIn(message: Extract<Message, { type: 'handoff' }>, name: string, wasLate = false) {
+    try {
+      const list = await pullSynced(sessionId, showProgress(name));
+      if (message.end) await adoptSynced(sessionId, list ?? { times: [], end: message.end, interval: message.interval, fps: message.fps, name });
       send({ type: 'imported', to: message.from });
+      setSynced(null);
       setStatus(null);
       setNotice(`Your ${name}’s part is here. It’s one timelapse.`);
     } catch (e) {
+      if (wasLate) {
+        // this one is recording already: keep going; the other keeps its photos aside
+        send({ type: 'imported', to: message.from });
+        setStatus(null);
+        return;
+      }
       // the other device still has everything: it carries on, and this one stops
       send({ type: 'import_failed', to: message.from });
-      if (message.path) await dropFramesUpTo(sessionId, message.end).catch(() => {});
       control.current.stopRecording();
       await deleteTimelapse(sessionId).catch(() => {});
       setStatus(null);
       setError(`${(e as Error).message || 'Couldn’t bring it over.'} Your ${name} kept recording.`);
+    }
+  }
+
+  // The other device didn't answer (closed, locked, offline): carry on from what it uploaded.
+  // tookFrom: it may come back, so it's told (presence) to stop and leave the timelapse to this one.
+  async function carryOn(name: string, tookFrom: string | null) {
+    try {
+      const list = await pullSynced(sessionId, showProgress(name));
+      const count = await adoptSynced(sessionId, list);
+      if (tookFrom) hubTrack({ took: tookFrom });
+      setSynced(null);
+      setStatus(null);
+      if (count) setNotice(`Your ${name} didn’t answer, so this carries on from the photos it had sent. It’s one timelapse.`);
+      else setError(`Your ${name} didn’t answer and hadn’t sent its timelapse, so this is a new one from here on.`);
+    } catch (e) {
+      setStatus(null);
+      setError(`${(e as Error).message || 'Couldn’t bring it over.'} Recording here from now on.`);
     }
   }
 
@@ -403,6 +435,12 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
         case 'preview':
           // two recording at once (from before this existed): leave them be. Mid-handover: not yet.
           if (!control.current.recording && !waitingFor.current && !handingTo.current) setRemote({ from: m.from, name: m.name, image: m.image, at: Date.now(), where: whereIs(m.browser, m.name) });
+          return;
+        case 'synced':
+          // take in the new photos now, so "Continue here" has little left to do
+          if (!control.current.recording && !handingTo.current) {
+            pullSynced(sessionId).then((list) => list && setSynced(list), () => {});
+          }
           return;
         case 'takeover':
           if (m.to === device) void handOver(m.from, m.name);
@@ -420,11 +458,19 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
           return;
         case 'progress':
           if (m.to === device && waitingFor.current?.from === m.from) {
-            setStatus({ text: `Bringing over your ${waitingFor.current.name}’s timelapse…`, percent: m.percent });
+            const { name } = waitingFor.current;
+            waitForAnswer(m.from, name, waitingFor.current.browser, WORKING_WAIT); // it's working on it: keep waiting
+            setStatus({ text: `Bringing over your ${name}’s timelapse…`, percent: m.percent });
           }
           return;
         case 'handoff': {
           const waiting = waitingFor.current;
+          if (m.to === device && !waiting && late.current?.from === m.from && control.current.recording) {
+            const { name } = late.current;
+            late.current = null;
+            void bringIn(m, name, true);
+            return;
+          }
           if (m.to !== device || waiting?.from !== m.from) return;
           clearTimeout(waiting.timer);
           waitingFor.current = null;
@@ -447,7 +493,7 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
           if (m.to !== device || giving?.to !== m.from) return;
           clearTimeout(giving.timer);
           handingTo.current = null;
-          void deleteTimelapse(sessionId).catch(() => {}); // the other device has all of it now
+          void setAside(sessionId).catch(() => {}); // the other device has all of it now
           setStatus(null);
           setNotice(`Your ${giving.name} is recording now. Your timelapse so far went with it. You can take it back here any time.`);
           return;
@@ -472,9 +518,9 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
 
   // tell your other devices whether this one is recording this session
   useEffect(() => {
-    hubTrack({ sessionId, recording: controls.recording });
+    hubTrack({ sessionId, recording: controls.recording, ...(controls.recording ? {} : { took: null }) });
   }, [sessionId, controls.recording]);
-  useEffect(() => () => hubTrack({ sessionId: null, recording: false }), [sessionId]);
+  useEffect(() => () => hubTrack({ sessionId: null, recording: false, took: null }), [sessionId]);
 
   // the other device stopped sending pictures: draw again when its last one goes stale (presence
   // may still say it's recording: then its last picture stays up)
@@ -489,39 +535,62 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   // while recording here: a small live picture for your other devices
   useEffect(() => {
     if (!controls.recording) return;
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    const canvas = document.createElement('canvas');
-    canvas.width = PREVIEW_W;
-    canvas.height = PREVIEW_H;
-    const ctx = canvas.getContext('2d', { alpha: false })!;
-    const stop = every(() => {
-      const stream = cameraStream();
-      if (!stream || !hub.joined || (document.visibilityState !== 'visible' && !isComputer()) || handingTo.current) return;
+    return startPreview(
+      sessionId,
       // nobody to see it: each picture is a Realtime message (they count against the plan)
-      if (!anotherDeviceHere()) return;
-      if (video.srcObject !== stream) {
-        video.srcObject = stream;
-        video.play().catch(() => {});
-      }
-      if (video.readyState < 2 || !video.videoWidth) return;
-      // like the recording (webRecorder.ts): mirrored, a sideways camera whole with black bars
-      const wide = video.videoWidth > video.videoHeight;
-      const scale = (wide ? Math.min : Math.max)(PREVIEW_W / video.videoWidth, PREVIEW_H / video.videoHeight);
-      const w = video.videoWidth * scale;
-      const h = video.videoHeight * scale;
-      ctx.setTransform(-1, 0, 0, 1, PREVIEW_W, 0);
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, PREVIEW_W, PREVIEW_H);
-      ctx.drawImage(video, (PREVIEW_W - w) / 2, (PREVIEW_H - h) / 2, w, h);
-      send({ type: 'preview', name: deviceName(), browser, image: canvas.toDataURL('image/jpeg', 0.6) });
-    }, PREVIEW_EVERY);
+      () => hub.joined && !handingTo.current && anotherDeviceHere(),
+      (image) => send({ type: 'preview', name: deviceName(), browser: myBrowser(), image }),
+    );
+  }, [controls.recording, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- send reads refs
+
+  // while recording here and your other device has the timer open: send it the photos as they come
+  const watched = watcherFor(sessionId, presenceVersion);
+  useEffect(() => {
+    if (!controls.recording || !watched) return;
+    let active = true;
+    const name = deviceName();
+    function sendNow() {
+      if (!active || handingTo.current || !hub.joined) return;
+      sendNew(sessionId, { name, browser: myBrowser() }).then((result) => {
+        if (active && result?.sent) send({ type: 'synced' });
+      }, () => {});
+    }
+    sendNow();
+    const timer = setInterval(sendNow, SEND_EVERY);
+    // leaving the app (the phone locks): the last photos go up while it still can
+    const unlisten = onVisibilityChange(() => {
+      if (!isVisible()) sendNow();
+    });
     return () => {
-      stop();
-      video.srcObject = null;
+      active = false;
+      clearInterval(timer);
+      unlisten();
     };
-  }, [controls.recording]); // eslint-disable-line react-hooks/exhaustive-deps -- send reads refs
+  }, [controls.recording, watched, sessionId]); // eslint-disable-line react-hooks/exhaustive-deps -- send reads refs
+
+  // watching: take in what the recording device already sent, and remember that it did (it can carry
+  // on here if that device goes away)
+  const recorder = recorderFor(sessionId, presenceVersion);
+  const recorderId = recorder?.where === 'tab' ? null : recorder?.from;
+  useEffect(() => {
+    if (controls.recording || !me) return;
+    let active = true;
+    const look = recorderId ? pullSynced(sessionId) : hasSynced(sessionId);
+    look.then((list) => active && list && setSynced(list), () => {});
+    return () => {
+      active = false;
+    };
+  }, [controls.recording, recorderId, sessionId, me]);
+
+  // it came back after this device took the timelapse over without its answer: stop, keep its photos aside
+  const takenByName = controls.recording ? takenBy(sessionId, presenceVersion) : null;
+  useEffect(() => {
+    if (!takenByName) return;
+    control.current.stopRecording();
+    setAside(sessionId).catch(() => {}).then(() => {
+      setNotice(`Your ${takenByName} took over this timelapse while this one was away. It has everything up to then.`);
+    });
+  }, [takenByName, sessionId]);
 
   // leaving the timer mid-handoff: stop waiting (the other device's own timeouts cover its side)
   useEffect(() => () => {
@@ -530,21 +599,14 @@ export function useHandoff(sessionId: string, controls: HandoffControls) {
   }, []);
 
   // Who's recording: presence (always up to date), or a fresh live picture (an older app version).
+  // Neither, but it had uploaded some: it stopped, and this one can carry on (gone).
   // Recording here, or mid-handover: nothing to take over.
-  const recorder = recorderFor(sessionId, presenceVersion);
   const fresh = remote && staleAt !== remote.at ? remote : null;
   const shown: RemoteRecorder | null = recorder
-    ? { from: recorder.from, name: recorder.name, image: remote?.from === recorder.from ? remote.image : '', at: remote?.at ?? 0, where: recorder.where }
-    : fresh;
+    ? { from: recorder.from, name: recorder.name, image: remote?.from === recorder.from ? remote.image : '', at: remote?.at ?? 0, where: recorder.where, browser: recorder.browser }
+    : fresh ?? (synced && synced.name !== deviceName() ? { from: '', name: synced.name, image: remote?.image ?? '', at: 0, where: 'device', gone: true, browser: synced.browser } : null);
   const busy = controls.recording || !!status; // status is up whenever a handover is under way
   return { remote: busy ? null : shown, status, notice, error, takeOver: () => takeOver(shown) };
-}
-
-function toJpeg(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Blob> {
-  if ('convertToBlob' in canvas) return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Couldn’t save a photo.'))), 'image/jpeg', 0.85);
-  });
 }
 
 // ---------- one tab of this browser records at a time ----------

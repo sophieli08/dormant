@@ -49,3 +49,4 @@ example
 error.log
 supabase/.temp/
 supabase/.branches/
+__pycache__/

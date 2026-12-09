@@ -11,12 +11,12 @@ import type {
   Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
 import { Platform } from 'react-native';
-import { coverPhoto, frameData, LEGACY_FPS, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
+import { coverPhoto, frameData, LEGACY_FPS, STAGED, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
 import { startUpload } from './resumableUpload';
 import { deleteTimelapse } from './timelapse';
-import { localTimelapseSessions, openThisVisit } from './webFrames';
+import { deleteFrames, localTimelapseSessions, openThisVisit } from './webFrames';
 import { frameBytes } from './frameBytes';
 import { forgetVideos, storedVideo } from './videoCache';
 import { notice } from './confirm';
@@ -648,6 +648,7 @@ export async function endSession(sessionId: string): Promise<void> {
   const { error } = await supabase.rpc('end_session', { session_id: sessionId });
   if (error) throw sessionError(error);
   noteCurrentSession(null);
+  void clearSync(sessionId).catch(() => {}); // photos sent between your devices: not needed now
 }
 
 /** "Still studying?": you left the timer running, so the session ends when you say you stopped
@@ -656,6 +657,7 @@ export async function endSessionAt(sessionId: string, stoppedAt: Date): Promise<
   const { error } = await supabase.rpc('end_session_at', { session_id: sessionId, stopped_at: stoppedAt.toISOString() });
   if (error) throw sessionError(error);
   noteCurrentSession(null);
+  void clearSync(sessionId).catch(() => {});
 }
 
 // Your running session just changed: remember it (currentSession.ts), and pass it on
@@ -866,6 +868,9 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const { frames } = sequence;
   if (!frames.length) throw new Error('This session has no timelapse');
   const bucket = supabase.storage.from('timelapses');
+  // left from moving it between your devices (normally gone when the session ended): friends can
+  // see this folder once it's posted
+  await clearSync(sessionId, me).catch(() => {});
   async function upload(name: string, ref: FrameRef | Blob) {
     signal.throwIfAborted();
     const blob = await frameBytes(await frameData(ref));
@@ -884,8 +889,11 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   let filename: string | null = null;
   const cover = frames[Math.floor(frames.length / 2)];
   // Fastest: upload while encoding, with the cover photo going up alongside
-  const streamed = videoSupported
-    ? await Promise.all([streamClip(sessionId, `${me}/${sessionId}/clip.mp4`, sequence, progress, signal), coverPhoto(cover).then((photo) => upload('0001.jpg', photo))]).then(([ok]) => ok)
+  // the cover: made smaller in a browser; the iOS app uploads the photo as it is (already 720 × 960)
+  const coverFor = () => (Platform.OS === 'web' ? coverPhoto(cover) : frameData(cover));
+  // (the iOS app makes the whole video with its own encoder, then uploads it: video.native.ts)
+  const streamed = videoSupported && Platform.OS === 'web'
+    ? await Promise.all([streamClip(sessionId, `${me}/${sessionId}/clip.mp4`, sequence, progress, signal), coverFor().then((photo) => upload('0001.jpg', photo))]).then(([ok]) => ok)
     : false;
   // Otherwise make the whole video, then upload it. Some browsers expose an encoder but have no
   // usable codec for this device.
@@ -905,7 +913,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   } else if (clip) {
     filename = 'clip.mp4';
     // the video and its cover photo upload side by side
-    await Promise.all([upload(filename, clip), coverPhoto(cover).then((photo) => upload('0001.jpg', photo))]);
+    await Promise.all([upload(filename, clip), coverFor().then((photo) => upload('0001.jpg', photo))]);
     progress(0.95);
   } else {
     // Browsers without an encoder can still post a bounded, evenly sampled photo sequence.
@@ -935,23 +943,41 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
 // the device taking over downloads it and deletes it. Only you (and friends, by exact name) can open it.
 
 /** Uploads the timelapse so far, for your other device. Returns its path in the bucket. */
-export async function uploadHandoffClip(sessionId: string, clip: Blob): Promise<string> {
-  const me = await myId();
-  const path = `${me}/${sessionId}/handoff.${clip.type === 'video/webm' ? 'webm' : 'mp4'}`;
-  const { error } = await supabase.storage.from('timelapses').upload(path, clip, { contentType: clip.type || 'video/mp4', upsert: true });
-  if (error) throw new Error("Couldn’t send your timelapse over. Check your connection.");
-  return path;
+// ---------- Moving a running timelapse between your devices (frameSync.ts) ----------
+// timelapses/<you>/<session>/sync/: bundles of photos, and list.json (which photos count right now)
+const syncFolder = (me: string, sessionId: string) => `${me}/${sessionId}/sync`;
+
+/** Uploads one bundle (or the list) to this session's sync folder. */
+export async function uploadSyncFile(sessionId: string, name: string, body: Uint8Array | string): Promise<void> {
+  const path = `${syncFolder(await myId(), sessionId)}/${name}`;
+  const contentType = typeof body === 'string' ? 'application/json' : 'application/octet-stream';
+  // supabase-js wants a whole ArrayBuffer (on iPhone too) for binary uploads
+  const data = typeof body === 'string' ? body : (body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer);
+  const { error } = await supabase.storage.from('timelapses').upload(path, data, { contentType, upsert: true });
+  if (error) throw new Error('Couldn’t send your timelapse over. Check your connection.');
 }
 
-export async function downloadHandoffClip(path: string): Promise<Blob> {
-  if (!path.startsWith(`${await myId()}/`)) throw new Error('That isn’t your timelapse');
-  const { data, error } = await supabase.storage.from('timelapses').download(path);
-  if (error || !data) throw new Error("Couldn’t get your timelapse. Check your connection.");
-  return data;
+/** The names in this session's sync folder. */
+export async function listSyncFiles(sessionId: string): Promise<string[]> {
+  return listAllNames('timelapses', syncFolder(await myId(), sessionId));
 }
 
-export async function removeHandoffClip(path: string): Promise<void> {
-  await supabase.storage.from('timelapses').remove([path]);
+/** One file from this session's sync folder (through a short link: the same on iPhone and the web). */
+export async function downloadSyncFile(sessionId: string, name: string, as: 'text'): Promise<string>;
+export async function downloadSyncFile(sessionId: string, name: string): Promise<ArrayBuffer>;
+export async function downloadSyncFile(sessionId: string, name: string, as?: 'text'): Promise<ArrayBuffer | string> {
+  const path = `${syncFolder(await myId(), sessionId)}/${name}`;
+  const { data, error } = await supabase.storage.from('timelapses').createSignedUrl(path, 120);
+  if (error || !data) throw new Error('Couldn’t get your timelapse. Check your connection.');
+  const response = await fetch(data.signedUrl, { cache: 'no-store' }).catch(() => null);
+  if (!response?.ok) throw new Error('Couldn’t get your timelapse. Check your connection.');
+  return as === 'text' ? response.text() : response.arrayBuffer();
+}
+
+/** Deletes this session's sync folder (the session ended, or it's being posted). */
+export async function clearSync(sessionId: string, userId?: string): Promise<void> {
+  const folder = syncFolder(userId ?? (await myId()), sessionId);
+  await removeAll('timelapses', (await listAllNames('timelapses', folder)).map((n) => `${folder}/${n}`));
 }
 
 /** Stops sharing: deletes the uploaded photos (the ones on your phone stay). */
@@ -1009,8 +1035,17 @@ export async function freeUpPostedTimelapses() {
   if (freed) return;
   freed = true;
   try {
-    const ids = await localTimelapseSessions();
+    const all = await localTimelapseSessions();
+    const ids = all.filter((id) => !id.startsWith(STAGED));
+    const staged = all.filter((id) => id.startsWith(STAGED)).map((id) => id.slice(STAGED.length));
     const me = await myId();
+    // your other device's photos, kept aside while this one watched: not needed once the session is over
+    for (let i = 0; i < staged.length; i += 80) {
+      const { data, error } = await supabase.from('study_sessions').select('id').in('id', staged.slice(i, i + 80)).is('ended_at', null);
+      if (error) throw error;
+      const running = new Set((data ?? []).map((r) => r.id as string));
+      for (const id of staged.slice(i, i + 80)) if (!running.has(id)) await deleteFrames(`${STAGED}${id}`).catch(() => {});
+    }
     for (let i = 0; i < ids.length; i += 80) { // a page of ids at a time (they go in the address)
       const { data, error } = await supabase.from('study_sessions')
         .select('id')
@@ -1035,12 +1070,39 @@ async function removeSharedTimelapse(userId: string, sessionId: string) {
   const { data } = await supabase.storage.from('timelapses').list(folder, { limit: 1000 });
   const files = (data ?? []).map((f) => `${folder}/${f.name}`);
   if (files.length) await supabase.storage.from('timelapses').remove(files);
+  await clearSync(sessionId, userId).catch(() => {});
 }
 
-// Deletes every timelapse you've shared (used when deleting your account)
-async function removeAllSharedTimelapses(userId: string) {
-  const { data } = await supabase.storage.from('timelapses').list(userId, { limit: 1000 });
-  for (const folder of data ?? []) await removeSharedTimelapse(userId, folder.name);
+// Every name in a storage folder (a page at a time: list gives at most 1000)
+async function listAllNames(bucket: string, folder: string): Promise<string[]> {
+  const names: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 1000, offset });
+    if (error) throw error;
+    names.push(...(data ?? []).map((f) => f.name));
+    if ((data?.length ?? 0) < 1000) return names;
+  }
+}
+
+async function removeAll(bucket: string, paths: string[]) {
+  for (let i = 0; i < paths.length; i += 500) {
+    const { error } = await supabase.storage.from(bucket).remove(paths.slice(i, i + 500));
+    if (error) throw error;
+  }
+}
+
+// Deletes your profile photos and every timelapse you've shared (when deleting your account), and
+// checks that nothing is left. Throws if anything couldn't be deleted.
+async function emptyMyStorage(userId: string) {
+  await removeAll('avatars', (await listAllNames('avatars', userId)).map((n) => `${userId}/${n}`));
+  for (const sessionId of await listAllNames('timelapses', userId)) {
+    forgetTimelapseLinks(userId, sessionId);
+    const folder = `${userId}/${sessionId}`;
+    await clearSync(sessionId, userId);
+    await removeAll('timelapses', (await listAllNames('timelapses', folder)).map((n) => `${folder}/${n}`));
+  }
+  const left = [...(await listAllNames('avatars', userId)), ...(await listAllNames('timelapses', userId))];
+  if (left.length) throw new Error(`${left.length} files are left`);
 }
 
 /** Your finished sessions that started on `day` ("2026-11-05", Philadelphia time), earliest first. */
@@ -1513,6 +1575,121 @@ export async function removeFriend(userId: string): Promise<void> {
   if (error) throw new Error("Couldn’t update this friend. Try again.");
 }
 
+// ---------- Report & block (20261209000110_report_and_block.sql) ----------
+
+export type ReportKind = 'person' | 'post' | 'comment' | 'message' | 'group_message';
+export type ReportReason = 'harassment' | 'hate' | 'sexual' | 'violence' | 'spam' | 'other';
+
+/** Reports a person, or something they posted (itemId), to the dormant team. snapshot: what it said. */
+export async function reportContent(report: { kind: ReportKind; userId: string; itemId?: string; reason: ReportReason; details?: string; snapshot?: string }): Promise<void> {
+  const { error } = await supabase.from('reports').insert({
+    reporter_id: await myId(),
+    reported_user_id: report.userId,
+    kind: report.kind,
+    item_id: report.itemId ?? null,
+    reason: report.reason,
+    details: report.details?.trim().slice(0, 1000) || null,
+    snapshot: report.snapshot?.slice(0, 4000) || null,
+  });
+  if (error) throw new Error("Couldn’t send your report. Try again.");
+}
+
+/** Blocks someone: unfriends you both, and keeps them (their requests, comments and group messages) away from you. */
+export async function blockUser(userId: string): Promise<void> {
+  const { error } = await supabase.rpc('block_user', { target: userId });
+  if (error) throw new Error("Couldn’t block them. Try again.");
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  const { error } = await supabase.from('blocks').delete().eq('blocker_id', await myId()).eq('blocked_id', userId);
+  if (error) throw new Error("Couldn’t unblock them. Try again.");
+}
+
+export type BlockedPerson = { id: string; name: string; username: string | null; avatar: import('react-native').ImageSourcePropType };
+
+/** The people you've blocked, most recent first. */
+export async function getBlocked(): Promise<BlockedPerson[]> {
+  const { data, error } = await supabase
+    .from('blocks')
+    .select('blocked_id, created_at, profile:profiles!blocks_blocked_id_fkey(id, full_name, avatar_url, username)')
+    .eq('blocker_id', await myId())
+    .order('created_at', { ascending: false });
+  if (error) throw new Error("Couldn’t load who you blocked. Try again.");
+  return (data as unknown as { blocked_id: string; profile: ProfileRow | null }[]).map((r) => ({
+    id: r.blocked_id,
+    name: r.profile?.full_name || r.profile?.username || 'Someone',
+    username: r.profile?.username ?? null,
+    avatar: avatarOf(r.profile),
+  }));
+}
+
+/** Did you block this person? */
+export async function isBlocked(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('blocks').select('blocked_id').eq('blocker_id', await myId()).eq('blocked_id', userId).maybeSingle();
+  if (error) throw new Error("Couldn’t load this person. Try again.");
+  return !!data;
+}
+
+export type Report = {
+  id: string;
+  kind: ReportKind;
+  itemId: string | null;
+  reason: ReportReason;
+  details: string | null;
+  snapshot: string | null;
+  createdAt: string;
+  ago: string;
+  reporter: BlockedPerson | null;
+  reported: BlockedPerson | null;
+};
+
+type ReportRow = {
+  id: string; kind: ReportKind; item_id: string | null; reason: ReportReason; details: string | null; snapshot: string | null; created_at: string;
+  reporter: ProfileRow | null; reported: ProfileRow | null;
+};
+
+const personOf = (p: ProfileRow | null): BlockedPerson | null =>
+  p ? { id: p.id, name: p.full_name || p.username || 'Someone', username: p.username ?? null, avatar: avatarOf(p) } : null;
+
+/** The dormant team only: reports nobody has handled yet, oldest first. */
+export async function getOpenReports(): Promise<Report[]> {
+  const { data, error } = await supabase
+    .from('reports')
+    .select('id, kind, item_id, reason, details, snapshot, created_at, reporter:profiles!reports_reporter_id_fkey(id, full_name, avatar_url, username), reported:profiles!reports_reported_user_id_fkey(id, full_name, avatar_url, username)')
+    .is('resolved_at', null)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error("Couldn’t load the reports. Try again.");
+  return (data as unknown as ReportRow[]).map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    itemId: r.item_id,
+    reason: r.reason,
+    details: r.details,
+    snapshot: r.snapshot,
+    createdAt: r.created_at,
+    ago: timeAgo(r.created_at),
+    reporter: personOf(r.reporter),
+    reported: personOf(r.reported),
+  }));
+}
+
+/** The dormant team only: takes down what was reported (deletes the comment, unsends the message, or
+ *  stops sharing the timelapse and deletes its files) and marks the report handled. */
+export async function takeDownReported(report: Report): Promise<void> {
+  const { error } = await supabase.rpc('take_down_reported', { report_id: report.id });
+  if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t take that down. Try again.");
+  if (report.kind === 'post' && report.itemId && report.reported) {
+    const folder = `${report.reported.id}/${report.itemId}`;
+    await removeAll('timelapses', (await listAllNames('timelapses', folder)).map((n) => `${folder}/${n}`)).catch(() => {}); // the post is already down
+  }
+}
+
+/** The dormant team only: marks a report handled. */
+export async function resolveReport(id: string): Promise<void> {
+  const { error } = await supabase.from('reports').update({ resolved_at: new Date().toISOString(), resolved_by: await myId() }).eq('id', id);
+  if (error) throw new Error("Couldn’t update that report. Try again.");
+}
+
 /** One person, for an invite link or QR code: who they are and how you're connected. */
 export async function getPerson(userId: string): Promise<UserSearchResult & { isYou: boolean }> {
   const me = await myId();
@@ -1868,8 +2045,13 @@ async function loadProfileStats(): Promise<ProfileStats> {
 /** Deletes your account for good: pictures, sessions, friends and profile. Logs you out. */
 export async function deleteMyAccount(): Promise<void> {
   const userId = await myId();
-  await deleteAvatarFiles(userId).catch(() => {}); // storage isn't cleaned up by the database
-  await removeAllSharedTimelapses(userId).catch(() => {});
+  // The database can't delete files, so the app does it first, and stops if any are left: the
+  // account goes only once your profile photos and timelapses are gone (App Store 5.1.1(v)).
+  try {
+    await emptyMyStorage(userId);
+  } catch {
+    throw new Error("Couldn’t delete your photos and timelapses, so your account is still here. Try again.");
+  }
   const { error } = await supabase.rpc('delete_my_account');
   if (error) throw new Error("Couldn’t delete your account. Try again.");
   await supabase.auth.signOut({ scope: 'local' }); // the login no longer exists

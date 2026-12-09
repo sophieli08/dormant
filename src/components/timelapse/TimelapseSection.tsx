@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { RevealText } from '@/components/Reveal';
 import { noteRecording } from '@/lib/recording';
 import { GlassSwitch } from '@/components/GlassSwitch';
 import { Squishy } from '@/components/Squishy';
@@ -290,7 +291,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
           />
         </View>
         {handoff.error && (
-          <AppText size={13} color={colors.error}>{handoff.error}</AppText>
+          <RevealText key={handoff.error} size={13} color={colors.error}>{handoff.error}</RevealText>
         )}
         {handoff.status ? (
           <View style={styles.inlineStart}>
@@ -300,7 +301,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
             </AppText>
           </View>
         ) : handoff.notice && !problem ? (
-          <AppText size={13} color={colors.mutedStrong}>{handoff.notice}</AppText>
+          <RevealText key={handoff.notice} size={13} color={colors.mutedStrong}>{handoff.notice}</RevealText>
         ) : null}
         {problem || (on && storageFull) ? (
           <AppText size={13} color={colors.error}>
@@ -346,7 +347,7 @@ export function TimelapseSection({ sessionId, paused, clock, onSessionChange, on
               </View>
             )}
             <View style={styles.liveBadge}>
-              <View style={styles.liveDot} />
+              <View style={[styles.liveDot, handoff.remote.gone && { backgroundColor: colors.gray }]} />
               <AppText weight="semibold" size={12} color={colors.white}>{handoff.remote.where === 'tab' ? 'Other tab' : handoff.remote.name}</AppText>
             </View>
           </View>
@@ -427,6 +428,13 @@ function remoteCard(remote: RemoteRecorder) {
     body: 'Your timelapse is recording in another browser. You can move it here.',
     button: 'Record here instead',
     label: 'Record the timelapse in this browser instead',
+  };
+  if (remote.gone) return {
+    where: `your ${remote.name}`,
+    title: `Your ${remote.name} stopped recording`,
+    body: `It sent its timelapse so far. Carry it on from this ${deviceNoun()}.`,
+    button: 'Continue here',
+    label: `Continue the timelapse on this ${deviceNoun()}`,
   };
   return {
     where: `your ${remote.name}`,

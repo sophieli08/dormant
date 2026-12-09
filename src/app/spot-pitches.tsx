@@ -19,7 +19,7 @@ import { useApi } from '@/lib/useApi';
 import type { Feature } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
 import { createElement, useState } from 'react';
-import { ActivityIndicator, Image, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, TextInput, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // Profile → Spot pitches (the Dormant team only): the spots people pitched, oldest first. Approve one
@@ -95,7 +95,9 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
       if (result.canceled) return;
       const blob = await shrinkSpotPhoto(result.assets[0].uri);
-      setPhoto({ file: null, preview: URL.createObjectURL(blob), blob });
+      // the iOS app's photo is a file: shown by its link
+      const preview = Platform.OS === 'web' ? URL.createObjectURL(blob) : (blob as unknown as { uri: string }).uri;
+      setPhoto({ file: null, preview, blob });
     }, (e) => {
       setError(e as Error);
     });
@@ -282,9 +284,23 @@ function DayHours({ day, hours, onChange }: { day: string; hours: SpotHours; onC
     { value: 'open24', label: '24 h' },
     { value: 'closed', label: 'Closed' },
   ];
-  // the browser's own time picker (this app runs on the web)
-  const time = (value: string, set: (v: string) => void, label: string) =>
-    createElement('input', {
+  // the browser's own time picker; the iOS app has no <input>, so there it's typed ("08:00", 24-hour)
+  const time = (value: string, set: (v: string) => void, label: string) => Platform.OS !== 'web'
+    ? (
+      <TextInput
+        defaultValue={value}
+        accessibilityLabel={`${day} ${label}, 24-hour time`}
+        placeholder="08:00"
+        keyboardType="numbers-and-punctuation"
+        maxLength={5}
+        onEndEditing={(e) => {
+          const m = e.nativeEvent.text.trim().match(/^(\d{1,2}):?(\d{2})$/);
+          if (m && Number(m[1]) < 24 && Number(m[2]) < 60) set(`${m[1].padStart(2, '0')}:${m[2]}`);
+        }}
+        style={{ fontFamily: fonts.regular, fontSize: textSize(15), color: colors.forest, backgroundColor: colors.field, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, minWidth: 0, flex: 1 }}
+      />
+    )
+    : createElement('input', {
       type: 'time',
       value,
       'aria-label': `${day} ${label}`,

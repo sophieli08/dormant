@@ -15,7 +15,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, spacing, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  amDeveloper, deleteMyAccount, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
+  amDeveloper, deleteMyAccount, getOpenReports, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
@@ -40,7 +40,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import { router, useFocusEffect } from 'expo-router';
 import { Children, Fragment, ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, TextInput, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 const PHOTO = 76;
@@ -67,8 +67,13 @@ export default function ProfileScreen() {
   const settings = useSettings(); // the ones kept on this phone
   // the Dormant team: how many spot pitches wait for a decision (null for everyone else)
   const pitchCount = useApi(() => amDeveloper().then((dev) => (dev ? getSpotPitches().then((p) => p.length) : null)), []);
+  const reportCount = useApi(() => amDeveloper().then((dev) => (dev ? getOpenReports().then((r) => r.length) : null)), []);
   const reloadPitches = pitchCount.reload;
-  useFocusEffect(useCallback(() => reloadPitches(), [reloadPitches]));
+  const reloadReports = reportCount.reload;
+  useFocusEffect(useCallback(() => {
+    reloadPitches();
+    reloadReports();
+  }, [reloadPitches, reloadReports]));
   const [changes, setChanges] = useState<Partial<Profile>>({}); // saved since the screen opened
   const profile = loaded ? { ...loaded, ...changes } : undefined;
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -107,9 +112,13 @@ export default function ProfileScreen() {
   }
 
   function saveCrop(photo: Blob) {
-    const preview = URL.createObjectURL(photo);
+    // the iOS app's crop is a file (AvatarCropSheet.native.tsx): show it by its link; a browser's is a Blob
+    const file = Platform.OS === 'web' ? null : (photo as unknown as { uri: string }).uri;
+    const preview = file ?? URL.createObjectURL(photo);
     setPhotoDraft(undefined);
-    savePhoto(() => updateAvatar(photo), preview).finally(() => URL.revokeObjectURL(preview));
+    savePhoto(() => updateAvatar(photo), preview).finally(() => {
+      if (!file) URL.revokeObjectURL(preview);
+    });
   }
 
   async function removePhoto() {
@@ -400,6 +409,13 @@ export default function ProfileScreen() {
                 badge={pitchCount.data ?? 0}
                 onPress={() => router.push('/spot-pitches')}
               />
+              <Row
+                icon="flag-outline"
+                label="Reports"
+                value={reportCount.data ? `${reportCount.data} to look at` : 'None'}
+                badge={reportCount.data ?? 0}
+                onPress={() => router.push('/reports')}
+              />
               <Row icon="play-circle-outline" label="Replay onboarding" onPress={() => replayOnboarding().catch(() => {})} />
             </Section>
           )}
@@ -415,6 +431,7 @@ export default function ProfileScreen() {
             <Row icon="notifications-outline" label="Block & break alerts">
               <GlassSwitch value={settings.alerts} onValueChange={setAlerts} accessibilityLabel="Block and break alerts" />
             </Row>
+            <Row icon="ban-outline" label="Blocked" onPress={() => router.push('/blocked')} />
             <Row icon="moon-outline" label="Appearance" value={labelOf(APPEARANCE_OPTIONS, settings.appearance)} onPress={() => setSheet('appearance')} />
           </Section>
 

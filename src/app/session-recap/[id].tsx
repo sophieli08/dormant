@@ -1,3 +1,4 @@
+import { timelapseSeconds } from '@/lib/timelapseMedia';
 import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
@@ -115,7 +116,7 @@ export default function SessionRecap() {
       {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
       {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />}
       {media && session && <ShareCard session={session} sequence={'frames' in media ? media : undefined} posted={postedHere || !!session.sharedFrames} />}
-      {session && <SongPicker song={song} onChange={setSong} disabled={finishing} />}
+      {session && <SongPicker song={song} onChange={setSong} disabled={finishing} partSeconds={timelapseSeconds(media, session)} />}
       <ErrorMessage error={doneError} />
       <Button outline title="Done" onPress={handleDone} loading={finishing} />
       {media && <Button outline title="Delete timelapse" icon="trash-outline" onPress={handleDelete} />}

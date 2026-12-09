@@ -12,7 +12,10 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "associatedDomains": [
+        "applinks:trydormant.vercel.app"
+      ]
     },
     "web": {
       "output": "single"
@@ -72,6 +75,12 @@
             "image": "./assets/images/splash-dark.png",
             "backgroundColor": "#0F1A16"
           }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": true
         }
       ]
     ],

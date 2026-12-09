@@ -5,7 +5,7 @@
 // audio player has to be started by a tap once. So there's one player for the whole app, started
 // silently by your first tap anywhere; after that, songs can start by themselves as you scroll.
 // Before that first tap a song that tries to start waits, and starts with the tap.
-import { previewFrom, previewStart } from './songs';
+import { previewEnd, previewFrom, previewStart } from './songs';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
@@ -41,6 +41,11 @@ function player() {
     audio = new Audio();
     audio.addEventListener('ended', () => {
       if (state.url && state.soundOn && !document.hidden) tryPlay(true);
+    });
+    // the part ends before the preview does: again from its start, like the timelapse it goes with
+    audio.addEventListener('timeupdate', () => {
+      const end = state.url ? previewEnd(state.url) : null;
+      if (end !== null && audio && !audio.paused && audio.currentTime >= end) audio.currentTime = previewStart(state.url as string);
     });
     audio.addEventListener('playing', () => set({ playing: true }));
     audio.addEventListener('pause', () => set({ playing: false }));

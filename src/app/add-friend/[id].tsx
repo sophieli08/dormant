@@ -1,6 +1,7 @@
 import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
+import { usePersonSafety } from '@/components/ReportSheet';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -39,6 +40,9 @@ export default function AddFriendFromLink() {
   }
 
   const first = person?.name.split(' ')[0] ?? '';
+  // ⋯: report or block them. Blocked: no Add friend, just Unblock.
+  const safety = usePersonSafety(id, person?.name ?? 'this person', reload);
+  const blocked = !!safety.blocked;
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -47,7 +51,11 @@ export default function AddFriendFromLink() {
 
   return (
     <Screen scroll style={{ paddingTop: 8 }}>
-      <BackButton onPress={goBack} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <BackButton onPress={goBack} />
+        {person && !person.isYou && safety.button}
+      </View>
+      {safety.sheets}
 
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />
@@ -68,7 +76,9 @@ export default function AddFriendFromLink() {
           <AppText color={colors.mutedStrong} style={{ textAlign: 'center', marginBottom: 10 }}>
             {person.isYou
               ? 'This is your own link. Send it to a friend so they can add you.'
-              : person.status === 'friends'
+              : blocked
+                ? `You blocked ${first}. They can’t add you or message you.`
+                : person.status === 'friends'
                 ? `You and ${first} are friends.`
                 : person.status === 'requested'
                   ? `Waiting for ${first} to accept.`
@@ -77,7 +87,12 @@ export default function AddFriendFromLink() {
                     : `Add ${first} to see when they’re studying.`}
           </AppText>
 
-          {!person.isYou && (
+          {!person.isYou && blocked && (
+            <View style={{ alignSelf: 'stretch', gap: 10 }}>
+              <Button outline title={`Unblock ${first}`} onPress={safety.unblock} />
+            </View>
+          )}
+          {!person.isYou && !blocked && (
             <View style={{ alignSelf: 'stretch', gap: 10 }}>
               {person.status === 'none' && <Button title="Add friend" icon="person-add" onPress={() => act(sendFriendRequest)} loading={busy} />}
               {person.status === 'incoming' && (
@@ -99,7 +114,7 @@ export default function AddFriendFromLink() {
               {person.status === 'friends' && <Button outline title="Done" onPress={goBack} />}
             </View>
           )}
-          <ErrorMessage error={actionError} />
+          <ErrorMessage error={actionError ?? safety.error} />
           {!person.isYou && (
             <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 16 }}>
               <SharedGroups userId={id} center />

@@ -7,15 +7,16 @@ import { PillButton } from '@/components/PillButton';
 import { SearchBar } from '@/components/SearchBar';
 import { Squishy } from '@/components/Squishy';
 import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
-import { getFriends, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
+import { getFriends, getSharedTimelapse, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
+import { shareVideoFile } from '@/lib/shareVideo';
 import { placesLabel, sessionDuration } from '@/lib/format';
-import { frameData, type FrameSequence } from '@/lib/timelapseMedia';
+import { forPlayback, frameData, type FrameSequence } from '@/lib/timelapseMedia';
 import { useApi } from '@/lib/useApi';
-import { videoSupported } from '@/lib/video';
+import { makeTimelapseVideo, videoSupported } from '@/lib/video';
 import { canShareFile, downloadFile, shareFileOnWeb } from '@/lib/webShare';
 import type { StudySession } from '@/types';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 type Props = {
@@ -80,7 +81,13 @@ export function ShareCard({ session, sequence, posted }: Props) {
   const [videoError, setVideoError] = useState<Error>();
   const [note, setNote] = useState<string>();
   const making = useRef<Promise<Blob> | null>(null);
-  const canMake = posted || (videoSupported && !!sequence?.frames.length);
+  // The iOS app shares the posted video when there is one; otherwise it makes one from the photos on
+  // this phone (video.native.ts) when you tap, and shares that.
+  const app = Platform.OS !== 'web';
+  const appVideo = useApi(() => (app && posted ? getSharedTimelapse(session.id).then((m) => ('video' in m ? m.video : null)) : Promise.resolve(null)), [app, posted, session.id]);
+  const [appSharing, setAppSharing] = useState(false);
+  const localFrames = !!sequence?.frames.length && typeof sequence.frames[0] === 'string';
+  const canMake = app ? !!appVideo.data || localFrames : posted || (videoSupported && !!sequence?.frames.length);
   function makeVideo() {
     if (!making.current) {
       setVideoError(undefined);
@@ -99,13 +106,28 @@ export function ShareCard({ session, sequence, posted }: Props) {
     return making.current;
   }
   useEffect(() => {
-    if (canMake) makeVideo().catch(() => {});
+    if (canMake && !app) makeVideo().catch(() => {});
   }, [canMake]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = videoName(session);
   const sheetWorks = canShareFile();
   async function shareOut(how: 'instagram' | 'messages' | 'save' | 'more') {
     setNote(undefined);
+    if (app) {
+      if (appSharing || (!appVideo.data && !localFrames)) return;
+      setAppSharing(true);
+      setVideoError(undefined);
+      return await attempt(async () => {
+        if (appVideo.data) return await shareVideoFile(appVideo.data as string, session.id);
+        setProgress(0);
+        const made = (await makeTimelapseVideo(forPlayback(sequence as FrameSequence), setProgress)) as unknown as { uri: string };
+        await shareVideoFile(made.uri, session.id);
+      }, (e) => {
+        setVideoError(e as Error);
+      }, () => {
+        setAppSharing(false);
+      });
+    }
     return await attempt(async () => {
       const blob = video ?? (await makeVideo());
       if (how === 'save' && !sheetWorks) {
@@ -124,8 +146,11 @@ export function ShareCard({ session, sequence, posted }: Props) {
     });
   }
 
-  const ready = !!video;
-  const outside = [
+  const ready = app ? !appSharing : !!video;
+  const outside = app ? [
+    // the iPhone's share sheet has Save Video, Instagram and Messages in it
+    { key: 'more', label: appSharing ? (appVideo.data ? 'Getting it…' : `Making it… ${Math.round(progress * 100)}%`) : 'Save or share', icon: 'share-outline', bg: colors.ink(0.07), fg: colors.forest },
+  ] as const : [
     { key: 'instagram', label: 'Instagram story', icon: 'logo-instagram', bg: '#E1306C', fg: '#FFFFFF' },
     { key: 'messages', label: 'Messages', icon: 'chatbubble', bg: '#34C759', fg: '#FFFFFF' },
     { key: 'save', label: sheetWorks ? 'Save to Photos' : 'Download', icon: 'download-outline', bg: colors.ink(0.07), fg: colors.forest },
@@ -176,7 +201,7 @@ export function ShareCard({ session, sequence, posted }: Props) {
               </Squishy>
             ))}
           </View>
-          {!ready && !videoError && (
+          {!app && !ready && !videoError && (
             <AppText size={12} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
               Getting the video ready… {Math.round(progress * 100)}%
             </AppText>
@@ -186,7 +211,7 @@ export function ShareCard({ session, sequence, posted }: Props) {
               {note}
             </AppText>
           )}
-          <ErrorMessage error={videoError} onRetry={() => makeVideo().catch(() => {})} />
+          <ErrorMessage error={videoError} onRetry={() => (app ? appVideo.reload() : makeVideo().catch(() => {}))} />
         </View>
       )}
 

@@ -2,7 +2,7 @@ import { desktopLayout, screenPadding, spacing, useColors, useDesktopLayout } fr
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { tap } from '@/lib/haptics';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
-import { ComponentRef, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ComponentRef, ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,13 +16,14 @@ type Props = {
   onRefresh?: () => void;  // scroll screens: pull down to reload (see usePullToRefresh)
   refreshing?: boolean;
   desktopWidth?: 'form' | 'detail' | 'wide';
+  scrollRef?: RefObject<ComponentRef<typeof ScrollView> | null>; // scroll screens: to scroll it from the page (e.g. to a section)
 };
 
 const REFRESH_GAP = 36;
 const SPINNER_SIZE = 14;
 const PULL_SETTLE = { duration: 170, easing: Easing.out(Easing.cubic) };
 
-export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false, desktopWidth = 'detail' }: Props) {
+export function Screen({ children, scroll = false, tab = false, transparent = false, style, onRefresh, refreshing = false, desktopWidth = 'detail', scrollRef }: Props) {
   const colors = useColors();
   const desktop = useDesktopLayout();
   const desktopFrame: ViewStyle | undefined = desktop
@@ -79,7 +80,10 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
       <View {...{ dataSet: { motion: 'page' } }} style={[{ flex: 1 }, desktop && { paddingTop: 16 }, webPull && { overflow: 'hidden' }]}>
         {scroll ? (
           <Reanimated.ScrollView
-            ref={scrollView}
+            ref={(node: ComponentRef<typeof ScrollView> | null) => {
+              scrollView.current = node;
+              if (scrollRef) scrollRef.current = node;
+            }}
             style={pullStyle}
             contentContainerStyle={[{ paddingHorizontal: screenPadding, paddingBottom: tab ? TAB_BAR_SPACE : spacing.group, gap: spacing.section }, style, desktopFrame]}
             onScroll={tab ? onScrollForTabBar : undefined}

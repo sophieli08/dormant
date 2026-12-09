@@ -6,6 +6,7 @@ import Ionicons from '@/components/Ionicons';
 import { ComponentProps, Fragment, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { copyText } from '@/lib/clipboard';
+import { AFTER_CLOSE_MS } from '@/components/ReportSheet';
 
 export const QUICK_REACTIONS = ['❤️', '😂', '🔥', '👍', '😮', '😢'];
 
@@ -19,6 +20,7 @@ type Props = {
   onReply?: (m: Message) => void; // group chats: answer this one message
   onReact?: (m: Message, emoji: string | null) => void; // group chats: your emoji on it (null = take it back)
   myReaction?: string | null;
+  onReport?: (m: Message) => void; // someone else's message: report it to the dormant team
 };
 
 type Action = { key: string; icon: ComponentProps<typeof Ionicons>['name']; label: string; sub?: string; danger?: boolean; run: () => void };
@@ -28,8 +30,9 @@ type Action = { key: string; icon: ComponentProps<typeof Ionicons>['name']; labe
 //   Reply          group chats: answer this one message
 //   Copy           a text
 //   Unsend         your own text or GIF: gone for both of you, "You unsent a message" stays
+//   Report         someone else's text, GIF or timelapse: to the dormant team
 //   Delete for me  any message, from your side only (one-to-one chats)
-export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete, group = false, onReply, onReact, myReaction = null }: Props) {
+export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete, group = false, onReply, onReact, myReaction = null, onReport }: Props) {
   const colors = useColors();
   const styles = useStyles();
   // keep showing the last message's actions while the sheet slides away
@@ -47,6 +50,9 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
     }
     if (m.fromMe && !m.unsent && (m.kind === 'text' || m.kind === 'gif')) { // cards come from the database
       actions.push({ key: 'unsend', icon: 'arrow-undo-outline', label: 'Unsend', sub: group ? 'Removes it for everyone' : `Removes it for you and ${them}`, danger: true, run: () => onUnsend(m) });
+    }
+    if (onReport && !m.fromMe && !m.unsent && (m.kind === 'text' || m.kind === 'gif' || m.kind === 'post')) {
+      actions.push({ key: 'report', icon: 'flag-outline', label: 'Report', sub: 'Only the dormant team sees it', danger: true, run: () => onReport(m) });
     }
     if (onDelete) actions.push({
       key: 'delete',
@@ -100,7 +106,8 @@ export function MessageMenu({ message, friendFirst, onClose, onUnsend, onDelete,
           <Pressable
             onPress={() => {
               onClose();
-              a.run();
+              if (a.key === 'report') setTimeout(a.run, AFTER_CLOSE_MS); // a new sheet: once this one has gone
+              else a.run();
             }}
             accessibilityRole="button"
             accessibilityLabel={a.sub ? `${a.label}. ${a.sub}` : a.label}

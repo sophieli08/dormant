@@ -1,4 +1,5 @@
 import { AppText } from '@/components/AppText';
+import { RevealWords } from '@/components/Reveal';
 import { desktopLayout, useDesktopLayout } from '@/constants/theme';
 import type { ComponentProps } from 'react';
 
@@ -10,8 +11,9 @@ type Props = Omit<ComponentProps<typeof AppText>, 'size' | 'weight'> & {
 export function Heading({ level = 1, mobileSize, ...props }: Props) {
   const desktop = useDesktopLayout();
   const pageSize = mobileSize < 28 ? 27 : 32;
+  // it comes in a word at a time (Reveal.tsx)
   return (
-    <AppText
+    <RevealWords
       {...props}
       accessibilityRole="header"
       aria-level={level}

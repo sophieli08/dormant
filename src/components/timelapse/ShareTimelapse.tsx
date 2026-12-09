@@ -77,6 +77,10 @@ export function ShareTimelapse({ sessionId, sequence, shared: sharedAtStart, onP
         // the upload failed (no connection?): try again
         (error || posting?.failed) && <Button title="Try posting again" icon="refresh" onPress={post} />
       )}
+      {/* TEMP (dev only): re-post from the photos on this device, replacing the posted video */}
+      {__DEV__ && shared && progress === null && !!sequence?.frames.length && (
+        <Button outline title={`Replace posted video (${sequence.frames.length} photos here)`} icon="refresh" onPress={post} />
+      )}
       <ErrorMessage error={error} />
     </View>
   );

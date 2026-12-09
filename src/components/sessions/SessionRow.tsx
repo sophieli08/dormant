@@ -37,7 +37,7 @@ export function SessionRow({ session, compact = false, friendName }: { session: 
         <AppText weight="bold" size={compact ? 15 : 16} numberOfLines={compact ? 1 : 2}>
           {placesLabel(session)}
         </AppText>
-        <AppText weight="medium" size={compact ? 13 : 18} color={compact ? colors.mutedStrong : colors.forest}>
+        <AppText weight="medium" size={compact ? 13 : 18} color={colors.mutedStrong}>
           {sessionDuration(session)} · {when}
         </AppText>
         {session.topics.length > 0 && <TopicChips topics={session.topics} size={compact ? 12 : 13} />}

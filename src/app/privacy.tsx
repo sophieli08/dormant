@@ -9,7 +9,7 @@ import { Linking, View } from 'react-native';
 // everyone, logged in or not (it's outside both of the root layout's guards). Keep it true: when
 // dormant starts keeping something new, or sends something to another service, say so here and
 // change the date.
-const UPDATED = 'December 8, 2026';
+const UPDATED = 'December 9, 2026';
 const CONTACT = 'lisop000@gmail.com';
 
 const SECTIONS: { title: string; body: string[] }[] = [
@@ -46,6 +46,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       'Supabase stores your account and everything above, and handles logging in.',
       'Vercel hosts the website.',
       'When you search for a song, the search goes to Apple’s iTunes Search. When you search for a GIF, the search goes to Giphy. When you type a study spot’s address, it’s looked up on OpenStreetMap. These services see the search, not who you are.',
+      'If you report someone or something they posted, we keep the report and a copy of what was reported so the dormant team can review it. If you block someone, we keep who you blocked so we can keep them away from you.',
       'If posting a timelapse fails, we save a short technical report (your browser or phone model, storage space, and what went wrong) to fix the problem.',
     ],
   },
@@ -53,8 +54,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: 'Deleting your data',
     body: [
       'You can unshare a timelapse, delete a comment or unsend a message at any time.',
-      'Deleting your account (Profile → Delete account) deletes your profile, sessions, posts, messages, comments, reactions, plans and friendships. Study spots and groups you created stay for the people who use them, without your name.',
-      `Photos and timelapse videos you uploaded are kept in storage after your account is deleted until we erase them: email ${CONTACT} and we will. You can also email us to ask what we keep about you, or about anything else to do with your data.`,
+      'Deleting your account (Profile → Delete account) deletes your profile, profile photos, sessions, timelapses (photos and videos), posts, messages, comments, reactions and friendships. Study spots and groups you created stay for the people who use them, without your name, and so do photos you added to a study spot.',
+      `You can also email ${CONTACT} to ask what we keep about you, or about anything else to do with your data.`,
     ],
   },
   {

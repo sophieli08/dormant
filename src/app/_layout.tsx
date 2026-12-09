@@ -3,6 +3,7 @@ import '@/lib/newIcon'; // first: checks what was saved before anything else sav
 import { PaletteContext, useAccountPalette, useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
 import { Onboarding, onReplayOnboarding } from '@/components/onboarding/Onboarding';
+import { usePushNotifications } from '@/lib/push';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -215,6 +216,9 @@ function RootStack() {
     return () => clearTimeout(t);
   }, [onboarded, afterOnboarding]);
 
+  // the iOS app: pushes for messages, comments, requests (push.native.ts); asked once onboarding is done
+  usePushNotifications(user && profile.data?.onboarded ? user.id : undefined);
+
   if (user && profile.data && !profile.data.username && !profile.loading) {
     return <ChooseUsername onDone={profile.reload} />;
   }
@@ -256,6 +260,8 @@ function RootStack() {
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="spot-pitches" />
+        <Stack.Screen name="reports" />
+        <Stack.Screen name="blocked" />
         <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
         <Stack.Screen name="messages/index" />
         <Stack.Screen name="messages/[id]" />

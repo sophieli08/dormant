@@ -14,7 +14,8 @@ export const FRAME_HEIGHT = 960;
 export type StoredFrame = { read: () => Promise<Blob> };
 export type FrameRef = Blob | string | StoredFrame;
 export async function frameData(frame: FrameRef): Promise<Blob | string> {
-  return typeof frame === 'string' || frame instanceof Blob ? frame : frame.read();
+  // (a video file made in the iOS app has no read(): it's passed on as it is, video.native.ts)
+  return typeof frame === 'string' || frame instanceof Blob || typeof (frame as { read?: unknown }).read !== 'function' ? frame as Blob | string : frame.read();
 }
 
 // The cover of a posted video: the photo shown until the video plays, in the feed and on cards. It
@@ -48,6 +49,17 @@ export type FrameSequence = { frames: FrameRef[]; fps: number; spanMs?: number }
 const LONGEST_MS = 3 * 60 * 60 * 1000;
 export function playbackSeconds(spanMs: number) {
   return 5 + 25 * Math.sqrt(Math.min(spanMs, LONGEST_MS) / LONGEST_MS);
+}
+
+/** About how many seconds this session's timelapse plays (a song's part is that long). From the
+ *  photos when they're here; otherwise from how long the session ran, as the video is made. */
+export function timelapseSeconds(media: TimelapseMedia | null | undefined, session: { startedAt: string; endedAt: string | null; pausedSeconds: number }) {
+  if (media && 'frames' in media && media.frames.length > 1) {
+    if (media.spanMs) return playbackSeconds(media.spanMs);
+    return media.frames.length / media.fps; // already picked for playback (a posted one)
+  }
+  const end = session.endedAt ? new Date(session.endedAt).getTime() : Date.now();
+  return playbackSeconds(Math.max(0, end - new Date(session.startedAt).getTime() - session.pausedSeconds * 1000));
 }
 
 /** The photos to play (and to make the video from): evenly picked, so the video lasts
@@ -110,3 +122,8 @@ export async function* decodedFrames(sequence: FrameSequence, start = 0, loop = 
     pending.forEach((p) => { void p.then((picture) => picture?.close()); });
   }
 }
+
+// Your other device's photos of a session, kept aside on this one while it watches (frameSync.ts),
+// under this key instead of the session's own
+export const STAGED = 'staged-';
+export const stagedKey = (sessionId: string) => `${STAGED}${sessionId}`;

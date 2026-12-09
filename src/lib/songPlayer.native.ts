@@ -6,7 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { useSyncExternalStore } from 'react';
-import { previewFrom, previewStart } from './songs';
+import { previewEnd, previewFrom, previewStart } from './songs';
 import { isVisible, onVisibilityChange } from './visibility';
 
 const SOUND_KEY = 'dormant.songSound';
@@ -39,7 +39,7 @@ let needsStart = false;
 function player() {
   if (!audio) {
     setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' }).catch(() => {});
-    audio = createAudioPlayer(null);
+    audio = createAudioPlayer(null, { updateInterval: 100 }); // often enough to loop a part on time
     audio.addListener('playbackStatusUpdate', (status) => {
       if (status.playing !== state.playing) set({ playing: status.playing });
       if (status.isLoaded && seekWhenLoaded !== null) {
@@ -47,8 +47,10 @@ function player() {
         seekWhenLoaded = null;
         audio?.seekTo(at).catch(() => {});
       }
-      // the preview ended: again from its start (the website loops the same way)
-      if (status.didJustFinish && state.url && state.soundOn && isVisible()) tryPlay(true);
+      // the part ended (its end, or the preview's): again from its start, like the timelapse it goes with
+      const end = state.url ? previewEnd(state.url) : null;
+      const pastEnd = end !== null && status.playing && status.currentTime >= end;
+      if ((status.didJustFinish || pastEnd) && state.url && state.soundOn && isVisible()) tryPlay(true);
     });
   }
   return audio;

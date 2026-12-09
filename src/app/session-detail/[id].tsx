@@ -1,3 +1,4 @@
+import { timelapseSeconds } from '@/lib/timelapseMedia';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
 import { BackButton, goBack } from '@/components/IconButton';
@@ -52,7 +53,7 @@ export default function SessionDetail() {
 }
 
 // The session's song, after posting too: add one, change it or take it off. Saves right away.
-function SessionSong({ sessionId }: { sessionId: string }) {
+function SessionSong({ sessionId, partSeconds }: { sessionId: string; partSeconds: number }) {
   const [song, setSong] = useState<Song | null>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
@@ -83,7 +84,7 @@ function SessionSong({ sessionId }: { sessionId: string }) {
   if (song === undefined) return null; // loading
   return (
     <>
-      <SongPicker song={song} onChange={change} disabled={saving} autoplay />
+      <SongPicker song={song} onChange={change} disabled={saving} autoplay partSeconds={partSeconds} />
       <ErrorMessage error={error} />
     </>
   );
@@ -258,7 +259,7 @@ function Details({ session, onSaved }: { session: StudySession; onSaved: (s: Stu
           <Caption form editable sessionId={session.id} caption={session.caption} onSaved={(caption) => onSaved({ ...session, caption })} />
         </>
       )}
-      <SessionSong sessionId={session.id} />
+      <SessionSong sessionId={session.id} partSeconds={timelapseSeconds(media, session)} />
       {media && (
         <>
           <ShareTimelapse sessionId={session.id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />

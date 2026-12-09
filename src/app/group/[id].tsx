@@ -36,8 +36,9 @@ import type { Group, GroupJoinMode, GroupMember, GroupSession, HoursRange } from
 import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View, Platform } from 'react-native';
+import { ComponentProps, type ComponentRef, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
+import { scrollToChild } from '@/lib/scrollIntoView';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View, Platform } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 import { attempt } from '@/lib/attempt';
 
@@ -208,6 +209,9 @@ export default function GroupPage() {
   // anything that changes the group, then reload it
   // one owner action at a time: a double tap would send it twice, and the second one fails
   const running = useRef(false);
+  // the faces at the top scroll down to People (the iOS app: scrollToChild)
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const peopleCard = useRef<ComponentRef<typeof View>>(null);
   async function run(action: () => Promise<unknown>) {
     if (running.current) return;
     running.current = true;
@@ -329,7 +333,7 @@ export default function GroupPage() {
   const streakDays = streak.data?.days ?? 0;
 
   return (
-    <Screen scroll style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll scrollRef={page} style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
       <BackButton fallback="/friends" />
 
       {/* who the group is */}
@@ -393,7 +397,10 @@ export default function GroupPage() {
           <Pressable
             onPress={() => {
               setAllPeople(true); // the faces stand for everyone: show the whole list
-              requestAnimationFrame(() => Platform.OS === 'web' && document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+              requestAnimationFrame(() => {
+                if (Platform.OS === 'web') document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                else scrollToChild(page.current, peopleCard.current);
+              });
             }}
             accessibilityRole="button"
             accessibilityLabel={`${members.length} in the group, ${invited.length} invited. See everyone.`}
@@ -582,7 +589,7 @@ export default function GroupPage() {
       {member && group.canInvite && <GroupLinkCard group={group} />}
 
       {/* who's in it (the faces at the top scroll here: nativeID is the element's id on the web) */}
-      <View nativeID="group-people" style={{ scrollMarginTop: 16 } as object}>
+      <View ref={peopleCard} nativeID="group-people" style={{ scrollMarginTop: 16 } as object}>
       <Card title={<CardTitle text="People" count={members.length + invited.length} />}>
         {(allPeople ? [...members, ...invited] : [...members, ...invited].slice(0, PEOPLE_PREVIEW)).map((m, i) => (
           <Fragment key={m.id}>

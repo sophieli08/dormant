@@ -1,5 +1,6 @@
 import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
+import { ReportSheet } from '@/components/ReportSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -87,6 +88,7 @@ export default function Chat() {
     .filter((m) => changed[m.id] !== 'deleted')
     .map((m) => (changed[m.id] === 'unsent' ? { ...m, unsent: true, body: null, gif: null } : m));
   const first = person.data?.name.split(' ')[0] ?? '';
+  const [reporting, setReporting] = useState<Message | null>(null);
   const now = studying.data?.find((f) => f.id === id);
   if (latest.data && knownIds === null) setKnownIds(new Set(latest.data.map((m) => m.id)));
   const newSinceAway = awayFrom === null ? 0 : messages.filter((m, i) => i >= awayFrom && !m.fromMe).length;
@@ -292,6 +294,12 @@ export default function Chat() {
         onClose={() => setMenuFor(null)}
         onUnsend={(m) => change(m, 'unsent')}
         onDelete={(m) => change(m, 'deleted')}
+        onReport={setReporting}
+      />
+      <ReportSheet
+        target={reporting ? { kind: 'message', userId: id, name: person.data?.name ?? 'this person', itemId: reporting.id, snapshot: reporting.body ?? reporting.gif?.title ?? undefined } : null}
+        onClose={() => setReporting(null)}
+        onBlocked={() => router.back()}
       />
       <GifSheet
         visible={pickingGif}

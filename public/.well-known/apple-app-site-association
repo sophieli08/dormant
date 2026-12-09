@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["6LXY9LFRRK.com.trydormant.app"],
+        "components": [
+          { "/": "/add-friend/*", "comment": "friend invites and QR codes" },
+          { "/": "/join/*", "comment": "group invite links" },
+          { "/": "/post/*", "comment": "a shared timelapse" },
+          { "/": "/person/*" },
+          { "/": "/spot/*" }
+        ]
+      }
+    ]
+  }
+}

@@ -11,6 +11,7 @@ import { Crowned, isLeader } from '@/components/Crown';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Button } from '@/components/Button';
 import { BackButton } from '@/components/IconButton';
+import { usePersonSafety } from '@/components/ReportSheet';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { AllTimeView } from '@/components/sessions/AllTimeView';
@@ -73,6 +74,11 @@ export default function PersonPage() {
   const reloads = [week.reload, month.reload, all.reload, reloadFeed, studying.reload];
   useLiveSessions(() => reloads.forEach((r) => r()));
 
+  // ⋯: report or block them (blocking unfriends you, so the page sends you to Add friend)
+  const safety = usePersonSafety(id, person?.name ?? 'this person', (blocked) => {
+    if (blocked) router.replace({ pathname: '/add-friend/[id]', params: { id } });
+  });
+
   if (!person || !friends) {
     return (
       <Screen style={{ paddingTop: 8 }}>
@@ -91,7 +97,12 @@ export default function PersonPage() {
 
   return (
     <Screen scroll style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <BackButton />
+      <View style={styles.topRow}>
+        <BackButton />
+        {safety.button}
+      </View>
+      {safety.sheets}
+      <ErrorMessage error={safety.error} />
 
       {/* who: photo, name, @username, and where they are right now */}
       <View style={styles.header}>
@@ -159,5 +170,6 @@ export default function PersonPage() {
 }
 
 const useStyles = makeStyles((colors) => ({
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
 }));

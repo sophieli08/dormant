@@ -10,9 +10,11 @@ import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import type { FeedPost, PostComment } from '@/types';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
+import { scrollToChild } from '@/lib/scrollIntoView';
 import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle, Platform } from 'react-native';
 import { attempt } from '@/lib/attempt';
 import { isComputer } from '@/lib/device';
+import { blockPerson, PersonSafetySheet, ReportSheet } from '@/components/ReportSheet';
 
 // Just what the comments need from a post
 export type CommentsPost = { session: Pick<FeedPost['session'], 'id'>; author: Pick<FeedPost['author'], 'id' | 'name' | 'isYou'> };
@@ -42,6 +44,8 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
   const [opened, setOpened] = useState<Set<string>>(new Set()); // threads unfolded
   const [liked, setLiked] = useState<Record<string, boolean>>({}); // your taps since the last load
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const rows = useRef(new Map<string, ComponentRef<typeof View>>()); // the iOS app scrolls to one by its view
   const list = comments.data ?? [];
   const top = list.filter((c) => !c.parentId);
   const repliesTo = (id: string) => list.filter((c) => c.parentId === id);
@@ -54,6 +58,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
     if (!target) return;
     const frame = requestAnimationFrame(() => {
       if (Platform.OS === 'web') document.getElementById(`comment-${target.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      else scrollToChild(scroller.current, rows.current.get(target.id) ?? null, 'center');
     });
     const timer = setTimeout(() => setFlash(false), 2200);
     return () => {
@@ -79,6 +84,18 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
     }, () => {
       setPosting(false);
     });
+  }
+
+  // hold someone else's comment: report it or block them (and delete it, on your own post)
+  const [menuFor, setMenuFor] = useState<PostComment | null>(null);
+  const [reporting, setReporting] = useState<PostComment | null>(null);
+  const [shownMenu, setShownMenu] = useState<PostComment | null>(null); // still shown while it slides away
+  if (menuFor && menuFor !== shownMenu) setShownMenu(menuFor);
+  const menuComment = menuFor ?? shownMenu;
+
+  function hold(c: PostComment) {
+    if (c.isYou) return remove(c);
+    setMenuFor(c);
   }
 
   async function remove(c: PostComment) {
@@ -117,11 +134,17 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
     // "♥ by Ryan": the poster liked it (your own like counts too once you tap, on your own post it's just the red heart)
     const byCreator = creator && c.likedByCreator;
     return (
-      <View key={c.id} nativeID={`comment-${c.id}`} style={[styles.row, flash && c.id === highlight && styles.flash]}>
+      <View
+        key={c.id}
+        ref={(node) => {
+          if (node) rows.current.set(c.id, node);
+          else rows.current.delete(c.id);
+        }}
+        nativeID={`comment-${c.id}`} style={[styles.row, flash && c.id === highlight && styles.flash]}>
         <PersonAvatar id={c.author.id} name={c.author.name} source={c.author.avatar} isYou={c.isYou} size={isReply ? 26 : 34} plain />
         <Pressable
-          onLongPress={c.canDelete ? () => remove(c) : undefined}
-          accessibilityHint={c.canDelete ? 'Hold to delete' : undefined}
+          onLongPress={() => hold(c)}
+          accessibilityHint={c.isYou ? 'Hold to delete' : c.canDelete ? 'Hold to delete or report' : 'Hold to report'}
           style={{ flex: 1, gap: 3 }}
         >
           <AppText size={13} color={colors.mutedStrong}>
@@ -171,8 +194,30 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
 
   return (
     <>
+      {menuComment && (
+        <PersonSafetySheet
+          visible={!!menuFor}
+          name={menuComment.author.name}
+          title="Comment"
+          blocked={false}
+          reportLabel="Report this comment"
+          onDelete={menuComment.canDelete ? () => remove(menuComment) : undefined}
+          deleteLabel="Delete comment"
+          onReport={() => setReporting(menuComment)}
+          onBlock={() => {
+            blockPerson(menuComment.author.id, menuComment.author.name).then((done) => done && comments.reload(), (e) => setError(e as Error));
+          }}
+          onUnblock={() => {}}
+          onClose={() => setMenuFor(null)}
+        />
+      )}
+      <ReportSheet
+        target={reporting ? { kind: 'comment', userId: reporting.author.id, name: reporting.author.name, itemId: reporting.id, snapshot: reporting.body } : null}
+        onClose={() => setReporting(null)}
+        onBlocked={() => comments.reload()}
+      />
       <View style={scrollStyle}>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 16, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={{ gap: 16, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
           {header}
           {comments.error ? (
             <ErrorMessage error={comments.error} onRetry={comments.reload} />

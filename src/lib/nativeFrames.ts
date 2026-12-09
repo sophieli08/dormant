@@ -108,6 +108,12 @@ export async function readFrames(sessionId: string): Promise<FrameSequence> {
   };
 }
 
+/** The newest photo's link, or null (the live picture for your other device: handoffPreview.native.ts). */
+export function newestFrameUri(sessionId: string): string | null {
+  const list = times(sessionId);
+  return list.length ? photo(sessionId, list[list.length - 1]).uri : null;
+}
+
 const opened = new Set<string>();
 export const openThisVisit = (sessionId: string) => opened.has(sessionId);
 
@@ -142,27 +148,73 @@ export async function frameInfo(sessionId: string): Promise<{ count: number; las
   return { count: list.length, lastTime: list[list.length - 1], interval: meta?.interval ?? CAPTURE_MS, fps: meta?.fps ?? LEGACY_FPS };
 }
 
-export async function dropFramesUpTo(sessionId: string, end: number) {
+export async function dropFramesUpTo(sessionId: string, end: number, keep?: Set<number>) {
   const list = times(sessionId);
   const kept = list.filter((t) => {
-    if (t > end) return true;
+    if (t > end || keep?.has(t)) return true;
     remove(sessionId, t);
     return false;
   });
   list.splice(0, list.length, ...kept);
 }
 
-export async function writeImportedFrames(sessionId: string, rows: { time: number; blob: Blob }[], interval: number, fps: number) {
+export async function writeImportedFrames(sessionId: string, rows: { time: number; bytes: Uint8Array }[], interval: number, fps: number) {
   ensureFolder(sessionId);
   const list = times(sessionId);
   for (const row of rows) {
     const file = photo(sessionId, row.time);
     if (!file.exists) file.create();
-    file.write(new Uint8Array(await row.blob.arrayBuffer()));
+    file.write(row.bytes);
     if (!list.includes(row.time)) list.push(row.time);
   }
   list.sort((a, b) => a - b);
   writeMeta(sessionId, { interval, count: list.length, fps });
+}
+
+export async function frameTimes(sessionId: string): Promise<number[]> {
+  await flushCapture(sessionId);
+  return [...times(sessionId)];
+}
+
+export async function framesAfter(sessionId: string, after: number, limit: number): Promise<{ time: number; bytes: Uint8Array }[]> {
+  await flushCapture(sessionId);
+  const picked = times(sessionId).filter((t) => t > after).slice(0, limit);
+  const rows: { time: number; bytes: Uint8Array }[] = [];
+  for (const time of picked) {
+    try {
+      rows.push({ time, bytes: await photo(sessionId, time).bytes() });
+    } catch {
+      // thinned out meanwhile
+    }
+  }
+  return rows;
+}
+
+/** Moves every photo of one folder to another (see webFrames.ts). keep: only these times. */
+export async function moveFrames(from: string, to: string, keep?: Set<number>) {
+  await flushCapture(from);
+  const list = times(from);
+  if (!list.length) return;
+  ensureFolder(to);
+  const target = times(to);
+  const meta = readMeta(from);
+  for (const time of list) {
+    const file = photo(from, time);
+    if (keep && !keep.has(time)) continue;
+    const dest = photo(to, time);
+    try {
+      if (dest.exists) dest.delete();
+      file.move(dest);
+      if (!target.includes(time)) target.push(time);
+    } catch {
+      // gone meanwhile
+    }
+  }
+  target.sort((a, b) => a - b);
+  if (meta) writeMeta(to, { ...meta, count: target.length });
+  timesCache.delete(from);
+  const dir = folder(from);
+  if (dir.exists) dir.delete();
 }
 
 /** After another device's photos are in: one continuous timelapse (like webFrames' settleImport). */

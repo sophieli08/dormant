@@ -22,6 +22,8 @@ import type { TapPoint } from '@/components/timelapse/TimelapsePlayer';
 import { ReactionBar, useReactions } from './Reactions';
 import { ShareToGroupsSheet } from '@/components/groups/GroupSheets';
 import { ChatBubble } from '@/components/messages/MessagesButton';
+import { IconButton } from '@/components/IconButton';
+import { blockPerson, PersonSafetySheet, ReportSheet } from '@/components/ReportSheet';
 
 // commentsBelow: the post's own page, which shows the comments under it (no Comments button or sheet)
 export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { post: FeedPost; localTimelapse?: boolean; feedActive: boolean; commentsBelow?: boolean }) {
@@ -40,6 +42,12 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
   const caption = captioned && captioned.original === s.caption ? captioned.caption : s.caption;
   const [hearts, setHearts] = useState<HeartAt[]>([]); // one per double tap, where you tapped
   const media = useRef<ComponentRef<typeof View>>(null);
+  // someone else's post: ⋯ to report it or block them (then it's gone from here)
+  const [menu, setMenu] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const [blockError, setBlockError] = useState<Error>();
+  const blockedInSheet = useRef(false);
 
   // The session's song plays while its timelapse plays on screen, and stops once you scroll past
   const [showing, setShowing] = useState(false);
@@ -66,6 +74,8 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
     const y = box ? at.pageY - window.scrollY - box.top : 0;
     addHeart(x, y);
   }
+
+  if (blocked) return null;
 
   return (
     <View style={styles.card}>
@@ -99,8 +109,33 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
             <MatesLine mates={s.mates} />
           </View>
           <AppText size={12} color={colors.mutedStrong}>{post.ago}</AppText>
+          <View style={{ marginRight: -10, marginLeft: -6 }}>
+            <IconButton icon="ellipsis-horizontal" label="More" size={36} iconSize={18} onPress={() => setMenu(true)} />
+          </View>
+          <PersonSafetySheet
+            visible={menu}
+            name={post.author.name}
+            title="Timelapse"
+            blocked={false}
+            reportLabel="Report this timelapse"
+            onReport={() => setReporting(true)}
+            onBlock={() => {
+              blockPerson(post.author.id, post.author.name).then((done) => done && setBlocked(true), (e) => setBlockError(e as Error));
+            }}
+            onUnblock={() => {}}
+            onClose={() => setMenu(false)}
+          />
+          <ReportSheet
+            target={reporting ? { kind: 'post', userId: post.author.id, name: post.author.name, itemId: s.id, snapshot: caption ?? undefined } : null}
+            onClose={() => {
+              setReporting(false);
+              if (blockedInSheet.current) setTimeout(() => setBlocked(true), 350); // once the sheet has slid away
+            }}
+            onBlocked={() => { blockedInSheet.current = true; }}
+          />
         </View>
       )}
+      <ErrorMessage error={blockError} />
 
       {(shared || localTimelapse) && (
         <View ref={media}>

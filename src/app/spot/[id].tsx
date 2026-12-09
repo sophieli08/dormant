@@ -21,7 +21,7 @@ import Ionicons from '@/components/Ionicons';
 import { Icon, type IconName } from '@/components/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // Icon + label for each feature a spot can have (Ionicons like the rest of the app, plus a
@@ -111,7 +111,7 @@ export default function SpotDetail() {
     if (!spot) return;
     const q = encodeURIComponent(`${spot.address}, Philadelphia, PA`);
     // iPhones, iPads and Macs open Apple Maps; everything else, Google Maps
-    const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    const apple = Platform.OS === 'ios' || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent ?? '');
     Linking.openURL(apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
   }
 

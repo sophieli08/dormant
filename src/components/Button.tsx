@@ -43,7 +43,7 @@ export function Button({ title, onPress, icon, renderIcon, iconSize, big = false
       <View style={[styles.content, loading && { opacity: 0 }]} aria-hidden>
         {renderIcon ? renderIcon(glyphSize, textColor)
           : icon && <Ionicons name={icon} size={glyphSize} color={textColor} aria-hidden />}
-        <AppText weight="semibold" size={big ? 22 : 18} color={textColor} style={styles.desktopLabel}>
+        <AppText weight="semibold" size={16} color={textColor} style={styles.desktopLabel}>
           {title}
         </AppText>
       </View>

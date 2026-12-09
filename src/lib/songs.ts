@@ -52,12 +52,22 @@ export function artworkAt(song: Pick<Song, 'artwork'>, size: number) {
   return song.artwork?.replace(/\/\d+x\d+bb\.(jpg|png)$/, `/${size}x${size}bb.$1`) ?? null;
 }
 
-// Keep the cue with the preview URL so every post and session uses the same start.
+// Keep the part with the preview URL so every post and session uses the same one: "#t=12" starts at
+// 12 s and plays on; "#t=12,27" is the part from 12 s to 27 s (as long as the timelapse), which loops.
+// (A standard media fragment. Songs saved before parts had an end are just "#t=12".)
 export function previewStart(url: string) {
-  return Number(url.match(/#t=(\d+)$/)?.[1] ?? 0);
+  return Number(url.match(/#t=(\d+)(?:,\d+)?$/)?.[1] ?? 0);
 }
 
-export function previewFrom(url: string, seconds: number) {
+/** Where the part ends, in seconds (null = it plays to the end of the preview). */
+export function previewEnd(url: string): number | null {
+  const end = url.match(/#t=\d+,(\d+)$/)?.[1];
+  return end ? Number(end) : null;
+}
+
+/** The preview from `seconds`; with `length`, only that many seconds (the part that loops). */
+export function previewFrom(url: string, seconds: number, length?: number) {
   const source = url.split('#')[0];
+  if (length) return `${source}#t=${Math.max(0, seconds)},${Math.max(0, seconds) + Math.round(length)}`;
   return seconds > 0 ? `${source}#t=${seconds}` : source;
 }

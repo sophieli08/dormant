@@ -28,8 +28,8 @@ import { usePullToRefresh } from '@/lib/usePullToRefresh';
 import type { Friend, FriendActivity } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View, Platform } from 'react-native';
+import { type ComponentRef, Fragment, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View, Platform } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 
 const PREVIEW = 3; // friends (and comments) shown before "See all"
@@ -111,11 +111,14 @@ export default function Friends() {
   const focused = useIsFocused();
   // The profile banner and groups above the target can grow on the first load.
   const layoutReady = !meApi.loading && !groupsApi.loading;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null); // the iOS app scrolls with this
+  const studyingY = useRef<number | null>(null); // where "Now studying" is in the page
   useEffect(() => {
     if (!focused || section !== 'now-studying' || !layoutReady) return;
     const frame = requestAnimationFrame(() => {
       setShowAll(true);
-      if (Platform.OS === 'web') document.getElementById('now-studying')?.scrollIntoView({ block: 'start' }); // TODO(iOS): scroll with a ref
+      if (Platform.OS === 'web') document.getElementById('now-studying')?.scrollIntoView({ block: 'start' });
+      else if (studyingY.current != null) scrollRef.current?.scrollTo({ y: Math.max(0, studyingY.current - 8), animated: true });
       router.setParams({ section: undefined });
     });
     return () => cancelAnimationFrame(frame);
@@ -125,7 +128,7 @@ export default function Friends() {
   const hasMore = (studying?.length ?? 0) > PREVIEW;
 
   return (
-    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
+    <Screen scroll tab style={{ paddingTop: 12 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing} scrollRef={scrollRef}>
       <View style={styles.header}>
         <Heading mobileSize={size.logo}>Friends</Heading>
         <PillButton
@@ -189,6 +192,7 @@ export default function Friends() {
       {/* Now studying */}
       <Card
         id="now-studying"
+        onLayout={(y) => { studyingY.current = y; }}
         title={
           <AppText weight="bold" size={18}>
             Now studying{' '}
@@ -273,10 +277,10 @@ export default function Friends() {
 }
 
 // White rounded card with a title row (and an optional button on the right)
-function Card({ id, title, action, children }: { id?: string; title: ReactNode; action?: ReactNode; children: ReactNode }) {
+function Card({ id, title, action, children, onLayout }: { id?: string; title: ReactNode; action?: ReactNode; children: ReactNode; onLayout?: (y: number) => void }) {
   const styles = useStyles();
   return (
-    <View nativeID={id} style={styles.card}>
+    <View nativeID={id} style={styles.card} onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}>
       <View style={styles.titleRow}>
         {title}
         {action}

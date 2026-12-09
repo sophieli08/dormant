@@ -41,7 +41,8 @@ function PlayButton({ song, preview }: { song: Song; preview: ReturnType<typeof 
 // After a session ends (the recap, before Done): "Add a song", like Latent. Optional: with no song
 // picked, Done just closes. `song` is the pick so far; the recap saves it when you tap Done.
 // autoplay: the session's page plays its song when it opens.
-export function SongPicker({ song, onChange, disabled = false, autoplay = false }: { song: Song | null; onChange: (song: Song | null) => void; disabled?: boolean; autoplay?: boolean }) {
+// partSeconds: how long the session's timelapse plays (the song's part is that long)
+export function SongPicker({ song, onChange, disabled = false, autoplay = false, partSeconds }: { song: Song | null; onChange: (song: Song | null) => void; disabled?: boolean; autoplay?: boolean; partSeconds?: number }) {
   const colors = useColors();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -81,7 +82,7 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
           </Pressable>
         </View>
         {song.preview && (
-          <SongStartPicker song={{ ...song, preview: song.preview }} open={choosingStart} disabled={disabled}
+          <SongStartPicker song={{ ...song, preview: song.preview }} open={choosingStart} disabled={disabled} partSeconds={partSeconds}
             onOpen={() => { stopSong(PICKER); setChoosingStart(true); }}
             onClose={() => setChoosingStart(false)}
             onSave={(url) => { onChange({ ...song, preview: url }); setChoosingStart(false); }} />

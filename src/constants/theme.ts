@@ -152,15 +152,15 @@ export function heroNumber(_size: number, { timer = false } = {}): TextStyle {
   return timer ? { fontVariant: ['tabular-nums'] } : {};
 }
 
-// Shared sizes for captions, labels, body copy and controls. Larger display values
-// remain proportional so timers and charts can still fit their available width.
+// The app's four text sizes. Every size asked for (AppText's size, inputs' textSize) lands on one:
+// small for captions, times and badges; body for anything you read or tap; title for headings and
+// big numbers on cards; display only for the hero numbers (the timer, the locked-in clock).
+export const TYPE = { small: 13, body: 16, title: 24, display: 52 } as const;
 export function textSize(n: number) {
-  if (n <= 11) return 11;
-  if (n <= 13) return 12;
-  if (n <= 15) return 14;
-  if (n <= 18) return 16;
-  if (n <= 20) return 18;
-  return Math.round(n * 0.9);
+  if (n <= 14) return TYPE.small;
+  if (n <= 20) return TYPE.body;
+  if (n <= 40) return TYPE.title;
+  return TYPE.display;
 }
 
 export function textLeading(px: number) {
