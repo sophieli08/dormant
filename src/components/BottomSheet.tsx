@@ -76,7 +76,7 @@ export function BottomSheet({ visible, title, onClose, children }: Props) {
         <Reanimated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdropStyle]}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
         </Reanimated.View>
-        <Reanimated.View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }, desktop && styles.dialog, sheetStyle]}>
+        <Reanimated.View style={[styles.sheet, { paddingBottom: keyboard ? 16 : Math.max(insets.bottom, 16) /* the keyboard covers the home bar */ }, desktop && styles.dialog, sheetStyle]}>
           {!desktop && <View style={styles.handle} />}
           <AppText weight="bold" size={22} style={{ marginBottom: 14 }}>
             {title}

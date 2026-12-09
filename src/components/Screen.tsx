@@ -1,11 +1,12 @@
 import { desktopLayout, screenPadding, spacing, useColors, useDesktopLayout } from '@/constants/theme';
 import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { tap } from '@/lib/haptics';
+import { useKeyboardInset } from '@/lib/keyboard';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
 import { ComponentRef, ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = {
   children: ReactNode;
@@ -30,6 +31,11 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
     ? { width: '100%', maxWidth: desktopLayout[desktopWidth], alignSelf: 'center', gap: desktopLayout.gap }
     : undefined;
   const scrollView = useRef<ComponentRef<typeof ScrollView>>(null);
+  // iPhone app: a screen with a text box at the bottom (a chat, a post's comments) stops above the
+  // keyboard (the website does this in keyboard.ts). The bottom edge already keeps clear of the home bar.
+  const keyboard = useKeyboardInset();
+  const insets = useSafeAreaInsets();
+  const keyboardGap = Platform.OS === 'web' ? 0 : Math.max(0, keyboard - (tab ? 0 : insets.bottom));
   const pull = useSharedValue(0);
   const [pulling, setPulling] = useState(false);
   const refresh = useRef({ onRefresh, refreshing });
@@ -90,6 +96,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets // iPhone app: scrolls what you're typing into view above the keyboard
             refreshControl={nativePull ? (
               <RefreshControl
                 refreshing={refreshing}
@@ -104,7 +111,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             {children}
           </Reanimated.ScrollView>
         ) : (
-          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: spacing.section }, style, desktopFrame]}>{children}</View>
+          <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: spacing.section }, style, desktopFrame, keyboardGap > 0 && { marginBottom: keyboardGap }]}>{children}</View>
         )}
         {webPull && (
           <Reanimated.View
