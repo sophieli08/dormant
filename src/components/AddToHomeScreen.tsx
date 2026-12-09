@@ -7,7 +7,7 @@ import { makeStyles, squircle, useColors } from '@/constants/theme';
 import Ionicons from '@/components/Ionicons';
 import { needsNewIconNote, newIconNoteSeen } from '@/lib/newIcon';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, View, Platform } from 'react-native';
 
 // "Put dormant on your home screen": on phones only, so it opens like an app
 // instead of typing the link. Android Chrome can add it in one tap (public/index.html keeps its
@@ -100,6 +100,7 @@ function AddCard({ onHide }: { onHide?: () => void }) {
   const [steps, setSteps] = useState(false); // the "how to" sheet
 
   useEffect(() => {
+    if (Platform.OS !== 'web') return; // the iOS app is already installed (and never shows this)
     const ready = () => setPrompt(window.__installPrompt);
     const installed = () => setShow(false);
     window.addEventListener('installpromptready', ready);

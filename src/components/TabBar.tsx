@@ -9,7 +9,7 @@ import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@/components/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, View, Platform } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Reanimated, { SharedValue, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -198,8 +198,9 @@ function Tab({
 
 const useStyles = makeStyles((colors) => ({
   // pinned to the browser window (fixed), not the app's box: if anything ever makes a page's box
-  // taller than the window, the bar still sits at the bottom of the screen, never below it
-  wrap: { position: 'fixed' as 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10 },
+  // taller than the window, the bar still sits at the bottom of the screen, never below it.
+  // (The iOS app has no 'fixed': there the tabs' box is the screen, so 'absolute' is the same.)
+  wrap: { position: Platform.OS === 'web' ? ('fixed' as 'absolute') : 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10 },
   column: { alignItems: 'center', gap: 8 },
   shadow: { borderRadius: 999, ...glassShadow },
   pill: {

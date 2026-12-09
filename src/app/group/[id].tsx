@@ -40,7 +40,7 @@ import Ionicons from '@/components/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentProps, Fragment, ReactNode, useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View, Platform } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 import { attempt } from '@/lib/attempt';
 
@@ -401,7 +401,7 @@ export default function GroupPage() {
           <Pressable
             onPress={() => {
               setAllPeople(true); // the faces stand for everyone: show the whole list
-              requestAnimationFrame(() => document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+              requestAnimationFrame(() => Platform.OS === 'web' && document.getElementById('group-people')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
             }}
             accessibilityRole="button"
             accessibilityLabel={`${members.length} in the group, ${invited.length} invited. See everyone.`}

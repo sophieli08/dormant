@@ -5,7 +5,7 @@ import { PersonLink, profileHref, profileLabel } from '@/components/PersonLink';
 import { useColors } from '@/constants/theme';
 import { useRecording } from '@/lib/recording';
 import { router } from 'expo-router';
-import { Image, ImageSourcePropType, View } from 'react-native';
+import { Image, ImageSourcePropType, Platform, View } from 'react-native';
 import { hasNoPhoto, Initials } from '@/components/Initials';
 
 type Props = {
@@ -48,10 +48,11 @@ export function PersonAvatar({ id, source, name, size = 44, online = false, isYo
         router.push(profileHref(person), { inTransition: true });
       }}>
         {/* its own layer, above the glass: inside a sideways scroller (mutual friends, the Messages
-            strip) Safari otherwise paints the glass's blur over the photo itself */}
+            strip) Safari otherwise paints the glass's blur over the photo itself. A browser-only fix: the
+            iOS app's transforms have no translateZ, and its glass never covers what's inside it */}
         {hasNoPhoto(source)
           ? <Initials name={name} colorKey={id} size={photo} />
-          : <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2, zIndex: 1, transform: 'translateZ(0)' }} />}
+          : <Image source={source} style={{ width: photo, height: photo, borderRadius: photo / 2, zIndex: 1, ...(Platform.OS === 'web' && { transform: 'translateZ(0)' }) }} />}
       </GlassButton>
       {/* outside the glass, so the ring doesn't clip it */}
       {online && (

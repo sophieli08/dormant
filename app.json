@@ -4,19 +4,98 @@
     "slug": "dormant",
     "version": "1.0.0",
     "scheme": "dormant",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.trydormant.app",
       "buildNumber": "1",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "web": {
       "output": "single"
     },
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-asset",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Dormant doesn't record sound: timelapses are silent.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Dormant uses the camera to record a timelapse of your study session, and to take photos for your profile, your groups and the study spots you suggest.",
+          "microphonePermission": "Dormant doesn't record sound: timelapses are silent."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Dormant lets you choose photos for your profile, your groups and the study spots you suggest.",
+          "cameraPermission": "Dormant uses the camera to record a timelapse of your study session, and to take photos for your profile, your groups and the study spots you suggest.",
+          "microphonePermission": "Dormant doesn't record sound: timelapses are silent."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dormant uses your location while it's open to suggest the study spot you're at and to end your session when you leave it.",
+          "locationAlwaysAndWhenInUsePermission": "Dormant only uses your location while it's open, to suggest the study spot you're at and end your session when you leave it.",
+          "locationAlwaysPermission": "Dormant only uses your location while it's open, to suggest the study spot you're at and end your session when you leave it.",
+          "locationFullAccuracyPermission": "Dormant uses your precise location to tell which study spot you're at.",
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Dormant adds the study plans you join to your calendar.",
+          "remindersPermission": "Dormant doesn't use your reminders."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash.png",
+          "imageWidth": 120,
+          "resizeMode": "contain",
+          "backgroundColor": "#E8ECE3",
+          "dark": {
+            "image": "./assets/images/splash-dark.png",
+            "backgroundColor": "#0F1A16"
+          }
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9f3b008d-1e5f-4e0a-9d33-a07d3f345cb9"
+      }
+    },
+    "owner": "sophieli08"
   }
 }

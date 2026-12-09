@@ -3,7 +3,7 @@ import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { confirmStore } from '@/lib/confirm';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View, Platform } from 'react-native';
 
 // Words that undo or remove something: the button is red
 const DESTRUCTIVE = /^(delete|remove|end|discard|decline|leave|log out|cancel plan|cancel request)/i;
@@ -16,7 +16,7 @@ export function ConfirmDialog() {
   const request = useSyncExternalStore(confirmStore.subscribe, confirmStore.get, () => null);
 
   useEffect(() => {
-    if (!request) return;
+    if (!request || Platform.OS !== 'web') return; // the iOS app: buttons (and onRequestClose) only
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') confirmStore.answer(false);
       if (e.key === 'Enter') confirmStore.answer(true);

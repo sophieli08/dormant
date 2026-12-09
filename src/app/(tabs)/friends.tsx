@@ -31,7 +31,7 @@ import type { Friend, FriendActivity } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View, Platform } from 'react-native';
 import { CountingMinutes } from '@/components/CountingMinutes';
 
 const PREVIEW = 3; // friends (and comments) shown before "See all"
@@ -121,7 +121,7 @@ export default function Friends() {
     if (!focused || section !== 'now-studying' || !layoutReady) return;
     const frame = requestAnimationFrame(() => {
       setShowAll(true);
-      document.getElementById('now-studying')?.scrollIntoView({ block: 'start' });
+      if (Platform.OS === 'web') document.getElementById('now-studying')?.scrollIntoView({ block: 'start' }); // TODO(iOS): scroll with a ref
       router.setParams({ section: undefined });
     });
     return () => cancelAnimationFrame(frame);

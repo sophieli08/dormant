@@ -10,7 +10,7 @@ import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import type { FeedPost, PostComment } from '@/types';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle, Platform } from 'react-native';
 import { attempt } from '@/lib/attempt';
 import { isComputer } from '@/lib/device';
 
@@ -53,7 +53,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
   useEffect(() => {
     if (!target) return;
     const frame = requestAnimationFrame(() => {
-      document.getElementById(`comment-${target.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      if (Platform.OS === 'web') document.getElementById(`comment-${target.id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     const timer = setTimeout(() => setFlash(false), 2200);
     return () => {

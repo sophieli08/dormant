@@ -7,6 +7,7 @@
 // Before that first tap a song that tries to start waits, and starts with the tap.
 import { previewFrom, previewStart } from './songs';
 import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 
 const SOUND_KEY = 'dormant.songSound';
 
@@ -70,8 +71,12 @@ function unlock() {
   });
 }
 function listenForTap() {
+  if (Platform.OS !== 'web') return;
   if (typeof window === 'undefined') return;
-  ['pointerdown', 'keydown', 'touchend'].forEach((e) => window.addEventListener(e, unlock, true));
+
+  ['pointerdown', 'keydown', 'touchend'].forEach((e) =>
+    window.addEventListener(e, unlock, true)
+  );
 }
 listenForTap();
 

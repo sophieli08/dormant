@@ -25,6 +25,8 @@ import { every } from './ticker';
 import { cameraStream } from './webCamera';
 import { dropFramesUpTo, frameInfo, readFrames, settleImport, writeImportedFrames } from './webFrames';
 import { flushCapture } from './webRecorder';
+import { isVisible, onVisibilityChange } from './visibility';
+import { Platform } from 'react-native';
 
 const PREVIEW_EVERY = 1000;
 const LIVE_FOR = 6000;              // no picture for this long: the other device stopped recording
@@ -34,12 +36,17 @@ const PREVIEW_W = 210;
 const PREVIEW_H = 280;
 const BATCH = 30;                   // photos written to storage at a time while bringing them over
 
+// A random id. The iOS app (Hermes) has no global crypto: Math.random there.
+function randomId() {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
 // This browser, remembered: two tabs in it share their photos (one IndexedDB)
 function thisBrowser() {
   try {
     let id = localStorage.getItem('dormant.deviceId');
     if (!id) {
-      id = crypto.randomUUID();
+      id = randomId();
       localStorage.setItem('dormant.deviceId', id);
     }
     return id;
@@ -47,9 +54,11 @@ function thisBrowser() {
     return Math.random().toString(36).slice(2);
   }
 }
+// The iOS app has no localStorage, so thisBrowser() gives it a new id each launch (it has no other
+// tabs to share photos with)
 const browser = typeof window === 'undefined' ? '' : thisBrowser();
 // This tab: what the devices (and tabs) address each other by
-const device = typeof window === 'undefined' ? '' : crypto.randomUUID?.() ?? Math.random().toString(36).slice(2);
+const device = typeof window === 'undefined' ? '' : randomId();
 
 // What to call this device on the other one: "your iPhone", "your Mac"
 function deviceName() {
@@ -205,11 +214,12 @@ if (typeof window !== 'undefined') {
     hubClose();
     hubOpen();
   };
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+  onVisibilityChange(() => {
+    if (!isVisible()) hiddenAt = Date.now();
     else if (hub.users > 0 && (!hub.joined || (hiddenAt && Date.now() - hiddenAt > AWAY_REJOIN))) rejoin();
   });
-  window.addEventListener('online', () => hub.users > 0 && rejoin());
+  // the iOS app has no 'online' event: coming back to the app (above) rejoins there
+  if (Platform.OS === 'web') window.addEventListener('online', () => hub.users > 0 && rejoin());
 }
 
 function subscribeHub(listener: () => void) {

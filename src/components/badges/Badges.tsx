@@ -8,7 +8,7 @@ import { getBadges } from '@/lib/api';
 import { Badge, BadgeDef, badgeDay, badgeDef, progressLabel } from '@/lib/badges';
 import { useApi } from '@/lib/useApi';
 import { useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 
 type Shown = { def: BadgeDef; badge: Badge };
 
@@ -22,6 +22,8 @@ export function Badges({ userId }: { userId?: string }) {
   const mine = !userId;
   const badges = useApi(() => getBadges(userId), [userId ?? null], `badges:${userId ?? 'me'}`);
   const [open, setOpen] = useState<Shown>();
+  // The iOS app has no CSS grid: the same columns (as many 84pt ones as fit) from the card's width
+  const [cellWidth, setCellWidth] = useState<number>();
 
   const all = (badges.data ?? []).flatMap((badge) => {
     const def = badgeDef(badge.key);
@@ -43,7 +45,14 @@ export function Badges({ userId }: { userId?: string }) {
           </AppText>
         )}
       </View>
-      <View style={styles.card}>
+      <View
+        style={styles.card}
+        onLayout={Platform.OS === 'web' ? undefined : (e) => {
+          const inner = e.nativeEvent.layout.width - CARD_PAD * 2;
+          const columns = Math.max(1, Math.floor((inner + COLUMN_GAP) / (MIN_CELL + COLUMN_GAP)));
+          setCellWidth((inner - COLUMN_GAP * (columns - 1)) / columns);
+        }}
+      >
         {shown.map((b) => (
           <Squishy
             key={b.def.key}
@@ -54,7 +63,7 @@ export function Badges({ userId }: { userId?: string }) {
             }}
             accessibilityRole="button"
             accessibilityLabel={b.badge.tier > 0 ? `${b.def.name}${b.badge.tier > 1 ? ` x${b.badge.tier}` : ''}` : `${b.def.name}, not earned yet`}
-            style={styles.cell}
+            style={[styles.cell, cellWidth !== undefined && { width: cellWidth }]}
           >
             <Medal def={b.def} tier={b.badge.tier} />
             <AppText
@@ -134,15 +143,20 @@ function BadgeSheet({ shown, onClose }: { shown?: Shown; onClose: () => void }) 
   );
 }
 
+const MIN_CELL = 84;
+const COLUMN_GAP = 4;
+const CARD_PAD = 8;
+
 const useStyles = makeStyles((colors) => ({
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 4 },
   // as many columns as fit, each at least 84pt wide (4 on a phone, more on a computer), evenly spread
   card: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))',
+    ...(Platform.OS === 'web'
+      ? { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${MIN_CELL}px, 1fr))` }
+      : { flexDirection: 'row', flexWrap: 'wrap' }), // iOS app: widths from onLayout above
     rowGap: 18,
-    columnGap: 4,
-    paddingHorizontal: 8,
+    columnGap: COLUMN_GAP,
+    paddingHorizontal: CARD_PAD,
     paddingVertical: 16,
     ...squircle(18),
     backgroundColor: colors.surface,

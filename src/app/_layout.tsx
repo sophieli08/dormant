@@ -21,7 +21,7 @@ import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 
@@ -48,6 +48,7 @@ function ThemedApp() {
   const { user } = useAuth();
   const colors = useAccountPalette(user?.id);
   useEffect(() => {
+    if (Platform.OS !== 'web') return;
     document.body.style.backgroundColor = colors.cream;
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', colors.cream));
     document.documentElement.style.setProperty('--field-focus', colors.sage);
@@ -82,6 +83,7 @@ const BOOT_HOLD_MS = 250;
 const BOOT_MAX_MS = 2600;
 
 function hideLoadingScreen() {
+  if (Platform.OS !== 'web') return; // the iOS app has the native splash screen instead
   const boot = document.getElementById('boot');
   if (!boot) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -107,6 +109,7 @@ function hideLoadingScreen() {
 // needs the new version. Reload once (not again within a minute, so a real outage can't loop).
 const RELOADED_AT = 'dormant-reloaded-for-update';
 function reloadForNewVersion(error: Error) {
+  if (Platform.OS !== 'web') return false;
   const missingCode = error.name === 'AsyncRequireError' || /unknown module|Loading chunk|dynamically imported module/i.test(error.message);
   if (!missingCode) return false;
   const last = Number(sessionStorage.getItem(RELOADED_AT) ?? 0);
@@ -116,7 +119,7 @@ function reloadForNewVersion(error: Error) {
   return true;
 }
 
-function ScreenLoadError({ error }: ErrorBoundaryProps) {
+function ScreenLoadError({ error, retry }: ErrorBoundaryProps) {
   const desktop = useDesktopLayout();
   // Shown instead of a screen that crashed: keep the real error in the console so it can be found
   useEffect(() => {
@@ -131,7 +134,8 @@ function ScreenLoadError({ error }: ErrorBoundaryProps) {
       </AppText>
       {/* desktop buttons size to their text, so side by side and centered; on phones, stacked full width */}
       <View style={desktop ? { flexDirection: 'row', justifyContent: 'center', gap: 12 } : { gap: 16 }}>
-        <Button title="Reload app" onPress={() => window.location.reload()} />
+        {/* the iOS app can't reload its page: draw the screen again instead */}
+        <Button title="Reload app" onPress={() => (Platform.OS === 'web' ? window.location.reload() : retry())} />
         <Button
           outline
           title="Go back"
@@ -151,7 +155,8 @@ const AFTER_LOGIN = 'dormant.afterLogin';
 const AFTER_LOGIN_FOR_MS = 24 * 60 * 60 * 1000; // a link from yesterday shouldn't pop up next week
 watchKeyboard(); // iPhone: the page fits above the on-screen keyboard (keyboard.ts)
 
-if (typeof window !== 'undefined' && /^\/(join|add-friend)\/[^/]+\/?$/.test(window.location.pathname)) {
+// (The iOS app opens links with Expo Router's deep linking instead; there's no page address to read.)
+if (Platform.OS === 'web' && typeof window !== 'undefined' && /^\/(join|add-friend)\/[^/]+\/?$/.test(window.location.pathname)) {
   try {
     localStorage.setItem(AFTER_LOGIN, JSON.stringify({ path: window.location.pathname, at: Date.now() }));
   } catch {}

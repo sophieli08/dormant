@@ -1,3 +1,4 @@
+import { isVisible } from '@/lib/visibility';
 import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -70,7 +71,7 @@ export default function PlanPage() {
   useEffect(() => {
     if (!focused) return;
     const timer = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
+      if (!isVisible()) return;
       reloadPlan();
       reloadNotes();
     }, 60_000);

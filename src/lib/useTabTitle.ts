@@ -6,6 +6,7 @@
 //   "⏸ Paused · 1h 24m"
 // Minutes, not seconds: browsers only update a hidden tab about once a minute.
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { useCurrentSession } from './currentSession';
 import { elapsedMs, formatMinutes } from './format';
 import { pomodoro } from './pomodoro';
@@ -25,7 +26,7 @@ function title(s: StudySession, now = Date.now()) {
 export function useTabTitle() {
   const session = useCurrentSession();
   useEffect(() => {
-    if (!session) return;
+    if (!session || Platform.OS !== 'web') return; // the iOS app has no tab title
     const before = document.title;
     const show = () => {
       document.title = title(session);

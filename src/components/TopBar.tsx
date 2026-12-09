@@ -10,7 +10,7 @@ import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, Platform } from 'react-native';
 
 export const TOP_BAR_H = 68;
 
@@ -72,7 +72,7 @@ export function TopBar({ tabs, current, onSelect }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   bar: {
-    position: 'fixed' as 'absolute',
+    position: Platform.OS === 'web' ? ('fixed' as 'absolute') : 'absolute', // the iOS app has no 'fixed'
     top: 0,
     left: 0,
     right: 0,

@@ -1,3 +1,4 @@
+import { isVisible, onVisibilityChange } from '@/lib/visibility';
 import { AppText } from '@/components/AppText';
 import { Appear } from '@/components/Appear';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -33,10 +34,6 @@ async function loadFeed(own: boolean, next?: FeedCursor, userId?: string) {
   return { ...page, posts };
 }
 
-function subscribeVisibility(listener: () => void) {
-  document.addEventListener('visibilitychange', listener);
-  return () => document.removeEventListener('visibilitychange', listener);
-}
 
 // own: Sessions tab (all your sessions). userId: a friend's profile (all their sessions, the same
 // cards: videos and the ones without). Otherwise: Home's feed of friends' timelapses.
@@ -44,7 +41,7 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
   const colors = useColors();
   const styles = useStyles();
   const focused = useIsFocused();
-  const visible = useSyncExternalStore(subscribeVisibility, () => document.visibilityState === 'visible', () => false);
+  const visible = useSyncExternalStore(onVisibilityChange, isVisible, () => false);
   const [posts, setPosts] = useState<FeedItem[]>();
   const [next, setNext] = useState<FeedCursor | null>(null);
   const [error, setError] = useState<Error>();

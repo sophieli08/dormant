@@ -1,4 +1,4 @@
-import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, Platform } from 'react-native';
 
 // Lets scrolling screens shrink the floating tab bar: scroll down → compact, scroll up → full size.
 // 0 = full size, 1 = compact. The TabBar animates from this value.
@@ -11,10 +11,19 @@ export const TAB_BAR_SPACE = 172;
 let lastY = 0;
 let compact = false;
 
+// Reduce Motion: the browser's setting, or in the iOS app the phone's (read once, then kept up to date)
+let nativeReduceMotion = false;
+if (Platform.OS !== 'web') {
+  AccessibilityInfo.isReduceMotionEnabled().then((on) => { nativeReduceMotion = on; }, () => {});
+  AccessibilityInfo.addEventListener('reduceMotionChanged', (on) => { nativeReduceMotion = on; });
+}
+const reduceMotion = () =>
+  Platform.OS === 'web' ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : nativeReduceMotion;
+
 function setCompact(next: boolean) {
   if (next === compact) return;
   compact = next;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (reduceMotion()) {
     tabBarCompact.setValue(next ? 1 : 0);
     return;
   }

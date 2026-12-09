@@ -1,3 +1,4 @@
+import { isVisible, onVisibilityChange } from '@/lib/visibility';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
@@ -74,7 +75,7 @@ export function StillStudying() {
   const sessionId = session?.id;
   useEffect(() => {
     function check() {
-      if (document.visibilityState !== 'visible') return;
+      if (!isVisible()) return;
       const s = getCurrentSession();
       if (s && needsAsking(s)) {
         setOpen(s);
@@ -84,8 +85,7 @@ export function StillStudying() {
       }
     }
     check();
-    document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
+    return onVisibilityChange(check);
   }, [sessionId]);
 
   // the session ended some other way (End, another device): nothing to ask

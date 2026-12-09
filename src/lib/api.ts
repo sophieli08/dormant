@@ -10,6 +10,7 @@ import type {
   Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
   Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
+import { Platform } from 'react-native';
 import { coverPhoto, frameData, LEGACY_FPS, type FrameRef, type FrameSequence, type TimelapseMedia } from './timelapseMedia';
 import { makeTimelapseVideo, plainMp4, streamTimelapseVideo, videoSupported } from './video';
 import { notePosting } from './postingStatus';
@@ -783,7 +784,7 @@ async function notePostingFailure(sessionId: string, sequence: FrameSequence, er
     session_id: sessionId,
     steps,
     frames: sequence.frames.length,
-    browser: navigator.userAgent.slice(0, 300),
+    browser: (navigator.userAgent ?? `${Platform.OS} ${Platform.Version} app`).slice(0, 300),
     storage_used_mb: space.usage !== undefined ? Math.round(space.usage / 1e6) : null,
     storage_quota_mb: space.quota !== undefined ? Math.round(space.quota / 1e6) : null,
     online: navigator.onLine,
@@ -874,17 +875,21 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
     : false;
   // Otherwise make the whole video, then upload it. Some browsers expose an encoder but have no
   // usable codec for this device.
-  const clip = streamed || !videoSupported
+  const made = streamed || !videoSupported
     ? null
     : await makeTimelapseVideo(sequence, (fraction) => progress(fraction * 0.75)).catch((error) => {
       postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `make video: ${describe(error)}`]);
       if (outOfSpace(error)) throw new Error('Your phone is out of space, so the video couldn’t be made. Free up some space and try again.');
       return null;
     });
+  // Only an MP4 plays everywhere. A browser that can only make WebM (no H.264 encoder) posts the
+  // photos instead (below): iPhones, in Safari and in the app, can't play WebM.
+  const clip = made?.type.startsWith('video/mp4') ? made : null;
+  if (made && !clip) postingSteps.set(sessionId, [...(postingSteps.get(sessionId) ?? []), `made ${made.type}: posting photos instead`]);
   if (streamed) {
     filename = 'clip.mp4';
   } else if (clip) {
-    filename = clip.type === 'video/mp4' ? 'clip.mp4' : 'clip.webm';
+    filename = 'clip.mp4';
     // the video and its cover photo upload side by side
     await Promise.all([upload(filename, clip), coverPhoto(cover).then((photo) => upload('0001.jpg', photo))]);
     progress(0.95);

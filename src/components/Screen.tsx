@@ -3,7 +3,7 @@ import { onScrollForTabBar, TAB_BAR_SPACE } from '@/lib/tabBarScroll';
 import { tap } from '@/lib/haptics';
 import { attachPullToRefresh } from '@/lib/webPullToRefresh';
 import { ComponentRef, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import Reanimated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -33,17 +33,20 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
   const [pulling, setPulling] = useState(false);
   const refresh = useRef({ onRefresh, refreshing });
   const canPull = scroll && !!onRefresh;
+  // The website draws its own pull-to-refresh (webPullToRefresh.ts); the iOS app uses iOS's own
+  const webPull = canPull && Platform.OS === 'web';
+  const nativePull = canPull && Platform.OS !== 'web';
 
   useLayoutEffect(() => {
     refresh.current = { onRefresh, refreshing };
   }, [onRefresh, refreshing]);
 
   useLayoutEffect(() => {
-    pull.set(withTiming(canPull && refreshing ? REFRESH_GAP : 0, PULL_SETTLE));
-  }, [canPull, pull, refreshing]);
+    pull.set(withTiming(webPull && refreshing ? REFRESH_GAP : 0, PULL_SETTLE));
+  }, [webPull, pull, refreshing]);
 
   useEffect(() => {
-    if (!canPull) return;
+    if (!webPull) return;
     const node: unknown = scrollView.current?.getScrollableNode();
     if (!(node instanceof HTMLElement)) return;
     return attachPullToRefresh(
@@ -58,7 +61,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
         refresh.current.onRefresh?.();
       },
     );
-  }, [canPull, pull]);
+  }, [webPull, pull]);
 
   // The page moves down by its position, not a transform: in Safari, a transform puts the page on
   // its own layer while it moves, and the liquid-glass blur behind the Open/Focus switch and the
@@ -73,7 +76,7 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
     <SafeAreaView style={{ flex: 1, backgroundColor: transparent ? 'transparent' : colors.cream }} edges={tab ? ['top'] : ['top', 'bottom']}>
       {/* tab screens: the floating tab bar keeps clear of the home bar itself; other screens (a
           chat's message box, a form's button) stop above it */}
-      <View {...{ dataSet: { motion: 'page' } }} style={[{ flex: 1 }, desktop && { paddingTop: 16 }, canPull && { overflow: 'hidden' }]}>
+      <View {...{ dataSet: { motion: 'page' } }} style={[{ flex: 1 }, desktop && { paddingTop: 16 }, webPull && { overflow: 'hidden' }]}>
         {scroll ? (
           <Reanimated.ScrollView
             ref={scrollView}
@@ -83,13 +86,23 @@ export function Screen({ children, scroll = false, tab = false, transparent = fa
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            refreshControl={nativePull ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => {
+                  tap(); // a light buzz as it starts reloading
+                  onRefresh?.();
+                }}
+                tintColor={colors.forest}
+              />
+            ) : undefined}
           >
             {children}
           </Reanimated.ScrollView>
         ) : (
           <View style={[{ flex: 1, paddingHorizontal: screenPadding, gap: spacing.section }, style, desktopFrame]}>{children}</View>
         )}
-        {canPull && (
+        {webPull && (
           <Reanimated.View
             pointerEvents="none"
             aria-hidden={!refreshing}
