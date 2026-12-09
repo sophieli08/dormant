@@ -18,3 +18,18 @@ export function tap() {
   label.click();
   label.remove();
 }
+
+// The others are the same light tap on the website (only Android can vary it, by vibrating longer).
+function vibrate(pattern: number | number[]) {
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && navigator.vibrate(pattern);
+}
+
+/** A firmer tap, for settling into something (Lock in). */
+export function thud() {
+  if (!vibrate(25)) tap();
+}
+
+/** Two quick taps, for something good (a streak day, a block done). */
+export function success() {
+  if (!vibrate([12, 70, 18])) tap();
+}

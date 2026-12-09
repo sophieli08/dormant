@@ -1,3 +1,4 @@
+import { readStreakSeen, saveStreakSeen } from '@/lib/streakSeen';
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AddToHomeScreen, addToHomeScreenShowing } from '@/components/AddToHomeScreen';
 import { DormPrompt } from '@/components/DormPrompt';
@@ -44,6 +45,14 @@ export default function Home() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const stats = useApi(() => getHomeStats());
+
+  // Your streak went up since this device last showed it (your first session today): it rolls over
+  const [streakSeen] = useState(readStreakSeen);
+  const streakDays = stats.data?.streakDays;
+  const streakRollFrom = streakDays !== undefined && streakSeen !== null && streakDays > streakSeen ? String(streakSeen) : undefined;
+  useEffect(() => {
+    if (streakDays !== undefined) saveStreakSeen(streakDays);
+  }, [streakDays]);
   const spots = useApi(() => getSpots());
   const friends = useApi(() => getFriendsStudying());
   const profile = useApi(() => getMyProfile());
@@ -172,7 +181,7 @@ export default function Home() {
 
             {/* Stats */}
             <View style={{ flexDirection: 'row', gap: spacing.control }}>
-              <StatCard flex={1} icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="Day streak" onPress={() => openSessions('month')} />
+              <StatCard flex={1} icon="flame" iconColor={colors.flame} value={stats.data ? String(stats.data.streakDays) : '–'} label="Day streak" onPress={() => openSessions('month')} rollFrom={streakRollFrom} />
               <StatCard flex={1} icon="stats-chart" value={stats.data ? formatHours(stats.data.hoursThisWeek) : '–'} label="This week" onPress={() => openSessions('week')} />
             </View>
 

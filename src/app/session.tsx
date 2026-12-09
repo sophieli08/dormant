@@ -40,7 +40,9 @@ import { stopCamera } from '@/lib/webCamera';
 import type { Friend, Spot, StudySession, Topic } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import Reanimated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { success } from '@/lib/haptics';
 import { ActivityIndicator, useWindowDimensions, Vibration, View } from 'react-native';
 import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the retry count
 const SESSION_LOAD_TIMEOUT = 10_000;
@@ -142,6 +144,7 @@ export default function StudySessionScreen() {
   }, [hereVersion, sessionIdNow]);
 
   const paused = !!session?.pausedAt;
+  const [openedAt] = useState(() => Date.now());
 
   // Tick once a second while running and on screen. The time is always computed from the clock
   // (below), so it stays right even if the phone pauses the app in the background.
@@ -245,6 +248,8 @@ export default function StudySessionScreen() {
   const ringSize = Math.min(width - screenPadding * 2 - 20, 300);
   const hourProgress = (elapsedMs % 3_600_000) / 3_600_000; // open mode: the ring goes around once an hour
   const focusMode = s.mode === 'focus';
+  // started just before this screen opened (you tapped Lock in): the ring winds up once as it appears
+  const justStarted = openedAt - new Date(s.startedAt).getTime() < 10_000;
   const pomo = pomodoro(elapsedMs, s.focusMinutes, s.breakMinutes); // only used in focus mode
   const onBreak = focusMode && pomo.phase === 'break';
 
@@ -289,10 +294,12 @@ export default function StudySessionScreen() {
         {/* Ring: open mode goes around once an hour; focus mode fills through the current focus or break */}
         <View style={{ alignItems: 'center', marginVertical: 8 }}>
           {focusMode && <PhaseBuzz phaseKey={`${pomo.phase}-${pomo.block}`} />}
+          <RingMotion still={paused || !focused} pulseKey={focusMode ? `${pomo.phase}-${pomo.block}` : 'open'}>
           <TimerRing
             size={ringSize}
             progress={focusMode ? pomo.phaseProgress : hourProgress}
             color={onBreak ? colors.breakRing : colors.sage}
+            windUp={justStarted}
           >
             <AppText weight="medium" size={17} color={colors.mutedStrong}>
               {status}
@@ -312,6 +319,7 @@ export default function StudySessionScreen() {
               </AppText>
             )}
           </TimerRing>
+          </RingMotion>
         </View>
 
         {/* Pause | End */}
@@ -479,6 +487,37 @@ function SpotPill({ session, placeName, onBreak, onMoved }: { session: StudySess
 }
 
 // Buzzes the phone when a focus block or break ends (while the app is open), if alerts are on
+// The ring breathes very slowly while the clock runs (still when paused, or when Reduce Motion is
+// on), and gives one soft pulse, with a double tap you feel, when a focus block or break ends.
+const RING_BREATH_MS = 2000;
+function RingMotion({ still, pulseKey, children }: { still: boolean; pulseKey: string; children: ReactNode }) {
+  const calm = useReducedMotion();
+  const breath = useSharedValue(0);
+  const pulse = useSharedValue(1);
+  const lastKey = useRef(pulseKey);
+
+  useEffect(() => {
+    if (still || calm) {
+      cancelAnimation(breath);
+      breath.set(withTiming(0, { duration: 400 }));
+      return;
+    }
+    breath.set(withRepeat(withTiming(1, { duration: RING_BREATH_MS, easing: Easing.inOut(Easing.sin) }), -1, true));
+    return () => cancelAnimation(breath);
+  }, [still, calm, breath]);
+
+  useEffect(() => {
+    if (lastKey.current === pulseKey) return;
+    lastKey.current = pulseKey;
+    success();
+    if (calm) return;
+    pulse.set(withSequence(withTiming(1.06, { duration: 180, easing: Easing.out(Easing.quad) }), withSpring(1, { damping: 9, stiffness: 160 })));
+  }, [pulseKey, calm, pulse]);
+
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() * (1 + breath.get() * 0.015) }] }));
+  return <Reanimated.View style={animated}>{children}</Reanimated.View>;
+}
+
 function PhaseBuzz({ phaseKey }: { phaseKey: string }) {
   const last = useRef(phaseKey);
   useEffect(() => {

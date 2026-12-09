@@ -1,3 +1,4 @@
+import { thud } from '@/lib/haptics';
 import { AddSpotForm } from '@/components/AddSpotForm';
 import { AppText } from '@/components/AppText';
 import { BuildingSheet } from '@/components/BuildingSheet';
@@ -115,6 +116,7 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
       startAfterPick.current = true;
       return setPickingIn(spot.building);
     }
+    thud(); // a firmer tap than a button's: you're settling in
     await start(spot.id);
   }
 

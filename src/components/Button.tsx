@@ -59,6 +59,7 @@ export function Button({ title, onPress, icon, renderIcon, iconSize, big = false
       accessibilityRole="button"
       accessibilityLabel={title}
       aria-busy={loading}
+      squish={big ? 0.88 : undefined} // the big ones ("Lock in") sink a little deeper, like settling into a chair
       style={[shape, inactive && styles.dim]}
     >
       {content}
