@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import { Face } from '@/components/Initials';
-import { AvatarCropSheet, NewPlanSheet } from '@/components/LazySheets';
+import { AvatarCropSheet } from '@/components/LazySheets';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GlassSwitch } from '@/components/GlassSwitch';
@@ -12,17 +12,15 @@ import { BackButton, goBack } from '@/components/IconButton';
 import { LeaderboardCard } from '@/components/Leaderboard';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
-import { dayAndTime } from '@/components/plans/PlansSection';
 import { Screen } from '@/components/Screen';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { SquircleImage } from '@/components/SquircleImage';
 import { PillButton } from '@/components/PillButton';
 import { EmojiPhotoSheet } from '@/components/groups/EmojiPhotoSheet';
 import { Squishy } from '@/components/Squishy';
 import { TopicChips } from '@/components/Topics';
 import { fonts, makeStyles, radius, spacing, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  acceptFriendRequest, answerJoinRequest, deleteGroup, getGroup, getGroupHistory, getGroupLeaderboard, getGroupStreak, getGroupStudying, getMyPlans,
+  acceptFriendRequest, answerJoinRequest, deleteGroup, getGroup, getGroupHistory, getGroupLeaderboard, getGroupStreak, getGroupStudying,
   getMyProfile, leaveGroup, NOT_IN_GROUP, muteGroupActivity, removeFromGroup, removeGroupPhoto, renameGroup, respondToGroup, sendFriendRequest, setGroupPhoto,
   transferGroup, updateGroupSettings,
 } from '@/lib/api';
@@ -31,7 +29,6 @@ import { formatHours } from '@/lib/format';
 import { useGroupLive } from '@/lib/groupLive';
 import { inGroupChat, useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { ChatBubble } from '@/components/messages/MessagesButton';
-import { isOver } from '@/lib/plans';
 import { slide } from '@/lib/slide';
 import { useApi } from '@/lib/useApi';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
@@ -67,9 +64,9 @@ const openChat = (id: string) => slide('forward', () => router.push({ pathname: 
 
 // A group's page, like a profile for the group:
 //   - its photo (anyone in it picks one: tap it), its name (tap to rename), who's in it, its streak
-//   - Chat (the group chat), Plan (a plan for everyone in it) and Invite (your friends)
+//   - Chat (the group chat) and Invite (your friends)
 //   - who's studying now, the group's leaderboard (week, month or all time) and everyone's sessions
-//   - its plans, its invite link and QR code, people asking to join (Let in / No), everyone in it
+//   - its invite link and QR code, people asking to join (Let in / No), everyone in it
 //     ("Add friend" for people who aren't your friends yet), settings, Leave
 //   - the owner: who joins with the link and how, "only I can invite", make someone else the owner,
 //     remove people, delete the group
@@ -89,10 +86,9 @@ export default function GroupPage() {
   const studying = useApi(() => (group && member ? getGroupStudying(group) : Promise.resolve([])), [id, member, peopleKey]);
   const board = useApi(() => (member ? getGroupLeaderboard(id, range) : Promise.resolve(undefined)), [id, member, range, peopleKey], 'group-board');
   const history = useApi(() => (member ? getGroupHistory(id) : Promise.resolve(null)), [id, member, peopleKey], 'group-history');
-  const plans = useApi(() => (member ? getMyPlans() : Promise.resolve([])), [member]);
   const streak = useApi(() => (member ? getGroupStreak(id) : Promise.resolve(null)), [id, member]);
   const me = useApi(() => getMyProfile(), [], 'my-profile'); // your real picture on the leaderboard
-  const refresh = usePullToRefresh([groupApi, studying, board, history, plans, streak]);
+  const refresh = usePullToRefresh([groupApi, studying, board, history, streak]);
 
   const reloadGroup = groupApi.reload;
   const reloadStudying = studying.reload;
@@ -114,7 +110,6 @@ export default function GroupPage() {
 
   const [error, setError] = useState<Error>();
   const [inviting, setInviting] = useState(false);
-  const [planning, setPlanning] = useState(false);
   const [answering, setAnswering] = useState<'join' | 'decline'>();
   const [naming, setNaming] = useState<string | null>(null); // the draft while renaming
   const [savingName, setSavingName] = useState(false);
@@ -255,7 +250,7 @@ export default function GroupPage() {
     if (!group) return;
     const ok = await confirm(
       `Delete ${group.name}?`,
-      'The group and its chat are gone for everyone. Plans stay. This can’t be undone.',
+      'The group and its chat are gone for everyone. This can’t be undone.',
       'Delete group',
     );
     if (!ok) return;
@@ -325,9 +320,6 @@ export default function GroupPage() {
     );
   }
 
-  const groupPlans = (plans.data ?? [])
-    .filter((p) => p.group?.id === group.id && !isOver(p) && p.myStatus !== 'declined')
-    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   const nowStudying = studying.data ?? [];
   const total = (board.data ?? []).reduce((sum, e) => sum + e.hours, 0);
   const members = group.members.filter((m) => m.status === 'member');
@@ -442,7 +434,6 @@ export default function GroupPage() {
       {member ? (
         <View style={styles.actions}>
           <Action icon="chat" label="Chat" badge={group.unread} onPress={() => openChat(group.id)} />
-          <Action icon="calendar-outline" label="Plan" onPress={() => setPlanning(true)} />
           {group.canInvite && <Action icon="person-add-outline" label="Invite" onPress={() => setInviting(true)} />}
         </View>
       ) : group.myStatus === 'requested' ? (
@@ -550,46 +541,6 @@ export default function GroupPage() {
               ))}
             </Card>
           )}
-
-          {/* the group's plans */}
-          <Card
-            title={<CardTitle text="Plans" count={groupPlans.length} />}
-            action={
-              <PillButton tone="primary" onPress={() => setPlanning(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Make a plan for ${group.name}`} style={styles.newButton}>
-                <Ionicons name="add" size={16} color={colors.onPrimary} />
-                <AppText weight="bold" size={13} color={colors.onPrimary}>
-                  New plan
-                </AppText>
-              </PillButton>
-            }
-          >
-            {groupPlans.length === 0 ? (
-              <AppText color={colors.mutedStrong}>No plans coming up. Make one and everyone in the group is invited.</AppText>
-            ) : (
-              groupPlans.map((p, i) => (
-                <Fragment key={p.id}>
-                  {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
-                  <Pressable
-                    onPress={() => router.push({ pathname: '/plan/[id]', params: { id: p.id } })}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${p.title}, ${dayAndTime(p)} at ${p.spot.shortName}`}
-                    style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
-                  >
-                    <SquircleImage source={p.spot.image} style={{ width: 44, height: 44 }} r={10} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <AppText weight="bold" size={16} numberOfLines={1}>
-                        {p.title}
-                      </AppText>
-                      <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
-                        {dayAndTime(p)} · {p.spot.shortName} · {p.people.filter((x) => x.status === 'going').length} going
-                      </AppText>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} />
-                  </Pressable>
-                </Fragment>
-              ))
-            )}
-          </Card>
 
           {/* everyone's sessions */}
           <Card title={<CardTitle text="History" />}>
@@ -731,17 +682,6 @@ export default function GroupPage() {
       )}
 
       {member && <InviteToGroupSheet group={group} visible={inviting} onClose={() => setInviting(false)} onInvited={reloadGroup} />}
-      {member && (
-        <NewPlanSheet
-          visible={planning}
-          groupId={group.id}
-          onClose={() => setPlanning(false)}
-          onCreated={(planId) => {
-            plans.reload();
-            router.push({ pathname: '/plan/[id]', params: { id: planId } });
-          }}
-        />
-      )}
     </Screen>
   );
 }

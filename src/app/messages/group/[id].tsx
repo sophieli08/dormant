@@ -18,7 +18,7 @@ import {
 } from '@/lib/api';
 import { useGroupLive } from '@/lib/groupLive';
 import { inGroupChat, useLiveMessages, useLiveNotifications } from '@/lib/live';
-import { listNames } from '@/lib/plans';
+import { listNames } from '@/lib/format';
 import { useGroupTyping } from '@/lib/typing';
 import { useApi } from '@/lib/useApi';
 import type { Gif, Group, GroupMessage, MessageReaction } from '@/types';
@@ -32,8 +32,7 @@ const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params:
 
 // A group chat: the same bubbles as a one-to-one chat (components/messages/ChatParts.tsx), with
 // everyone's first name over their messages and their photo by the last one, small lines for what
-// happened in the group ("Ryan joined", "Sophie named the group “bome”"), and plan cards for the
-// group's plans, answered right here, timelapses people shared, "Ryan locked in at Van Pelt" lines
+// happened in the group ("Ryan joined", "Sophie named the group “bome”"), timelapses people shared, "Ryan locked in at Van Pelt" lines
 // (unless you muted them on the group's page), and Monday's recap. The header opens the group's page.
 // Hold a message (or hover it and click ⋯) to react, reply to it, copy it, or unsend your own.
 // Under your last message: "Seen by Ryan, Carol".

@@ -106,3 +106,26 @@ export function placesLabel(session: Parameters<typeof spotTimes>[0]) {
   const names = spotTimes(session).map((p) => p.name);
   return names.length <= 2 ? names.join(' & ') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
 }
+
+// "Today", "Tomorrow", "Thu, Dec 3"
+export function relativeDay(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (d.toDateString() === new Date(now.getTime() + 24 * 60 * 60 * 1000).toDateString()) return 'Tomorrow';
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+// 20:00 → "8 PM", 22:30 → "10:30 PM"; withPeriod false → "8"
+export function clock(d: Date, withPeriod = true) {
+  const h = d.getHours() % 12 || 12;
+  const m = d.getMinutes();
+  const time = m ? `${h}:${String(m).padStart(2, '0')}` : `${h}`;
+  return withPeriod ? `${time} ${d.getHours() < 12 ? 'AM' : 'PM'}` : time;
+}
+
+// "Kevin & Carol", "Kevin, Carol & Ryan", "Kevin, Carol + 3"
+export function listNames(names: string[]) {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length <= 3) return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+  return `${names.slice(0, 2).join(', ')} + ${names.length - 2}`;
+}

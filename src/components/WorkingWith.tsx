@@ -5,10 +5,10 @@ import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
-import { GuestChip } from '@/components/plans/GuestChip';
+import { FriendChip } from '@/components/FriendChip';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import { getFriends, setSessionMates } from '@/lib/api';
-import { listNames } from '@/lib/plans';
+import { listNames } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { Friend, SessionMate, StudySession } from '@/types';
 import { useState } from 'react';
@@ -161,7 +161,7 @@ export function MatesSheet({ visible, mates, spot, onClose, onSave }: {
           </AppText>
           <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
             {list.map((f) => (
-              <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Tag ${f.name}`} />
+              <FriendChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Tag ${f.name}`} />
             ))}
           </ScrollView>
           <ErrorMessage error={error} />

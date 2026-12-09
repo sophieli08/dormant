@@ -26,7 +26,7 @@ import { ActivityIndicator, ImageSourcePropType, Pressable, ScrollView, TextInpu
 import { attempt } from '@/lib/attempt';
 
 // A chat with one friend. Their messages on the left with their photo by the last one in each
-// group, yours on the right, plan invites as cards you can answer right here.
+// group, yours on the right.
 //   - the header says where they're studying right now, if they are
 //   - the start of the chat shows who it's with (and is all there is in a new chat)
 //   - days and times sit in small pills between messages

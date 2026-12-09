@@ -3,7 +3,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { Wheel } from '@/components/plans/PlanTimeWheels';
+import { Wheel } from '@/components/Wheel';
 import { useColors } from '@/constants/theme';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { endSessionAt } from '@/lib/api';

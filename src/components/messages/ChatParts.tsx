@@ -3,12 +3,11 @@ import { AppText } from '@/components/AppText';
 import { GlassButton } from '@/components/GlassButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { GroupPostCard } from '@/components/messages/GroupPostCard';
-import { PlanCard } from '@/components/messages/PlanCard';
 import { TaggedPostCard } from '@/components/messages/TaggedPostCard';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, squircle, textSize, useColors, useDesktopLayout } from '@/constants/theme';
 import { gifsEnabled } from '@/lib/giphy';
-import { clock, planDay } from '@/lib/plans';
+import { clock, relativeDay } from '@/lib/format';
 import type { Message, MessageReaction } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { ComponentRef, RefObject, useEffect, useRef, useState } from 'react';
@@ -40,7 +39,7 @@ export function TimePill({ at }: { at: string }) {
   return (
     <View style={styles.time}>
       <AppText size={12} weight="semibold" color={colors.mutedStrong}>
-        {planDay(at)} · {clock(new Date(at))}
+        {relativeDay(at)} · {clock(new Date(at))}
       </AppText>
     </View>
   );
@@ -86,7 +85,7 @@ type BubbleProps = {
   message: Message;
   sender?: Sender; // theirs: whose photo goes beside it (and whose name, in a group)
   showName?: boolean; // group chats: their first name above the first message of each of their groups
-  group?: boolean; // in a group chat (plan cards say so)
+  group?: boolean; // in a group chat (old plan invites say so)
   joinsBefore: boolean; // the message above is from the same person, moments earlier
   joinsAfter: boolean;
   slideIn: boolean; // arrived while you're here: slide up into place
@@ -168,13 +167,13 @@ function Content({ message: m, senderFirst, group, selectable, joinsAfter }: Con
     );
   }
   if (m.kind === 'plan') {
+    // an invite from when Dormant had study plans: kept as a line, since plans can't be opened anymore
     return (
-      <>
-        <AppText size={12} color={colors.mutedStrong} style={{ marginBottom: 4 }}>
-          {group ? (m.fromMe ? 'You made a plan for the group' : 'Plan for the group') : m.fromMe ? 'You sent a plan invite' : 'Plan invite'}
+      <View style={[styles.bubble, shape, styles.unsent]}>
+        <AppText size={14} color={colors.mutedStrong}>
+          {group ? (m.fromMe ? 'You made a plan for the group' : 'A plan for the group') : m.fromMe ? 'You sent a plan invite' : `${senderFirst || 'They'} sent a plan invite`}
         </AppText>
-        <PlanCard planId={m.planId} fromMe={m.fromMe} />
-      </>
+      </View>
     );
   }
   if (m.kind === 'post' && group) {

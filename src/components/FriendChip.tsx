@@ -6,11 +6,11 @@ import type { Friend } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { View } from 'react-native';
 
-// A friend you can pick (new group, new plan, invites). The whole chip, photo included, picks them:
+// A friend you can pick (tagging, new group, invites). The whole chip, photo included, picks them:
 // the photo doesn't open their profile here.
 // label: what a screen reader says ("Invite Ryan" unless given)
 // detailed: their whole name and @username, for telling apart friends who share a first name
-export function GuestChip({ friend, picked, onToggle, label, detailed = false }: { friend: Friend; picked: boolean; onToggle: () => void; label?: string; detailed?: boolean }) {
+export function FriendChip({ friend, picked, onToggle, label, detailed = false }: { friend: Friend; picked: boolean; onToggle: () => void; label?: string; detailed?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
   const text = picked ? colors.onPrimary : colors.forest;

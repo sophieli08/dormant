@@ -177,38 +177,6 @@ export type FriendRequest = {
   avatar: ImageSourcePropType;
   ago: string;                  // "2h ago"
 };
-// ---------- Study plans ----------
-
-// What someone answered to a plan ('invited' = hasn't answered yet). The host is always 'going'.
-export type PlanStatus = 'invited' | 'going' | 'maybe' | 'declined';
-
-export type PlanPerson = {
-  id: string;
-  name: string;
-  avatar: ImageSourcePropType;
-  status: PlanStatus;
-  isHost: boolean;
-  isYou: boolean;
-  topics: Topic[];              // what they're working on at this plan (each person picks their own)
-};
-
-export type Plan = {
-  id: string;
-  title: string;                // "Midterm grind"
-  spot: Pick<Spot, 'id' | 'name' | 'shortName' | 'image' | 'week' | 'address'>;
-  myTopics: Topic[];            // what you're working on at it (everyone picks their own; see PlanPerson.topics)
-  startsAt: string;             // ISO
-  endsAt: string;
-  host: PlanPerson;
-  people: PlanPerson[];         // everyone invited, host first, then Going, Maybe, not answered, Can't
-  myStatus: PlanStatus;
-  isHost: boolean;              // you made it
-  invitedAt: string;            // when you were invited ("Ryan invited you 2h ago"), or asked again after a reschedule
-  movedFrom: string | null;     // the start time before the host last rescheduled it ("was Thu 8 PM"); null = never moved
-  movedFromSpot: string | null; // the spot before the host last moved it ("Moved from Van Pelt"); null = never moved
-  group: { id: string; name: string | null } | null; // a plan for a group (name null = you're not in it); null = just people
-};
-
 // A finished session in the friends' feed or your Sessions feed.
 export type FeedPost = {
   session: StudySession;
@@ -277,24 +245,6 @@ export type Notification = {
 // 'elsewhere' = you were timing yourself somewhere else then (so it can't be added: no double counting)
 export type TagClaim = 'running' | 'can_add' | 'counted' | 'elsewhere';
 
-export type PlanNote = {
-  id: string;
-  author: { id: string; name: string; avatar: ImageSourcePropType };
-  body: string;
-  ago: string;                  // "20m"
-  isYou: boolean;
-};
-
-// A friend studying at the plan's spot right now
-export type PlanPresence = { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean; onBreak?: boolean };
-
-export type PlanRecap = {
-  totalMinutes: number;         // everyone's time added up
-  focusBlocks: number;
-  people: { id: string; name: string; avatar: ImageSourcePropType; minutes: number; isYou: boolean }[]; // most first; only people who studied
-  timelapses: { sessionId: string; userId: string; name: string; isYou: boolean; cover: string }[]; // shared timelapses from those sessions (cover = a photo link)
-};
-
 // ---------- Messages ----------
 
 export type Gif = { url: string; width: number; height: number; title: string };
@@ -315,7 +265,7 @@ export type Message = {
   kind: 'text' | 'gif' | 'plan' | 'post' | 'event' | 'activity' | 'recap';
   body: string | null;          // text, swear words already starred out
   gif: Gif | null;
-  planId: string | null;        // a plan card; null once the plan is cancelled
+  planId: string | null;        // an old plan invite (study plans were taken out of the app)
   sessionId: string | null;     // a 'post' card: the timelapse you were tagged in (or tagged them in, or shared into a group)
   shared?: boolean;             // a 'post' card sent with Send to friends rather than by a tag (DMs)
   at: string;                   // ISO
@@ -323,7 +273,7 @@ export type Message = {
 };
 
 // ---------- Groups ----------
-// A named circle of people with its own page (hours, leaderboard, history, plans) and group chat.
+// A named circle of people with its own page (hours, leaderboard, history) and group chat.
 // 20261205000068_groups.sql
 
 export type GroupMember = {

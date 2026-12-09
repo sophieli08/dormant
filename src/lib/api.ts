@@ -6,8 +6,8 @@
  */
 import type {
   AllTimeSummary, CollegeHouse, Notification, NotificationKind, TagClaim, PostReaction, Conversation, Feature, FeedPost, Friend, FriendActivity, FriendRequest, FriendStatus, HomeStats,
-  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary, Plan, PlanNote, PlanPerson, PlanPresence, PlanRecap,
-  Gif, Message, PlanStatus, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
+  HoursRange, HoursSummary, LeaderboardEntry, MonthSummary,
+  Gif, Message, PostComment, Profile, ProfileSettings, ProfileStats, Spot, StudyMode, StudySession, Topic, TopicHours, UserSearchResult, PersonToAdd,
   Group, GroupJoinMode, GroupMember, GroupMessage, GroupPreview, GroupSession, GroupStudying, SharedTimelapse,
 } from '@/types';
 import { Platform } from 'react-native';
@@ -1112,7 +1112,7 @@ export async function createTopic(name: string): Promise<Topic> {
   return data as Topic;
 }
 
-/** Changes a topic's color (everywhere it shows: sessions, charts, plans). */
+/** Changes a topic's color (everywhere it shows: sessions, charts). */
 export async function setTopicColor(id: string, color: string): Promise<void> {
   const { error } = await supabase.from('topics').update({ color }).eq('id', id).eq('user_id', await myId());
   if (error) throw new Error("Couldn’t change that color. Try again.");
@@ -1803,292 +1803,6 @@ export async function markNotificationsRead(): Promise<void> {
 }
 
 
-// ---------- Study plans ----------
-// A host picks a spot, a time and friends; friends answer Going / Maybe / Can't. Everyone picks
-// their own topics for it. Rules and functions: 20261202000022_study_plans.sql, 20261203000041_plan_topics_per_person.sql.
-
-type PlanGuestRow = {
-  user_id: string;
-  status: PlanStatus;
-  invited_at: string;
-  profile: ProfileRow | null;
-  topics: { topic: Topic | null }[] | null;
-};
-type PlanRow = {
-  id: string;
-  title: string;
-  host_id: string;
-  starts_at: string;
-  ends_at: string;
-  moved_from: string | null;
-  moved_from_spot: string | null;
-  group_id: string | null;
-  group: { id: string; name: string } | null; // null when you're not in the group (its rules hide it)
-  spot: SpotRow | null;
-  guests: PlanGuestRow[] | null;
-};
-
-const PLAN_COLUMNS =
-  'id, title, host_id, starts_at, ends_at, moved_from, moved_from_spot, group_id, group:groups(id, name), spot:spots(*), guests:plan_guests(user_id, status, invited_at, profile:profiles(id, full_name, avatar_url), topics:plan_topics(topic:topics(id, name, color)))';
-
-// host first, then Going, Maybe, not answered yet, Can't
-const STATUS_ORDER: Record<PlanStatus, number> = { going: 0, maybe: 1, invited: 2, declined: 3 };
-
-function toPlan(row: PlanRow, me: string): Plan {
-  const people: PlanPerson[] = (row.guests ?? [])
-    .map((g) => ({
-      id: g.user_id,
-      name: g.user_id === me ? 'You' : g.profile?.full_name || 'A friend',
-      avatar: avatarOf(g.profile),
-      status: g.status,
-      isHost: g.user_id === row.host_id,
-      isYou: g.user_id === me,
-      topics: (g.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
-    }))
-    .sort((a, b) => Number(b.isHost) - Number(a.isHost) || STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.name.localeCompare(b.name));
-  const mine = (row.guests ?? []).find((g) => g.user_id === me);
-  const spot = row.spot ? toSpot(row.spot) : null;
-  return {
-    id: row.id,
-    title: row.title,
-    spot: {
-      id: spot?.id ?? '',
-      name: spot?.name ?? 'Unknown spot',
-      shortName: spot?.shortName ?? 'Unknown spot',
-      image: spot?.image ?? { uri: undefined },
-      week: spot?.week ?? [],
-      address: spot?.address ?? '',
-    },
-    myTopics: people.find((p) => p.isYou)?.topics ?? [],
-    startsAt: row.starts_at,
-    endsAt: row.ends_at,
-    host: people.find((p) => p.isHost) ?? { id: row.host_id, name: 'A friend', avatar: DEFAULT_AVATAR, status: 'going', isHost: true, isYou: false, topics: [] },
-    people,
-    myStatus: mine?.status ?? 'invited',
-    isHost: row.host_id === me,
-    invitedAt: mine?.invited_at ?? row.starts_at,
-    movedFrom: row.moved_from,
-    movedFromSpot: row.moved_from_spot ?? null,
-    group: row.group_id ? { id: row.group_id, name: row.group?.name ? censor(row.group.name) : null } : null,
-  };
-}
-
-function planError(error: { message: string }, fallback: string) {
-  // the database's own messages are written for people ("You can only invite friends"); others aren't
-  const known = /pick at most|pick a spot|has to end|at most|already passed|only invite|topic isn't yours|hosting this plan|only the host|plan not found|plan is over|already started|say going or maybe|give the plan|not in that group/i;
-  return new Error(known.test(error.message) ? error.message : fallback);
-}
-
-/** Your plans from the past week (for recaps) and every one ahead, earliest first. Includes ones you said Can't to. */
-export const getMyPlans = () => shared('my-plans', loadMyPlans);
-async function loadMyPlans(): Promise<Plan[]> {
-  const me = await myId();
-  const { data, error } = await supabase
-    .from('plans')
-    .select(PLAN_COLUMNS)
-    .gt('ends_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
-    .order('starts_at', { ascending: true });
-  if (error) throw new Error("Couldn’t load your plans. Try again.");
-  return (data as unknown as PlanRow[]).map((r) => toPlan(r, me));
-}
-
-export const PLAN_GONE = 'This plan was cancelled, or you weren’t invited';
-export async function getPlan(id: string): Promise<Plan> {
-  const me = await myId();
-  const { data, error } = await supabase.from('plans').select(PLAN_COLUMNS).eq('id', id).maybeSingle();
-  if (error) throw new Error("Couldn’t load this plan. Try again.");
-  if (!data) throw new Error(PLAN_GONE);
-  return toPlan(data as unknown as PlanRow, me);
-}
-
-/** Makes a plan and invites friends. Returns the new plan's id. */
-export async function createPlan(plan: {
-  spotId: string;
-  title: string;
-  startsAt: Date;
-  endsAt: Date;
-  topicIds: string[];
-  guestIds: string[];
-  groupId?: string; // a plan for this group: anyone in it can be invited, and its card goes in the group chat
-}): Promise<string> {
-  const title = plan.title.trim().replace(/\s+/g, ' ');
-  if (!title) throw new Error('Give your plan a name');
-  if (title.length > 60) throw new Error('Plan names are at most 60 characters');
-  const { data, error } = await supabase.rpc('create_plan', {
-    spot_id: plan.spotId,
-    title,
-    starts_at: plan.startsAt.toISOString(),
-    ends_at: plan.endsAt.toISOString(),
-    topic_ids: plan.topicIds,
-    guest_ids: plan.guestIds,
-    ...(plan.groupId ? { group_id: plan.groupId } : {}),
-  });
-  if (error) throw planError(error, "Couldn’t make your plan. Check your connection and try again.");
-  return data as string;
-}
-
-/** What you're working on at this plan (replaces your topics for it; [] = none). Up to 5, your own. */
-export async function setMyPlanTopics(planId: string, topicIds: string[]): Promise<void> {
-  const { error } = await supabase.rpc('set_my_plan_topics', { plan_id: planId, topic_ids: topicIds });
-  if (error) throw planError(error, "Couldn’t save your topics. Try again.");
-}
-
-/** Going / Maybe / Can't ('declined'). */
-export async function respondToPlan(planId: string, status: Exclude<PlanStatus, 'invited'>): Promise<void> {
-  const { error } = await supabase.rpc('respond_to_plan', { plan_id: planId, status });
-  if (error) throw planError(error, "Couldn’t send your answer. Try again.");
-}
-
-/** Invites more friends to a plan, even once it's started (the host, or anyone going or maybe). Returns how many were added. */
-export async function inviteToPlan(planId: string, guestIds: string[]): Promise<number> {
-  if (guestIds.length === 0) return 0;
-  const { data, error } = await supabase.rpc('invite_to_plan', { plan_id: planId, guest_ids: guestIds });
-  if (error) throw planError(error, "Couldn’t send your invites. Try again.");
-  return Number(data ?? 0);
-}
-
-/** Hosts only: moves the plan to a new time. Everyone invited is asked Going / Maybe / Can't again. */
-export async function reschedulePlan(planId: string, startsAt: Date, endsAt: Date): Promise<void> {
-  const { error } = await supabase.rpc('reschedule_plan', { plan_id: planId, starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString() });
-  if (error) throw planError(error, "Couldn’t change the time. Try again.");
-}
-
-/** Hosts only: renames the plan (any time). */
-export async function renamePlan(planId: string, title: string): Promise<string> {
-  const clean = title.trim().replace(/\s+/g, ' ');
-  if (!clean) throw new Error('Give the plan a name');
-  if (clean.length > 60) throw new Error('Plan names are at most 60 characters');
-  const { data, error } = await supabase.from('plans').update({ title: clean }).eq('id', planId).eq('host_id', await myId()).select('id');
-  if (error) throw new Error("Couldn’t rename this plan. Try again.");
-  if (data.length === 0) throw new Error('Only the host can rename this plan');
-  return clean;
-}
-
-/** Hosts only, before it starts: moves the plan to another spot. Answers stay (same time). */
-export async function movePlan(planId: string, spotId: string): Promise<void> {
-  const { error } = await supabase.rpc('move_plan', { plan_id: planId, spot_id: spotId });
-  if (error) throw planError(error, "Couldn’t change the spot. Try again.");
-}
-
-/** Hosts only: calls the plan off for everyone (its notes go with it). */
-export async function cancelPlan(planId: string): Promise<void> {
-  const { data, error } = await supabase.from('plans').delete().eq('id', planId).eq('host_id', await myId()).select('id');
-  if (error) throw new Error("Couldn’t cancel this plan. Try again.");
-  if (data.length === 0) throw new Error('Only the host can cancel this plan');
-}
-
-/** Hosts only: the same plan next week, same people invited. Returns its id (the one already made, if any). */
-export async function repeatPlan(planId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('repeat_plan', { plan_id: planId });
-  if (error) throw planError(error, "Couldn’t plan next week. Try again.");
-  return data as string;
-}
-
-type PlanNoteRow = { id: string; user_id: string; body: string; created_at: string; profile: ProfileRow | null };
-
-/** The notes thread on a plan, oldest first. */
-export async function getPlanNotes(planId: string): Promise<PlanNote[]> {
-  const me = await myId();
-  const { data, error } = await supabase
-    .from('plan_notes')
-    .select('id, user_id, body, created_at, profile:profiles(id, full_name, avatar_url)')
-    .eq('plan_id', planId)
-    .order('created_at', { ascending: true });
-  if (error) throw new Error("Couldn’t load notes. Try again.");
-  return (data as unknown as PlanNoteRow[]).map((n) => ({
-    id: n.id,
-    author: {
-      id: n.user_id,
-      name: n.user_id === me ? 'You' : (n.profile?.full_name || 'A friend').split(' ')[0],
-      avatar: avatarOf(n.profile),
-    },
-    body: n.body,
-    ago: timeAgo(n.created_at).replace(' ago', ''),
-    isYou: n.user_id === me,
-  }));
-}
-
-export async function addPlanNote(planId: string, body: string): Promise<void> {
-  const clean = body.trim();
-  if (!clean) return;
-  if (clean.length > 280) throw new Error('Notes are at most 280 characters');
-  const { error } = await supabase.from('plan_notes').insert({ plan_id: planId, body: clean });
-  if (error) throw new Error("Couldn’t post your note. Try again.");
-}
-
-export async function deletePlanNote(noteId: string): Promise<void> {
-  const { error } = await supabase.from('plan_notes').delete().eq('id', noteId).eq('user_id', await myId());
-  if (error) throw new Error("Couldn’t delete your note. Try again.");
-}
-
-/** About how many people usually study at a spot at that weekday and hour (average of the past 8 weeks). */
-export async function getUsualCount(spotId: string, at: string): Promise<number> {
-  const { data, error } = await supabase.rpc('spot_usual_count', { spot_id: spotId, at_time: at });
-  if (error) throw new Error("Couldn’t check how busy it usually is.");
-  return Number(data ?? 0);
-}
-
-/** People on the plan (your friends, and you) studying at its spot right now, longest first. */
-export async function getPlanPresence(plan: Plan): Promise<PlanPresence[]> {
-  // From the server, not from study_sessions: those rules hide a running session when someone
-  // doesn't share where they study or isn't your friend, but everyone who said they'd come to the
-  // plan shows to the plan's people while they're at its place around its time (20261204000067).
-  const { data, error } = await supabase.rpc('plan_presence', { plan_id: plan.id });
-  if (error) throw new Error("Couldn’t see who’s there. Try again.");
-  const me = await myId();
-  type Row = { user_id: string; full_name: string | null; avatar_url: string | null; minutes: number; paused: boolean };
-  return (data as Row[])
-    .map((s) => ({
-      id: s.user_id,
-      name: s.user_id === me ? 'You' : (s.full_name || 'Someone').split(' ')[0],
-      avatar: s.avatar_url ? { uri: s.avatar_url } : DEFAULT_AVATAR,
-      minutes: s.minutes,
-      isYou: s.user_id === me,
-      onBreak: s.paused, // there, but paused: "on a break", not "studying"
-    }))
-    .sort((a, b) => b.minutes - a.minutes);
-}
-
-type RecapRow = {
-  id: string;
-  name: string;
-  avatar_url: string | null;
-  minutes: number;
-  focus_blocks: number;
-  timelapses: { session_id: string; frames: number }[];
-};
-
-/** After a plan: time each person studied at its spot around the plan, and their shared timelapses. */
-export async function getPlanRecap(planId: string): Promise<PlanRecap> {
-  const me = await myId();
-  const { data, error } = await supabase.rpc('get_plan_recap', { plan_id: planId });
-  if (error) throw new Error("Couldn’t load the recap. Try again.");
-  const rows = (data as RecapRow[]).filter((r) => r.minutes > 0);
-
-  // one photo from the middle of each shared timelapse, as its cover (only friends' open: skip the rest)
-  const shared = rows.flatMap((r) => r.timelapses.map((t) => ({ ...t, userId: r.id, name: r.id === me ? 'You' : r.name.split(' ')[0] })));
-  const covers = await Promise.all(
-    shared.map(async (t) => {
-      const path = `${t.userId}/${t.session_id}/${String(Math.ceil(t.frames / 2)).padStart(4, '0')}.jpg`;
-      const [cover] = (await signTimelapseLinks([path])).urls;
-      return cover ? { sessionId: t.session_id, userId: t.userId, name: t.name, isYou: t.userId === me, cover } : null;
-    }),
-  );
-
-  return {
-    totalMinutes: rows.reduce((sum, r) => sum + r.minutes, 0),
-    focusBlocks: rows.reduce((sum, r) => sum + r.focus_blocks, 0),
-    people: rows.map((r) => ({
-      id: r.id,
-      name: r.id === me ? 'You' : r.name.split(' ')[0] || 'A friend',
-      avatar: avatarOf({ id: r.id, full_name: r.name, avatar_url: r.avatar_url }),
-      minutes: r.minutes,
-      isYou: r.id === me,
-    })),
-    timelapses: covers.filter((c): c is NonNullable<typeof c> => !!c),
-  };
-}
-
 // ---------- Profile ----------
 
 export const getMyProfile = () => shared('my-profile', loadMyProfile);
@@ -2220,8 +1934,8 @@ async function deleteAvatarFiles(userId: string, keep?: string) {
 }
 
 // ---------- Messages ----------
-// One-to-one chats between friends (20261203000033_messages.sql). Plan cards are added by the
-// database when someone is invited to a plan; the app only sends text and GIFs.
+// One-to-one chats between friends (20261203000033_messages.sql). The app sends text and GIFs;
+// 'plan' messages are old invites from when the app had study plans.
 
 type MessageRow = {
   id: string;
@@ -2377,8 +2091,8 @@ export async function getTeam(): Promise<Map<string, TeamRole>> {
 }
 
 // ---------- Groups ----------
-// A named circle of people: its page (who's studying, a leaderboard, everyone's sessions, its
-// plans) and its group chat. You're invited and join; anyone in it invites their own friends.
+// A named circle of people: its page (who's studying, a leaderboard, everyone's sessions)
+// and its group chat. You're invited and join; anyone in it invites their own friends.
 // Rules and functions: 20261205000068_groups.sql.
 
 type GroupMemberJson = {
@@ -2489,7 +2203,7 @@ export async function inviteToGroup(groupId: string, userIds: string[]): Promise
   return Number(data ?? 0);
 }
 
-/** Join a group you were invited to, or decline. Joining invites you to its plans that haven't ended. */
+/** Join a group you were invited to, or decline. */
 export async function respondToGroup(groupId: string, join: boolean): Promise<void> {
   const { error } = await supabase.rpc('respond_to_group', { group_id: groupId, join_group: join });
   if (error) throw groupError(error, join ? "Couldn’t join. Try again." : "Couldn’t decline. Try again.");

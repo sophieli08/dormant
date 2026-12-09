@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatMinutes } from '@/lib/format';
-import { useNow } from '@/lib/plans';
+import { useNow } from '@/lib/useNow';
 
 // "1h 14m" for someone studying right now, counting up by itself once a minute: the minutes are
 // from when the screen last loaded, plus the time since. (Screens used to reload everything every

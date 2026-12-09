@@ -62,13 +62,6 @@
         }
       ],
       [
-        "expo-calendar",
-        {
-          "calendarPermission": "Dormant adds the study plans you join to your calendar.",
-          "remindersPermission": "Dormant doesn't use your reminders."
-        }
-      ],
-      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash.png",

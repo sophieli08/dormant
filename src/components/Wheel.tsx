@@ -1,4 +1,4 @@
-// One scrolling wheel of choices (a plan's start or end time, how long you'll keep studying).
+// One scrolling wheel of choices (how long you kept studying).
 // Wheel.native.tsx is the iOS app's.
 import { AppText } from '@/components/AppText';
 import { Palette, radius } from '@/constants/theme';

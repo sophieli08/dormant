@@ -40,7 +40,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - "Have a study spot that isn't here?" adds one just for you, where you are (never inside the building), and you can pitch it to the team (`AddSpotForm.tsx`). Spots you added have a trash button in both lists. Locking in at one of yours with no location gives it yours.
   - Developers review pitches at Profile → Spot pitches (`src/app/spot-pitches.tsx`): photo (shrunk to 1200 px, `lib/spotPhoto.ts`), name, about, address, location, building, hours for each day and features, then "Add for everyone" or Decline.
 - **While a session runs,** a Locked in card replaces Lock in, with pause and resume.
-- **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.** Paused sessions don't count as studying anywhere (counts, Working now, Friends tab, profiles). On a plan's page they show "On a break".
+- **Campus spots** in a sideways row with "N studying" and distance. **Friends studying now.** Paused sessions don't count as studying anywhere (counts, Working now, Friends tab, profiles).
 - **Messages button** with an unread count.
 - **Feed:** friends' timelapses, which autoplay, with comments and reactions.
   - **Captions** (optional, up to 300 characters; `src/components/feed/Caption.tsx`): your own post has "Add a caption" under the video, and tapping a caption changes or removes it. The recap and the session page have a caption box under the timelapse. Saving is separate from posting, so it can be added any time. Friends see it in the feed, on the post's page and on the tagged card in their DMs.
@@ -75,7 +75,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - Pause, resume and End.
   - Tap the spot to move the session somewhere else.
   - Pick topics.
-  - **Who you're working with** (`WorkingWith.tsx`): tag friends, with or without a plan. Friends studying at the same spot (matched by spot id, not name: every dorm is called "My dorm · …") are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
+  - **Who you're working with** (`WorkingWith.tsx`): tag friends. Friends studying at the same spot (matched by spot id, not name: every dorm is called "My dorm · …") are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
   - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list that scrolls past six).
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
 - **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").
@@ -91,25 +91,18 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 ### Friends (`src/app/(tabs)/friends.tsx`)
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
   - **Friend activity** (`getFriendActivity`): one row per finished session. Two friends share a row ("bryan & Evan completed a study session") only when one tagged the other on sessions at the same time. Being at the same spot at the same time isn't enough, so nobody is guessed to have studied together A shared row gives each person's own time ("Ryan 3 hr · Carol 2 hr", or "2 hr each") and a Watch button for each timelapse ("Watch Ryan's", "Watch Carol's"). Before Dec 5 it merged anyone at the same spot, and showed only the first person's time and timelapse.
-- **Plans** (`src/components/plans/`):
-  - A week strip, and new plans with time wheels that start at the next 15 minutes.
-  - Inviting, "Going / Maybe / Can't", notes, and rescheduling.
-  - "Same time next week", and a recap afterwards (`plan/[id].tsx`, `plan-recap/[id].tsx`).
-  - The host renames a plan (tap its title) any time, and changes its spot ("Change spot") until it starts.
-  - The time is a suggestion: from 2 hours before, the plan page and the Friends tab offer "Start early". "Happening now" and "Studying" show only for people whose timer is running there; a host who hasn't started says "Host · not here yet", and a plan nobody's started says "Plan time · nobody's started yet". Who's there comes from `plan_presence`, not from friends' sessions, so it includes people who don't share where they study and guests who aren't your friends. Because their sessions don't arrive live, the page also reloads when a spot's count changes (and every minute).
 - **Add friends** (`add-friends.tsx`): search by username, requests in and out, your QR code (`my-qr.tsx`) and invite link (`add-friend/[id].tsx`).
   - **People at Penn:** everyone on dormant is at Penn, so below your friends (folded to 5, "See all N") is everyone you could add, to scroll through like Instagram's suggestions. People you share the most friends with come first ("Friends with Bryan & Evan"), then by name, 30 at a time. The next page loads as you near the end. Tapping Add turns the button into Requested in place, and paging accounts for that, so nobody is skipped. The team (`amDeveloper`) doesn't see it: they're friends with everyone automatically, so it would always be empty.
 
 ### Groups (`src/app/group/[id].tsx`, `src/components/groups/`)
-- **On Friends**, a Groups card under Plans: invites to answer (Join / Decline, "they'll see your hours and sessions"), then your groups, the latest chat first, with an unread dot. "New group" asks for a name (required) and which friends to invite (`GroupSheets.tsx`).
-- **A group's page** is like a profile for the group: its picture (two people in it overlapping, like iMessage, `GroupAvatar.tsx`), its name (anyone in it taps to rename), Chat / Plan / Invite, who's studying now, a leaderboard for Week, Month or All time ("Together: 34h this week", "Group average"), its plans, everyone's sessions (History, with Show more; Watch only for yours and friends'), the people in it (the owner can remove people; you can take back invites you sent), and Leave group.
+- **On Friends**, a Groups card: invites to answer (Join / Decline, "they'll see your hours and sessions"), then your groups, the latest chat first, with an unread dot. "New group" asks for a name (required) and which friends to invite (`GroupSheets.tsx`).
+- **A group's page** is like a profile for the group: its picture (two people in it overlapping, like iMessage, `GroupAvatar.tsx`), its name (anyone in it taps to rename), Chat / Invite, who's studying now, a leaderboard for Week, Month or All time ("Together: 34h this week", "Group average"), everyone's sessions (History, with Show more; Watch only for yours and friends'), the people in it (the owner can remove people; you can take back invites you sent), and Leave group.
 - **Invited but not in yet:** who invited you, Join / Decline, and who's in it. Everything else waits until you join. The bell also shows group invites with Join / Decline.
-- **Group chats** (`src/app/messages/group/[id].tsx`) look like the one-to-one chat: both use `src/components/messages/ChatParts.tsx` (bubbles, tails, composer, time pills). Names show over people's messages, small lines say what happened ("Ryan joined", "Sophie named the group “bome”"), plan cards can be answered there, and several people can be typing. Hold your own message to unsend it for everyone. Messages lists group chats with the one-to-one chats, newest first; search finds groups too, and the pencil has "New group".
-- **Plans for a group:** New plan's Who starts with your groups. Picking one invites everyone in it, friends or not, and the plan's card goes into the group chat. Picking friends who aren't in the group asks "Add Ryan to bome too?" (Add to bome / Just the plan); "Invite more" on a group's plan asks the same. A group's plan page links to the group ("For bome").
+- **Group chats** (`src/app/messages/group/[id].tsx`) look like the one-to-one chat: both use `src/components/messages/ChatParts.tsx` (bubbles, tails, composer, time pills). Names show over people's messages, small lines say what happened ("Ryan joined", "Sophie named the group “bome”"), old plan invites show as plain lines, and several people can be typing. Hold your own message to unsend it for everyone. Messages lists group chats with the one-to-one chats, newest first; search finds groups too, and the pencil has "New group".
 - **Invite link and QR code** (`GroupLinkCard.tsx`, `src/app/join/[code].tsx`), like WhatsApp group links. On the group's page (for people who can invite): Share, Copy, QR code, and Reset for the owner. My QR has a chip per group next to "You" with that group's code. The link opens `/join/<code>`: the group's photo and name, how many are in it, a few faces (your friends first), "Ryan and Carol are in it", and Join, or "Ask to join" when the owner lets people in one by one. People asking show on the group's page ("Asking to join": Let in / No) and in the owner's bell.
 - **The group's photo:** tap the picture on its page (anyone in it), crop it in the same circle as your profile photo, or remove it. Without one, it's two of the people in it.
 - **Streak:** "🔥 12-day streak" under the name: days in a row someone in it studied ("study today to keep it" until someone has).
-- **Owner controls** (Settings and the ⋯ on someone): people with the link join straight away or ask first, "Only you can invite" (others stop seeing Invite and the link, and plans stop asking "Add Ryan to bome too?"), "Make Ryan the owner", Remove, and Delete group. Everyone can turn off "Study updates in the chat" for themselves.
+- **Owner controls** (Settings and the ⋯ on someone): people with the link join straight away or ask first, "Only you can invite" (others stop seeing Invite and the link), "Make Ryan the owner", Remove, and Delete group. Everyone can turn off "Study updates in the chat" for themselves.
 - **Add friend** on people in the group who aren't your friends (Accept if they asked you). People at Penn lists people in your groups first ("In bome with you"), and profiles show the groups you share.
 - **The chat:** hold a message (⋯ on desktop) for an emoji bar (one reaction each; tap yours again to take it back), Reply (a quote above your message), Copy and Unsend. "Seen by Ryan, Carol" (or "Seen by everyone") under your last message. "Send to a group" on your own timelapse posts puts a card in the chats you pick, and everyone in them can watch it (`GroupPostCard.tsx`; friends open the full post, others the player). Lines like "🟢 Ryan locked in at Van Pelt" and "✅ Carol finished 2h 10m", and Monday's recap card ("Last week: 41h together. Ryan won with 9h 20m 👑, Carol’s up 3h.").
 - **Group invites in Messages** too, above the chats, with Join / Decline (joining opens the chat).
@@ -124,7 +117,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 
 ### Messages (`src/app/messages/`)
 - **The list:** a strip of friends at the top, then your chats with unread dots.
-- **A chat** looks like iMessage: bubbles with tails, GIFs from GIPHY, plan invite cards, cards for timelapses you were tagged in ("Alex tagged you in their timelapse": the cover, spot and who was there; tap to open the post, `TaggedPostCard.tsx`), "typing…", "Seen", unsend and delete-for-me.
+- **A chat** looks like iMessage: bubbles with tails, GIFs from GIPHY, old plan invites as plain lines, cards for timelapses you were tagged in ("Alex tagged you in their timelapse": the cover, spot and who was there; tap to open the post, `TaggedPostCard.tsx`), "typing…", "Seen", unsend and delete-for-me.
 - **The keyboard** stays up after you send.
 
 ### Profile (`src/app/profile.tsx`)
@@ -185,8 +178,8 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 ## How data loads
 
 - **`useApi`** (`src/lib/useApi.ts`) loads data for a screen and keeps the old data on screen while it refreshes.
-  - Pages you open again (a friend, a spot, a chat, Profile, the leaderboard, plans) start from what they showed last time, then refresh quietly (the `remember` option).
-- **Pull to refresh** works on the four tabs, friends' profiles, Messages, plans and the leaderboard (`usePullToRefresh`).
+  - Pages you open again (a friend, a spot, a chat, Profile, the leaderboard) start from what they showed last time, then refresh quietly (the `remember` option).
+- **Pull to refresh** works on the four tabs, friends' profiles, Messages and the leaderboard (`usePullToRefresh`).
 - **Live updates** (`src/lib/live.ts`) keep "studying now", spot counts and messages current without refreshing. Screens you can't see wait and catch up once you're back.
 - **The running session** is kept app-wide (`src/lib/currentSession.ts`). It drives the session bar and the tab title.
 - **Kept on the device** (`src/lib/settings.ts`, `AsyncStorage`): appearance, alerts, timelapse settings, and whether location was already asked for.

@@ -11,7 +11,7 @@ type Props = Omit<ComponentProps<typeof Squishy>, 'glass' | 'style' | 'children'
 
 // Every button in the app: a pill of solid color that squishes when you press it, like the
 // buttons around it (no glass, no rim).
-//   primary: the main action (Lock in, Add friends, New plan, Join, Send): dark green
+//   primary: the main action (Lock in, Add friends, Join, Send): dark green
 //   danger:  deleting or ending something: red
 //   plain:   everything else (Decline, Show more, Cancel): a light tint
 export function PillButton({ tone = 'plain', style, children, squish = 0.94, ...rest }: Props) {

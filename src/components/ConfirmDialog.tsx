@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Modal, Pressable, View, Platform } from 'react-native';
 
 // Words that undo or remove something: the button is red
-const DESTRUCTIVE = /^(delete|remove|end|discard|decline|leave|log out|cancel plan|cancel request)/i;
+const DESTRUCTIVE = /^(delete|remove|end|discard|decline|leave|log out|cancel request)/i;
 
 // The app's own "are you sure?" box (lib/confirm.ts): a card over a dimmed screen with Cancel and
 // the action. Tapping outside or Escape cancels; Enter confirms.

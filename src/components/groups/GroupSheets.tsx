@@ -1,11 +1,11 @@
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { GuestChip } from '@/components/plans/GuestChip';
+import { FriendChip } from '@/components/FriendChip';
 import { PillButton } from '@/components/PillButton';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import { createGroup, getFriends, getMyGroups, inviteToGroup, shareToGroups } from '@/lib/api';
-import { listNames } from '@/lib/plans';
+import { listNames } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import type { Group } from '@/types';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
@@ -97,7 +97,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
           ) : (
             <ScrollView style={{ maxHeight: height * 0.36 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {friends.data.map((f) => (
-                <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to the group`} detailed />
+                <FriendChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to the group`} detailed />
               ))}
             </ScrollView>
           )}
@@ -175,7 +175,7 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
         <>
           <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
             {list.map((f) => (
-              <GuestChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to ${group.name}`} detailed />
+              <FriendChip key={f.id} friend={f} picked={picked.includes(f.id)} onToggle={() => toggle(f.id)} label={`Invite ${f.name} to ${group.name}`} detailed />
             ))}
           </ScrollView>
           <ErrorMessage error={error} />

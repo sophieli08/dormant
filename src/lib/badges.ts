@@ -17,7 +17,6 @@ export type BadgeKey =
   | 'early_bird'
   | 'weekend'
   | 'study_buddy'
-  | 'showed_up'
   | 'filmmaker';
 
 export type BadgeDef = {
@@ -148,15 +147,6 @@ export const BADGES: BadgeDef[] = [
     tiers: [1, 10, 25],
     goal: (n) => (n === 1 ? 'Study with a friend' : `Study with friends ${n} times`),
     count: (n) => plural(n, 'session'),
-  },
-  {
-    key: 'showed_up',
-    name: 'Showed up',
-    emoji: '📍',
-    tint: ['#F3D6D6', '#4C2B2E'],
-    tiers: [1, 5, 20],
-    goal: (n) => (n === 1 ? 'Study at a plan you’re going to' : `Study at ${n} plans you’re going to`),
-    count: (n) => plural(n, 'plan'),
   },
   {
     key: 'filmmaker',

@@ -6,7 +6,6 @@ import { LeaderboardCard } from '@/components/Leaderboard';
 import { OptionSheet } from '@/components/OptionSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
-import { PlansSection } from '@/components/plans/PlansSection';
 import { GroupsSection } from '@/components/groups/GroupsSection';
 import { Screen } from '@/components/Screen';
 import { PillButton } from '@/components/PillButton';
@@ -19,7 +18,6 @@ import {
   getFriendsStudying,
   getLeaderboard,
   getMyGroups,
-  getMyPlans,
   getMyProfile,
   updateMySettings,
 } from '@/lib/api';
@@ -52,12 +50,11 @@ export default function Friends() {
   const { data: board, error: boardError, reload: reloadBoard } = boardApi;
   const requestsApi = useApi(() => getFriendRequests()); // the number on the Add friends button
   const activeApi = useApi(() => getActiveSession()); // "They can see you’re at Van Pelt"
-  const plansApi = useApi(() => getMyPlans());
   const groupsApi = useApi(() => getMyGroups(), [], 'my-groups');
   const me = meApi.data;
-  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, plansApi, groupsApi]);
+  const refresh = usePullToRefresh([studyingApi, activityApi, boardApi, meApi, requestsApi, activeApi, groupsApi]);
   // live: group invites, people joining, and new group chat messages (the unread dots)
-  // also friend requests (the badge on Add friends) and plan invites (they come as messages)
+  // also friend requests (the badge on Add friends)
   const reloadGroups = groupsApi.reload;
   useLiveNotifications(() => {
     reloadGroups();
@@ -65,7 +62,6 @@ export default function Friends() {
   });
   useLiveMessages(() => {
     reloadGroups();
-    plansApi.reload();
   });
   // live: a friend starts, pauses or ends a session → Now studying, activity and leaderboard update;
   // yours too ("They can see you're at…")
@@ -79,7 +75,6 @@ export default function Friends() {
   const reloadRequests = requestsApi.reload;
   const reloadMe = meApi.reload;
   const reloadActive = activeApi.reload;
-  const reloadPlans = plansApi.reload;
   // Who sees where you study: shown in the banner, changed with "Change"
   const [sharing, setSharing] = useState<boolean>(); // after a change here, until the next reload
   useRefreshOnReturn(
@@ -90,9 +85,8 @@ export default function Friends() {
       setSharing(undefined); // may have changed on Profile
       reloadMe();
       reloadActive();
-      reloadPlans(); // back from a plan: answers, new plans and cancellations show up
       reloadGroups(); // back from a group: renamed, left, read
-    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadPlans, reloadGroups]),
+    }, [reloadRequests, reloadStudying, reloadBoard, reloadMe, reloadActive, reloadGroups]),
   );
   const visible = sharing ?? me?.shareStudying ?? true;
   const [choosing, setChoosing] = useState(false);
@@ -115,8 +109,8 @@ export default function Friends() {
 
   const { section } = useLocalSearchParams<{ section?: string }>();
   const focused = useIsFocused();
-  // The profile banner, plans and groups above the target can grow on the first load.
-  const layoutReady = !meApi.loading && !plansApi.loading && !groupsApi.loading;
+  // The profile banner and groups above the target can grow on the first load.
+  const layoutReady = !meApi.loading && !groupsApi.loading;
   useEffect(() => {
     if (!focused || section !== 'now-studying' || !layoutReady) return;
     const frame = requestAnimationFrame(() => {
@@ -188,9 +182,6 @@ export default function Friends() {
         onSelect={changeVisibility}
         onClose={() => setChoosing(false)}
       />
-
-      {/* Study plans: invites, what's happening now, what's coming up */}
-      <PlansSection plans={plansApi.data} error={plansApi.error} reload={reloadPlans} />
 
       {/* Groups: invites to answer, and your groups (each has its own page and group chat) */}
       <GroupsSection groups={groupsApi.data} error={groupsApi.error} reload={reloadGroups} />

@@ -137,6 +137,8 @@ All of these are Postgres functions, so the app gets totals instead of downloadi
 
 ## Study plans
 
+**The app no longer has study plans** (taken out Dec 9, 2026: 7 plans were made the week before). The tables, functions and triggers below are still in the database, unused, and old invites stay in chats as `plan` messages, which the app shows as plain lines.
+
 `20261202000022_study_plans.sql`, `20261202000023`, `20261203000026`.
 
 - **`plans`, `plan_guests`, `plan_notes`.** A host picks a spot, a time, a topic and friends. Friends answer Going, Maybe or Can't. Everyone on the plan can leave short notes.

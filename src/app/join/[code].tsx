@@ -7,7 +7,7 @@ import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getGroupByCode, joinGroupByCode, leaveGroup } from '@/lib/api';
-import { listNames } from '@/lib/plans';
+import { listNames } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

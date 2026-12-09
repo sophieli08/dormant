@@ -10,7 +10,7 @@ import { Squishy } from '@/components/Squishy';
 import { Faces, MatesSheet } from '@/components/WorkingWith';
 import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout } from '@/constants/theme';
 import { placeMySpot, removeMySpot, setSessionMates, startSession } from '@/lib/api';
-import { listNames } from '@/lib/plans';
+import { listNames } from '@/lib/format';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { useSettings } from '@/lib/settings';

@@ -110,7 +110,7 @@ export default function SessionRecap() {
         </AppText>
       )}
 
-      {/* a plan's friends are already tagged here; add anyone else before it posts */}
+      {/* tag friends you studied with before it posts */}
       {session && <WorkingWith session={session} onChange={setSaved} />}
       {media && session && <Caption form editable sessionId={id} caption={session.caption} onSaved={(caption) => setSaved({ ...session, caption })} />}
       {media && session && <ShareTimelapse sessionId={id} sequence={sequence} shared={session.sharedFrames} onPosted={() => setPostedHere(true)} />}
