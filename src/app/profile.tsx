@@ -1,3 +1,4 @@
+import { replayOnboarding } from '@/components/onboarding/Onboarding';
 import { DevBadge } from '@/components/DevBadge';
 import { Heading } from '@/components/Heading';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
@@ -399,6 +400,7 @@ export default function ProfileScreen() {
                 badge={pitchCount.data ?? 0}
                 onPress={() => router.push('/spot-pitches')}
               />
+              <Row icon="play-circle-outline" label="Replay onboarding" onPress={() => replayOnboarding().catch(() => {})} />
             </Section>
           )}
 

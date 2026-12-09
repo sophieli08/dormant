@@ -2,6 +2,7 @@ import '@/constants/interactions.css';
 import '@/lib/newIcon'; // first: checks what was saved before anything else saves (newIcon.ts)
 import { PaletteContext, useAccountPalette, useColors, useDesktopLayout } from '@/constants/theme';
 import { AppText } from '@/components/AppText';
+import { Onboarding, onReplayOnboarding } from '@/components/onboarding/Onboarding';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -199,8 +200,36 @@ function RootStack() {
     if (path && path.replace(/\/$/, '') !== pathname) router.replace(path as never);
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a screen to open once onboarding is done (its last step's "Find friends")
+  const [afterOnboarding, setAfterOnboarding] = useState<string>();
+  const onboarded = !!profile.data?.onboarded;
+  const reloadProfile = profile.reload;
+  useEffect(() => onReplayOnboarding(reloadProfile), [reloadProfile]);
+  useEffect(() => {
+    if (!onboarded || !afterOnboarding) return;
+    const path = afterOnboarding;
+    const t = setTimeout(() => { // once the app's screens are back
+      setAfterOnboarding(undefined);
+      router.push(path as never);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [onboarded, afterOnboarding]);
+
   if (user && profile.data && !profile.data.username && !profile.loading) {
     return <ChooseUsername onDone={profile.reload} />;
+  }
+
+  // New accounts: photo, dorm, location, camera, a short tour and friends, once (onboarding/Onboarding.tsx)
+  if (user && profile.data && !profile.data.onboarded) {
+    return (
+      <Onboarding
+        profile={profile.data}
+        onDone={(then) => {
+          setAfterOnboarding(then);
+          profile.reload();
+        }}
+      />
+    );
   }
 
   return (

@@ -320,9 +320,9 @@ export async function removeMySpot(spotId: string): Promise<void> {
 /** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
 export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
 async function loadCollegeHouses(): Promise<CollegeHouse[]> {
-  const { data, error } = await supabase.from('college_houses').select('name, short_name, first_year').order('name');
+  const { data, error } = await supabase.from('college_houses').select('name, short_name, years').order('name');
   if (error) throw new Error("Couldn’t load the college houses. Try again.");
-  return (data as { name: string; short_name: string; first_year: boolean }[]).map((h) => ({ name: h.name, shortName: h.short_name, firstYear: h.first_year }));
+  return (data as { name: string; short_name: string; years: CollegeHouse['years'] }[]).map((h) => ({ name: h.name, shortName: h.short_name, years: h.years }));
 }
 
 /** The house you've set as your dorm, or null. It lives on your "My dorm" spot (only you and friends can read it). */
@@ -1812,7 +1812,7 @@ async function loadMyProfile(): Promise<Profile> {
   if (!user) throw new Error('You need to log in again');
   const { data, error } = await supabase
     .from('profiles')
-    .select('full_name, avatar_url, username, created_at, focus_minutes, break_minutes, default_spot_id, share_studying')
+    .select('full_name, avatar_url, username, created_at, focus_minutes, break_minutes, default_spot_id, share_studying, onboarded_at')
     .eq('id', user.id)
     .single();
   if (error) throw new Error("Couldn’t load your profile");
@@ -1827,7 +1827,14 @@ async function loadMyProfile(): Promise<Profile> {
     breakMinutes: data.break_minutes,
     defaultSpotId: data.default_spot_id,
     shareStudying: data.share_studying,
+    onboarded: data.onboarded_at !== null,
   };
+}
+
+/** Marks onboarding as done (true), or not done yet so it shows again (false: the team's replay). */
+export async function setOnboarded(done: boolean): Promise<void> {
+  const { error } = await supabase.from('profiles').update({ onboarded_at: done ? new Date().toISOString() : null }).eq('id', await myId());
+  if (error) throw new Error("Couldn’t save that. Try again.");
 }
 
 /** Saves any of the settings kept on your profile. */

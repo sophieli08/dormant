@@ -27,7 +27,7 @@ export type Spot = {
   housemates?: string[];        // your dorm only: friends studying in their own dorm in the same house right now ("Ryan")
 };
 
-export type CollegeHouse = { name: string; shortName: string; firstYear: boolean };
+export type CollegeHouse = { name: string; shortName: string; years: 'first-year' | 'four-year' | 'upperclass' };
 
 export type Friend = {
   id: string;
@@ -130,6 +130,7 @@ export type Profile = {
   breakMinutes: number;     // 5
   defaultSpotId: string | null; // "Lock in" opens this spot; null = pick one on Explore
   shareStudying: boolean;   // true = friends can see where you're studying right now
+  onboarded: boolean;       // false = a new account that hasn't been through onboarding yet
 };
 
 // Settings saved on your profile (the rest are on the phone, see src/lib/settings.ts)
