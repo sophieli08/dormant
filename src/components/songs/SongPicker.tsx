@@ -45,7 +45,18 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
   const colors = useColors();
   const styles = useStyles();
   const [open, setOpen] = useState(false);
+  const [choosingStart, setChoosingStart] = useState(false);
   const preview = usePreview();
+  // picking a song opens the part chooser next, like Instagram (once the search sheet has gone)
+  const [openStartSoon, setOpenStartSoon] = useState(false);
+  useEffect(() => {
+    if (!openStartSoon) return;
+    const wait = setTimeout(() => {
+      setOpenStartSoon(false);
+      setChoosingStart(true);
+    }, 250);
+    return () => clearTimeout(wait);
+  }, [openStartSoon]);
   const [autoplayed] = useState(song?.preview); // only the song it opened with, not one you just picked
   useEffect(() => {
     if (autoplay && autoplayed) playSong(autoplayed, PICKER);
@@ -54,7 +65,8 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
   return (
     <>
       {song ? (
-        <View style={styles.card}>
+        <View style={[styles.card, { flexDirection: 'column', alignItems: 'stretch' }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {song.artwork ? <Image source={{ uri: artworkAt(song, 160) ?? undefined }} style={styles.cover} /> : <View style={[styles.cover, styles.noCover]} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <AppText weight="bold" size={16} numberOfLines={1}>{song.title}</AppText>
@@ -68,6 +80,13 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
             <Ionicons name="close" size={20} color={colors.mutedStrong} aria-hidden />
           </Pressable>
         </View>
+        {song.preview && (
+          <SongStartPicker song={{ ...song, preview: song.preview }} open={choosingStart} disabled={disabled}
+            onOpen={() => { stopSong(PICKER); setChoosingStart(true); }}
+            onClose={() => setChoosingStart(false)}
+            onSave={(url) => { onChange({ ...song, preview: url }); setChoosingStart(false); }} />
+        )}
+        </View>
       ) : (
         <Pressable onPress={() => setOpen(true)} disabled={disabled} accessibilityRole="button" style={({ pressed }) => [styles.card, pressed && { opacity: 0.7 }]}>
           <View style={[styles.cover, styles.noCover]}>
@@ -80,8 +99,6 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
           <Ionicons name="chevron-forward" size={18} color={colors.mutedStrong} aria-hidden />
         </Pressable>
       )}
-      {song?.preview && <SongStartPicker key={song.preview} url={song.preview} disabled={disabled}
-        onOpen={() => stopSong(PICKER)} onSave={(url) => onChange({ ...song, preview: url })} />}
       <SongSearchSheet
         visible={open}
         onClose={() => setOpen(false)}
@@ -89,6 +106,7 @@ export function SongPicker({ song, onChange, disabled = false, autoplay = false 
           stopSong(PICKER);
           onChange(picked);
           setOpen(false);
+          if (picked.preview) setOpenStartSoon(true);
         }}
         preview={preview}
       />
