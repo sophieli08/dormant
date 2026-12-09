@@ -1,5 +1,6 @@
 import { AuthError, Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { forgetPushToken } from './push';
 import { supabase } from './supabase';
 
 type User = { id: string; name: string; email: string };
@@ -158,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     // Always clears the session on this device, even if the network call fails.
     signOut: async () => {
+      await forgetPushToken(); // this phone stops getting this account's pushes (push.native.ts)
       await supabase.auth.signOut({ scope: 'local' }); // other devices stay logged in
     },
   };

@@ -442,7 +442,6 @@ function TourStep({ onNext }: { onNext: () => void }) {
             ))}
           </View>
           <Button title={last ? 'Continue' : 'Next'} onPress={last ? onNext : () => setCard(card + 1)} full />
-          {!last && <NotNow label="Skip tour" onPress={onNext} />}
         </>
       }
     />

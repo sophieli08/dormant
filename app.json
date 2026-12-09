@@ -11,7 +11,8 @@
       "buildNumber": "1",
       "supportsTablet": false,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Dormant saves your timelapse videos to your photos when you choose Save Video."
       },
       "associatedDomains": [
         "applinks:trydormant.vercel.app"
