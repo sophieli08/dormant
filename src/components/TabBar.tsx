@@ -5,6 +5,8 @@ import { TopBar } from '@/components/TopBar';
 import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
 import { useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
+import { showLockIn } from '@/lib/lockInRequest';
+import { Squishy } from '@/components/Squishy';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@/components/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -64,6 +66,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
     }
   }
 
+  // The +: back to Home's Lock in card, from anywhere down the feed or on another tab
+  function lockIn() {
+    const home = state.routes.findIndex((route) => route.name === 'index');
+    if (home !== -1 && state.index !== home) selectTab(home);
+    expandTabBar();
+    showLockIn();
+  }
+
   // Slide gesture. These functions run on the animation thread ('worklets'), so they're smooth.
   const pan = usePanGesture({
     activeOffsetX: [-6, 6], // a sideways slide of 6pt starts it; shorter touches stay taps
@@ -107,6 +117,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
           tabs={state.routes.map((route) => ({ key: route.key, label: descriptors[route.key].options.title ?? route.name }))}
           current={state.index}
           onSelect={selectTab}
+          onLockIn={active ? undefined : lockIn}
         />
         {/* what's going on still floats at the bottom: posting a timelapse, the session you're in */}
         <View pointerEvents="box-none" style={[styles.wrap, { bottom: 16 }]}>
@@ -128,33 +139,50 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
         {active && state.routes[state.index].name !== 'index' && (
           <ActiveSessionBar session={active} width={count * TAB_W + (count - 1) * GAP + PAD * 2} />
         )}
-        <GestureDetector gesture={pan}>
-          <View collapsable={false} style={styles.shadow}>
-            <Glass style={styles.pill}>
-              <Reanimated.View pointerEvents="none" style={[styles.blob, blobStyle]} />
-              {state.routes.map((route, index) => {
-                const focused = state.index === index;
-                const [activeIcon, inactiveIcon] = icons[route.name as keyof typeof icons];
-                return (
-                  <Tab
-                    key={route.key}
-                    index={index}
-                    x={x}
-                    icon={focused ? activeIcon : inactiveIcon}
-                    focused={focused}
-                    label={descriptors[route.key].options.title ?? route.name}
-                    onPress={() => {
-                      if (!ignoreClick.get()) selectTab(index);
-                      ignoreClick.set(false);
-                    }}
-                  />
-                );
-              })}
-            </Glass>
-          </View>
-        </GestureDetector>
+        <View style={styles.row}>
+          <GestureDetector gesture={pan}>
+            <View collapsable={false} style={styles.shadow}>
+              <Glass style={styles.pill}>
+                <Reanimated.View pointerEvents="none" style={[styles.blob, blobStyle]} />
+                {state.routes.map((route, index) => {
+                  const focused = state.index === index;
+                  const [activeIcon, inactiveIcon] = icons[route.name as keyof typeof icons];
+                  return (
+                    <Tab
+                      key={route.key}
+                      index={index}
+                      x={x}
+                      icon={focused ? activeIcon : inactiveIcon}
+                      focused={focused}
+                      label={descriptors[route.key].options.title ?? route.name}
+                      onPress={() => {
+                        if (!ignoreClick.get()) selectTab(index);
+                        ignoreClick.set(false);
+                      }}
+                    />
+                  );
+                })}
+              </Glass>
+            </View>
+          </GestureDetector>
+          {/* start a session: hidden while one runs (the bar above shows it) */}
+          {!active && <LockInButton onPress={lockIn} />}
+        </View>
       </Animated.View>
     </View>
+  );
+}
+
+// The + beside the pill: same glass, same height
+function LockInButton({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <Squishy onPress={onPress} accessibilityRole="button" accessibilityLabel="Start a session" hitSlop={6} glass style={styles.shadow}>
+      <Glass style={styles.plus}>
+        <Ionicons name="add" size={30} color={colors.forest} />
+      </Glass>
+    </Squishy>
   );
 }
 
@@ -202,6 +230,8 @@ const useStyles = makeStyles((colors) => ({
   // (The iOS app has no 'fixed': there the tabs' box is the screen, so 'absolute' is the same.)
   wrap: { position: Platform.OS === 'web' ? ('fixed' as 'absolute') : 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10 },
   column: { alignItems: 'center', gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  plus: { width: TAB_H + PAD * 2, height: TAB_H + PAD * 2, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   shadow: { borderRadius: 999, ...glassShadow },
   pill: {
     flexDirection: 'row',

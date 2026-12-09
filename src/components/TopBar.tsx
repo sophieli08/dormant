@@ -4,7 +4,8 @@ import { GlassButton } from '@/components/GlassButton';
 import { MessagesButton } from '@/components/messages/MessagesButton';
 import { NotificationsButton } from '@/components/NotificationsButton';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
-import { desktopLayout, makeStyles, screenPadding } from '@/constants/theme';
+import { desktopLayout, makeStyles, screenPadding, useColors } from '@/constants/theme';
+import Ionicons from '@/components/Ionicons';
 import { getMyProfile, getUnreadChats } from '@/lib/api';
 import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -18,13 +19,15 @@ type Props = {
   tabs: { key: string; label: string }[];
   current: number;
   onSelect: (index: number) => void;
+  onLockIn?: () => void; // the +: start a session (none while one is running)
 };
 
 // Computers and wide windows: the tabs as a bar across the top (logo, Home · Explore · Sessions ·
 // Friends, then notifications, messages and your photo), the way websites are laid out. Phones keep
 // the floating pill at the bottom (TabBar.tsx).
-export function TopBar({ tabs, current, onSelect }: Props) {
+export function TopBar({ tabs, current, onSelect, onLockIn }: Props) {
   const styles = useStyles();
+  const colors = useColors();
   const unread = useApi(() => getUnreadChats());
   const profile = useApi(() => getMyProfile());
   const { reload: reloadUnread } = unread;
@@ -59,6 +62,11 @@ export function TopBar({ tabs, current, onSelect }: Props) {
           ))}
         </View>
         <View style={styles.buttons}>
+          {onLockIn && (
+            <GlassButton onPress={onLockIn} label="Start a session" size={44}>
+              <Ionicons name="add" size={26} color={colors.forest} />
+            </GlassButton>
+          )}
           <NotificationsButton size={44} />
           <MessagesButton unread={unread.data ?? 0} size={44} />
           <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={46}>

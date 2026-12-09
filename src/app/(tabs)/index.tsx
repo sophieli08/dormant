@@ -32,10 +32,12 @@ import { useApi } from '@/lib/useApi';
 import { withDistances } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { usePullToRefresh } from '@/lib/usePullToRefresh';
+import { onShowLockIn } from '@/lib/lockInRequest';
+import { scrollToChild } from '@/lib/scrollIntoView';
 import { router } from 'expo-router';
 import type { StudySession } from '@/types';
-import { useCallback, useEffect, useReducer, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useReducer, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const MAX_AVATARS = 4; // how many friend photos fit in one row
 
@@ -112,6 +114,17 @@ export default function Home() {
   const photoCard = !homeScreenCard && !!profile.data && !profile.data.avatarUrl && !addPhotoHidden();
   const dormCard = !homeScreenCard && !photoCard && !!profile.data;
 
+  // The + by the tabs: bring the Lock in card back into view from anywhere down the feed
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lockInRef = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => onShowLockIn(() => {
+    // a frame later: coming from another tab, Home has to be showing before it can scroll
+    requestAnimationFrame(() => {
+      if (Platform.OS === 'web') document.getElementById('lock-in')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      else scrollToChild(scrollRef.current, lockInRef.current, 'center');
+    });
+  }), []);
+
   function retry() {
     stats.reload();
     spots.reload();
@@ -135,6 +148,7 @@ export default function Home() {
         refresh.onRefresh();
       }}
       refreshing={refresh.refreshing}
+      scrollRef={scrollRef}
     >
       {/* Header: logo, notifications, messages, profile (on a computer they're in the bar across the top) */}
       {!desktop && <View style={styles.header}>
@@ -189,7 +203,9 @@ export default function Home() {
                 Shown once we know nothing is running, so it never flashes before the locked-in card. */}
             {active.loading && running === undefined && <LockInPlaceholder />}
             {!running && (active.data === null || active.error) && (
-              <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} onSpotsChanged={spots.reload} />
+              <View ref={lockInRef} nativeID="lock-in" collapsable={false}>
+                <LockInCard spots={spots.data} profile={profile.data} here={here} onStarted={reloadActive} onSpotsChanged={spots.reload} />
+              </View>
             )}
             <ErrorMessage error={active.error} onRetry={reloadActive} />
 
