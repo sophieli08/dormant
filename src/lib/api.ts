@@ -26,6 +26,7 @@ import { censor } from './censor';
 import { cleanUsername, validateUsername } from './validation';
 import { getCurrentSession, noteCurrentSession } from './currentSession';
 import { supabase } from './supabase';
+import { media } from './media';
 import type { Song } from './songs';
 import type { Badge, BadgeKey } from './badges';
 
@@ -112,7 +113,7 @@ function todayKey() {
 function spotImage(imageUrl: string | null) {
   if (!imageUrl) return { uri: undefined };
   if (/^https?:\/\//.test(imageUrl)) return { uri: imageUrl };
-  return { uri: supabase.storage.from('spot-photos').getPublicUrl(imageUrl).data.publicUrl };
+  return { uri: media.from('spot-photos').getPublicUrl(imageUrl).data.publicUrl };
 }
 
 function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
@@ -269,13 +270,13 @@ export function toStoredHours(week: SpotHours[]) {
 }
 
 // Spot, profile and group photos get a new file name each time they change, so phones can keep one
-// for a year without asking again (each download counts against the Supabase plan's bandwidth)
+// for a year without asking again
 const FOREVER = String(365 * 24 * 60 * 60);
 
 /** Uploads a spot photo (already a JPEG) to the public spot-photos bucket; gives back its file name. */
 export async function uploadSpotPhoto(spotId: string, photo: Blob): Promise<string> {
   const name = `${spotId}-${Date.now()}.jpg`;
-  const { error } = await supabase.storage.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
+  const { error } = await media.from('spot-photos').upload(name, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (error) throw new Error("Couldn’t upload the photo. Try again.");
   return name;
 }
@@ -867,7 +868,7 @@ async function postTimelapse(sessionId: string, sequence: FrameSequence, progres
   const me = await myId();
   const { frames } = sequence;
   if (!frames.length) throw new Error('This session has no timelapse');
-  const bucket = supabase.storage.from('timelapses');
+  const bucket = media.from('timelapses');
   // left from moving it between your devices (normally gone when the session ended): friends can
   // see this folder once it's posted
   await clearSync(sessionId, me).catch(() => {});
@@ -953,7 +954,7 @@ export async function uploadSyncFile(sessionId: string, name: string, body: Uint
   const contentType = typeof body === 'string' ? 'application/json' : 'application/octet-stream';
   // supabase-js wants a whole ArrayBuffer (on iPhone too) for binary uploads
   const data = typeof body === 'string' ? body : (body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer);
-  const { error } = await supabase.storage.from('timelapses').upload(path, data, { contentType, upsert: true });
+  const { error } = await media.from('timelapses').upload(path, data, { contentType, upsert: true });
   if (error) throw new Error('Couldn’t send your timelapse over. Check your connection.');
 }
 
@@ -967,7 +968,7 @@ export async function downloadSyncFile(sessionId: string, name: string, as: 'tex
 export async function downloadSyncFile(sessionId: string, name: string): Promise<ArrayBuffer>;
 export async function downloadSyncFile(sessionId: string, name: string, as?: 'text'): Promise<ArrayBuffer | string> {
   const path = `${syncFolder(await myId(), sessionId)}/${name}`;
-  const { data, error } = await supabase.storage.from('timelapses').createSignedUrl(path, 120);
+  const { data, error } = await media.from('timelapses').createSignedUrl(path, 120);
   if (error || !data) throw new Error('Couldn’t get your timelapse. Check your connection.');
   const response = await fetch(data.signedUrl, { cache: 'no-store' }).catch(() => null);
   if (!response?.ok) throw new Error('Couldn’t get your timelapse. Check your connection.');
@@ -1019,7 +1020,7 @@ export async function getSharedTimelapse(sessionId: string): Promise<TimelapseMe
     { length: data.timelapse_frames },
     (_, i) => `${data.user_id}/${sessionId}/${String(i + 1).padStart(4, '0')}.jpg`,
   );
-  const signed = await supabase.storage.from('timelapses').createSignedUrls(paths, 60 * 60);
+  const signed = await media.from('timelapses').createSignedUrls(paths, 60 * 60);
   if (signed.error || signed.data.some((s) => !s.signedUrl)) {
     throw new Error('You can only watch timelapses your friends shared');
   }
@@ -1067,9 +1068,9 @@ export async function freeUpPostedTimelapses() {
 async function removeSharedTimelapse(userId: string, sessionId: string) {
   const folder = `${userId}/${sessionId}`;
   forgetTimelapseLinks(userId, sessionId);
-  const { data } = await supabase.storage.from('timelapses').list(folder, { limit: 1000 });
+  const { data } = await media.from('timelapses').list(folder, { limit: 1000 });
   const files = (data ?? []).map((f) => `${folder}/${f.name}`);
-  if (files.length) await supabase.storage.from('timelapses').remove(files);
+  if (files.length) await media.from('timelapses').remove(files);
   await clearSync(sessionId, userId).catch(() => {});
 }
 
@@ -1077,7 +1078,7 @@ async function removeSharedTimelapse(userId: string, sessionId: string) {
 async function listAllNames(bucket: string, folder: string): Promise<string[]> {
   const names: string[] = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await supabase.storage.from(bucket).list(folder, { limit: 1000, offset });
+    const { data, error } = await media.from(bucket).list(folder, { limit: 1000, offset });
     if (error) throw error;
     names.push(...(data ?? []).map((f) => f.name));
     if ((data?.length ?? 0) < 1000) return names;
@@ -1086,7 +1087,7 @@ async function listAllNames(bucket: string, folder: string): Promise<string[]> {
 
 async function removeAll(bucket: string, paths: string[]) {
   for (let i = 0; i < paths.length; i += 500) {
-    const { error } = await supabase.storage.from(bucket).remove(paths.slice(i, i + 500));
+    const { error } = await media.from(bucket).remove(paths.slice(i, i + 500));
     if (error) throw error;
   }
 }
@@ -1817,7 +1818,7 @@ async function signTimelapseLinks(paths: string[]): Promise<{ urls: (string | nu
   const now = Date.now();
   const missing = [...new Set(paths.filter((p) => !((links.get(p)?.until ?? 0) - now > REUSE_FOR)))];
   if (missing.length) {
-    const signed = await supabase.storage.from('timelapses').createSignedUrls(missing, LINK_LIFE);
+    const signed = await media.from('timelapses').createSignedUrls(missing, LINK_LIFE);
     const until = now + (LINK_LIFE - 60 * 60) * 1000; // a little early, for slow clocks
     signed.data?.forEach((s, i) => {
       if (!s.signedUrl) return;
@@ -2095,9 +2096,9 @@ export async function updateAvatar(photo: Blob): Promise<string> {
 
   // 2. upload under a new name each time, so phones don't keep showing the old cached picture
   const path = `${userId}/${Date.now()}.jpg`;
-  const upload = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg', cacheControl: FOREVER });
+  const upload = await media.from('avatars').upload(path, bytes, { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (upload.error) throw new Error("Couldn’t upload your picture. Try again.");
-  const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  const url = media.from('avatars').getPublicUrl(path).data.publicUrl;
 
   // 3. point your profile at it
   const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', userId);
@@ -2117,9 +2118,9 @@ export async function removeAvatar(): Promise<void> {
 
 // Deletes every file in your avatars folder except `keep`
 async function deleteAvatarFiles(userId: string, keep?: string) {
-  const { data } = await supabase.storage.from('avatars').list(userId);
+  const { data } = await media.from('avatars').list(userId);
   const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
-  if (old.length) await supabase.storage.from('avatars').remove(old);
+  if (old.length) await media.from('avatars').remove(old);
 }
 
 // ---------- Messages ----------
@@ -2685,11 +2686,11 @@ export async function transferGroup(groupId: string, userId: string): Promise<vo
 
 /** The owner deletes the group, its chat and its photo. */
 export async function deleteGroup(groupId: string): Promise<void> {
-  const { data } = await supabase.storage.from('group-photos').list(groupId);
+  const { data } = await media.from('group-photos').list(groupId);
   const { error } = await supabase.rpc('delete_group', { group_id: groupId });
   if (error) throw groupError(error, "Couldn’t delete the group. Try again.");
   const files = (data ?? []).map((f) => `${groupId}/${f.name}`);
-  if (files.length) supabase.storage.from('group-photos').remove(files).catch(() => {});
+  if (files.length) media.from('group-photos').remove(files).catch(() => {});
 }
 
 /** Hide (or show) "Ryan locked in" lines in this group's chat, for you. */
@@ -2701,9 +2702,9 @@ export async function muteGroupActivity(groupId: string, mute: boolean): Promise
 /** A new group photo (already cropped square). Returns its link. */
 export async function setGroupPhoto(groupId: string, photo: Blob): Promise<string> {
   const path = `${groupId}/${Date.now()}.jpg`;
-  const upload = await supabase.storage.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
+  const upload = await media.from('group-photos').upload(path, await photo.arrayBuffer(), { contentType: 'image/jpeg', cacheControl: FOREVER });
   if (upload.error) throw new Error("Couldn’t upload the photo. Try again.");
-  const url = supabase.storage.from('group-photos').getPublicUrl(path).data.publicUrl;
+  const url = media.from('group-photos').getPublicUrl(path).data.publicUrl;
   const { error } = await supabase.rpc('set_group_photo', { group_id: groupId, url });
   if (error) throw groupError(error, "Couldn’t save the photo. Try again.");
   deleteGroupPhotos(groupId, path).catch(() => {});
@@ -2718,9 +2719,9 @@ export async function removeGroupPhoto(groupId: string): Promise<void> {
 
 // every photo in the group's folder except `keep`
 async function deleteGroupPhotos(groupId: string, keep?: string) {
-  const { data } = await supabase.storage.from('group-photos').list(groupId);
+  const { data } = await media.from('group-photos').list(groupId);
   const old = (data ?? []).map((f) => `${groupId}/${f.name}`).filter((p) => p !== keep);
-  if (old.length) await supabase.storage.from('group-photos').remove(old);
+  if (old.length) await media.from('group-photos').remove(old);
 }
 
 /** Days in a row someone in the group studied (today: someone has today already). */

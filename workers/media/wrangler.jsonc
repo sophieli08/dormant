@@ -1,0 +1,16 @@
+// Dormant's photos and videos on Cloudflare R2 (src/index.ts). Deploy: cd workers/media && npx wrangler deploy
+// Secrets (npx wrangler secret put ...): SIGNING_KEY, ADMIN_TOKEN
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "dormant-media",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dormant-media" }],
+  "vars": {
+    "SUPABASE_URL": "https://nstisukpokhpqaqyysjw.supabase.co",
+    // the publishable key (the same one the app ships with)
+    "SUPABASE_ANON_KEY": "sb_publishable_m4u4JsoLBDKKwXSbo_HaYQ_HNnmKJuX"
+  }
+}

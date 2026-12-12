@@ -43,7 +43,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Services we use',
     body: [
-      'Supabase stores your account and everything above, and handles logging in.',
+      'Supabase stores your account and everything above, and handles logging in. Your photos and timelapse videos are stored with Cloudflare.',
       'Vercel hosts the website.',
       'When you search for a song, the search goes to Apple’s iTunes Search. When you search for a GIF, the search goes to Giphy. When you type a study spot’s address, it’s looked up on OpenStreetMap. These services see the search, not who you are.',
       'If you report someone or something they posted, we keep the report and a copy of what was reported so the dormant team can review it. If you block someone, we keep who you blocked so we can keep them away from you.',
