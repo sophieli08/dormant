@@ -23,6 +23,8 @@ export interface Env {
   SUPABASE_ANON_KEY: string;
   SIGNING_KEY: string;  // secret: signs timelapse links
   ADMIN_TOKEN: string;  // secret: only for copying the old files over (scripts/copy-storage-to-r2.mjs)
+  SUPABASE_SERVICE_KEY: string; // secret: the scheduled job below reads and deletes Supabase Storage files
+  DELETE_FROM_SUPABASE_AFTER: string; // when the scheduled job starts deleting Supabase's copies
 }
 
 type Action = 'read' | 'write' | 'delete' | 'list';
@@ -55,6 +57,11 @@ export default {
     } catch (error) {
       return fail(500, (error as Error).message || 'Something went wrong');
     }
+  },
+
+  // Every 15 minutes (wrangler.jsonc "triggers"): moves what's left in Supabase Storage to R2
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(moveFromSupabase(env).then((result) => console.log(JSON.stringify(result))));
   },
 } satisfies ExportedHandler<Env>;
 
@@ -272,4 +279,72 @@ async function multipart(request: Request, env: Env, url: URL, bucket: string, p
     return json({ aborted: true });
   }
   return fail(404, 'Not found');
+}
+
+// ---------- Moving what's left in Supabase Storage (from app versions before R2) ----------
+// Each run looks at Supabase's newest files (public.supabase_storage_files, 20261212000118): any that
+// R2 doesn't have yet (posted from an app that hadn't updated) are copied, so they show up for
+// everyone. From DELETE_FROM_SUPABASE_AFTER on, a file is deleted from Supabase once R2 has the
+// same number of bytes, so old app versions stop using Supabase's bandwidth. A free Worker may
+// make 50 requests a run, so a run copies at most 10 files.
+
+const COPIES_PER_RUN = 10;
+
+async function moveFromSupabase(env: Env) {
+  if (!env.SUPABASE_SERVICE_KEY) return { skipped: 'no SUPABASE_SERVICE_KEY' };
+  const admin = { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` };
+  const listed = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/supabase_storage_files`, {
+    method: 'POST',
+    headers: { ...admin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ max_rows: 100 }),
+  });
+  if (!listed.ok) return { error: `list ${listed.status}: ${await listed.text()}` };
+  const files = (await listed.json()) as { bucket: string; path: string; size: number | null; content_type: string | null; cache_control: string | null }[];
+  const deleting = Date.now() >= Date.parse(env.DELETE_FROM_SUPABASE_AFTER);
+
+  let copied = 0;
+  const failures: string[] = [];
+  const safeToDelete = new Map<string, string[]>();
+  for (const file of files) {
+    if (!BUCKETS[file.bucket] || !validPath(file.path)) continue;
+    const key = `${file.bucket}/${file.path}`;
+    let inR2 = await env.MEDIA.head(key);
+    if ((!inR2 || (file.size !== null && inR2.size !== file.size)) && copied < COPIES_PER_RUN) {
+      copied++;
+      try {
+        const download = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${file.bucket}/${encodePath(file.path)}`, { headers: admin });
+        if (!download.ok || !download.body) throw new Error(`download ${download.status}`);
+        const length = Number(download.headers.get('Content-Length') ?? file.size);
+        const { readable, writable } = new FixedLengthStream(length);
+        const [, put] = await Promise.all([
+          download.body.pipeTo(writable),
+          env.MEDIA.put(key, readable, {
+            httpMetadata: {
+              contentType: file.content_type ?? download.headers.get('Content-Type') ?? 'application/octet-stream',
+              cacheControl: file.cache_control?.match(/\d+/) ? `max-age=${file.cache_control.match(/\d+/)![0]}` : 'no-cache',
+            },
+          }),
+        ]);
+        inR2 = put;
+      } catch (error) {
+        failures.push(`${key}: ${(error as Error).message}`);
+        continue;
+      }
+    }
+    if (deleting && inR2 && (file.size === null || inR2.size === file.size)) {
+      safeToDelete.set(file.bucket, [...(safeToDelete.get(file.bucket) ?? []), file.path]);
+    }
+  }
+
+  let deleted = 0;
+  for (const [bucket, prefixes] of safeToDelete) {
+    const response = await fetch(`${env.SUPABASE_URL}/storage/v1/object/${bucket}`, {
+      method: 'DELETE',
+      headers: { ...admin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes }),
+    });
+    if (response.ok) deleted += prefixes.length;
+    else failures.push(`delete ${bucket}: ${response.status}`);
+  }
+  return { inSupabase: files.length, copied, deleted, deleting, failures };
 }
