@@ -37,7 +37,7 @@ export default function ForgotPassword() {
       <AuthHeader title="Forgot password?" subtitle="Enter the email you signed up with" />
       <TextField
         icon="mail-outline"
-        placeholder="Penn email"
+        placeholder="School email"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"

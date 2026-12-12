@@ -3,7 +3,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { OptionSheet } from '@/components/OptionSheet';
 import { PillButton } from '@/components/PillButton';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
-import { getCollegeHouses, getMyDorm, setMyDorm } from '@/lib/api';
+import { getCollegeHouses, getMyDorm, getMySchool, setMyDorm } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import Ionicons from '@/components/Ionicons';
@@ -22,7 +22,7 @@ function wasHidden() {
   });
 }
 
-// Home: "Which college house do you live in?" for anyone who hasn't set a dorm yet (new accounts,
+// Home: "Which college house (Georgia Tech: residence hall) do you live in?" for anyone who hasn't set a dorm yet (new accounts,
 // and everyone from before dorms). Picking one makes the "My dorm" spot, like Profile → Dorm.
 // "I don't live in a college house" or × hides it on this device; Profile can still set it.
 export function DormPrompt({ onSet }: { onSet?: () => void }) {
@@ -33,6 +33,8 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
   const none = dorm.data === null; // loaded, and no dorm set
   const houses = useApi(() => (none ? getCollegeHouses() : Promise.resolve(null)), [none], 'college-houses');
   const [hidden, setHidden] = useState(wasHidden);
+  const school = useApi(() => getMySchool(), []);
+  const word = school.data?.dormWord ?? 'dorm'; // "college house"
   const [set, setSet] = useState(false); // just picked one: gone right away
   const [error, setError] = useState<Error>();
   useRefreshOnReturn(dorm.reload); // set on Profile meanwhile
@@ -71,10 +73,10 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
             Where do you live?
           </AppText>
           <AppText size={13} color={colors.mutedStrong}>
-            Add your college house as a spot
+            Add your {word} as a spot
           </AppText>
         </View>
-        <PillButton tone="primary" onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel="Choose your college house" style={styles.add}>
+        <PillButton tone="primary" onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`Choose your ${word}`} style={styles.add}>
           <AppText weight="bold" size={15} color={colors.onPrimary}>
             Choose
           </AppText>
@@ -87,10 +89,10 @@ export function DormPrompt({ onSet }: { onSet?: () => void }) {
 
       <OptionSheet
         visible={choosing}
-        title="Your college house"
+        title={`Your ${word}`}
         options={[
           ...(houses.data ?? []).map((h) => ({ value: h.name, label: h.name })),
-          { value: OFF_CAMPUS, label: 'I don’t live in a college house' },
+          { value: OFF_CAMPUS, label: `I don’t live in a ${word}` },
         ]}
         selected=""
         onSelect={pick}

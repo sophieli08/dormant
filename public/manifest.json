@@ -1,7 +1,7 @@
 {
   "name": "dormant",
   "short_name": "dormant",
-  "description": "Study with friends at Penn",
+  "description": "Study with friends on campus",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

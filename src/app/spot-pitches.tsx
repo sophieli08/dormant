@@ -197,6 +197,7 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
             <Input value={about} onChangeText={setAbout} maxLength={300} multiline placeholder="What it’s like: quiet upstairs, busy at lunch…" style={{ minHeight: 72, paddingTop: 10 }} />
           </Field>
           <AddressAndLocation
+            spotId={pitch.spotId}
             address={address}
             onAddress={setAddress}
             where={where}

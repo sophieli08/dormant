@@ -2,6 +2,7 @@ import { AppText } from '@/components/AppText';
 import Ionicons from '@/components/Ionicons';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { getSchools, getSpotSchool } from '@/lib/api';
 import { findAddress } from '@/lib/geocode';
 import { milesBetween, type LatLng } from '@/lib/spots';
 import { useMyLocation } from '@/lib/useMyLocation';
@@ -13,7 +14,8 @@ import { TextInput, View } from 'react-native';
 // have to be standing at it; "Use where I am now" puts it where you are instead.
 // savedAs: what the location it started with is ("Where Kevin added it"). lookUpFirst: it came with
 // an address but no location, so look that address up as soon as this shows.
-export function AddressAndLocation({ address, onAddress, where, onWhere, savedAs, lookUpFirst = false }: {
+export function AddressAndLocation({ spotId, address, onAddress, where, onWhere, savedAs, lookUpFirst = false }: {
+  spotId: string; // addresses are looked up around the spot's school
   address: string;
   onAddress: (address: string) => void;
   where: LatLng | null;
@@ -34,7 +36,9 @@ export function AddressAndLocation({ address, onAddress, where, onWhere, savedAs
     const controller = new AbortController();
     const wait = setTimeout(() => {
       setLookup({ term, status: 'looking' });
-      findAddress(term, controller.signal)
+      getSpotSchool(spotId)
+        .then(async (schoolId) => (await getSchools()).get(schoolId)!)
+        .then((school) => findAddress(term, school, controller.signal))
         .then((found) => {
           if (!found) return setLookup({ term, status: 'notFound' });
           onWhere(found);
@@ -49,7 +53,7 @@ export function AddressAndLocation({ address, onAddress, where, onWhere, savedAs
       clearTimeout(wait);
       controller.abort();
     };
-  }, [lookFor, onWhere]);
+  }, [lookFor, onWhere, spotId]);
 
   const away = where && here ? milesBetween(here, where) : null;
   const awayText = away != null ? ` · ${Math.max(0.1, Math.round(away * 10) / 10)} mi from you` : '';

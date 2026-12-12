@@ -38,6 +38,7 @@ type SpotRow = {
   short_name: string;
   about: string | null;
   image_url: string | null;
+  image_credit: string | null; // "Jane Doe, CC BY-SA 4.0, via Wikimedia Commons"
   address: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -49,6 +50,7 @@ type SpotRow = {
   created_by: string | null; // someone's own spot; null = ours, or its owner deleted their account
   is_public: boolean;         // on everyone's list
   is_dorm: boolean;
+  school_id: string;
 };
 type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
 
@@ -64,12 +66,59 @@ function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
   return request;
 }
 
-const CAMPUS_CENTER = { latitude: 39.9522, longitude: -75.1932 };
-
-function campusMiles(s: { latitude: number | null; longitude: number | null }) {
+function campusMiles(center: { latitude: number; longitude: number }, s: { latitude: number | null; longitude: number | null }) {
   return s.latitude != null && s.longitude != null
-    ? milesBetween(CAMPUS_CENTER, { latitude: s.latitude, longitude: s.longitude })
+    ? milesBetween(center, { latitude: s.latitude, longitude: s.longitude })
     : Infinity;
+}
+
+// ---------- Your school ----------
+// Signing up with a school's email puts you at that school (20261212000121_schools.sql): Explore,
+// dorms and "people to add" are your school's. Friends, groups and the feed work across schools.
+export type School = {
+  id: string; name: string; shortName: string; city: string; latitude: number; longitude: number;
+  dormWord: string; // what students call where they live: "college house" (Penn), "residence hall"
+};
+type SchoolRow = { id: string; name: string; short_name: string; city: string; latitude: number; longitude: number; dorm_word: string };
+const toSchool = (r: SchoolRow): School => ({ id: r.id, name: r.name, shortName: r.short_name, city: r.city, latitude: r.latitude, longitude: r.longitude, dormWord: r.dorm_word });
+/** "college houses" → "houses": for group titles ("First-year houses") */
+export const dormsWord = (school: School | undefined) => `${(school?.dormWord ?? 'dorm').split(' ').pop()}s`;
+
+let mySchool: { userId: string; school: Promise<School> } | null = null;
+
+/** Your school (asked once per login). */
+export async function getMySchool(): Promise<School> {
+  const me = await myId();
+  if (mySchool?.userId !== me) {
+    const school = (async () => {
+      const { data, error } = await supabase.from('profiles').select('school:schools(id, name, short_name, city, latitude, longitude, dorm_word)').eq('id', me).single();
+      const row = (data as { school: SchoolRow | SchoolRow[] | null } | null)?.school;
+      const one = Array.isArray(row) ? row[0] : row;
+      if (error || !one) throw new Error("Couldn’t load your school. Try again.");
+      return toSchool(one);
+    })();
+    school.catch(() => { if (mySchool?.school === school) mySchool = null; });
+    mySchool = { userId: me, school };
+  }
+  return mySchool.school;
+}
+
+/** Which school a spot is at. */
+export async function getSpotSchool(spotId: string): Promise<string> {
+  const { data, error } = await supabase.from('spots').select('school_id').eq('id', spotId).single();
+  if (error || !data) throw new Error("Couldn’t load that spot. Try again.");
+  return (data as { school_id: string }).school_id;
+}
+
+/** Every school dormant knows (for a spot's city: a friend's spot can be at another school). */
+export const getSchools = () => shared('schools', loadSchools);
+let schoolsLoaded: Map<string, School> | null = null;
+async function loadSchools(): Promise<Map<string, School>> {
+  if (schoolsLoaded) return schoolsLoaded;
+  const { data, error } = await supabase.from('schools').select('id, name, short_name, city, latitude, longitude, dorm_word');
+  if (error) throw new Error("Couldn’t load schools. Try again.");
+  schoolsLoaded = new Map((data as SchoolRow[]).map((r) => [r.id, toSchool(r)]));
+  return schoolsLoaded;
 }
 
 // "08:00:00" → "8:00 AM"
@@ -123,6 +172,7 @@ function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
     name: row.name,
     shortName: row.short_name,
     image: spotImage(row.image_url),
+    imageCredit: row.image_credit ?? null,
     distanceMi: 0, // filled in on the phone from where you are (withDistances in lib/spots.ts)
     studyingCount: status?.studying_count ?? 0,
     about: row.about ?? '',
@@ -136,6 +186,7 @@ function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
     building: row.building,
     mine: row.created_by != null,
     isDorm: row.is_dorm,
+    schoolId: row.school_id,
   };
 }
 
@@ -318,10 +369,11 @@ export async function removeMySpot(spotId: string): Promise<void> {
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t remove that spot. Try again.");
 }
 
-/** Penn's college houses, first-year houses first, A to Z (Profile → Dorm). */
+/** Your school's dorms (Penn's college houses...), A to Z (Profile → Dorm). */
 export const getCollegeHouses = () => shared('college-houses', loadCollegeHouses);
 async function loadCollegeHouses(): Promise<CollegeHouse[]> {
-  const { data, error } = await supabase.from('college_houses').select('name, short_name, years').order('name');
+  const school = await getMySchool();
+  const { data, error } = await supabase.from('college_houses').select('name, short_name, years').eq('school_id', school.id).order('name');
   if (error) throw new Error("Couldn’t load the college houses. Try again.");
   return (data as { name: string; short_name: string; years: CollegeHouse['years'] }[]).map((h) => ({ name: h.name, shortName: h.short_name, years: h.years }));
 }
@@ -348,8 +400,11 @@ export async function setMyDorm(house: string | null): Promise<void> {
 
 export const getSpots = (search = '') => shared(`spots:${search}`, () => loadSpots(search));
 async function loadSpots(search: string): Promise<Spot[]> {
-  // everyone's spots, and your own (friends' own spots can be read, for "Studying at", but aren't listed)
-  let query = supabase.from('spots').select('*').eq('archived', false).or(`is_public.eq.true,created_by.eq.${await myId()}`);
+  // your school's spots, and your own (friends' own spots, and other schools', can be read for
+  // "Studying at", but aren't listed)
+  const school = await getMySchool();
+  let query = supabase.from('spots').select('*').eq('archived', false)
+    .or(`and(is_public.eq.true,school_id.eq.${school.id}),created_by.eq.${await myId()}`);
   // drop characters that have special meaning in Supabase filters
   const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
   if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);
@@ -365,7 +420,7 @@ async function loadSpots(search: string): Promise<Spot[]> {
   return (spots.data as SpotRow[])
     .map((row) => withHousemates(toSpot(row, byId.get(row.id)), dorms))
     // closest to campus first; screens re-sort by distance from you when they know where you are
-    .sort((a, b) => campusMiles(a) - campusMiles(b));
+    .sort((a, b) => campusMiles(school, a) - campusMiles(school, b));
 }
 
 export async function getSpot(id: string): Promise<Spot> {
@@ -1447,7 +1502,7 @@ async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
 // ---------- Adding friends ----------
 
 /** People whose username contains the search ("@" optional), with how you're connected to each. */
-/** Add friends → People at Penn: everyone you aren't friends with and have no request with yet,
+/** Add friends → People at your school: everyone there you aren't friends with and have no request with yet,
  *  the ones you share the most friends with first, a page at a time (20261204000064_people_to_add.sql). */
 export const PEOPLE_PAGE = 30;
 export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[]; total: number }> {
@@ -1458,7 +1513,7 @@ export async function getPeopleToAdd(offset = 0): Promise<{ people: PersonToAdd[
     total: result.total,
     people: result.people.map((p) => ({
       id: p.id,
-      name: p.full_name || 'Someone at Penn',
+      name: p.full_name || 'Someone',
       username: p.username ?? null,
       avatar: avatarOf(p),
       status: 'none',

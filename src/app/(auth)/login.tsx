@@ -24,7 +24,7 @@ export default function Login() {
   async function handleLogin() {
     if (loading) return;
     // catch empty fields here instead of sending them to the server
-    if (!email.trim()) return setError('Enter your Penn email or username');
+    if (!email.trim()) return setError('Enter your school email or username');
     if (!password) return setError('Enter your password');
     setError(undefined);
     setUnconfirmedEmail(undefined);
@@ -63,7 +63,7 @@ export default function Login() {
 
         <TextField
           icon="person-outline"
-          placeholder="Penn email or username"
+          placeholder="School email or username"
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"

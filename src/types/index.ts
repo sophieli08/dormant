@@ -21,6 +21,8 @@ export type Spot = {
   address: string;
   latitude: number | null;      // for "nearest spot" (null = location not entered yet)
   longitude: number | null;
+  imageCredit: string | null;   // who took the photo, when they ask to be credited
+  schoolId: string;             // the school it's at ('penn', 'gatech')
   building: string | null;      // spots in the same place share it ("Hill College House"); null = on its own
   mine: boolean;                // a spot you added just for yourself (or your dorm)
   isDorm: boolean;              // your "My dorm" spot (Profile → Dorm)

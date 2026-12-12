@@ -67,7 +67,7 @@ export default function Signup() {
 
   return (
     <Screen desktopWidth="form" scroll style={{ paddingTop: 60 }}>
-      <AuthHeader title="Create account" subtitle="Use your Penn email" />
+      <AuthHeader title="Create account" subtitle="Use your school email" />
 
       <TextField
         icon="person-outline"
@@ -105,7 +105,7 @@ export default function Signup() {
       </View>
       <TextField
         icon="mail-outline"
-        placeholder="Penn email"
+        placeholder="School email"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"

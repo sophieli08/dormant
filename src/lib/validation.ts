@@ -1,13 +1,14 @@
 // Each function returns an error message, or undefined if the value is OK.
 
-// Accepts @upenn.edu and school subdomains like @seas.upenn.edu and @wharton.upenn.edu
-function isPennEmail(email: string) {
-  return /@([a-z0-9-]+\.)*upenn\.edu$/i.test(email.trim());
+// A school email (…@upenn.edu, …@cc.gatech.edu). Which schools dormant is at is the database's
+// call (public.schools, school_for_email): it says so if yours isn't one yet.
+function isSchoolEmail(email: string) {
+  return /@([a-z0-9-]+\.)+edu$/i.test(email.trim());
 }
 
 export function validateEmail(email: string) {
   if (!email.trim()) return 'Enter your email';
-  if (!isPennEmail(email)) return 'Please use your Penn email (@upenn.edu)';
+  if (!isSchoolEmail(email)) return 'Use your school email (.edu)';
 }
 
 export function validatePassword(password: string) {

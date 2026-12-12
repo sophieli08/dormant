@@ -16,6 +16,7 @@ import {
   getFriendRequests,
   getFriends,
   getMyProfile,
+  getMySchool,
   getPeopleToAdd,
   getSentRequests,
   removeFriend,
@@ -38,12 +39,12 @@ import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the r
 type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
 
 const CARD_RADIUS = 20;
-const FRIENDS_SHOWN = 5; // "Your friends" starts folded, so People at Penn is close
+const FRIENDS_SHOWN = 5; // "Your friends" starts folded, so People at your school is close
 
 const CARD_PADDING = spacing.card;
 
 // Find classmates by username and add them; answer friend requests; see your friends. Everyone on
-// dormant is at Penn, so People at Penn lists all of them to scroll through and add, like
+// dormant is at Penn, so People at your school lists all of them to scroll through and add, like
 // Instagram's suggestions (the ones you share friends with first).
 export default function AddFriends() {
   const colors = useColors();
@@ -84,7 +85,8 @@ export default function AddFriends() {
     })),
   );
   const people = usePeopleToAdd();
-  // the team is friends with everyone automatically, so People at Penn would always be empty for them
+  const school = useApi(() => getMySchool(), []); // "People at Georgia Tech"
+  // the team is friends with everyone automatically, so People at your school would always be empty for them
   const developer = useApi(() => amDeveloper(), []);
   const [allFriends, setAllFriends] = useState(false);
   const me = useApi(() => getMyProfile()); // to ask for a username if you don't have one
@@ -110,7 +112,7 @@ export default function AddFriends() {
     setActionError(undefined);
     await attemptTo(async () => {
       await action(p.id);
-      // People at Penn keeps its place: the row just changes ("Add" ↔ "Requested") instead of reloading
+      // People at your school keeps its place: the row just changes ("Add" ↔ "Requested") instead of reloading
       people.setStatus(p.id, action === sendFriendRequest ? 'requested' : action === acceptFriendRequest ? 'friends' : 'none');
       results.reload();
       requests.reload();
@@ -261,9 +263,9 @@ export default function AddFriends() {
             )}
           </Card>
 
-          {/* Everyone else at Penn, to scroll through and add (not for the team: they're friends with everyone) */}
+          {/* Everyone else at your school, to scroll through and add (not for the team: they're friends with everyone) */}
           {developer.data === false && (
-            <Card title="People at Penn" count={people.total}>
+            <Card title={`People at ${school.data?.shortName ?? 'your school'}`} count={people.total}>
               {people.error && !people.list ? (
                 <ErrorMessage error={people.error} onRetry={people.retry} />
               ) : !people.list ? (
@@ -320,7 +322,7 @@ function toRow(p: PersonToAdd): Person {
   return { ...p, detail: together || mutual || (p.username ? `@${p.username}` : '') };
 }
 
-// People at Penn: a page at a time, the next one loading as you scroll near the end. Rows you
+// People at your school: a page at a time, the next one loading as you scroll near the end. Rows you
 // add or cancel stay put and just change their button.
 function usePeopleToAdd() {
   const [list, setList] = useState<PersonToAdd[]>();

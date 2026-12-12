@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { spacing, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { amDeveloper, getActiveSession, getMyProfile, getSpot, placeMySpot, removeMySpot, setSpotAddress, startSession } from '@/lib/api';
+import { amDeveloper, getActiveSession, getMyProfile, getSchools, getSpot, placeMySpot, removeMySpot, setSpotAddress, startSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta, withDistances, type LatLng } from '@/lib/spots';
@@ -105,11 +105,14 @@ export default function SpotDetail() {
 
   // The team can fix a spot's address and where it is on the map (not one only you see: that's above)
   const developer = useApi(() => amDeveloper(), []);
+  const schools = useApi(() => getSchools(), []); // the spot's city, for Maps
   const [editing, setEditing] = useState(false);
 
   function openMaps() {
     if (!spot) return;
-    const q = encodeURIComponent(`${spot.address}, Philadelphia, PA`);
+    // the spot's city (a friend's spot can be at another school)
+    const city = schools.data?.get(spot.schoolId)?.city;
+    const q = encodeURIComponent(city ? `${spot.address}, ${city}` : spot.address);
     // iPhones, iPads and Macs open Apple Maps; everything else, Google Maps
     const apple = Platform.OS === 'ios' || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent ?? '');
     Linking.openURL(apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
@@ -127,7 +130,15 @@ export default function SpotDetail() {
         )
       ) : (
         <>
-          <SquircleImage source={spot.image} style={styles.photo} />
+          <View style={{ gap: 4 }}>
+            <SquircleImage source={spot.image} style={styles.photo} />
+            {/* who took it, for photos under a Creative Commons license (they ask to be credited) */}
+            {spot.imageCredit && (
+              <AppText size={11} color={colors.mutedStrong} style={{ textAlign: 'right' }}>
+                Photo: {spot.imageCredit}
+              </AppText>
+            )}
+          </View>
 
           <View>
             <Heading mobileSize={34}>
@@ -308,7 +319,7 @@ function EditAddress({ spotId, address: saved, where: savedWhere, onSaved }: { s
   }
   return (
     <View style={{ gap: 16 }}>
-      <AddressAndLocation address={address} onAddress={setAddress} where={where} onWhere={setWhere} savedAs="Where it is now" lookUpFirst={!savedWhere} />
+      <AddressAndLocation spotId={spotId} address={address} onAddress={setAddress} where={where} onWhere={setWhere} savedAs="Where it is now" lookUpFirst={!savedWhere} />
       <ErrorMessage error={error} />
       <Button title="Save" onPress={save} loading={saving} />
     </View>

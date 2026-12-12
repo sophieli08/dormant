@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 type User = { id: string; name: string; email: string };
 
 // Sign-up and password reset use 6-digit codes from the email, not links.
-// (Penn email is Outlook, whose link scanner opens links before the student does and
+// (School email is often Outlook, whose link scanner opens links before the student does and
 // uses them up. A code typed into the app can't be used up that way.)
 type AuthValue = {
   user: User | null;
@@ -42,7 +42,7 @@ function message(error: AuthError): Error {
     case 'invalid_credentials':
       return new Error('Wrong email or password');
     case 'email_not_confirmed':
-      return new Error('Confirm your email first. Enter the 6-digit code we sent to your Penn email.');
+      return new Error('Confirm your email first. Enter the 6-digit code we sent to your school email.');
     case 'user_already_exists':
     case 'email_exists':
       return new Error('An account with this email already exists. Try logging in.');
@@ -59,9 +59,9 @@ function message(error: AuthError): Error {
     case 'session_not_found':
       return new Error('That took too long. Start over and request a new code.');
   }
-  // The Penn-email database trigger's message gets replaced by this generic one.
+  // The school-email database trigger's message (enforce_penn_email) gets replaced by this generic one.
   if (/database error saving new user/i.test(error.message)) {
-    return new Error('Please sign up with your Penn email (@upenn.edu)');
+    return new Error('dormant isn’t at your school yet. Sign up with your school email.');
   }
   return new Error(error.message || 'Something went wrong. Try again.');
 }
@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (found.error) {
           if (/too many/i.test(found.error.message)) throw new Error(found.error.message);
           // PGRST202 = the database doesn't have email_for_login (migration 016 not run yet)
-          if (found.error.code === 'PGRST202') throw new Error('Logging in with a username isn’t set up yet. Use your Penn email for now.');
+          if (found.error.code === 'PGRST202') throw new Error('Logging in with a username isn’t set up yet. Use your school email for now.');
           throw new Error('Couldn’t log in. Check your connection and try again.');
         }
         if (!found.data) throw new Error('Wrong username or password');

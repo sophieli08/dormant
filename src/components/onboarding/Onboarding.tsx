@@ -9,7 +9,7 @@ import { AvatarCropSheet } from '@/components/LazySheets';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
 import { Screen } from '@/components/Screen';
 import { makeStyles, size, squircle, useColors } from '@/constants/theme';
-import { getCollegeHouses, getMyDorm, setMyDorm, setOnboarded, updateAvatar } from '@/lib/api';
+import { dormsWord, getCollegeHouses, getMyDorm, getMySchool, setMyDorm, setOnboarded, updateAvatar } from '@/lib/api';
 import { attempt } from '@/lib/attempt';
 import { tap } from '@/lib/haptics';
 import { getMyLocation } from '@/lib/location';
@@ -273,6 +273,9 @@ function DormStep({ onNext }: { onNext: () => void }) {
   const colors = useColors();
   const houses = useApi(() => getCollegeHouses(), [], 'college-houses');
   const current = useApi(() => getMyDorm(), [], 'my-dorm');
+  const school = useApi(() => getMySchool(), []);
+  const word = school.data?.dormWord ?? 'dorm'; // "college house" (Penn), "residence hall"
+  const words = dormsWord(school.data);   // "houses"
   const [picked, setPicked] = useState<string | null>(null); // null = not chosen yet on this screen
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error>();
@@ -290,9 +293,9 @@ function DormStep({ onNext }: { onNext: () => void }) {
   }
 
   const groups = [
-    { title: 'First-year houses', items: (houses.data ?? []).filter((h) => h.years === 'first-year') },
-    { title: 'Four-year houses', items: (houses.data ?? []).filter((h) => h.years === 'four-year') },
-    { title: 'Upperclass houses', items: (houses.data ?? []).filter((h) => h.years === 'upperclass') },
+    { title: `First-year ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'first-year') },
+    { title: `Four-year ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'four-year') },
+    { title: `Upperclass ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'upperclass') },
   ];
   const row = (value: string, label: string, first: boolean) => {
     const on = choice === value;
@@ -313,7 +316,7 @@ function DormStep({ onNext }: { onNext: () => void }) {
     <StepLayout
       art={<Badge icon="bed-outline" />}
       title="Where do you live?"
-      body="Your college house becomes one of your spots, and you’ll see housemates who are studying."
+      body={`Your ${word} becomes one of your spots, and you’ll see housemates who are studying.`}
       actions={
         <>
           <ErrorMessage error={error} />
@@ -326,7 +329,7 @@ function DormStep({ onNext }: { onNext: () => void }) {
         <ActivityIndicator color={colors.forest} />
       ) : (
         <View style={{ gap: 14, alignSelf: 'stretch' }}>
-          {groups.map((g) => (
+          {groups.filter((g) => g.items.length).map((g) => (
             <View key={g.title} style={{ gap: 6 }}>
               <AppText weight="semibold" size={13} color={colors.mutedStrong} style={styles.groupTitle}>
                 {g.title}
@@ -334,7 +337,7 @@ function DormStep({ onNext }: { onNext: () => void }) {
               <View style={styles.card}>{g.items.map((h, i) => row(h.name, h.name, i === 0))}</View>
             </View>
           ))}
-          <View style={styles.card}>{row(OFF_CAMPUS, 'I don’t live in a college house', true)}</View>
+          <View style={styles.card}>{row(OFF_CAMPUS, `I don’t live in a ${word}`, true)}</View>
         </View>
       )}
     </StepLayout>
