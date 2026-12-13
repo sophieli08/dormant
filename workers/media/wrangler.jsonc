@@ -11,8 +11,8 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "dormant-media" }],
   "vars": {
-    // Supabase's copies are deleted from here on (once R2 has them): a few days for phones to update
-    "DELETE_FROM_SUPABASE_AFTER": "2026-12-14T05:00:00Z",
+    // Supabase's copies are deleted from here on (once R2 has them; every user is on the web app)
+    "DELETE_FROM_SUPABASE_AFTER": "2026-12-12T00:00:00Z",
     "SUPABASE_URL": "https://nstisukpokhpqaqyysjw.supabase.co",
     // the publishable key (the same one the app ships with)
     "SUPABASE_ANON_KEY": "sb_publishable_m4u4JsoLBDKKwXSbo_HaYQ_HNnmKJuX"
