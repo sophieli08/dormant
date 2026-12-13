@@ -16,7 +16,7 @@ export function SharedGroups({ userId, center = false }: { userId: string; cente
   if (list.length === 0) return null;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: center ? 'center' : 'flex-start' }}>
-      <Ionicons name="people" size={15} color={colors.sage} aria-hidden />
+      <Ionicons name="people" size={15} color={colors.mutedStrong} aria-hidden />
       <AppText size={14} color={colors.mutedStrong} style={{ flexShrink: 1, textAlign: center ? 'center' : 'left' }}>
         In{' '}
         {list.map((g, i) => (
@@ -25,6 +25,7 @@ export function SharedGroups({ userId, center = false }: { userId: string; cente
             <AppText
               weight="semibold"
               size={14}
+              color={colors.mutedStrong}
               onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.id } })}
               accessibilityRole="link"
             >

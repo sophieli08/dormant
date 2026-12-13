@@ -299,7 +299,7 @@ export default function ProfileScreen() {
                 {profile.name || 'Add your name'}
               </Heading>
               {profile.username ? (
-                <AppText weight="semibold" size={15} numberOfLines={1}>
+                <AppText weight="semibold" size={15} color={colors.mutedStrong} numberOfLines={1}>
                   @{profile.username}
                 </AppText>
               ) : (
