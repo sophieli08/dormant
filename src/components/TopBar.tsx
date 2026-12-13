@@ -93,7 +93,7 @@ export function TopBar() {
           )}
           <NotificationsButton size={44} />
           <MessagesButton unread={unread.data ?? 0} size={44} />
-          <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={46}>
+          <GlassButton onPress={() => router.navigate('/profile')} label="Your profile" size={46}>
             <ProfilePhoto url={profile.data?.avatarUrl} size={38} />
           </GlassButton>
         </View>

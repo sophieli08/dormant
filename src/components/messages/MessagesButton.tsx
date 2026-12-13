@@ -37,7 +37,7 @@ export function MessagesButton({ unread, size = 58 }: { unread: number; size?: n
   }, []);
   return (
     <View>
-      <GlassButton onPress={() => slide('forward', () => router.push('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}
+      <GlassButton onPress={() => slide('forward', () => router.navigate('/messages'))} label={unread ? `Messages, ${unread} unread` : 'Messages'} size={size}
         badge={unread > 0 && (
           <View style={styles.badge} pointerEvents="none">
             <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>

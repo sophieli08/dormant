@@ -26,7 +26,7 @@ export function NotificationsButton({ size = 58 }: { size?: number }) {
   }, []);
   return (
     <View>
-      <GlassButton onPress={() => slide('forward', () => router.push('/notifications'))} label={unread ? `Notifications, ${unread} new` : 'Notifications'} size={size}
+      <GlassButton onPress={() => slide('forward', () => router.navigate('/notifications'))} label={unread ? `Notifications, ${unread} new` : 'Notifications'} size={size}
         badge={unread > 0 && (
           <View style={styles.badge} pointerEvents="none">
             <AppText weight="bold" size={12} color="#FFFFFF" style={{ fontVariant: ['tabular-nums'] }}>
