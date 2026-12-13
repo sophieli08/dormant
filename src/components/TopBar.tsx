@@ -76,11 +76,14 @@ export function TopBar() {
                 accessibilityRole="tab"
                 aria-selected={pathname === tab.path}
                 accessibilityLabel={tab.label}
-                style={({ hovered }: { hovered?: boolean }) => [styles.tab, pathname === tab.path ? styles.tabOn : hovered && styles.tabHover]}
               >
-                <AppText weight={pathname === tab.path ? 'bold' : 'semibold'} size={15} style={pathname === tab.path ? undefined : styles.tabOffText}>
-                  {tab.label}
-                </AppText>
+                {(state) => (
+                  <View style={[styles.tab, pathname === tab.path ? styles.tabOn : 'hovered' in state && state.hovered === true && styles.tabHover]}>
+                    <AppText weight={pathname === tab.path ? 'bold' : 'semibold'} size={15} style={pathname === tab.path ? undefined : styles.tabOffText}>
+                      {tab.label}
+                    </AppText>
+                  </View>
+                )}
               </Pressable>
             </Link>
           ))}
