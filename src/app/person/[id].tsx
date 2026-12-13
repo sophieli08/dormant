@@ -1,6 +1,5 @@
 import { slide } from '@/lib/slide';
 import { DevBadge } from '@/components/DevBadge';
-import Ionicons from '@/components/Ionicons';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
@@ -109,34 +108,24 @@ export default function PersonPage() {
       {/* who: photo, name, @username, and where they are right now */}
       <View style={styles.header}>
         <Crowned on={isLeader(board.data, id)} size={84}>
-          <Avatar source={person.avatar} size={84} online={!!now} name={person.name} id={id} />
+          <Avatar source={person.avatar} size={84} name={person.name} id={id} />
         </Crowned>
         <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <Heading mobileSize={28} numberOfLines={2}>
-            {person.name}
-          </Heading>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Heading mobileSize={28} numberOfLines={2} style={{ flexShrink: 1 }}>
+              {person.name}
+            </Heading>
+            <DevBadge id={id} size={16} />
+          </View>
           {person.username && (
-            <AppText weight="semibold" size={15} color={colors.mutedStrong}>
-              @{person.username}
-            </AppText>
+            <AppText size={15} color={colors.mutedStrong}>@{person.username}</AppText>
           )}
           {person.school && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="school-outline" size={15} color={colors.mutedStrong} />
-              <AppText weight="semibold" size={14} color={colors.mutedStrong} style={{ flexShrink: 1 }}>
-                {person.school}
-              </AppText>
-            </View>
-          )}
-          <DevBadge id={id} label />
-          {isLeader(board.data, id) && (
-            <AppText size={13} color={colors.mutedStrong}>
-              #1 on the leaderboard this week
-            </AppText>
+            <AppText size={14} color={colors.mutedStrong}>{person.school}</AppText>
           )}
           {now && (
             <FriendSpotLink friend={now} weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>
-              Studying at {now.studyingAt} · <CountingMinutes minutes={now.studyingForMin ?? 0} />
+              At {now.studyingAt} · <CountingMinutes minutes={now.studyingForMin ?? 0} />
             </FriendSpotLink>
           )}
         </View>
@@ -144,7 +133,7 @@ export default function PersonPage() {
 
       {/* straight into your chat with them */}
       <Button
-        title={`Message ${first}`}
+        title="Message"
         renderIcon={(size, color) => <ChatBubble size={size} color={color} />}
         onPress={() => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id } }))}
       />
