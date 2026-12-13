@@ -259,6 +259,7 @@ function RootStack() {
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="spot/[id]" />
+          <Stack.Screen name="lock-in" />
           <Stack.Screen name="session" options={{ gestureEnabled: false }} />
           <Stack.Screen name="session-detail/[id]" />
           <Stack.Screen name="profile" />

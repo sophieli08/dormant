@@ -4,10 +4,10 @@ import { PostingPill } from '@/components/PostingPill';
 import { makeStyles, useColors } from '@/constants/theme';
 import { useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
-import { showLockIn } from '@/lib/lockInRequest';
 import { Squishy } from '@/components/Squishy';
 import { expandTabBar, tabBarCompact } from '@/lib/tabBarScroll';
 import Ionicons from '@/components/Ionicons';
+import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useEffect } from 'react';
 import { Animated, Pressable, View, Platform } from 'react-native';
@@ -78,11 +78,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   }
 
   // The +: back to Home's Lock in card, from anywhere down the feed or on another tab
+  // the + opens the Lock in page (start a session and its timelapse)
   function lockIn() {
-    const home = state.routes.findIndex((route) => route.name === 'index');
-    if (home !== -1 && state.index !== home) selectTab(home);
-    expandTabBar();
-    showLockIn();
+    router.push('/lock-in');
   }
 
   // Slide gesture. These functions run on the animation thread ('worklets'), so they're smooth.

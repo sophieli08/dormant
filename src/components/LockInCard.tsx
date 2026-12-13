@@ -29,6 +29,7 @@ type Props = {
   here: LatLng | null | undefined;
   onStarted?: () => void; // a session started (Home reloads)
   onSpotsChanged?: () => void; // a spot was added, removed or placed (Home reloads the list)
+  replace?: boolean; // the Lock in page: the timer takes its place, so Back doesn't return to the form
 };
 
 // Reserve the form's footprint while Home checks for an existing session.
@@ -56,7 +57,7 @@ export function LockInPlaceholder() {
 
 // Home, when no session is running: where you'll study (suggested, tap to change),
 // who you're with, Open or Focus, and Lock in. Starts the session right here.
-export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: Props) {
+export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged, replace = false }: Props) {
   const colors = useColors();
   const styles = useStyles();
   const desktop = useDesktopLayout();
@@ -153,7 +154,8 @@ export function LockInCard({ spots, profile, here, onStarted, onSpotsChanged }: 
       setTopics([]);
       setMates([]);
       onStarted?.();
-      router.push('/session', { inTransition: true });
+      if (replace) router.replace('/session');
+      else router.push('/session', { inTransition: true });
     }, (e) => {
       setStartError(e as Error);
       onStarted?.(); // e.g. a session was already running: Home shows it
