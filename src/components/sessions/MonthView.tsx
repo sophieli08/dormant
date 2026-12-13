@@ -4,7 +4,7 @@ import { makeStyles, Palette, squircle, useColors } from '@/constants/theme';
 import { getSessionsOnDay } from '@/lib/api';
 import { useApi } from '@/lib/useApi';
 import type { MonthSummary } from '@/types';
-import { formatHours } from '@/lib/format';
+import { formatHours, spotHeading } from '@/lib/format';
 import { Fragment, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SessionRow } from './SessionRow';
@@ -91,7 +91,7 @@ export function MonthView({ data, friend }: { data: MonthSummary; friend?: { id:
             {data.bySpot.map((s) => (
               <View key={s.name} style={[styles.spotRow, picked !== null && s.name !== pickedSpot && { opacity: 0.4 }]}>
                 <AppText weight={s.name === pickedSpot ? 'bold' : 'regular'} size={13} style={{ flex: 1 }} numberOfLines={1}>
-                  {s.name}
+                  {spotHeading(s.name)}
                 </AppText>
                 <AppText weight="bold" size={13}>
                   {formatHours(s.hours)}

@@ -25,7 +25,7 @@ import {
   transferGroup, updateGroupSettings,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { formatHours } from '@/lib/format';
+import { formatHours, spotHeading } from '@/lib/format';
 import { useGroupLive } from '@/lib/groupLive';
 import { inGroupChat, useLiveMessages, useLiveNotifications, useLiveSessions } from '@/lib/live';
 import { ChatBubble } from '@/components/messages/MessagesButton';
@@ -488,7 +488,7 @@ export default function GroupPage() {
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <PersonName person={s} weight="bold" size={16} numberOfLines={1} />
                       <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
-                        {s.spot}
+                        {spotHeading(s.spot)}
                       </AppText>
                     </View>
                     <AppText weight="bold" size={14} color={colors.mutedStrong}>
@@ -761,7 +761,7 @@ function HistoryRow({ session: s }: { session: GroupSession }) {
           <AppText weight="bold" size={14}>{s.duration}</AppText>
         </AppText>
         <AppText size={12} color={colors.mutedStrong} numberOfLines={1}>
-          {s.spot}
+          {spotHeading(s.spot)}
         </AppText>
         {s.topics.length > 0 && <TopicChips topics={s.topics} size={12} />}
         {s.canWatch && (

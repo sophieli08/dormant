@@ -224,7 +224,7 @@ export default function StudySessionScreen() {
 
   async function handleEnd() {
     const minutes = Math.floor(elapsedMs / 60000);
-    const ok = await confirm('End this session?', `You studied ${minutes < 1 ? 'less than a minute' : formatMinutes(minutes)} at ${placesLabel(s)}.`, 'End');
+    const ok = await confirm('End this session?', `You studied ${minutes < 1 ? 'less than a minute' : formatMinutes(minutes)} at ${placesLabel(s, 'inline')}.`, 'End');
     if (!ok) return;
     endingHere.current = true;
     setEnding(true);

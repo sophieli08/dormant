@@ -1,3 +1,4 @@
+import { spotHeading } from '@/lib/format';
 import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
@@ -123,7 +124,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                   {open ? (
                     <FriendSpotLink friend={f} onOpen={onOpenProfile} size={13} color={soft} numberOfLines={1} />
                   ) : (
-                    <AppText size={13} color={soft} numberOfLines={1}>{f.studyingAt}</AppText>
+                    <AppText size={13} color={soft} numberOfLines={1}>{spotHeading(f.studyingAt ?? '')}</AppText>
                   )}
                 </View>
                 <AppText weight="bold" size={14} color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>

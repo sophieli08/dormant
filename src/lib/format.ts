@@ -101,9 +101,16 @@ export function spotTimes(
   return out;
 }
 
+/** Sentence case for Dormant's private-place labels at the start of a line. */
+export function spotHeading(name: string) {
+  if (name === 'their dorm') return 'Their dorm';
+  if (name === 'a personal spot') return 'A personal spot';
+  return name;
+}
+
 /** "Hill Atrium", or "Hill Atrium & Van Pelt" for a session that moved (every place it was). */
-export function placesLabel(session: Parameters<typeof spotTimes>[0]) {
-  const names = spotTimes(session).map((p) => p.name);
+export function placesLabel(session: Parameters<typeof spotTimes>[0], position: 'heading' | 'inline' = 'heading') {
+  const names = spotTimes(session).map((p, i) => i === 0 && position === 'heading' ? spotHeading(p.name) : p.name);
   return names.length <= 2 ? names.join(' & ') : `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
 }
 

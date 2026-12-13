@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { SquircleImage } from '@/components/SquircleImage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
 import type { AllTimeSummary } from '@/types';
-import { formatHours } from '@/lib/format';
+import { formatHours, spotHeading } from '@/lib/format';
 import { View } from 'react-native';
 import { INNER_RADIUS, StatsCard } from './shared';
 
@@ -40,7 +40,7 @@ export function AllTimeView({ data }: { data: AllTimeSummary }) {
               Favorite spot
             </AppText>
             <AppText weight="bold" size={15} numberOfLines={1}>
-              {data.favoriteSpot.name}
+              {spotHeading(data.favoriteSpot.name)}
             </AppText>
           </View>
           <AppText weight="bold" size={15}>

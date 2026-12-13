@@ -91,7 +91,7 @@ export default function SessionRecap() {
         </Heading>
         {session && (
           <AppText weight="medium" size={18} color={colors.mutedStrong}>
-            {sessionDuration(session)} at {placesLabel(session)}
+            {sessionDuration(session)} at {placesLabel(session, 'inline')}
           </AppText>
         )}
       </View>

@@ -1,3 +1,4 @@
+import { spotHeading } from '@/lib/format';
 import { AppText } from '@/components/AppText';
 import { useRecording } from '@/lib/recording';
 import type { Friend } from '@/types';
@@ -9,7 +10,7 @@ export function FriendSpotLink({ friend, onOpen, children, ...text }: ComponentP
   onOpen?: () => void;
 }) {
   const recording = useRecording();
-  const label = <AppText {...text}>{children ?? friend.studyingAt}</AppText>;
+  const label = <AppText {...text}>{children ?? spotHeading(friend.studyingAt ?? '')}</AppText>;
   if (!friend.studyingAtId || recording) return label;
   return (
     <Link href={{ pathname: '/spot/[id]', params: { id: friend.studyingAtId } }} asChild onPress={onOpen}>

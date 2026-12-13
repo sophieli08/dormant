@@ -1,3 +1,4 @@
+import { spotHeading } from '@/lib/format';
 import { AppText } from '@/components/AppText';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -55,7 +56,7 @@ export function GroupPostCard({ sessionId }: { sessionId: string | null }) {
       </View>
       <View style={{ gap: 1, paddingHorizontal: 2 }}>
         <AppText weight="semibold" size={14} numberOfLines={1}>
-          {p.spot}
+          {spotHeading(p.spot)}
           {p.duration ? ` · ${p.duration}` : ''}
         </AppText>
         {p.topics.length > 0 && (

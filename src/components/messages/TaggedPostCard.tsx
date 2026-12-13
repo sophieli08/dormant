@@ -45,7 +45,7 @@ export function TaggedPostCard({ sessionId }: { sessionId: string | null }) {
       onPress={() => router.push({ pathname: '/post/[id]', params: { id: s.id } })}
       squish={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${p.author.name}’s timelapse at ${placesLabel(s)}. Open it.`}
+      accessibilityLabel={`${p.author.name}’s timelapse at ${placesLabel(s, 'inline')}. Open it.`}
       style={styles.card}
     >
       <View style={styles.author}>

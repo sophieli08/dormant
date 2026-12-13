@@ -1,3 +1,4 @@
+import { spotHeading } from '@/lib/format';
 import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -174,7 +175,7 @@ function FriendStrip({ friends }: { friends: Friend[] }) {
             {anyStudying && (
               <View style={[styles.note, !studying && { opacity: 0 }]} aria-hidden>
                 <AppText size={11} numberOfLines={2} style={{ textAlign: 'center' }}>
-                  {studying ? (f.studyingAt ?? 'Studying') : ' '}
+                  {studying ? spotHeading(f.studyingAt ?? 'Studying') : ' '}
                 </AppText>
               </View>
             )}
