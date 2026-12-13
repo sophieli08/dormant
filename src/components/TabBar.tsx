@@ -1,8 +1,7 @@
 import { ActiveSessionBar } from '@/components/ActiveSessionBar';
 import { Glass, glassShadow } from '@/components/Glass';
 import { PostingPill } from '@/components/PostingPill';
-import { TopBar } from '@/components/TopBar';
-import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
+import { makeStyles, useColors } from '@/constants/theme';
 import { useWatchNotifications } from '@/lib/notifications';
 import { useCurrentSession } from '@/lib/currentSession';
 import { showLockIn } from '@/lib/lockInRequest';
@@ -34,6 +33,19 @@ const STEP = TAB_W + GAP; // distance from one tab to the next
 // A bouncy spring: overshoots a little, then settles (the "blob" feel)
 const SPRING = { damping: 18, stiffness: 200, mass: 0.8 };
 
+export function DesktopTabActivity({ state }: BottomTabBarProps) {
+  const styles = useStyles();
+  const active = useCurrentSession();
+  return (
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: 16 }]}>
+      <View style={styles.column}>
+        <PostingPill />
+        {active && state.routes[state.index].name !== 'index' && <ActiveSessionBar session={active} width={360} />}
+      </View>
+    </View>
+  );
+}
+
 // Floating frosted-glass pill. Tap a tab, or slide your finger along the bar:
 // the highlight follows your finger, stretching with your speed, and snaps to the nearest tab when you let go.
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -45,7 +57,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 
   const ignoreClick = useSharedValue(false); // a drag ends with a stray click on the tab it started on
   const active = useCurrentSession(); // the running session, shown as a bar above the tabs
-  const desktop = useDesktopLayout(); // wide windows: the tabs go across the top instead (TopBar.tsx)
   // keeps notifications live everywhere (the bell on Home shows the count)
   useWatchNotifications();
 
@@ -109,26 +120,6 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
   const scale = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] });
   const translateY = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
   const opacity = tabBarCompact.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] });
-
-  if (desktop) {
-    return (
-      <>
-        <TopBar
-          tabs={state.routes.map((route) => ({ key: route.key, label: descriptors[route.key].options.title ?? route.name }))}
-          current={state.index}
-          onSelect={selectTab}
-          onLockIn={active ? undefined : lockIn}
-        />
-        {/* what's going on still floats at the bottom: posting a timelapse, the session you're in */}
-        <View pointerEvents="box-none" style={[styles.wrap, { bottom: 16 }]}>
-          <View style={styles.column}>
-            <PostingPill />
-            {active && state.routes[state.index].name !== 'index' && <ActiveSessionBar session={active} width={360} />}
-          </View>
-        </View>
-      </>
-    );
-  }
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom - 14, 6) }]}>

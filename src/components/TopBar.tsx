@@ -9,23 +9,47 @@ import Ionicons from '@/components/Ionicons';
 import { getMyProfile, getUnreadChats } from '@/lib/api';
 import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
-import { router } from 'expo-router';
+import { Link, router, usePathname } from 'expo-router';
+import { useCurrentSession } from '@/lib/currentSession';
+import { useWatchNotifications } from '@/lib/notifications';
+import { showLockIn } from '@/lib/lockInRequest';
+import { useAuth } from '@/lib/auth';
 import { useEffect } from 'react';
-import { Pressable, View, Platform } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-export const TOP_BAR_H = 68;
+const tabs = [
+  { path: '/', label: 'Home' },
+  { path: '/explore', label: 'Explore' },
+  { path: '/sessions', label: 'Sessions' },
+  { path: '/friends', label: 'Friends' },
+] as const;
 
-type Props = {
-  tabs: { key: string; label: string }[];
-  current: number;
-  onSelect: (index: number) => void;
-  onLockIn?: () => void; // the +: start a session (none while one is running)
-};
+export function AccountTopBar({ setup }: { setup: boolean }) {
+  const styles = useStyles();
+  const { signOut } = useAuth();
+  return (
+    <View style={styles.bar} accessibilityRole="navigation">
+      <View style={styles.row}>
+        <DormantLogo size={22} />
+        <View style={styles.buttons}>
+          {setup ? (
+            <Pressable onPress={signOut} accessibilityRole="button" style={styles.tab}><AppText>Sign out</AppText></Pressable>
+          ) : (
+            <>
+              <Link href="/login" asChild><Pressable style={styles.tab}><AppText>Log in</AppText></Pressable></Link>
+              <Link href="/signup" asChild><Pressable style={styles.tab}><AppText>Sign up</AppText></Pressable></Link>
+            </>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
 
-// Computers and wide windows: the tabs as a bar across the top (logo, Home · Explore · Sessions ·
-// Friends, then notifications, messages and your photo), the way websites are laid out. Phones keep
-// the floating pill at the bottom (TabBar.tsx).
-export function TopBar({ tabs, current, onSelect, onLockIn }: Props) {
+export function TopBar() {
+  const pathname = usePathname();
+  const active = useCurrentSession();
+  useWatchNotifications();
   const styles = useStyles();
   const colors = useColors();
   const unread = useApi(() => getUnreadChats());
@@ -37,33 +61,33 @@ export function TopBar({ tabs, current, onSelect, onLockIn }: Props) {
   useEffect(() => {
     reloadUnread();
     reloadProfile();
-  }, [current, reloadUnread, reloadProfile]);
+  }, [pathname, reloadUnread, reloadProfile]);
 
   return (
-    <View style={styles.bar}>
+    <View style={styles.bar} accessibilityRole="navigation">
       <View style={styles.row}>
-        <Pressable onPress={() => onSelect(0)} accessibilityRole="link" accessibilityLabel="dormant, Home">
-          <DormantLogo size={22} />
-        </Pressable>
+        <Link href="/" asChild>
+          <Pressable accessibilityLabel="dormant, Home"><DormantLogo size={22} /></Pressable>
+        </Link>
         <View style={styles.tabs} accessibilityRole="tablist">
-          {tabs.map((tab, i) => (
-            <Pressable
-              key={tab.key}
-              onPress={() => onSelect(i)}
-              accessibilityRole="tab"
-              aria-selected={i === current}
-              accessibilityLabel={tab.label}
-              style={({ hovered }: { hovered?: boolean }) => [styles.tab, i === current ? styles.tabOn : hovered && styles.tabHover]}
-            >
-              <AppText weight={i === current ? 'bold' : 'semibold'} size={15} style={i === current ? undefined : styles.tabOffText}>
-                {tab.label}
-              </AppText>
-            </Pressable>
+          {tabs.map((tab) => (
+            <Link href={tab.path} key={tab.path} asChild>
+              <Pressable
+                accessibilityRole="tab"
+                aria-selected={pathname === tab.path}
+                accessibilityLabel={tab.label}
+                style={({ hovered }: { hovered?: boolean }) => [styles.tab, pathname === tab.path ? styles.tabOn : hovered && styles.tabHover]}
+              >
+                <AppText weight={pathname === tab.path ? 'bold' : 'semibold'} size={15} style={pathname === tab.path ? undefined : styles.tabOffText}>
+                  {tab.label}
+                </AppText>
+              </Pressable>
+            </Link>
           ))}
         </View>
         <View style={styles.buttons}>
-          {onLockIn && (
-            <GlassButton onPress={onLockIn} label="Start a session" size={44}>
+          {!active && (
+            <GlassButton onPress={() => { router.navigate('/'); showLockIn(); }} label="Start a session" size={44}>
               <Ionicons name="add" size={26} color={colors.forest} />
             </GlassButton>
           )}
@@ -80,12 +104,8 @@ export function TopBar({ tabs, current, onSelect, onLockIn }: Props) {
 
 const useStyles = makeStyles((colors) => ({
   bar: {
-    position: Platform.OS === 'web' ? ('fixed' as 'absolute') : 'absolute', // the iOS app has no 'fixed'
-    top: 0,
-    left: 0,
-    right: 0,
-    height: TOP_BAR_H,
-    zIndex: 10,
+    height: 68,
+    flexShrink: 0,
     backgroundColor: colors.cream,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,

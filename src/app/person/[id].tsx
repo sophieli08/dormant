@@ -1,4 +1,5 @@
 import { slide } from '@/lib/slide';
+import Ionicons from '@/components/Ionicons';
 import { DevBadge } from '@/components/DevBadge';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
@@ -121,7 +122,10 @@ export default function PersonPage() {
             <AppText size={15} color={colors.mutedStrong}>@{person.username}</AppText>
           )}
           {person.school && (
-            <AppText size={14} color={colors.mutedStrong}>{person.school}</AppText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Ionicons name="school-outline" size={15} color={colors.mutedStrong} aria-hidden />
+              <AppText size={14} color={colors.mutedStrong} style={{ flexShrink: 1 }}>{person.school}</AppText>
+            </View>
           )}
           {now && (
             <FriendSpotLink friend={now} weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>

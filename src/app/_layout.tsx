@@ -4,6 +4,7 @@ import { PaletteContext, useAccountPalette, useColors, useDesktopLayout } from '
 import { AppText } from '@/components/AppText';
 import { Onboarding, onReplayOnboarding } from '@/components/onboarding/Onboarding';
 import { usePushNotifications } from '@/lib/push';
+import { AccountTopBar, TopBar } from '@/components/TopBar';
 import { ChooseUsername } from '@/components/auth/ChooseUsername';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -176,6 +177,7 @@ function takeAfterLogin(): string | null {
 }
 
 function RootStack() {
+  const desktop = useDesktopLayout();
   const colors = useColors();
   const { user } = useAuth();
   // Everyone needs a username (friends find you by it; you can log in with it).
@@ -220,55 +222,66 @@ function RootStack() {
   usePushNotifications(user && profile.data?.onboarded ? user.id : undefined);
 
   if (user && profile.data && !profile.data.username && !profile.loading) {
-    return <ChooseUsername onDone={profile.reload} />;
+    return (
+      <>
+        {desktop && <AccountTopBar setup />}
+        <ChooseUsername onDone={profile.reload} />
+      </>
+    );
   }
 
   // New accounts: photo, dorm, location, camera, a short tour and friends, once (onboarding/Onboarding.tsx)
   if (user && profile.data && !profile.data.onboarded) {
     return (
-      <Onboarding
-        profile={profile.data}
-        onDone={(then) => {
-          setAfterOnboarding(then);
-          profile.reload();
-        }}
-      />
+      <>
+        {desktop && <AccountTopBar setup />}
+        <Onboarding
+          profile={profile.data}
+          onDone={(then) => {
+            setAfterOnboarding(then);
+            profile.reload();
+          }}
+        />
+      </>
     );
   }
 
   return (
-    <Stack unstable_screenErrorBoundary={ScreenLoadError} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
-      {/* only reachable when logged OUT */}
-      <Stack.Protected guard={!user}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
+    <>
+      {desktop && (user ? <TopBar /> : <AccountTopBar setup={false} />)}
+      <Stack unstable_screenErrorBoundary={ScreenLoadError} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
+        {/* only reachable when logged OUT */}
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
 
-      {/* only reachable when logged IN */}
-      <Stack.Protected guard={!!user}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="spot/[id]" />
-        <Stack.Screen name="session" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="session-detail/[id]" />
-        <Stack.Screen name="profile" />
-        <Stack.Screen name="add-friends" />
-        <Stack.Screen name="session-history" />
-        <Stack.Screen name="leaderboard" />
-        <Stack.Screen name="my-qr" />
-        <Stack.Screen name="add-friend/[id]" />
-        <Stack.Screen name="person/[id]" />
-        <Stack.Screen name="timelapse/[id]" />
-        <Stack.Screen name="post/[id]" />
-        <Stack.Screen name="notifications" />
-        <Stack.Screen name="spot-pitches" />
-        <Stack.Screen name="reports" />
-        <Stack.Screen name="blocked" />
-        <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="messages/index" />
-        <Stack.Screen name="messages/[id]" />
-        <Stack.Screen name="messages/group/[id]" />
-        <Stack.Screen name="group/[id]" />
-        <Stack.Screen name="join/[code]" />
-      </Stack.Protected>
-    </Stack>
+        {/* only reachable when logged IN */}
+        <Stack.Protected guard={!!user}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="spot/[id]" />
+          <Stack.Screen name="session" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="session-detail/[id]" />
+          <Stack.Screen name="profile" />
+          <Stack.Screen name="add-friends" />
+          <Stack.Screen name="session-history" />
+          <Stack.Screen name="leaderboard" />
+          <Stack.Screen name="my-qr" />
+          <Stack.Screen name="add-friend/[id]" />
+          <Stack.Screen name="person/[id]" />
+          <Stack.Screen name="timelapse/[id]" />
+          <Stack.Screen name="post/[id]" />
+          <Stack.Screen name="notifications" />
+          <Stack.Screen name="spot-pitches" />
+          <Stack.Screen name="reports" />
+          <Stack.Screen name="blocked" />
+          <Stack.Screen name="session-recap/[id]" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="messages/index" />
+          <Stack.Screen name="messages/[id]" />
+          <Stack.Screen name="messages/group/[id]" />
+          <Stack.Screen name="group/[id]" />
+          <Stack.Screen name="join/[code]" />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
