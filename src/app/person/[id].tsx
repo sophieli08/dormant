@@ -1,8 +1,10 @@
 import { slide } from '@/lib/slide';
 import { DevBadge } from '@/components/DevBadge';
+import Ionicons from '@/components/Ionicons';
 import { ProfilePlaceholder } from '@/components/ProfilePlaceholder';
 import { AppText } from '@/components/AppText';
 import { FeedSection, useFeedRefresh } from '@/components/feed/FeedSection';
+import { FriendSpotLink } from '@/components/FriendSpotLink';
 import { Heading } from '@/components/Heading';
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
@@ -118,6 +120,14 @@ export default function PersonPage() {
               @{person.username}
             </AppText>
           )}
+          {person.school && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Ionicons name="school-outline" size={15} color={colors.mutedStrong} />
+              <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {person.school}
+              </AppText>
+            </View>
+          )}
           <DevBadge id={id} label />
           {isLeader(board.data, id) && (
             <AppText weight="semibold" size={14} color={colors.mutedStrong}>
@@ -125,9 +135,9 @@ export default function PersonPage() {
             </AppText>
           )}
           {now && (
-            <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>
+            <FriendSpotLink friend={now} weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1}>
               Studying at {now.studyingAt} · <CountingMinutes minutes={now.studyingForMin ?? 0} />
-            </AppText>
+            </FriendSpotLink>
           )}
         </View>
       </View>

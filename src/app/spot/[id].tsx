@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { SquircleImage } from '@/components/SquircleImage';
 import { spacing, START_BUTTON_H, useColors } from '@/constants/theme';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { amDeveloper, getActiveSession, getMyProfile, getSchools, getSpot, placeMySpot, removeMySpot, setSpotAddress, startSession } from '@/lib/api';
+import { amDeveloper, getActiveSession, getMyProfile, getMySchool, getSchools, getSpot, placeMySpot, removeMySpot, setSpotAddress, startSession } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { BREAK_MIN, FOCUS_MIN } from '@/lib/pomodoro';
 import { spotMeta, withDistances, type LatLng } from '@/lib/spots';
@@ -106,6 +106,9 @@ export default function SpotDetail() {
   // The team can fix a spot's address and where it is on the map (not one only you see: that's above)
   const developer = useApi(() => amDeveloper(), []);
   const schools = useApi(() => getSchools(), []); // the spot's city, for Maps
+  const homeSchool = useApi(getMySchool);
+  const visiting = !!spot && !!homeSchool.data && spot.schoolId !== homeSchool.data.id;
+  const campus = visiting && spot ? schools.data?.get(spot.schoolId)?.shortName : undefined;
   const [editing, setEditing] = useState(false);
 
   function openMaps() {
@@ -142,7 +145,7 @@ export default function SpotDetail() {
 
           <View>
             <Heading mobileSize={34}>
-              {spot.name}
+              {campus ? `${spot.name}, ${campus}` : spot.name}
             </Heading>
             <AppText weight="medium" size={18}>
               {spotMeta(withDistances([spot], here)[0])}

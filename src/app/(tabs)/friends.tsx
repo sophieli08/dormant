@@ -1,5 +1,6 @@
 import { useRefreshOnReturn } from '@/lib/useRefreshOnReturn';
 import { AppText } from '@/components/AppText';
+import { FriendSpotLink } from '@/components/FriendSpotLink';
 import { Heading } from '@/components/Heading';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { LeaderboardCard } from '@/components/Leaderboard';
@@ -165,7 +166,9 @@ export default function Friends() {
               {!visible
                 ? 'They can’t see where you’re studying'
                 : activeApi.data
-                  ? `They can see you’re at ${activeApi.data.spot.name}`
+                  ? activeApi.data.spot.isPublic
+                    ? `They can see you’re at ${activeApi.data.spot.name}`
+                    : activeApi.data.spot.isDorm ? 'They can see you’re in your dorm' : 'They can see you’re at a personal spot'
                   : 'They’ll see where you are when you lock in'}
             </AppText>
           </View>
@@ -298,9 +301,7 @@ function FriendRow({ friend }: { friend: Friend }) {
       <PersonAvatar id={friend.id} source={friend.avatar} name={friend.name} size={44} />
       <View style={{ flex: 1 }}>
         <PersonName person={friend} weight="bold" size={16} numberOfLines={1} />
-        <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
-          {friend.studyingAt}
-        </AppText>
+        <FriendSpotLink friend={friend} size={13} color={colors.mutedStrong} numberOfLines={1} />
       </View>
       {friend.studyingForMin !== undefined && (
         <AppText weight="bold" size={14} color={colors.mutedStrong}>

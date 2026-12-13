@@ -26,7 +26,6 @@ export type Spot = {
   building: string | null;      // spots in the same place share it ("Hill College House"); null = on its own
   mine: boolean;                // a spot you added just for yourself (or your dorm)
   isDorm: boolean;              // your "My dorm" spot (Profile → Dorm)
-  housemates?: string[];        // your dorm only: friends studying in their own dorm in the same house right now ("Ryan")
 };
 
 export type CollegeHouse = { name: string; shortName: string; years: 'first-year' | 'four-year' | 'upperclass' };
@@ -37,7 +36,7 @@ export type Friend = {
   username?: string | null;     // "sophie.li" (shown as @sophie.li); null = hasn't picked one
   avatar: ImageSourcePropType;
   studyingAt?: string;          // ? = optional; missing if they're not studying (paused counts as not)
-  studyingAtId?: string;        // that spot's id: compare this, not the name (every dorm is "My dorm · Hill")
+  studyingAtId?: string;        // public spots only, for opening the spot and matching friends studying there
   studyingForMin?: number;      // 74 → "1h 14m"
 };
 
@@ -47,7 +46,7 @@ export type StudyMode = 'open' | 'focus';
 export type StudySession = {
   id: string;
   userId: string;
-  spot: Pick<Spot, 'id' | 'name' | 'image'> & Partial<Pick<Spot, 'latitude' | 'longitude'>>; // where it is: ends it when you leave (StillStudying.tsx)
+  spot: Pick<Spot, 'id' | 'name' | 'image' | 'isDorm'> & { isPublic: boolean } & Partial<Pick<Spot, 'latitude' | 'longitude'>>; // where it is: ends it when you leave (StillStudying.tsx)
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
   stops?: SessionStop[];        // moved during the session: each place, in order ([] or missing = all at spot)
   project?: string;             // older sessions: typed text from before topics ("Dormant")

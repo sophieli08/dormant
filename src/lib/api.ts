@@ -378,7 +378,7 @@ async function loadCollegeHouses(): Promise<CollegeHouse[]> {
   return (data as { name: string; short_name: string; years: CollegeHouse['years'] }[]).map((h) => ({ name: h.name, shortName: h.short_name, years: h.years }));
 }
 
-/** The house you've set as your dorm, or null. It lives on your "My dorm" spot (only you and friends can read it). */
+/** The house you've set as your dorm, or null. It lives on your private "My dorm" spot. */
 export const getMyDorm = () => shared('my-dorm', loadMyDorm);
 async function loadMyDorm(): Promise<string | null> {
   const { data, error } = await supabase
@@ -400,8 +400,7 @@ export async function setMyDorm(house: string | null): Promise<void> {
 
 export const getSpots = (search = '') => shared(`spots:${search}`, () => loadSpots(search));
 async function loadSpots(search: string): Promise<Spot[]> {
-  // your school's spots, and your own (friends' own spots, and other schools', can be read for
-  // "Studying at", but aren't listed)
+  // Explore lists public spots at your school and your own private spots.
   const school = await getMySchool();
   let query = supabase.from('spots').select('*').eq('archived', false)
     .or(`and(is_public.eq.true,school_id.eq.${school.id}),created_by.eq.${await myId()}`);
@@ -409,16 +408,15 @@ async function loadSpots(search: string): Promise<Spot[]> {
   const q = search.replace(/[,()*%\\:."]/g, ' ').trim();
   if (q) query = query.or(`name.ilike.%${q}%,short_name.ilike.%${q}%`);
 
-  const [spots, statuses, dorms] = await Promise.all([
+  const [spots, statuses] = await Promise.all([
     query,
     supabase.from('spot_status').select('*'),
-    friendsInTheirDorms(),
   ]);
   if (spots.error) throw new Error("Couldn’t load study spots. Check your connection and try again.");
 
   const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
   return (spots.data as SpotRow[])
-    .map((row) => withHousemates(toSpot(row, byId.get(row.id)), dorms))
+    .map((row) => toSpot(row, byId.get(row.id)))
     // closest to campus first; screens re-sort by distance from you when they know where you are
     .sort((a, b) => campusMiles(school, a) - campusMiles(school, b));
 }
@@ -431,31 +429,7 @@ export async function getSpot(id: string): Promise<Spot> {
   if (spot.error) throw new Error("Couldn’t load this spot. Check your connection and try again.");
   if (!spot.data) throw new Error('Spot not found');
   const row = spot.data as SpotRow;
-  return withHousemates(toSpot(row, (status.data as SpotStatusRow | null) ?? undefined), row.is_dorm ? await friendsInTheirDorms() : []);
-}
-
-// Friends studying in their own dorm right now, and which house it's in. Your dorm card says
-// "Ryan's studying in Hill too" when one of them lives in your house. The database only shows
-// friends who let you see where they study (and every friend's dorm spot can be read), so this
-// is exactly who you're allowed to know about.
-type DormSessionRow = { user_id: string; profile: { full_name: string } | null; spot: { building: string | null } | null };
-async function friendsInTheirDorms(): Promise<{ name: string; building: string }[]> {
-  const { data, error } = await supabase
-    .from('study_sessions')
-    .select('user_id, profile:profiles(full_name), spot:spots!inner(building)')
-    .neq('user_id', await myId())
-    .is('ended_at', null)
-    .gt('started_at', new Date(Date.now() - FORGOTTEN_AFTER_MS).toISOString())
-    .eq('spot.is_dorm', true);
-  if (error) return []; // only an extra line on one card: never stop the spots from loading
-  return (data as unknown as DormSessionRow[])
-    .filter((r) => r.spot?.building)
-    .map((r) => ({ name: (r.profile?.full_name || 'A friend').split(' ')[0], building: r.spot!.building! }));
-}
-
-function withHousemates(spot: Spot, dorms: { name: string; building: string }[]): Spot {
-  if (!spot.isDorm || !spot.building) return spot;
-  return { ...spot, housemates: dorms.filter((d) => d.building === spot.building).map((d) => d.name) };
+  return toSpot(row, (status.data as SpotStatusRow | null) ?? undefined);
 }
 
 // ---------- Study sessions ----------
@@ -479,13 +453,13 @@ type SessionRow = {
   focus_minutes: number;
   break_minutes: number;
   timelapse_frames: number | null;
-  spot: { id: string; name: string; image_url: string | null; latitude?: number | null; longitude?: number | null } | null;
+  spot: { id: string; name: string; is_public: boolean; is_dorm: boolean; image_url: string | null; latitude?: number | null; longitude?: number | null } | null;
   mates: { user_id: string; created_at: string; profile: ProfileRow | null }[] | null;
   stops?: { spot_id: string; studied_from: number; spot: { name: string } | null }[] | null;
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:spots(id, name, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url)), stops:session_stops(spot_id, studied_from, spot:spots(name))';
+  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:session_spots(id, name, is_public, is_dorm, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url)), stops:session_stops(spot_id, studied_from, spot:session_spots(name))';
 // Your private notes: a separate table friends can't read (so they never see them). Only on
 // queries for your own sessions; on anyone else's the embed would come back empty anyway.
 const MY_SESSION_COLUMNS = `${SESSION_COLUMNS}, note:session_notes(body)`;
@@ -496,14 +470,16 @@ function toSession(row: SessionRow): StudySession {
     userId: row.user_id,
     spot: {
       id: row.spot?.id ?? '',
-      name: row.spot?.name ?? 'Unknown spot',
+      name: row.spot?.name ?? 'a personal spot',
+      isPublic: row.spot?.is_public ?? false,
+      isDorm: row.spot?.is_dorm ?? false,
       image: spotImage(row.spot?.image_url ?? null),
       latitude: row.spot?.latitude ?? null,
       longitude: row.spot?.longitude ?? null,
     },
     topics: (row.topics ?? []).map((t) => t.topic).filter((t): t is Topic => !!t).sort((a, b) => a.name.localeCompare(b.name)),
     stops: (row.stops ?? [])
-      .map((st) => ({ spotId: st.spot_id, name: st.spot?.name ?? 'Unknown spot', studiedFrom: st.studied_from }))
+      .map((st) => ({ spotId: st.spot_id, name: st.spot?.name ?? 'a personal spot', studiedFrom: st.studied_from }))
       .sort((a, b) => a.studiedFrom - b.studiedFrom),
     project: row.project ?? undefined,
     projectTag: row.project_tag ?? undefined,
@@ -1383,8 +1359,8 @@ async function loadFriends(): Promise<Friend[]> {
         name: p.full_name,
         username: p.username ?? null,
         avatar: avatarOf(p),
-        studyingAt: s?.spot?.name,
-        studyingAtId: s?.spot?.id,
+        studyingAt: s ? s.spot?.name ?? 'a personal spot' : undefined,
+        studyingAtId: s?.spot?.is_public ? s.spot.id : undefined,
         studyingForMin: s ? minutesStudied(s) : undefined,
       };
     });
@@ -1407,8 +1383,8 @@ async function loadFriendsStudying(): Promise<Friend[]> {
       id: s.user_id,
       name: s.profile?.full_name ?? '',
       avatar: avatarOf(s.profile),
-      studyingAt: s.spot?.name,
-      studyingAtId: s.spot?.id,
+      studyingAt: s.spot?.name ?? 'a personal spot',
+      studyingAtId: s.spot?.is_public ? s.spot.id : undefined,
       studyingForMin: minutesStudied(s),
     }))
     .sort((a, b) => b.studyingForMin - a.studyingForMin);
@@ -1747,15 +1723,16 @@ export async function resolveReport(id: string): Promise<void> {
 }
 
 /** One person, for an invite link or QR code: who they are and how you're connected. */
-export async function getPerson(userId: string): Promise<UserSearchResult & { isYou: boolean }> {
+export async function getPerson(userId: string): Promise<UserSearchResult & { isYou: boolean; school: string | null }> {
   const me = await myId();
-  const [person, link] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, avatar_url, username').eq('id', userId).maybeSingle(),
+  const [person, link, schools] = await Promise.all([
+    supabase.from('profiles').select('id, full_name, avatar_url, username, school_id').eq('id', userId).maybeSingle(),
     supabase
       .from('friendships')
       .select('user_id, status')
       .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`)
       .maybeSingle(),
+    getSchools().catch(() => null), // which school they go to
   ]);
   if (person.error || link.error) throw new Error("Couldn’t load this person. Try again.");
   if (!person.data) throw new Error('This invite link doesn’t match anyone on dormant');
@@ -1767,7 +1744,11 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
       : link.data.user_id === me
         ? 'requested'
         : 'incoming';
-  return { id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me };
+  const schoolId = (person.data as { school_id: string | null }).school_id;
+  return {
+    id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me,
+    school: (schoolId && schools?.get(schoolId)?.name) || null,
+  };
 }
 
 /** The people you and `userId` are both friends with, by name (20261203000030_mutual_friends.sql). */

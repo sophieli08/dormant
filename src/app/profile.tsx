@@ -15,7 +15,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, spacing, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  amDeveloper, deleteMyAccount, getOpenReports, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
+  amDeveloper, deleteMyAccount, getMySchool, getOpenReports, getActiveSession, getCollegeHouses, getLeaderboard, getMyDorm, getMyProfile, getProfileStats, getSpotPitches, getSpots, removeAvatar, updateAvatar, updateMyName, updateMySettings, updateMyUsername, setMyDorm,
 } from '@/lib/api';
 import { syncPhaseAlerts } from '@/lib/alerts';
 import { useAuth } from '@/lib/auth';
@@ -64,6 +64,7 @@ export default function ProfileScreen() {
   const [dormChange, setDormChange] = useState<string | null>(); // shown right away while it saves
   const dorm = dormChange !== undefined ? dormChange : dormApi.data;
   const board = useApi(() => getLeaderboard(), [], 'leaderboard'); // #1 this week wears a crown
+  const school = useApi(() => getMySchool(), [user?.id], 'my-school');
   const settings = useSettings(); // the ones kept on this phone
   // the Dormant team: how many spot pitches wait for a decision (null for everyone else)
   const pitchCount = useApi(() => amDeveloper().then((dev) => (dev ? getSpotPitches().then((p) => p.length) : null)), []);
@@ -308,6 +309,14 @@ export default function ProfileScreen() {
                     Pick a username so friends can find you ›
                   </AppText>
                 </Pressable>
+              )}
+              {school.data && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Ionicons name="school-outline" size={15} color={colors.mutedStrong} />
+                  <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {school.data.name}
+                  </AppText>
+                </View>
               )}
               <AppText size={14} color={colors.mutedStrong} numberOfLines={1}>
                 {profile.email}

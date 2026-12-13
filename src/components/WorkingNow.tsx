@@ -1,6 +1,7 @@
 import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { Avatar } from '@/components/Avatar';
+import { FriendSpotLink } from '@/components/FriendSpotLink';
 import { Glass } from '@/components/Glass';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
@@ -119,9 +120,11 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
                   ) : (
                     <AppText weight="semibold" size={15} color={text} numberOfLines={1}>{f.name}<DevBadge id={f.id} size={14} /></AppText>
                   )}
-                  <AppText size={13} color={soft} numberOfLines={1}>
-                    {f.studyingAt}
-                  </AppText>
+                  {open ? (
+                    <FriendSpotLink friend={f} onOpen={onOpenProfile} size={13} color={soft} numberOfLines={1} />
+                  ) : (
+                    <AppText size={13} color={soft} numberOfLines={1}>{f.studyingAt}</AppText>
+                  )}
                 </View>
                 <AppText weight="bold" size={14} color={onCamera ? colors.white : colors.sage} style={{ fontVariant: ['tabular-nums'] }}>
                   <CountingMinutes minutes={f.studyingForMin ?? 0} />

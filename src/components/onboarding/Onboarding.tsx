@@ -316,7 +316,7 @@ function DormStep({ onNext }: { onNext: () => void }) {
     <StepLayout
       art={<Badge icon="bed-outline" />}
       title="Where do you live?"
-      body={`Your ${word} becomes one of your spots, and you’ll see housemates who are studying.`}
+      body={`Your ${word} becomes one of your study spots. When you share a session there, friends see that you’re in your dorm.`}
       actions={
         <>
           <ErrorMessage error={error} />
