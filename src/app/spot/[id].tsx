@@ -167,21 +167,23 @@ export default function SpotDetail() {
             <AppText>{spot.about}</AppText>
           </View>
 
-          <View style={{ gap: spacing.related }}>
-            <AppText weight="medium" size={20}>
-              Features
-            </AppText>
-            <View style={styles.features}>
-              {spot.features.map((f) => (
-                <View key={f} style={styles.feature}>
-                  <Icon name={FEATURES[f].icon} size={26} color={colors.forest} />
-                  <AppText weight="medium" size={14}>
-                    {FEATURES[f].label}
-                  </AppText>
-                </View>
-              ))}
+          {spot.features.length > 0 && (
+            <View style={{ gap: spacing.related }}>
+              <AppText weight="medium" size={20}>
+                Features
+              </AppText>
+              <View style={styles.features}>
+                {spot.features.map((f) => (
+                  <View key={f} style={styles.feature}>
+                    <Icon name={FEATURES[f].icon} size={26} color={colors.forest} />
+                    <AppText weight="medium" size={14}>
+                      {FEATURES[f].label}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
 
           <View>
             <Divider />
