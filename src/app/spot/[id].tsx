@@ -113,12 +113,13 @@ export default function SpotDetail() {
   const [editing, setEditing] = useState(false);
   const [addingInside, setAddingInside] = useState(false); // the "add a spot in this building" sheet
 
-  const mapLocation = spot?.address || (spot?.latitude != null && spot.longitude != null ? `${spot.latitude},${spot.longitude}` : null);
+  const pin = spot?.latitude != null && spot.longitude != null ? `${spot.latitude},${spot.longitude}` : null;
+  const mapLocation = pin || spot?.address;
   function openMaps() {
     if (!spot || !mapLocation) return;
     // the spot's city (a friend's spot can be at another school)
     const city = schools.data?.get(spot.schoolId)?.city;
-    const q = encodeURIComponent(city && spot.address ? `${spot.address}, ${city}` : mapLocation);
+    const q = encodeURIComponent(pin || (city && !spot.address.includes(city) ? `${spot.address}, ${city}` : spot.address));
     // iPhones, iPads and Macs open Apple Maps; everything else, Google Maps
     const apple = Platform.OS === 'ios' || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent ?? '');
     Linking.openURL(apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
@@ -211,6 +212,11 @@ export default function SpotDetail() {
                   );
                 })}
               </View>
+            )}
+            {spot.hoursUrl && (showWeek || spot.todayHours === 'Hours unavailable') && (
+              <a href={spot.hoursUrl} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start', marginLeft: 36, marginBottom: 12, color: colors.mutedStrong }}>
+                <AppText size={14} color={colors.mutedStrong}>Official venue page ↗</AppText>
+              </a>
             )}
             <Divider />
             <InfoRow icon="location-sharp" title="Location" onPress={mapLocation ? openMaps : undefined}>

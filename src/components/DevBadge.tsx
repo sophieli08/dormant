@@ -47,10 +47,10 @@ export function DevBadge({ id, size = 16, onDark = false, label = false }: Props
       <View
         accessibilityRole="text"
         accessibilityLabel={text}
-        style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, height: 28, marginTop: 4, paddingHorizontal: 12, borderRadius: 14, backgroundColor: background }}
+        style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 5, maxWidth: '100%', paddingVertical: 3, paddingHorizontal: 8, borderRadius: 8, backgroundColor: colors.ink(0.06) }}
       >
-        <Mark icon={icon} size={14} color={foreground} />
-        <AppText weight="bold" size={12} color={foreground}>
+        <Mark icon={icon} size={12} color={colors.mutedStrong} />
+        <AppText weight="semibold" size={12} color={colors.mutedStrong} style={{ flexShrink: 1 }}>
           {text}
         </AppText>
       </View>

@@ -123,7 +123,7 @@ function Dot({ state }: { state: 'on' | 'done' | 'ahead' }) {
     on.set(calm ? to : withSpring(to, { damping: 18, stiffness: 180 }));
   }, [calm, on, state]);
   const grow = useAnimatedStyle(() => ({ width: 8 + 14 * on.get() }));
-  const color = state === 'on' ? colors.forest : state === 'done' ? colors.sage : colors.ink(0.15);
+  const color = state === 'on' ? colors.forest : state === 'done' ? colors.ink(0.48) : colors.ink(0.15);
   return <Animated.View style={[{ height: 8, borderRadius: 4, backgroundColor: color }, grow]} />;
 }
 
@@ -132,19 +132,22 @@ function StepLayout({
   title,
   body,
   children,
+  groupActions = false,
   actions,
 }: {
   art: ReactNode;
   title: string;
   body: string;
   children?: ReactNode; // between the text and the buttons (the dorm list)
+  groupActions?: boolean;
   actions: ReactNode;
 }) {
   const styles = useStyles();
   const colors = useColors();
+  const controls = <Enter delay={380} y={16} style={groupActions ? styles.groupedActions : styles.actions}>{actions}</Enter>;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.body} bounces={false} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={groupActions ? styles.permissionBody : styles.body} bounces={false} keyboardShouldPersistTaps="handled">
         {/* the art first (a soft settle), then the title a word at a time, then the words under it */}
         <Enter spring scale={0.86} y={14} delay={60} style={styles.art}>{art}</Enter>
         <View style={{ gap: 8, alignItems: 'center' }}>
@@ -156,18 +159,19 @@ function StepLayout({
           </RevealText>
         </View>
         {children}
+        {groupActions && controls}
       </ScrollView>
-      <Enter delay={380} y={16} style={styles.actions}>{actions}</Enter>
+      {!groupActions && controls}
     </View>
   );
 }
 
-function Badge({ icon }: { icon: keyof typeof Ionicons.glyphMap }) {
+function Badge({ icon, compact = false }: { icon: keyof typeof Ionicons.glyphMap; compact?: boolean }) {
   const styles = useStyles();
   const colors = useColors();
   return (
-    <View style={styles.badge}>
-      <Ionicons name={icon} size={88} color={colors.forest} />
+    <View style={compact ? styles.permissionIcon : styles.badge}>
+      <Ionicons name={icon} size={compact ? 38 : 88} color={colors.forest} />
     </View>
   );
 }
@@ -187,8 +191,8 @@ function Done({ text }: { text: string }) {
   const colors = useColors();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      <Ionicons name="checkmark-circle" size={22} color={colors.sage} />
-      <AppText weight="semibold" size={16}>
+      <Ionicons name="checkmark-circle" size={18} color={colors.mutedStrong} />
+      <AppText weight="medium" size={15} color={colors.mutedStrong}>
         {text}
       </AppText>
     </View>
@@ -392,7 +396,8 @@ function PermissionStep({ kind, onNext }: { kind: 'location' | 'camera'; onNext:
 
   return (
     <StepLayout
-      art={<Badge icon={copy.icon} />}
+      groupActions
+      art={<Badge icon={copy.icon} compact />}
       title={copy.title}
       body={copy.body}
       actions={
@@ -479,6 +484,9 @@ const useStyles = makeStyles((colors) => ({
   dotOn: { width: 22, backgroundColor: colors.forest },
   dotDone: { backgroundColor: colors.sage },
   body: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 24, paddingVertical: 24 },
+  permissionBody: { flexGrow: 1, alignItems: 'center', gap: 16, paddingTop: '12%', paddingBottom: 24 },
+  permissionIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.ink(0.06), alignItems: 'center', justifyContent: 'center' },
+  groupedActions: { width: '100%', maxWidth: 320, gap: 10, marginTop: 8 },
   art: { alignItems: 'center', justifyContent: 'center' },
   badge: { width: 120, height: 120, alignItems: 'center', justifyContent: 'center' },
   cameraChip: {

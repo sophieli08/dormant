@@ -15,6 +15,7 @@ export type Spot = {
   studyingCount: number;        // 80 → shown as "80+ studying"
   about: string;
   features: Feature[];
+  hoursUrl: string | null;
   todayHours: string;           // today at its school: "8:00 AM – 2:00 AM", "Open 24 hours" or "Closed today"
   week: { day: string; hours: string }[]; // Mon → Sun: { day: 'Sat', hours: '10:00 AM – 6:00 PM' }, hours can be 'Closed'
   isOpen: boolean | null;

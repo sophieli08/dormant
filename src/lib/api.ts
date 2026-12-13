@@ -44,6 +44,7 @@ type SpotRow = {
   longitude: number | null;
   opens_at: string | null; // "08:00:00"
   closes_at: string | null;
+  hours_url: string | null;
   hours_known: boolean;
   weekly_hours: Record<string, StoredDay> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
@@ -53,7 +54,7 @@ type SpotRow = {
   is_dorm: boolean;
   school_id: string;
 };
-type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean | null };
+type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean | null; week_exceptions: Record<string, StoredDay | 'unknown'> | null };
 
 // Spots are listed closest to College Green first; the app then measures from where you are.
 // Several screens ask for the same thing at once (your profile, friends studying, the
@@ -146,7 +147,7 @@ async function loadSchools(): Promise<Map<string, School>> {
 function formatTime(time: string | null) {
   if (!time) return '';
   const [h, m] = time.split(':').map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h % 24 < 12 ? 'AM' : 'PM'}`;
 }
 
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -154,7 +155,8 @@ const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // "8:00 AM – 2:00 AM", or "Open 24 hours" when there are no times
 function hoursText(open: string | null, close: string | null) {
-  return open && close ? `${formatTime(open)}-${formatTime(close)}` : 'Open 24 hours';
+  if (!open || !close || open === close || (open.startsWith('00:00') && close.startsWith('24:00'))) return 'Open 24 hours';
+  return `${formatTime(open)}-${formatTime(close)}`;
 }
 
 // One day in weekly_hours: one opening ["07:00", "14:00"], several for a place that closes between
@@ -166,9 +168,12 @@ function openings(day: [string, string] | [string, string][]): [string, string][
 
 // One day's hours: that day's entry in weekly_hours if it has one (null = closed), else the usual
 // hours. Several openings: "7:00 AM-2:00 PM, 5:00 PM-9:30 PM".
-function dayHours(row: SpotRow, key: string) {
-  if (row.weekly_hours && key in row.weekly_hours) {
-    const day = row.weekly_hours[key];
+function dayHours(row: SpotRow, key: string, exceptions?: SpotStatusRow['week_exceptions']) {
+  const changed = exceptions && key in exceptions;
+  if (!changed && !row.hours_known) return 'Hours unavailable';
+  const day = changed ? exceptions[key] : row.weekly_hours?.[key];
+  if (day === 'unknown') return 'Hours unavailable';
+  if (day !== undefined) {
     return day ? openings(day).map(([o, c]) => hoursText(o, c)).join(', ') : 'Closed';
   }
   return hoursText(row.opens_at, row.closes_at);
@@ -189,7 +194,8 @@ function spotImage(imageUrl: string | null) {
 
 function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
   const timeZone = timeZoneOfSchool(row.school_id);
-  const today = row.hours_known === false ? 'Hours unavailable' : dayHours(row, todayKey(timeZone));
+  let today = dayHours(row, todayKey(timeZone), status?.week_exceptions);
+  if (status?.is_open && (today === 'Closed' || today === 'Hours unavailable')) today = 'Overnight hours';
   return {
     id: row.id,
     name: row.name,
@@ -202,9 +208,10 @@ function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
     studyingCount: status?.studying_count ?? 0,
     about: row.about ?? '',
     features: row.features as Feature[],
+    hoursUrl: row.hours_url ?? null,
     todayHours: today === 'Closed' ? 'Closed today' : today,
-    week: row.hours_known === false ? [] : DAY_KEYS.map((key, i) => ({ day: DAY_LABELS[i], hours: dayHours(row, key) })),
-    isOpen: row.hours_known === false ? null : status?.is_open ?? null,
+    week: row.hours_known || status?.week_exceptions ? DAY_KEYS.map((key, i) => ({ day: DAY_LABELS[i], hours: dayHours(row, key, status?.week_exceptions) })) : [],
+    isOpen: status?.is_open ?? null,
     address: row.address ?? '',
     latitude: row.latitude,
     longitude: row.longitude,
@@ -438,9 +445,9 @@ async function loadSpots(search: string): Promise<Spot[]> {
 
   const [spots, statuses] = await Promise.all([
     query,
-    supabase.from('spot_status').select('spot_id, studying_count, is_open').eq('school_id', school.id),
+    supabase.from('spot_status').select('spot_id, studying_count, is_open, week_exceptions').eq('school_id', school.id),
   ]);
-  if (spots.error) throw new Error("Couldn’t load study spots. Check your connection and try again.");
+  if (spots.error || statuses.error) throw new Error("Couldn’t load study spots. Check your connection and try again.");
 
   const byId = new Map((statuses.data as SpotStatusRow[] | null ?? []).map((s) => [s.spot_id, s]));
   return (spots.data as SpotRow[])
@@ -455,7 +462,7 @@ export async function getSpot(id: string): Promise<Spot> {
     supabase.from('spot_status').select('*').eq('spot_id', id).maybeSingle(),
     getSchools().catch(() => null), // the spot's school's clock, for its hours today
   ]);
-  if (spot.error) throw new Error("Couldn’t load this spot. Check your connection and try again.");
+  if (spot.error || status.error) throw new Error("Couldn’t load this spot. Check your connection and try again.");
   if (!spot.data) throw new Error('Spot not found');
   const row = spot.data as SpotRow;
   return toSpot(row, (status.data as SpotStatusRow | null) ?? undefined);

@@ -111,7 +111,7 @@ export default function PersonPage() {
         <Crowned on={isLeader(board.data, id)} size={84}>
           <Avatar source={person.avatar} size={84} online={!!now} name={person.name} id={id} />
         </Crowned>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
           <Heading mobileSize={28} numberOfLines={2}>
             {person.name}
           </Heading>
@@ -123,14 +123,14 @@ export default function PersonPage() {
           {person.school && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Ionicons name="school-outline" size={15} color={colors.mutedStrong} />
-              <AppText weight="semibold" size={14} color={colors.mutedStrong} numberOfLines={1} style={{ flexShrink: 1 }}>
+              <AppText weight="semibold" size={14} color={colors.mutedStrong} style={{ flexShrink: 1 }}>
                 {person.school}
               </AppText>
             </View>
           )}
           <DevBadge id={id} label />
           {isLeader(board.data, id) && (
-            <AppText weight="semibold" size={14} color={colors.mutedStrong}>
+            <AppText size={13} color={colors.mutedStrong}>
               #1 on the leaderboard this week
             </AppText>
           )}
@@ -181,5 +181,5 @@ export default function PersonPage() {
 
 const useStyles = makeStyles((colors) => ({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginTop: 4 },
 }));
