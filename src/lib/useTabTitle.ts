@@ -1,9 +1,9 @@
 // While a session runs, the browser tab's title shows it, so you can see your timer in
 // the tab bar and tab switcher without opening dormant:
-//   "⏱ 1h 24m · Van Pelt Library"   open mode
+//   "1h 24m · Van Pelt Library"     open mode
 //   "12m left · Focus 2"             focus mode
 //   "Break · 3m left"
-//   "⏸ Paused · 1h 24m"
+//   "Paused · 1h 24m"
 // Minutes, not seconds: browsers only update a hidden tab about once a minute.
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -16,8 +16,8 @@ const minutes = (ms: number) => (ms < 60_000 ? '<1m' : formatMinutes(ms / 60_000
 
 function title(s: StudySession, now = Date.now()) {
   const elapsed = elapsedMs(s, now);
-  if (s.pausedAt) return `⏸ Paused · ${minutes(elapsed)}`;
-  if (s.mode !== 'focus') return `⏱ ${minutes(elapsed)} · ${s.spot.name}`;
+  if (s.pausedAt) return `Paused · ${minutes(elapsed)}`;
+  if (s.mode !== 'focus') return `${minutes(elapsed)} · ${s.spot.name}`;
   const p = pomodoro(elapsed, s.focusMinutes, s.breakMinutes);
   const left = formatMinutes(Math.ceil(p.phaseLeftMs / 60_000)); // "12m left" until it's really 0
   return p.phase === 'break' ? `Break · ${left} left` : `${left} left · Focus ${p.block}`;

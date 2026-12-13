@@ -78,7 +78,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
   - **Who you're working with** (`WorkingWith.tsx`): tag friends. Friends studying at the same spot (matched by spot id, not name: every dorm is called "My dorm · …") are listed first. The card is also on the recap and on each session's page, so you can tag people afterwards.
   - See who else is here and which friends are working ("Shaurya and 3 others are working", which opens into a list that scrolls past six).
 - **Focus alerts:** a chime, plus a notification if you're in another tab, when a block or break ends.
-- **In the browser tab:** the title shows your timer ("⏱ 1h 24m · Van Pelt").
+- **In the browser tab:** the title shows your timer ("1h 24m · Van Pelt").
 - **Timelapse:** see [Timelapse](#timelapse) below.
 - **After ending:** a recap with the timelapse and notes.
 
