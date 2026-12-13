@@ -23,7 +23,7 @@ import { WeekView } from '@/components/sessions/WeekView';
 import { MutualFriends } from '@/components/MutualFriends';
 import { SharedGroups } from '@/components/groups/SharedGroups';
 import { ChatBubble } from '@/components/messages/MessagesButton';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, useColors, useDesktopLayout } from '@/constants/theme';
 import { getAllTimeSummary, getFriendsStudying, getHours, getLeaderboard, getMonthSummary, getMutualFriends, getPerson } from '@/lib/api';
 import { useLiveSessions } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
@@ -47,6 +47,7 @@ const RANGES: { value: HoursRange; label: string }[] = [
 export default function PersonPage() {
   const colors = useColors();
   const styles = useStyles();
+  const desktop = useDesktopLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const personApi = useApi(() => getPerson(id), [id], 'person');
   const person = personApi.data;
@@ -116,7 +117,10 @@ export default function PersonPage() {
             <Heading mobileSize={28} numberOfLines={2} style={{ flexShrink: 1 }}>
               {person.name}
             </Heading>
-            <DevBadge id={id} size={16} />
+            {/* the row centers it on cap height; an all-lowercase name's letters sit lower, so follow them */}
+            <View style={person.name === person.name.toLowerCase() ? { transform: [{ translateY: desktop ? 4 : 3 }] } : undefined}>
+              <DevBadge id={id} size={16} />
+            </View>
           </View>
           {person.username && (
             <AppText size={15} color={colors.mutedStrong}>@{person.username}</AppText>
