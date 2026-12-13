@@ -10,7 +10,7 @@ import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
 import {
-  approveSpotPitch, declineSpotPitch, getSpotPitches, getSpots, uploadSpotPhoto,
+  approveSpotPitch, declineSpotPitch, getSpotPitches, getCampusBuildings, getSpotSchool, uploadSpotPhoto,
   type SpotHours, type SpotPitch,
 } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -72,8 +72,7 @@ export default function SpotPitches() {
 function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) {
   const colors = useColors();
   const styles = useStyles();
-  const spots = useApi(() => getSpots(), [], 'spots');
-  const buildings = [...new Set((spots.data ?? []).filter((s) => !s.mine && s.building).map((s) => s.building!))].sort();
+  const buildings = useApi(async () => getCampusBuildings(await getSpotSchool(pitch.spotId)), [pitch.spotId]);
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(pitch.name);
@@ -206,6 +205,7 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
             lookUpFirst={pitch.latitude == null}
           />
 
+          <ErrorMessage error={buildings.error} onRetry={buildings.reload} />
           <Field label="In a building (groups it under “Where in …?”)">
             <Squishy onPress={() => setChoosingBuilding(true)} squish={0.97} accessibilityRole="button" style={[styles.input, styles.select]}>
               <AppText size={16} style={{ flex: 1 }}>
@@ -265,7 +265,7 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
       <OptionSheet<string>
         visible={choosingBuilding}
         title="In a building?"
-        options={[{ value: '', label: 'On its own' }, ...buildings.map((b) => ({ value: b, label: b }))]}
+        options={[{ value: '', label: 'On its own' }, ...(buildings.data ?? []).map((b) => ({ value: b, label: b }))]}
         selected={building ?? ''}
         onSelect={(b) => setBuilding(b || null)}
         onClose={() => setChoosingBuilding(false)}

@@ -21,8 +21,8 @@ type Props = {
 
 // "Where in Hill College House?": when the nearest spot shares its building with others,
 // pick which one you're in. Your dorm comes first; spots you added yourself say "Just you".
-// Not listed? Add it just for yourself (and pitch it to the team): it goes where you are, on its
-// own, not inside this building. Spots you added have a trash button.
+// Not listed? Add it just for yourself (and pitch it to the team): it goes inside this building.
+// Spots you added have a trash button.
 export function BuildingSheet({ building, spots, selected, onPick, onAdded, onRemove, here, onClose }: Props) {
   const colors = useColors();
   const styles = useStyles();
@@ -73,7 +73,8 @@ export function BuildingSheet({ building, spots, selected, onPick, onAdded, onRe
         <View style={styles.add}>
           <AddSpotForm
             here={here}
-            placeholder={building?.startsWith('Hill') ? 'e.g. Hill 3 Green' : 'e.g. the café next door'}
+            building={building}
+            placeholder={building?.startsWith('Hill') ? 'e.g. Hill 3 Green' : 'e.g. 3rd floor lounge'}
             onAdded={(id) => {
               onAdded?.();
               pick(id);

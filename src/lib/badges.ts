@@ -35,7 +35,7 @@ export type Badge = {
   tier: number; // 0 = not earned yet
   progress: number; // spots, sessions, days or hours, depending on the badge
   nextAt: number | null; // the next threshold (null once every tier is earned)
-  earnedOn: string | null; // 'YYYY-MM-DD' (Philadelphia day)
+  earnedOn: string | null; // 'YYYY-MM-DD' (a day on your school's clock)
   tierOn: string | null; // the day they reached the tier they're on
 };
 

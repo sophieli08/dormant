@@ -3,6 +3,7 @@ import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { Button } from '@/components/Button';
 import { AddressAndLocation } from '@/components/AddressAndLocation';
+import { AddSpotForm } from '@/components/AddSpotForm';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Screen } from '@/components/Screen';
@@ -110,12 +111,14 @@ export default function SpotDetail() {
   const visiting = !!spot && !!homeSchool.data && spot.schoolId !== homeSchool.data.id;
   const campus = visiting && spot ? schools.data?.get(spot.schoolId)?.shortName : undefined;
   const [editing, setEditing] = useState(false);
+  const [addingInside, setAddingInside] = useState(false); // the "add a spot in this building" sheet
 
+  const mapLocation = spot?.address || (spot?.latitude != null && spot.longitude != null ? `${spot.latitude},${spot.longitude}` : null);
   function openMaps() {
-    if (!spot) return;
+    if (!spot || !mapLocation) return;
     // the spot's city (a friend's spot can be at another school)
     const city = schools.data?.get(spot.schoolId)?.city;
-    const q = encodeURIComponent(city ? `${spot.address}, ${city}` : spot.address);
+    const q = encodeURIComponent(city && spot.address ? `${spot.address}, ${city}` : mapLocation);
     // iPhones, iPads and Macs open Apple Maps; everything else, Google Maps
     const apple = Platform.OS === 'ios' || /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent ?? '');
     Linking.openURL(apple ? `https://maps.apple.com/?q=${q}` : `https://www.google.com/maps/search/?api=1&query=${q}`);
@@ -138,7 +141,11 @@ export default function SpotDetail() {
             {/* who took it, for photos under a Creative Commons license (they ask to be credited) */}
             {spot.imageCredit && (
               <AppText size={11} color={colors.mutedStrong} style={{ textAlign: 'right' }}>
-                Photo: {spot.imageCredit}
+                {spot.imageCreditsUrl ? (
+                  <a href={spot.imageCreditsUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>
+                    Photo: {spot.imageCredit}
+                  </a>
+                ) : `Photo: ${spot.imageCredit}`}
               </AppText>
             )}
           </View>
@@ -177,19 +184,21 @@ export default function SpotDetail() {
 
           <View>
             <Divider />
-            <InfoRow icon="time-outline" title="Hours" onPress={() => setShowWeek(!showWeek)} expanded={showWeek}>
-              <AppText weight="medium" size={15} color={spot.isOpen ? colors.forest : colors.error}>
-                {spot.isOpen ? 'Open now' : 'Closed'}
-              </AppText>
+            <InfoRow icon="time-outline" title="Hours" onPress={spot.week.length ? () => setShowWeek(!showWeek) : undefined} expanded={showWeek}>
+              {spot.isOpen !== null && (
+                <AppText weight="medium" size={15} color={spot.isOpen ? colors.forest : colors.error}>
+                  {spot.isOpen ? 'Open now' : 'Closed'}
+                </AppText>
+              )}
               <AppText weight="medium" size={15}>
-                {' '}· {spot.todayHours}
+                {spot.isOpen !== null ? ' · ' : ''}{spot.todayHours}
               </AppText>
             </InfoRow>
             {showWeek && (
               // Mon–Sun, today in bold
               <View style={styles.week}>
                 {spot.week.map((d) => {
-                  const today = d.day === todayLabel();
+                  const today = d.day === todayLabel(spot.timeZone);
                   return (
                     <View key={d.day} style={styles.weekRow}>
                       <AppText weight={today ? 'bold' : 'regular'} size={15} style={{ width: 48 }}>
@@ -204,9 +213,9 @@ export default function SpotDetail() {
               </View>
             )}
             <Divider />
-            <InfoRow icon="location-sharp" title="Location" onPress={openMaps}>
+            <InfoRow icon="location-sharp" title="Location" onPress={mapLocation ? openMaps : undefined}>
               <AppText weight="medium" size={15}>
-                {spot.address}
+                {spot.address || (mapLocation ? 'View on map' : 'Location unavailable')}
               </AppText>
             </InfoRow>
             <Divider />
@@ -259,6 +268,24 @@ export default function SpotDetail() {
                 </AppText>
               )}
             </>
+          )}
+
+          {/* a study spot somewhere else in this building or residence hall: "3rd floor lounge" */}
+          {spot.building && homeSchool.data?.id === spot.schoolId && !(spot.mine && !spot.isDorm) && (
+            <View style={{ marginTop: 8 }}>
+              <Button outline title={`Add a spot in ${spot.building}`} icon="add" onPress={() => setAddingInside(true)} />
+              <BottomSheet visible={addingInside} title={`A spot in ${spot.building}`} onClose={() => setAddingInside(false)}>
+                {addingInside && (
+                  <AddSpotForm
+                    building={spot.building}
+                    onAdded={(id) => {
+                      setAddingInside(false);
+                      router.push({ pathname: '/spot/[id]', params: { id } });
+                    }}
+                  />
+                )}
+              </BottomSheet>
+            </View>
           )}
 
           {spot.mine && !spot.isDorm && (
@@ -364,9 +391,9 @@ function InfoRow({
   );
 }
 
-// "Sat": today's weekday in Philadelphia, to bold it in the week's hours
-function todayLabel() {
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date());
+// "Sat": today's weekday at the spot's school, to bold it in the week's hours
+function todayLabel(timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(new Date());
 }
 
 function Divider() {

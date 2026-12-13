@@ -296,6 +296,7 @@ function DormStep({ onNext }: { onNext: () => void }) {
     { title: `First-year ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'first-year') },
     { title: `Four-year ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'four-year') },
     { title: `Upperclass ${words}`, items: (houses.data ?? []).filter((h) => h.years === 'upperclass') },
+    { title: 'Residences', items: (houses.data ?? []).filter((h) => h.years === null) },
   ];
   const row = (value: string, label: string, first: boolean) => {
     const on = choice === value;

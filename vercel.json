@@ -4,7 +4,7 @@
   "devCommand": "expo",
   "cleanUrls": true,
   "framework": null,
-  "rewrites": [{ "source": "/((?!_expo/|assets/).*)", "destination": "/" }],
+  "rewrites": [{ "source": "/((?!_expo/|assets/|campuses/).*)", "destination": "/" }],
   "headers": [
     {
       "source": "/_expo/static/(.*)",

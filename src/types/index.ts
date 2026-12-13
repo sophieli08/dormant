@@ -15,20 +15,22 @@ export type Spot = {
   studyingCount: number;        // 80 → shown as "80+ studying"
   about: string;
   features: Feature[];
-  todayHours: string;           // today in Philadelphia: "8:00 AM – 2:00 AM", "Open 24 hours" or "Closed today"
+  todayHours: string;           // today at its school: "8:00 AM – 2:00 AM", "Open 24 hours" or "Closed today"
   week: { day: string; hours: string }[]; // Mon → Sun: { day: 'Sat', hours: '10:00 AM – 6:00 PM' }, hours can be 'Closed'
-  isOpen: boolean;
+  isOpen: boolean | null;
   address: string;
   latitude: number | null;      // for "nearest spot" (null = location not entered yet)
   longitude: number | null;
+  imageCreditsUrl: string | null;
   imageCredit: string | null;   // who took the photo, when they ask to be credited
+  timeZone: string;            // the spot's school's clock ("America/Chicago" at Rice), for its hours
   schoolId: string;             // the school it's at ('penn', 'gatech')
   building: string | null;      // spots in the same place share it ("Hill College House"); null = on its own
   mine: boolean;                // a spot you added just for yourself (or your dorm)
   isDorm: boolean;              // your "My dorm" spot (Profile → Dorm)
 };
 
-export type CollegeHouse = { name: string; shortName: string; years: 'first-year' | 'four-year' | 'upperclass' };
+export type CollegeHouse = { name: string; shortName: string; years: 'first-year' | 'four-year' | 'upperclass' | null };
 
 export type Friend = {
   id: string;

@@ -44,6 +44,7 @@ type SpotRow = {
   longitude: number | null;
   opens_at: string | null; // "08:00:00"
   closes_at: string | null;
+  hours_known: boolean;
   weekly_hours: Record<string, StoredDay> | null; // days that differ: {"sat": ["10:00", "18:00"], "sun": null}
   features: string[];
   building: string | null;
@@ -52,7 +53,7 @@ type SpotRow = {
   is_dorm: boolean;
   school_id: string;
 };
-type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean };
+type SpotStatusRow = { spot_id: string; studying_count: number; is_open: boolean | null };
 
 // Spots are listed closest to College Green first; the app then measures from where you are.
 // Several screens ask for the same thing at once (your profile, friends studying, the
@@ -78,9 +79,17 @@ function campusMiles(center: { latitude: number; longitude: number }, s: { latit
 export type School = {
   id: string; name: string; shortName: string; city: string; latitude: number; longitude: number;
   dormWord: string; // what students call where they live: "college house" (Penn), "residence hall"
+  timeZone: string; // "America/New_York": the school's clock, for spot hours and your days
 };
-type SchoolRow = { id: string; name: string; short_name: string; city: string; latitude: number; longitude: number; dorm_word: string };
-const toSchool = (r: SchoolRow): School => ({ id: r.id, name: r.name, shortName: r.short_name, city: r.city, latitude: r.latitude, longitude: r.longitude, dormWord: r.dorm_word });
+type SchoolRow = { id: string; name: string; short_name: string; city: string; latitude: number; longitude: number; dorm_word: string; time_zone: string };
+const toSchool = (r: SchoolRow): School => {
+  schoolTimeZones.set(r.id, r.time_zone);
+  return { id: r.id, name: r.name, shortName: r.short_name, city: r.city, latitude: r.latitude, longitude: r.longitude, dormWord: r.dorm_word, timeZone: r.time_zone };
+};
+// Each school's clock, as schools load (Penn and Georgia Tech: Eastern; Rice: Central)
+const schoolTimeZones = new Map<string, string>();
+const EASTERN = 'America/New_York';
+const timeZoneOfSchool = (id: string | null | undefined) => (id && schoolTimeZones.get(id)) || EASTERN;
 /** "college houses" → "houses": for group titles ("First-year houses") */
 export const dormsWord = (school: School | undefined) => `${(school?.dormWord ?? 'dorm').split(' ').pop()}s`;
 
@@ -91,7 +100,7 @@ export async function getMySchool(): Promise<School> {
   const me = await myId();
   if (mySchool?.userId !== me) {
     const school = (async () => {
-      const { data, error } = await supabase.from('profiles').select('school:schools(id, name, short_name, city, latitude, longitude, dorm_word)').eq('id', me).single();
+      const { data, error } = await supabase.from('profiles').select('school:schools(id, name, short_name, city, latitude, longitude, dorm_word, time_zone)').eq('id', me).single();
       const row = (data as { school: SchoolRow | SchoolRow[] | null } | null)?.school;
       const one = Array.isArray(row) ? row[0] : row;
       if (error || !one) throw new Error("Couldn’t load your school. Try again.");
@@ -110,12 +119,24 @@ export async function getSpotSchool(spotId: string): Promise<string> {
   return (data as { school_id: string }).school_id;
 }
 
+/** Buildings a student can choose for a spot at this campus, including its residences. */
+export function getCampusBuildings(schoolId: string): Promise<string[]> {
+  return shared(`campus-buildings:${schoolId}`, async () => {
+    const [spots, halls] = await Promise.all([
+      supabase.from('spots').select('name, building').eq('school_id', schoolId).eq('is_public', true).eq('archived', false),
+      supabase.from('college_houses').select('name').eq('school_id', schoolId),
+    ]);
+    if (spots.error || halls.error) throw new Error('Couldn’t load campus buildings. Try again.');
+    return [...new Set([...spots.data.map((s) => s.building ?? s.name), ...halls.data.map((h) => h.name)])].sort();
+  });
+}
+
 /** Every school dormant knows (for a spot's city: a friend's spot can be at another school). */
 export const getSchools = () => shared('schools', loadSchools);
 let schoolsLoaded: Map<string, School> | null = null;
 async function loadSchools(): Promise<Map<string, School>> {
   if (schoolsLoaded) return schoolsLoaded;
-  const { data, error } = await supabase.from('schools').select('id, name, short_name, city, latitude, longitude, dorm_word');
+  const { data, error } = await supabase.from('schools').select('id, name, short_name, city, latitude, longitude, dorm_word, time_zone');
   if (error) throw new Error("Couldn’t load schools. Try again.");
   schoolsLoaded = new Map((data as SchoolRow[]).map((r) => [r.id, toSchool(r)]));
   return schoolsLoaded;
@@ -153,37 +174,42 @@ function dayHours(row: SpotRow, key: string) {
   return hoursText(row.opens_at, row.closes_at);
 }
 
-// "sat": today's weekday in Philadelphia (the spots' time zone, whatever the phone is set to)
-function todayKey() {
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()).toLowerCase().slice(0, 3);
+// "sat": today's weekday at the spot's school (whatever the phone is set to)
+function todayKey(timeZone: string) {
+  return new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(new Date()).toLowerCase().slice(0, 3);
 }
 
 // image_url is a file in the 'spot-photos' bucket, or a full URL
 function spotImage(imageUrl: string | null) {
   if (!imageUrl) return { uri: undefined };
+  if (imageUrl.startsWith('/campuses/')) return { uri: imageUrl };
   if (/^https?:\/\//.test(imageUrl)) return { uri: imageUrl };
   return { uri: media.from('spot-photos').getPublicUrl(imageUrl).data.publicUrl };
 }
 
 function toSpot(row: SpotRow, status?: SpotStatusRow): Spot {
-  const today = dayHours(row, todayKey());
+  const timeZone = timeZoneOfSchool(row.school_id);
+  const today = row.hours_known === false ? 'Hours unavailable' : dayHours(row, todayKey(timeZone));
   return {
     id: row.id,
     name: row.name,
     shortName: row.short_name,
     image: spotImage(row.image_url),
+    imageCreditsUrl: row.image_url?.startsWith(`/campuses/${row.school_id}/`) ? `/campuses/${row.school_id}/credits.txt` : null,
     imageCredit: row.image_credit ?? null,
+    timeZone,
     distanceMi: 0, // filled in on the phone from where you are (withDistances in lib/spots.ts)
     studyingCount: status?.studying_count ?? 0,
     about: row.about ?? '',
     features: row.features as Feature[],
     todayHours: today === 'Closed' ? 'Closed today' : today,
-    week: DAY_KEYS.map((key, i) => ({ day: DAY_LABELS[i], hours: dayHours(row, key) })),
-    isOpen: status?.is_open ?? true,
+    week: row.hours_known === false ? [] : DAY_KEYS.map((key, i) => ({ day: DAY_LABELS[i], hours: dayHours(row, key) })),
+    isOpen: row.hours_known === false ? null : status?.is_open ?? null,
     address: row.address ?? '',
     latitude: row.latitude,
     longitude: row.longitude,
-    building: row.building,
+    // a spot on the list with no building is its own (Kaldi's at Tech Square): spots added inside it group with it
+    building: row.building ?? (row.is_public && !row.is_dorm ? row.name : null),
     mine: row.created_by != null,
     isDorm: row.is_dorm,
     schoolId: row.school_id,
@@ -197,6 +223,7 @@ export async function addMySpot(spot: {
   here?: { latitude: number; longitude: number } | null;
   pitch: boolean;
   note?: string;
+  building?: string | null; // inside this building or residence hall (placed there, not where you are)
 }): Promise<string> {
   const { data, error } = await supabase.rpc('add_my_spot', {
     spot_name: spot.name,
@@ -204,6 +231,7 @@ export async function addMySpot(spot: {
     lng: spot.here?.longitude ?? null,
     pitch: spot.pitch,
     note: spot.note ?? null,
+    ...(spot.building ? { in_building: spot.building } : {}),
   });
   // P0001: one of the function's own messages ("Give the spot a name", ...), written for people
   if (error) throw new Error(error.code === 'P0001' ? error.message : "Couldn’t add that spot. Try again.");
@@ -410,7 +438,7 @@ async function loadSpots(search: string): Promise<Spot[]> {
 
   const [spots, statuses] = await Promise.all([
     query,
-    supabase.from('spot_status').select('*'),
+    supabase.from('spot_status').select('spot_id, studying_count, is_open').eq('school_id', school.id),
   ]);
   if (spots.error) throw new Error("Couldn’t load study spots. Check your connection and try again.");
 
@@ -425,6 +453,7 @@ export async function getSpot(id: string): Promise<Spot> {
   const [spot, status] = await Promise.all([
     supabase.from('spots').select('*').eq('id', id).maybeSingle(),
     supabase.from('spot_status').select('*').eq('spot_id', id).maybeSingle(),
+    getSchools().catch(() => null), // the spot's school's clock, for its hours today
   ]);
   if (spot.error) throw new Error("Couldn’t load this spot. Check your connection and try again.");
   if (!spot.data) throw new Error('Spot not found');
@@ -711,9 +740,18 @@ export async function getRecentSessions(userId?: string): Promise<StudySession[]
   return (data as unknown as SessionRow[]).map(toSession);
 }
 
-// "2026-11-05" for a moment, in Philadelphia time
-function nyDay(when: string | Date) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(when));
+// "2026-11-05" for a moment, on a school's clock
+function localDay(when: string | Date, timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(when));
+}
+
+// The clock someone's days are counted on: their school's (you, or a friend you're looking at)
+async function timeZoneOf(userId?: string): Promise<string> {
+  const me = await myId();
+  if (!userId || userId === me) return (await getMySchool().catch(() => null))?.timeZone ?? EASTERN;
+  const { data } = await supabase.from('profiles').select('school_id').eq('id', userId).maybeSingle();
+  await getSchools().catch(() => null);
+  return timeZoneOfSchool((data as { school_id: string | null } | null)?.school_id);
 }
 
 /** Deletes one of your finished sessions for good. */
@@ -1137,9 +1175,9 @@ async function emptyMyStorage(userId: string) {
   if (left.length) throw new Error(`${left.length} files are left`);
 }
 
-/** Your finished sessions that started on `day` ("2026-11-05", Philadelphia time), earliest first. */
+/** Your finished sessions that started on `day` ("2026-11-05", on their school’s clock), earliest first. */
 export async function getSessionsOnDay(day: string, userId?: string): Promise<StudySession[]> {
-  // fetch a 3-day window, then keep the ones that fall on `day` in Philadelphia
+  // fetch a 3-day window, then keep the ones that fall on `day` on that clock
   const from = new Date(`${day}T00:00:00Z`);
   from.setUTCDate(from.getUTCDate() - 1);
   const to = new Date(`${day}T00:00:00Z`);
@@ -1153,7 +1191,8 @@ export async function getSessionsOnDay(day: string, userId?: string): Promise<St
     .lt('started_at', to.toISOString())
     .order('started_at', { ascending: true });
   if (error) throw new Error("Couldn’t load that day’s sessions. Try again.");
-  return (data as unknown as SessionRow[]).map(toSession).filter((s) => nyDay(s.startedAt) === day);
+  const timeZone = await timeZoneOf(userId);
+  return (data as unknown as SessionRow[]).map(toSession).filter((s) => localDay(s.startedAt, timeZone) === day);
 }
 
 /** All finished sessions (yours, or a friend's: userId), newest first, 20 at a time. Pass the last page's `next` to get the following one. */
@@ -1261,10 +1300,13 @@ export async function getHours(range: HoursRange, userId?: string): Promise<Hour
 }
 
 export async function getMonthSummary(userId?: string): Promise<MonthSummary> {
-  const { data, error } = await supabase.rpc('get_month_summary', { who: userId ?? null });
+  const [{ data, error }, timeZone] = await Promise.all([
+    supabase.rpc('get_month_summary', { who: userId ?? null }),
+    timeZoneOf(userId),
+  ]);
   if (error) throw statsError(error, "Couldn’t load this month. Try again.");
   return {
-    month: nyDay(new Date()).slice(0, 7), // "2026-11"
+    month: localDay(new Date(), timeZone).slice(0, 7), // "2026-11"
     monthLabel: data.month_label,
     compareLabel: data.compare_label,
     totalHours: Number(data.total_hours),
