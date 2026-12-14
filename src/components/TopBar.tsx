@@ -4,15 +4,12 @@ import { GlassButton } from '@/components/GlassButton';
 import { MessagesButton } from '@/components/messages/MessagesButton';
 import { NotificationsButton } from '@/components/NotificationsButton';
 import { ProfilePhoto } from '@/components/ProfilePhoto';
-import { desktopLayout, makeStyles, screenPadding, useColors } from '@/constants/theme';
-import Ionicons from '@/components/Ionicons';
+import { desktopLayout, makeStyles, screenPadding } from '@/constants/theme';
 import { getMyProfile, getUnreadChats } from '@/lib/api';
 import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { Link, router, usePathname } from 'expo-router';
-import { useCurrentSession } from '@/lib/currentSession';
 import { useWatchNotifications } from '@/lib/notifications';
-import { showLockIn } from '@/lib/lockInRequest';
 import { useAuth } from '@/lib/auth';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
@@ -48,10 +45,8 @@ export function AccountTopBar({ setup }: { setup: boolean }) {
 
 export function TopBar() {
   const pathname = usePathname();
-  const active = useCurrentSession();
   useWatchNotifications();
   const styles = useStyles();
-  const colors = useColors();
   const unread = useApi(() => getUnreadChats());
   const profile = useApi(() => getMyProfile());
   const { reload: reloadUnread } = unread;
@@ -89,11 +84,6 @@ export function TopBar() {
           ))}
         </View>
         <View style={styles.buttons}>
-          {!active && (
-            <GlassButton onPress={() => { router.navigate('/'); showLockIn(); }} label="Start a session" size={44}>
-              <Ionicons name="add" size={26} color={colors.forest} />
-            </GlassButton>
-          )}
           <NotificationsButton size={44} />
           <MessagesButton unread={unread.data ?? 0} size={44} />
           <GlassButton onPress={() => router.navigate('/profile')} label="Your profile" size={46}>
