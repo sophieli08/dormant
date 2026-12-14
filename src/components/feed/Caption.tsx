@@ -1,10 +1,11 @@
+import { PillButton } from '@/components/PillButton';
 import { AppText } from '@/components/AppText';
 import { Squishy } from '@/components/Squishy';
 import { fonts, makeStyles, squircle, textSize, useColors } from '@/constants/theme';
 import { CAPTION_MAX, setCaption } from '@/lib/api';
 import Ionicons from '@/components/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 type Props = {
@@ -30,7 +31,6 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
   const [justSaved, setJustSaved] = useState(false);
   const open = form || editing;
   const changed = text.trim() !== (caption ?? '');
-  const saveTextColor = colors.dark ? colors.cream : colors.white;
 
   async function save() {
     setSaving(true);
@@ -96,16 +96,14 @@ export function Caption({ sessionId, caption, editable, onSaved, form }: Props) 
           {error ?? (justSaved && !changed ? (caption ? 'Caption saved. Friends see it with your timelapse.' : 'Caption removed') : text.length > CAPTION_MAX - 50 ? `${CAPTION_MAX - text.length} left` : '')}
         </AppText>
         {editing && (
-          <Squishy onPress={cancel} squish={0.95} hitSlop={6} accessibilityRole="button" style={styles.button}>
-            <AppText weight="semibold" size={14} color={colors.mutedStrong}>Cancel</AppText>
-          </Squishy>
+          <PillButton onPress={cancel} hitSlop={6} accessibilityRole="button" style={styles.button}>
+            <AppText weight="semibold" size={14}>Cancel</AppText>
+          </PillButton>
         )}
         {(editing || changed) && (
-          <Squishy onPress={() => void save()} disabled={saving || !changed} squish={0.95} hitSlop={6} accessibilityRole="button" style={[styles.button, styles.save, !changed && { opacity: 0.5 }]}>
-            {saving ? <ActivityIndicator size="small" color={saveTextColor} /> : (
-              <AppText weight="semibold" size={14} color={saveTextColor}>{text.trim() || !caption ? 'Save' : 'Remove'}</AppText>
-            )}
-          </Squishy>
+          <PillButton tone="primary" onPress={() => void save()} disabled={!changed} loading={saving} hitSlop={6} accessibilityRole="button" style={[styles.button, !changed && { opacity: 0.5 }]}>
+            <AppText weight="semibold" size={14} color={colors.onPrimary}>{text.trim() || !caption ? 'Save' : 'Remove'}</AppText>
+          </PillButton>
         )}
       </View>
     </View>
@@ -119,6 +117,5 @@ const useStyles = makeStyles((colors) => ({
   box: { paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.notes, ...squircle(14) },
   input: { fontFamily: fonts.regular, fontSize: textSize(16), lineHeight: LINE, color: colors.forest, textAlignVertical: 'top' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
-  button: { paddingHorizontal: 14, height: 32, alignItems: 'center', justifyContent: 'center', ...squircle(16) },
-  save: { backgroundColor: colors.forest },
+  button: { paddingHorizontal: 14, height: 32, alignItems: 'center', justifyContent: 'center' },
 }));

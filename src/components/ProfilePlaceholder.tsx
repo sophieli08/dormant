@@ -1,9 +1,9 @@
-import { spacing, useColors } from '@/constants/theme';
+import { spacing, useColors, radius } from '@/constants/theme';
 import { View } from 'react-native';
 
 export function ProfilePlaceholder({ avatarSize }: { avatarSize: number }) {
   const colors = useColors();
-  const bar = { backgroundColor: colors.field, borderRadius: 8 };
+  const bar = { backgroundColor: colors.field, borderRadius: radius.small };
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="Loading profile" style={{ gap: spacing.section, marginTop: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>

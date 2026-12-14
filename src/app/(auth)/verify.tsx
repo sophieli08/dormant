@@ -1,3 +1,4 @@
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { AppText } from '@/components/AppText';
 import { CodeField } from '@/components/auth/CodeField';
 import { ResendCode } from '@/components/auth/ResendCode';
@@ -60,11 +61,7 @@ export default function VerifyEmail() {
       </View>
 
       <CodeField value={code} onChangeText={setCode} onDone={verify} error={!!error} />
-      {error && (
-        <AppText color={colors.error} style={{ textAlign: 'center' }}>
-          {error}
-        </AppText>
-      )}
+      <ErrorMessage error={error} />
       <Button full title="Verify" onPress={() => verify()} loading={loading} />
 
       <ResendCode send={() => resendSignupCode(email)} disabled={loading} />

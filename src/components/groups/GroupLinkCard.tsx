@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
@@ -92,7 +93,7 @@ export function GroupLinkCard({ group }: { group: Group }) {
       {link.error && !current ? (
         <ErrorMessage error={link.error} onRetry={link.reload} />
       ) : !current ? (
-        <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+        <Loading section />
       ) : (
         <>
           <AppText size={14} weight="semibold" color={colors.mutedStrong} numberOfLines={1} selectable style={{ marginTop: 6 }}>

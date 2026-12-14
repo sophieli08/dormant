@@ -1,5 +1,5 @@
 import { AppText } from '@/components/AppText';
-import { desktopLayout, makeStyles, squircle } from '@/constants/theme';
+import { desktopLayout, makeStyles, squircle, radius } from '@/constants/theme';
 import { useIsFocused } from 'expo-router';
 import { ReactNode, useLayoutEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -99,7 +99,7 @@ const useStyles = makeStyles((colors) => ({
     borderTopRightRadius: 24,
     borderCurve: 'continuous',
   },
-  dialog: { width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: 24, paddingTop: 20 },
+  dialog: { width: '100%', maxWidth: 520, alignSelf: 'center', borderRadius: radius.sheet, paddingTop: 20 },
   handle: {
     alignSelf: 'center',
     width: 40,

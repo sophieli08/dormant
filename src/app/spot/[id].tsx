@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
@@ -22,7 +23,7 @@ import Ionicons from '@/components/Ionicons';
 import { Icon, type IconName } from '@/components/Icon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // Icon + label for each feature a spot can have (Ionicons like the rest of the app, plus a
@@ -133,7 +134,7 @@ export default function SpotDetail() {
         error ? (
           <ErrorMessage error={error} onRetry={reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+          <Loading />
         )
       ) : (
         <>
@@ -270,11 +271,7 @@ export default function SpotDetail() {
                 onPress={handleStart}
                 loading={starting || active.loading}
               />
-              {startError && (
-                <AppText color={colors.error} style={{ textAlign: 'center' }}>
-                  {startError}
-                </AppText>
-              )}
+              <ErrorMessage error={startError} />
             </>
           )}
 

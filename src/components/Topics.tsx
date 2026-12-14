@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -173,7 +174,7 @@ export function TopicSheet({ visible, selected, onDone, onClose }: SheetProps) {
 
       {/* your topics */}
       {!list ? (
-        <ActivityIndicator color={colors.forest} style={{ marginVertical: 24 }} />
+        <Loading section />
       ) : list.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong} style={{ marginVertical: 12 }}>
           No topics yet. Add one above, like “CIS 1200”.

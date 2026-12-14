@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { timelapseSeconds } from '@/lib/timelapseMedia';
 import { AppText } from '@/components/AppText';
 import { Heading } from '@/components/Heading';
@@ -31,7 +32,6 @@ import { attempt } from '@/lib/attempt';
 
 // "Recent Session – Tangen Hall" in Figma: one finished session, with notes you can edit.
 export default function SessionDetail() {
-  const colors = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: loaded, error, reload } = useApi(() => getSession(id), [id], 'session');
   const [saved, setSaved] = useState<StudySession>(); // the latest version after you save edits
@@ -46,7 +46,7 @@ export default function SessionDetail() {
       ) : error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+        <Loading />
       )}
     </Screen>
   );

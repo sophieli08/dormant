@@ -1,10 +1,11 @@
-import { slide, useSlideTarget } from '@/lib/slide';
+import { Loading } from '@/components/Loading';
+import { useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { ReportSheet } from '@/components/ReportSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { BackButton, goBack } from '@/components/IconButton';
+import { BackButton } from '@/components/IconButton';
 import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles, useKeepSlidOut } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/LazySheets';
 import { MessageMenu } from '@/components/messages/MessageMenu';
@@ -23,7 +24,7 @@ import type { Gif, Message } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ImageSourcePropType, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ImageSourcePropType, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // A chat with one friend. Their messages on the left with their photo by the last one in each
@@ -170,7 +171,7 @@ export default function Chat() {
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       {/* who you're talking to: tap their photo or name for their profile */}
       <View style={styles.header}>
-        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
+        <BackButton fallback="/messages" />
         {person.data && (
           <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={40} />
         )}
@@ -226,7 +227,7 @@ export default function Chat() {
         {latest.error ? (
           <ErrorMessage error={latest.error} onRetry={latest.reload} />
         ) : !latest.data ? (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+          <Loading />
         ) : (
           <>
             {atStart && person.data && (

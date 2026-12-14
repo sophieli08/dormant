@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { CommentsThread } from '@/components/feed/CommentsThread';
@@ -7,10 +8,10 @@ import { Screen } from '@/components/Screen';
 import { makeStyles, useColors } from '@/constants/theme';
 import { getPost } from '@/lib/api';
 import { refreshNotifications } from '@/lib/notifications';
-import { slide, useSlideTarget } from '@/lib/slide';
+import { useSlideTarget } from '@/lib/slide';
 import { useApi } from '@/lib/useApi';
-import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
 // One timelapse post on its own page, like opening a post from Instagram's notifications: the
 // video (with its reactions) and its comments underneath, with the comment you came for scrolled
@@ -22,14 +23,13 @@ export default function PostPage() {
   const styles = useStyles();
   const { id, comment } = useLocalSearchParams<{ id: string; comment?: string }>();
   const post = useApi(() => getPost(id), [id], 'post');
-  const back = () => slide('back', () => (router.canGoBack() ? router.back() : router.replace('/friends')));
   const p = post.data?.session.id === id ? post.data : undefined;
   const whose = p ? (p.author.isYou ? 'Your timelapse' : `${p.author.name.split(' ')[0]}’s timelapse`) : 'Timelapse';
 
   return (
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       <View style={styles.header}>
-        <BackButton onPress={back} />
+        <BackButton fallback="/friends" />
         <AppText weight="bold" size={17} numberOfLines={1} style={{ flex: 1 }}>
           {whose}
         </AppText>
@@ -45,7 +45,7 @@ export default function PostPage() {
           <ErrorMessage error={post.error} onRetry={post.reload} />
         </View>
       ) : !p ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        <Loading />
       ) : (
         <CommentsThread
           post={p}

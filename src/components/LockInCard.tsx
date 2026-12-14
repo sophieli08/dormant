@@ -9,7 +9,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { TopicChips, TopicSheet } from '@/components/Topics';
 import { Squishy } from '@/components/Squishy';
 import { Faces, MatesSheet } from '@/components/WorkingWith';
-import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout } from '@/constants/theme';
+import { makeStyles, START_BUTTON_H, squircle, useColors, useDesktopLayout, radius } from '@/constants/theme';
 import { placeMySpot, removeMySpot, setSessionMates, startSession } from '@/lib/api';
 import { listNames } from '@/lib/format';
 import { confirm } from '@/lib/confirm';
@@ -37,7 +37,7 @@ export function LockInPlaceholder() {
   const styles = useStyles();
   const colors = useColors();
   const desktop = useDesktopLayout();
-  const line = { backgroundColor: colors.field, borderRadius: 8 };
+  const line = { backgroundColor: colors.field, borderRadius: radius.small };
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="Loading session" style={styles.card}>
       <View style={{ minHeight: 44, justifyContent: 'center', gap: 6 }}>

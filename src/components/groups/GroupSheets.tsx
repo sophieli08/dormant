@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -88,7 +89,7 @@ export function NewGroupSheet({ visible, onClose, onCreated }: { visible: boolea
             friends.error ? (
               <ErrorMessage error={friends.error} onRetry={friends.reload} />
             ) : (
-              <ActivityIndicator color={colors.forest} style={{ marginVertical: 24 }} />
+              <Loading section />
             )
           ) : friends.data.length === 0 ? (
             <AppText size={14} color={colors.mutedStrong}>
@@ -165,7 +166,7 @@ export function InviteToGroupSheet({ group, visible, onClose, onInvited }: { gro
         friends.error ? (
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+          <Loading />
         )
       ) : list.length === 0 ? (
         <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
@@ -244,7 +245,7 @@ export function ShareToGroupsSheet({ sessionId, visible, onClose }: { sessionId:
         groups.error ? (
           <ErrorMessage error={groups.error} onRetry={groups.reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+          <Loading />
         )
       ) : mine.length === 0 ? (
         <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>

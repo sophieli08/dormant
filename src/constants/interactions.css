@@ -80,3 +80,8 @@ html[data-slide='back']::view-transition-old(root) {
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12);
 }
 html[data-slide='back']::view-transition-new(root) { animation-name: slide-from-under-left; }
+/* The desktop nav bar (TopBar) stays put while the page under it slides. */
+html[data-slide] #topbar { view-transition-name: topbar; }
+html[data-slide]::view-transition-group(topbar) { animation: none; z-index: 2; }
+html[data-slide]::view-transition-old(topbar) { display: none; }
+html[data-slide]::view-transition-new(topbar) { animation: none; }

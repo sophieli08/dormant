@@ -30,7 +30,7 @@ export function AccountTopBar({ setup }: { setup: boolean }) {
         <DormantLogo size={22} />
         <View style={styles.buttons}>
           {setup ? (
-            <Pressable onPress={signOut} accessibilityRole="button" style={styles.tab}><AppText>Sign out</AppText></Pressable>
+            <Pressable onPress={signOut} accessibilityRole="button" style={styles.tab}><AppText>Log out</AppText></Pressable>
           ) : (
             <>
               <Link href="/login" asChild><Pressable style={styles.tab}><AppText>Log in</AppText></Pressable></Link>
@@ -59,7 +59,7 @@ export function TopBar() {
   }, [pathname, reloadUnread, reloadProfile]);
 
   return (
-    <View style={styles.bar} accessibilityRole="navigation">
+    <View style={styles.bar} accessibilityRole="navigation" nativeID="topbar">
       <View style={styles.row}>
         <Link href="/" asChild>
           <Pressable accessibilityLabel="dormant, Home"><DormantLogo size={22} /></Pressable>

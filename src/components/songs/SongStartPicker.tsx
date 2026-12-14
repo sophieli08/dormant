@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import Ionicons from '@/components/Ionicons';
-import { useColors } from '@/constants/theme';
+import { useColors, radius } from '@/constants/theme';
 import { previewEnd, previewStart, type Song } from '@/lib/songs';
 import { StartEditor, timestamp, waveform } from './SongStartEditor';
 
@@ -36,7 +36,7 @@ export function SongStartPicker({ song, open, disabled, onOpen, onClose, onSave,
         disabled={disabled}
         onPress={onOpen}
         style={({ pressed }) => [
-          { flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.ink(0.06) },
+          { flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, paddingHorizontal: 12, borderRadius: radius.input, backgroundColor: colors.ink(0.06) },
           pressed && { opacity: 0.6 },
         ]}
       >

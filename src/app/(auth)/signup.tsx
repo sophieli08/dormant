@@ -1,3 +1,4 @@
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { AppText } from '@/components/AppText';
 import { AuthHeader } from '@/components/auth/AuthHeader';
 import { Button } from '@/components/Button';
@@ -142,11 +143,7 @@ export default function Signup() {
         ref={confirmRef}
       />
 
-      {formError && (
-        <AppText color={colors.error} style={{ textAlign: 'center' }}>
-          {formError}
-        </AppText>
-      )}
+      <ErrorMessage error={formError} />
 
       <Button full title="Sign up" onPress={handleSignUp} loading={loading} />
 

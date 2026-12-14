@@ -1,3 +1,5 @@
+import { Loading } from '@/components/Loading';
+import { Heading } from '@/components/Heading';
 import { DevBadge } from '@/components/DevBadge';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
@@ -8,13 +10,13 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { MutualFriends } from '@/components/MutualFriends';
 import { SharedGroups } from '@/components/groups/SharedGroups';
 import { Screen } from '@/components/Screen';
-import { useColors } from '@/constants/theme';
+import { useColors, size } from '@/constants/theme';
 import { acceptFriendRequest, getMutualFriends, getPerson, removeFriend, sendFriendRequest } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // Opened by an invite link or a scanned QR code: who this is, and a button to add them.
@@ -60,13 +62,13 @@ export default function AddFriendFromLink() {
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : !person ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+        <Loading />
       ) : (
         <View style={{ alignItems: 'center', gap: 10, marginTop: 30 }}>
           <Avatar source={person.avatar} size={110} name={person.name} id={person.id} />
-          <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
+          <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
             {person.name}
-          </AppText>
+          </Heading>
           <DevBadge id={person.id} label />
           {person.username && (
             <AppText weight="semibold" size={16} color={colors.mutedStrong} style={{ marginTop: -6 }}>

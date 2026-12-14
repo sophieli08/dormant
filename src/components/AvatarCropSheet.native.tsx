@@ -7,7 +7,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
-import { useColors } from '@/constants/theme';
+import { useColors, radius } from '@/constants/theme';
 import { avatarCropRect, CENTERED_CROP, MAX_AVATAR_ZOOM, transformAvatarCrop } from '@/lib/avatarCrop';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -88,7 +88,7 @@ export function AvatarCropSheet({ uri, onClose, onSave }: { uri: string; onClose
           onResponderGrant={(e) => { last.current = null; move(e); }}
           onResponderMove={move}
           onResponderRelease={() => { last.current = null; }}
-          style={{ width: size, height: size, alignSelf: 'center', overflow: 'hidden', borderRadius: 14, backgroundColor: colors.ink(0.08) }}
+          style={{ width: size, height: size, alignSelf: 'center', overflow: 'hidden', borderRadius: radius.card, backgroundColor: colors.ink(0.08) }}
         >
           {rect && dimensions && (
             <Image

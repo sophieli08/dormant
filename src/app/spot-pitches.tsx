@@ -1,14 +1,16 @@
+import { Loading } from '@/components/Loading';
 import { AddressAndLocation } from '@/components/AddressAndLocation';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { BackButton } from '@/components/IconButton';
 import Ionicons from '@/components/Ionicons';
 import { OptionSheet } from '@/components/OptionSheet';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { Squishy } from '@/components/Squishy';
-import { fonts, makeStyles, radius, squircle, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, radius, squircle, textSize, useColors, size } from '@/constants/theme';
 import {
   approveSpotPitch, declineSpotPitch, getSpotPitches, getCampusBuildings, getSpotSchool, uploadSpotPhoto,
   type SpotHours, type SpotPitch,
@@ -19,7 +21,7 @@ import { useApi } from '@/lib/useApi';
 import type { Feature } from '@/types';
 import * as ImagePicker from 'expo-image-picker';
 import { createElement, useState } from 'react';
-import { ActivityIndicator, Image, Platform, TextInput, View } from 'react-native';
+import { Image, Platform, TextInput, View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 // Profile → Spot pitches (the Dormant team only): the spots people pitched, oldest first. Approve one
@@ -41,17 +43,13 @@ export default function SpotPitches() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BackButton />
-        <AppText weight="bold" size={20}>
-          Spot pitches
-        </AppText>
-      </View>
+      <BackButton />
+      <Heading mobileSize={size.logo}>Spot pitches</Heading>
 
       {pitches.error ? (
         <ErrorMessage error={pitches.error} onRetry={pitches.reload} />
       ) : !pitches.data ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        <Loading />
       ) : pitches.data.length === 0 ? (
         <View style={{ alignItems: 'center', gap: 8, marginTop: 48 }}>
           <Ionicons name="checkmark-circle-outline" size={40} color={colors.sage} />
@@ -298,7 +296,7 @@ function DayHours({ day, hours, onChange }: { day: string; hours: SpotHours; onC
           const m = e.nativeEvent.text.trim().match(/^(\d{1,2}):?(\d{2})$/);
           if (m && Number(m[1]) < 24 && Number(m[2]) < 60) set(`${m[1].padStart(2, '0')}:${m[2]}`);
         }}
-        style={{ fontFamily: fonts.regular, fontSize: textSize(15), color: colors.forest, backgroundColor: colors.field, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, minWidth: 0, flex: 1 }}
+        style={{ fontFamily: fonts.regular, fontSize: textSize(15), color: colors.forest, backgroundColor: colors.field, borderRadius: radius.input, paddingVertical: 6, paddingHorizontal: 8, minWidth: 0, flex: 1 }}
       />
     )
     : createElement('input', {
@@ -308,7 +306,7 @@ function DayHours({ day, hours, onChange }: { day: string; hours: SpotHours; onC
       onChange: (e: { target: { value: string } }) => e.target.value && set(e.target.value),
       style: {
         fontFamily: fonts.regular, fontSize: textSize(15), color: colors.forest, background: colors.field,
-        border: 'none', borderRadius: 10, padding: '6px 8px', minWidth: 0, flex: 1,
+        border: 'none', borderRadius: radius.input, padding: '6px 8px', minWidth: 0, flex: 1,
       },
     });
 

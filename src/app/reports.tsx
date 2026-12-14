@@ -1,20 +1,22 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { RevealText } from '@/components/Reveal';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { BackButton } from '@/components/IconButton';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PersonName } from '@/components/PersonLink';
 import { Screen } from '@/components/Screen';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors, size } from '@/constants/theme';
 import { getOpenReports, resolveReport, takeDownReported, type Report, type ReportKind, type ReportReason } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import { attempt } from '@/lib/attempt';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 const REASON: Record<ReportReason, string> = {
   harassment: 'Bullying or harassment',
@@ -60,18 +62,14 @@ export default function Reports() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BackButton />
-        <AppText weight="bold" size={20}>
-          Reports
-        </AppText>
-      </View>
+      <BackButton />
+      <Heading mobileSize={size.logo}>Reports</Heading>
 
       <ErrorMessage error={error} />
       {reports.error ? (
         <ErrorMessage error={reports.error} onRetry={reports.reload} />
       ) : !reports.data ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        <Loading />
       ) : reports.data.length === 0 ? (
         <View style={{ alignItems: 'center', gap: 8, marginTop: 48 }}>
           <Ionicons name="checkmark-circle-outline" size={40} color={colors.sage} />

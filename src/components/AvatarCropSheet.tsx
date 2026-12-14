@@ -2,7 +2,7 @@ import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
-import { useColors } from '@/constants/theme';
+import { useColors, radius } from '@/constants/theme';
 import { avatarCropRect, CENTERED_CROP, exportAvatarCrop, MAX_AVATAR_ZOOM, transformAvatarCrop } from '@/lib/avatarCrop';
 import { useRef, useState, type PointerEvent } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -82,7 +82,7 @@ export function AvatarCropSheet({ uri, onClose, onSave }: { uri: string; onClose
           }}
           style={{
             width: Math.min(320, height * 0.42), maxWidth: '100%', aspectRatio: 1, alignSelf: 'center',
-            position: 'relative', overflow: 'hidden', borderRadius: 14, background: colors.ink(0.08),
+            position: 'relative', overflow: 'hidden', borderRadius: radius.card, background: colors.ink(0.08),
             touchAction: 'none', cursor: 'grab', userSelect: 'none',
           }}
         >

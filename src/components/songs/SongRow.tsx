@@ -1,6 +1,6 @@
 import { AppText } from '@/components/AppText';
 import Ionicons from '@/components/Ionicons';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors, radius } from '@/constants/theme';
 import { setSongSound, toggleSong, useSongPlayer } from '@/lib/songPlayer';
 import { artworkAt, type Song } from '@/lib/songs';
 import { Image, Pressable, View } from 'react-native';
@@ -63,7 +63,7 @@ const useStyles = makeStyles((colors) => ({
     ...squircle(14),
     backgroundColor: colors.ink(0.05),
   },
-  cover: { width: 32, height: 32, borderRadius: 7 },
+  cover: { width: 32, height: 32, borderRadius: radius.small },
   noCover: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.07) },
   speaker: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.05) },
 }));

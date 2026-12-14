@@ -1,3 +1,5 @@
+import { Loading } from '@/components/Loading';
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { Face } from '@/components/Initials';
 import { Button } from '@/components/Button';
@@ -5,13 +7,13 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
 import { BackButton } from '@/components/IconButton';
 import { Screen } from '@/components/Screen';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, useColors, size } from '@/constants/theme';
 import { getGroupByCode, joinGroupByCode, leaveGroup } from '@/lib/api';
 import { listNames } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { attempt } from '@/lib/attempt';
 
 const openGroup = (id: string) => router.replace({ pathname: '/group/[id]', params: { id } });
@@ -69,12 +71,12 @@ export default function JoinGroupFromLink() {
       {group.error ? (
         <ErrorMessage error={group.error} onRetry={group.reload} />
       ) : g === undefined ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 80 }} />
+        <Loading />
       ) : g === null ? (
         <View style={styles.top}>
-          <AppText weight="bold" size={24} style={{ textAlign: 'center' }}>
+          <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
             This invite link doesn’t work anymore
-          </AppText>
+          </Heading>
           <AppText color={colors.mutedStrong} style={{ textAlign: 'center' }}>
             Ask whoever sent it for a new one.
           </AppText>
@@ -82,9 +84,9 @@ export default function JoinGroupFromLink() {
       ) : (
         <View style={styles.top}>
           <GroupAvatar group={{ name: g.name, photo: g.photo, members: [] }} size={110} />
-          <AppText weight="bold" size={28} style={{ textAlign: 'center' }}>
+          <Heading mobileSize={size.logo} style={{ textAlign: 'center' }}>
             {g.name}
-          </AppText>
+          </Heading>
           <AppText color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: -4 }}>
             Group · {g.memberCount} {g.memberCount === 1 ? 'person' : 'people'}
           </AppText>

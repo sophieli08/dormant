@@ -49,7 +49,7 @@ export function Wheel({ label, values, labels, value, onChange, colors }: WheelP
       <div style={{ position: 'relative', borderRadius: radius.input, backgroundColor: colors.surface }}>
         <div aria-hidden style={{
           position: 'absolute', top: ROW_HEIGHT, left: 5, right: 5, height: ROW_HEIGHT,
-          borderRadius: 8, backgroundColor: colors.ink(0.08), pointerEvents: 'none',
+          borderRadius: radius.small, backgroundColor: colors.ink(0.08), pointerEvents: 'none',
         }} />
         <div
           ref={scroller}

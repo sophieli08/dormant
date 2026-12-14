@@ -74,7 +74,7 @@ export function AddSpotForm({ here, building: parentBuilding, placeholder = 'Nam
           aria-label="Building or residence hall"
           value={chosenBuilding}
           onChange={(e) => setChosenBuilding(e.target.value)}
-          style={{ width: '100%', minHeight: 40, border: 0, borderRadius: 10, padding: '0 10px', fontFamily: fonts.medium, fontSize: 15, color: colors.forest, backgroundColor: colors.ink(0.06) }}
+          style={{ width: '100%', minHeight: 40, border: 0, borderRadius: radius.input, padding: '0 10px', fontFamily: fonts.medium, fontSize: 15, color: colors.forest, backgroundColor: colors.ink(0.06) }}
         >
           <option value="">On its own</option>
           {(buildings.data ?? []).map((b) => <option key={b} value={b}>{b}</option>)}

@@ -1,14 +1,15 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { SearchBar } from '@/components/SearchBar';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, useColors, radius } from '@/constants/theme';
 import { findGifs } from '@/lib/giphy';
 import { useApi } from '@/lib/useApi';
 import { useDebounce } from '@/lib/useDebounce';
 import type { Gif } from '@/types';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 type Props = { visible: boolean; onClose: () => void; onPick: (gif: Gif) => void };
 
@@ -38,7 +39,7 @@ export function GifSheet({ visible, onClose, onPick }: Props) {
         {gifs.error ? (
           <ErrorMessage error={gifs.error} onRetry={gifs.reload} />
         ) : !gifs.data ? (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
+          <Loading />
         ) : gifs.data.length === 0 ? (
           <AppText size={14} color={colors.mutedStrong}>
             No GIFs for “{query}”. Try another word.
@@ -74,5 +75,5 @@ export function GifSheet({ visible, onClose, onPick }: Props) {
 const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', gap: 6, paddingBottom: 8 },
   column: { flex: 1, gap: 6 },
-  gif: { width: '100%', borderRadius: 10, backgroundColor: colors.ink(0.06) },
+  gif: { width: '100%', borderRadius: radius.input, backgroundColor: colors.ink(0.06) },
 }));

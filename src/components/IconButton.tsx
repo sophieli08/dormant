@@ -1,6 +1,7 @@
 import { Squishy } from '@/components/Squishy';
 import { useColors } from '@/constants/theme';
 import Ionicons from '@/components/Ionicons';
+import { slide } from '@/lib/slide';
 import { Href, router } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -61,10 +62,11 @@ export function goBack(fallback: Href = '/') {
   else router.replace(fallback);
 }
 
+// Every back arrow slides the screen off to the right (slide.ts), whatever it then does.
 export function BackButton({ onPress, fallback }: { onPress?: () => void; fallback?: Href }) {
   return (
     <View style={{ alignSelf: 'flex-start' }}>
-      <IconButton icon="chevron-back" label="Back" onPress={onPress ?? (() => goBack(fallback))} />
+      <IconButton icon="chevron-back" label="Back" onPress={() => slide('back', onPress ?? (() => goBack(fallback)))} />
     </View>
   );
 }

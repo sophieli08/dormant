@@ -167,7 +167,7 @@ function LockInButton({ onPress }: { onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <Squishy onPress={onPress} accessibilityRole="button" accessibilityLabel="Start a session" hitSlop={6} glass style={styles.shadow}>
+    <Squishy onPress={onPress} accessibilityRole="button" accessibilityLabel="Lock in" hitSlop={6} glass style={styles.shadow}>
       <Glass style={styles.plus}>
         <Ionicons name="add" size={30} color={colors.forest} />
       </Glass>

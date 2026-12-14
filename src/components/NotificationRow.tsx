@@ -1,3 +1,4 @@
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { AppText } from '@/components/AppText';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -171,33 +172,33 @@ export function NotificationRow({ note }: { note: Notification }) {
             {tagLine}
           </AppText>
         )}
-        {answerError && <AppText size={13} color={colors.error}>{answerError}</AppText>}
+        <ErrorMessage error={answerError} />
       </View>
       {waiting ? (
         <View style={styles.answers}>
-          <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Accept ${first}’s request`} style={styles.button}>
-            <AppText weight="bold" size={13} color={colors.onPrimary}>{answering === 'accept' ? '…' : 'Accept'}</AppText>
+          <PillButton tone="primary" onPress={() => answer(true)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Accept ${first}’s request`} loading={answering === 'accept'} style={styles.button}>
+            <AppText weight="bold" size={13} color={colors.onPrimary}>Accept</AppText>
           </PillButton>
-          <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Delete ${first}’s request`} style={styles.button}>
-            <AppText weight="bold" size={13}>{answering === 'delete' ? '…' : 'Delete'}</AppText>
+          <PillButton onPress={() => answer(false)} disabled={!!answering} accessibilityRole="button" accessibilityLabel={`Decline ${first}’s request`} loading={answering === 'delete'} style={styles.button}>
+            <AppText weight="bold" size={13}>Decline</AppText>
           </PillButton>
         </View>
       ) : groupWaiting ? (
         <View style={styles.answers}>
-          <PillButton tone="primary" onPress={() => answerGroup(true)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Let ${first} into ${note.body ?? 'the group'}` : `Join ${note.body ?? 'the group'}`} style={styles.button}>
-            <AppText weight="bold" size={13} color={colors.onPrimary}>{groupAnswer === 'joining' ? '…' : request ? 'Let in' : 'Join'}</AppText>
+          <PillButton tone="primary" onPress={() => answerGroup(true)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Let ${first} into ${note.body ?? 'the group'}` : `Join ${note.body ?? 'the group'}`} loading={groupAnswer === 'joining'} style={styles.button}>
+            <AppText weight="bold" size={13} color={colors.onPrimary}>{request ? 'Let in' : 'Join'}</AppText>
           </PillButton>
-          <PillButton onPress={() => answerGroup(false)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Don’t let ${first} in` : `Decline ${note.body ?? 'the group'}`} style={styles.button}>
-            <AppText weight="bold" size={13}>{groupAnswer === 'declining' ? '…' : request ? 'No' : 'Decline'}</AppText>
+          <PillButton onPress={() => answerGroup(false)} disabled={!!groupAnswer} accessibilityRole="button" accessibilityLabel={request ? `Don’t let ${first} in` : `Decline ${note.body ?? 'the group'}`} loading={groupAnswer === 'declining'} style={styles.button}>
+            <AppText weight="bold" size={13}>Decline</AppText>
           </PillButton>
         </View>
       ) : tagWaiting ? (
         <View style={styles.answers}>
-          <PillButton tone="primary" onPress={() => answerTag(true)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Add ${first}’s session to your hours`} style={styles.button}>
-            <AppText weight="bold" size={13} color={colors.onPrimary}>{tagAnswer === 'adding' ? '…' : 'Add hours'}</AppText>
+          <PillButton tone="primary" onPress={() => answerTag(true)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Add ${first}’s session to your hours`} loading={tagAnswer === 'adding'} style={styles.button}>
+            <AppText weight="bold" size={13} color={colors.onPrimary}>Add hours</AppText>
           </PillButton>
-          <PillButton onPress={() => answerTag(false)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Remove yourself from ${first}’s session`} style={styles.button}>
-            <AppText weight="bold" size={13}>{tagAnswer === 'removing' ? '…' : 'Remove'}</AppText>
+          <PillButton onPress={() => answerTag(false)} disabled={!!tagAnswer} accessibilityRole="button" accessibilityLabel={`Remove yourself from ${first}’s session`} loading={tagAnswer === 'removing'} style={styles.button}>
+            <AppText weight="bold" size={13}>Remove</AppText>
           </PillButton>
         </View>
       ) : (

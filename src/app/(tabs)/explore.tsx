@@ -1,4 +1,5 @@
-import { AppText } from '@/components/AppText';
+import { Loading } from '@/components/Loading';
+import { EmptyState } from '@/components/EmptyState';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { FilterChips } from '@/components/FilterChips';
 import { Heading } from '@/components/Heading';
@@ -17,7 +18,7 @@ import { matchesFilters, withDistances } from '@/lib/spots';
 import type { Spot, SpotFilter } from '@/types';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 
 const FILTERS: { value: SpotFilter; label: string }[] = [
   { value: 'open_now', label: 'Open now' },
@@ -48,9 +49,9 @@ export default function Explore() {
   }, [filters]);
 
   function emptyMessage() {
-    if (query && filters.length) return `No study spots match "${query}" with these filters`;
-    if (filters.length) return 'No study spots match these filters';
-    return `No study spots match "${query}"`;
+    if (query && filters.length) return `Nothing matches “${query}” with these filters.`;
+    if (filters.length) return 'Nothing matches these filters.';
+    return `Nothing matches “${query}”.`;
   }
 
   return (
@@ -84,11 +85,9 @@ export default function Explore() {
         }
         ListEmptyComponent={
           !spots ? (
-            error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+            error ? undefined : <Loading />
           ) : (
-            <AppText size={18} color={colors.mutedStrong} style={{ textAlign: 'center', marginTop: 40 }}>
-              {emptyMessage()}
-            </AppText>
+            <EmptyState icon="search-outline" title="No spots found" body={emptyMessage()} />
           )
         }
       />

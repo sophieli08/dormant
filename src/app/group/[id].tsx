@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { Face } from '@/components/Initials';
 import { AvatarCropSheet } from '@/components/LazySheets';
@@ -319,7 +320,7 @@ export default function GroupPage() {
     return (
       <Screen style={{ paddingTop: 8 }}>
         <BackButton fallback="/friends" />
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+        <Loading />
       </Screen>
     );
   }

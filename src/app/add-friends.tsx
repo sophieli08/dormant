@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BackButton, IconButton } from '@/components/IconButton';
@@ -211,7 +212,7 @@ export default function AddFriends() {
             <ErrorMessage error={results.error} onRetry={results.reload} />
           ) : !results.data || (waiting && results.data.length === 0) ? (
             // never say "No one found" for an older search while the new one is on its way
-            <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+            <Loading section />
           ) : results.data.length === 0 ? (
             <AppText color={colors.mutedStrong}>
               No one found for “{query}”.
@@ -243,7 +244,7 @@ export default function AddFriends() {
             {friends.error ? (
               <ErrorMessage error={friends.error} onRetry={friends.reload} />
             ) : !friends.data ? (
-              <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+              <Loading section />
             ) : friends.data.length === 0 ? (
               <AppText color={colors.mutedStrong}>
                 No friends yet. Search for people you know above.
@@ -269,7 +270,7 @@ export default function AddFriends() {
               {people.error && !people.list ? (
                 <ErrorMessage error={people.error} onRetry={people.retry} />
               ) : !people.list ? (
-                <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+                <Loading section />
               ) : people.list.length === 0 ? (
                 <AppText color={colors.mutedStrong}>
                   You’re friends with everyone here so far. Send your link to more people.

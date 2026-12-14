@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -145,7 +146,7 @@ export function MatesSheet({ visible, mates, spot, onClose, onSave }: {
         friends.error ? (
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+          <Loading />
         )
       ) : list.length === 0 ? (
         <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>

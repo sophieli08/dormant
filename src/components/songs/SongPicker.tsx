@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
 import { PillButton } from '@/components/PillButton';
 import { SearchBar } from '@/components/SearchBar';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors, radius } from '@/constants/theme';
 import { artworkAt, searchSongs, type Song } from '@/lib/songs';
 import { playSong, stopSong, toggleSong, useSongPlayer } from '@/lib/songPlayer';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
@@ -189,10 +189,10 @@ function SongSearchSheet({ visible, onClose, onPick, preview }: { visible: boole
 
 const useStyles = makeStyles((colors) => ({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, backgroundColor: colors.surface, ...squircle(18) },
-  cover: { width: 52, height: 52, borderRadius: 10 },
+  cover: { width: 52, height: 52, borderRadius: radius.small },
   noCover: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageTint },
   chip: { height: 30, paddingHorizontal: 12, justifyContent: 'center' },
   result: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   resultMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
-  smallCover: { width: 44, height: 44, borderRadius: 8 },
+  smallCover: { width: 44, height: 44, borderRadius: radius.small },
 }));

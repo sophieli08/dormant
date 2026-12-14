@@ -1,10 +1,11 @@
+import { Loading } from '@/components/Loading';
 import { whenOnScreen } from '@/lib/onScreen';
-import { slide, useSlideTarget } from '@/lib/slide';
+import { useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { ReportSheet } from '@/components/ReportSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { GroupAvatar } from '@/components/groups/GroupAvatar';
-import { BackButton, goBack } from '@/components/IconButton';
+import { BackButton } from '@/components/IconButton';
 import { Bubble, Composer, GAP_FOR_TIME, gap, sameGroup, ShowEarlier, THEIR_AVATAR, TimePill, ToLatest, useChatStyles, useKeepSlidOut } from '@/components/messages/ChatParts';
 import { GifSheet } from '@/components/LazySheets';
 import { MessageMenu } from '@/components/messages/MessageMenu';
@@ -25,7 +26,7 @@ import { useApi } from '@/lib/useApi';
 import type { Gif, Group, GroupMessage, MessageReaction } from '@/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, Fragment, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import Ionicons from '@/components/Ionicons';
 import { attempt } from '@/lib/attempt';
 
@@ -201,7 +202,7 @@ export default function GroupChat() {
   if (group.error && (!g || group.error.message === NOT_IN_GROUP)) { // left, removed, or deleted
     return (
       <Screen style={{ paddingTop: 8 }}>
-        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
+        <BackButton fallback="/messages" />
         <ErrorMessage error={group.error} onRetry={group.reload} />
       </Screen>
     );
@@ -215,7 +216,7 @@ export default function GroupChat() {
     <Screen desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }}>
       {/* the group: tap for its page */}
       <View style={styles.header}>
-        <BackButton onPress={() => slide('back', () => goBack('/messages'))} />
+        <BackButton fallback="/messages" />
         {g && (
           <Pressable
             onPress={() => openGroup(id)}
@@ -262,7 +263,7 @@ export default function GroupChat() {
           {latest.error ? (
             <ErrorMessage error={latest.error} onRetry={latest.reload} />
           ) : !latest.data ? (
-            <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+            <Loading />
           ) : (
             <>
               {atStart && g && <GroupIntro group={g} others={others} />}

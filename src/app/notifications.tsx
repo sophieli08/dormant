@@ -1,15 +1,16 @@
+import { Loading } from '@/components/Loading';
+import { EmptyState } from '@/components/EmptyState';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { BackButton } from '@/components/IconButton';
-import Ionicons from '@/components/Ionicons';
 import { NotificationRow } from '@/components/NotificationRow';
 import { Screen } from '@/components/Screen';
-import { makeStyles, useColors } from '@/constants/theme';
+import { makeStyles, size } from '@/constants/theme';
 import { markAllNotificationsRead, refreshNotifications, useNotifications, useWatchNotifications } from '@/lib/notifications';
-import { slide, useSlideTarget } from '@/lib/slide';
-import { router } from 'expo-router';
+import { useSlideTarget } from '@/lib/slide';
 import { Fragment, useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 // The bell on Home: everything for you, newest first, like Instagram's notifications. Comments,
 // replies, likes on your comments, reactions to your timelapses, friend requests (with Accept) and
@@ -17,7 +18,6 @@ import { ActivityIndicator, View } from 'react-native';
 // while you're here. Slides in from the right, like Messages (src/lib/slide.ts).
 export default function Notifications() {
   useSlideTarget();
-  const colors = useColors();
   const styles = useStyles();
   const { notes, error } = useNotifications();
   // Load (and listen) here too: opened straight from a link or a reload, there's no tab bar doing it,
@@ -35,7 +35,6 @@ export default function Notifications() {
     if (anyUnread) markAllNotificationsRead();
   }, [anyUnread]);
 
-  const back = () => slide('back', () => (router.canGoBack() ? router.back() : router.replace('/')));
   const newOnes = notes?.filter((n) => fresh.has(n.id)) ?? [];
   const earlier = notes?.filter((n) => !fresh.has(n.id)) ?? [];
 
@@ -48,26 +47,16 @@ export default function Notifications() {
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8, gap: 0 }} onRefresh={refresh} refreshing={refreshing}>
       <View style={styles.header}>
-        <BackButton onPress={back} />
-        <AppText weight="bold" size={20}>
-          Notifications
-        </AppText>
+        <BackButton />
+        <Heading mobileSize={size.logo}>Notifications</Heading>
       </View>
 
       {error && !notes ? (
         <ErrorMessage error={error} onRetry={refreshNotifications} />
       ) : !notes ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        <Loading />
       ) : notes.length === 0 ? (
-        <View style={styles.empty}>
-          <Ionicons name="notifications-outline" size={40} color={colors.sage} />
-          <AppText weight="bold" size={17}>
-            Nothing yet
-          </AppText>
-          <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
-            Nothing yet.
-          </AppText>
-        </View>
+        <EmptyState icon="notifications-outline" title="No notifications yet" body="Friend requests, comments and invites show up here." />
       ) : (
         <>
           {[['New', newOnes], ['Earlier', earlier]].map(([title, list]) =>
@@ -92,9 +81,8 @@ export default function Notifications() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 8 },
+  header: { gap: 16, paddingBottom: 8 }, // the rows below sit with no gap, so the header brings its own
   section: { paddingTop: 12 },
   sectionTitle: { paddingVertical: 6 },
   divider: { height: 1, marginLeft: 56, backgroundColor: colors.line },
-  empty: { alignItems: 'center', gap: 8, paddingTop: 64, paddingHorizontal: 32 },
 }));

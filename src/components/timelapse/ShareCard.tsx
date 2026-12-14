@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -6,7 +7,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { PillButton } from '@/components/PillButton';
 import { SearchBar } from '@/components/SearchBar';
 import { Squishy } from '@/components/Squishy';
-import { makeStyles, spacing, squircle, useColors } from '@/constants/theme';
+import { makeStyles, spacing, squircle, useColors, radius } from '@/constants/theme';
 import { getFriends, getSharedTimelapse, getSharedTimelapseInfo, shareToFriends, videoToSave } from '@/lib/api';
 import { shareVideoFile } from '@/lib/shareVideo';
 import { placesLabel, sessionDuration } from '@/lib/format';
@@ -274,7 +275,7 @@ function SendToFriendsSheet({ sessionId, visible, onClose }: { sessionId: string
         friends.error ? (
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : (
-          <ActivityIndicator color={colors.forest} style={{ marginVertical: 40 }} />
+          <Loading />
         )
       ) : all.length === 0 ? (
         <AppText size={15} color={colors.mutedStrong} style={{ marginVertical: 16 }}>
@@ -334,7 +335,7 @@ function SendToFriendsSheet({ sessionId, visible, onClose }: { sessionId: string
 const useStyles = makeStyles((colors) => ({
   card: { gap: 14, padding: spacing.card, backgroundColor: colors.surface, ...squircle(20) },
   top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  cover: { width: 64, height: 86, borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06) },
+  cover: { width: 64, height: 86, borderRadius: radius.input, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink(0.06) },
   send: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 18 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   target: { flex: 1, alignItems: 'center', gap: 6 },

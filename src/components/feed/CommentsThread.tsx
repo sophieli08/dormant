@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { IconButton } from '@/components/IconButton';
@@ -11,7 +12,7 @@ import { useApi } from '@/lib/useApi';
 import type { FeedPost, PostComment } from '@/types';
 import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { scrollToChild } from '@/lib/scrollIntoView';
-import { ActivityIndicator, Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle, Platform } from 'react-native';
+import { Pressable, ScrollView, type StyleProp, TextInput, View, type ViewStyle, Platform } from 'react-native';
 import { attempt } from '@/lib/attempt';
 import { isComputer } from '@/lib/device';
 import { blockPerson, PersonSafetySheet, ReportSheet } from '@/components/ReportSheet';
@@ -222,7 +223,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
           {comments.error ? (
             <ErrorMessage error={comments.error} onRetry={comments.reload} />
           ) : !comments.data ? (
-            <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} />
+            <Loading section />
           ) : top.length === 0 ? (
             <AppText size={14} color={colors.mutedStrong}>
               No comments yet. Say something about {post.author.isYou ? 'your' : `${post.author.name.split(' ')[0]}’s`} session.

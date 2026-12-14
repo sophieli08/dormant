@@ -179,9 +179,12 @@ export const size = {
 // the same as the Open/Focus switch above them (50 option + 2 × 5 padding + 2 × 1 edge)
 export const START_BUTTON_H = 62;
 
+// Corners for anything that isn't a circle or a pill (those are half their height, or 999).
 export const radius = {
+  small: 8,  // thumbnails and album covers, skeleton bars, the wheel's highlight
   input: 12, // text fields, buttons, small boxes
   card: 16,  // cards and photos
+  sheet: 24, // sheets, dialogs and big floating panels
 };
 
 // Apple-style "squircle" corners: the curve eases into the straight edge instead of meeting it with a kink.

@@ -1,3 +1,4 @@
+import { ErrorMessage } from '@/components/ErrorMessage';
 import { AppText } from '@/components/AppText';
 import { DormantMark } from '@/components/DormantMark';
 import { SignUpPrompt } from '@/components/auth/SignUpPrompt';
@@ -92,11 +93,7 @@ export default function Login() {
           </AppText>
         </Link>
 
-        {error && (
-          <AppText color={colors.error} style={{ textAlign: 'center' }}>
-            {error}
-          </AppText>
-        )}
+        <ErrorMessage error={error} />
         {unconfirmedEmail && (
           <Link href={{ pathname: '/verify', params: { email: unconfirmedEmail } }} style={{ alignSelf: 'center' }}>
             <AppText weight="bold" size={16} color={colors.mutedStrong}>

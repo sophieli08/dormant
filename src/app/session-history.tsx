@@ -1,3 +1,5 @@
+import { Loading } from '@/components/Loading';
+import { EmptyState } from '@/components/EmptyState';
 import { AppText } from '@/components/AppText';
 import { BackButton } from '@/components/IconButton';
 import { ErrorMessage } from '@/components/ErrorMessage';
@@ -8,7 +10,7 @@ import { getSessionHistory } from '@/lib/api';
 import type { StudySession } from '@/types';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { attempt } from '@/lib/attempt';
 
@@ -113,14 +115,12 @@ export default function SessionHistory() {
         }
         ListEmptyComponent={
           !sessions ? (
-            error ? undefined : <ActivityIndicator color={colors.forest} style={{ marginTop: 40 }} />
+            error ? undefined : <Loading />
           ) : (
-            <AppText color={colors.mutedStrong} style={{ marginTop: 20 }}>
-              {friendId ? 'No sessions yet.' : 'No sessions yet. Lock in!'}
-            </AppText>
+            <EmptyState icon="time-outline" title="No sessions yet" body={friendId ? undefined : 'Lock in and your sessions show up here.'} />
           )
         }
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.forest} style={{ marginVertical: 16 }} /> : undefined}
+        ListFooterComponent={loadingMore ? <Loading section /> : undefined}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.forest} colors={[colors.forest]} />}

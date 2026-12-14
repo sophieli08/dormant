@@ -7,7 +7,7 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import Ionicons from '@/components/Ionicons';
-import { useColors } from '@/constants/theme';
+import { useColors, radius } from '@/constants/theme';
 import { useSongLength } from '@/lib/songLength';
 import { playSong, stopSong, toggleSong, useSongPlayer } from '@/lib/songPlayer';
 import { artworkAt, previewFrom, previewStart, type Song } from '@/lib/songs';
@@ -84,8 +84,8 @@ export function StartEditor({ song, onSave, partSeconds }: { song: Song & { prev
     <View style={{ gap: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {song.artwork
-          ? <Image source={{ uri: artworkAt(song, 160) ?? undefined }} style={{ width: 48, height: 48, borderRadius: 8 }} />
-          : <View style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: colors.sageTint }} />}
+          ? <Image source={{ uri: artworkAt(song, 160) ?? undefined }} style={{ width: 48, height: 48, borderRadius: radius.small }} />
+          : <View style={{ width: 48, height: 48, borderRadius: radius.small, backgroundColor: colors.sageTint }} />}
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText weight="bold" size={16} numberOfLines={1}>{song.title}</AppText>
           <AppText size={14} color={colors.mutedStrong} numberOfLines={1}>{song.artist}</AppText>
@@ -174,7 +174,7 @@ export function StartEditor({ song, onSave, partSeconds }: { song: Song & { prev
           pointerEvents="none"
           style={{
             position: 'absolute', left: windowLeft, width: windowWidth, top: 2, bottom: 2,
-            borderWidth: 3, borderColor: colors.primary, borderRadius: 14, backgroundColor: colors.ink(0.05),
+            borderWidth: 3, borderColor: colors.primary, borderRadius: radius.card, backgroundColor: colors.ink(0.05),
           }}
         />
       </View>

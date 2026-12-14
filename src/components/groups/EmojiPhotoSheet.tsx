@@ -3,7 +3,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import Ionicons from '@/components/Ionicons';
-import { fonts, makeStyles, textSize, useColors } from '@/constants/theme';
+import { fonts, makeStyles, textSize, useColors, radius } from '@/constants/theme';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -220,7 +220,7 @@ const useStyles = makeStyles((colors) => ({
   input: {
     height: 48,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: radius.input,
     backgroundColor: colors.ink(0.06),
     color: colors.forest,
     fontFamily: fonts.regular,

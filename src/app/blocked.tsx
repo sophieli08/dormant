@@ -1,18 +1,20 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { RevealText } from '@/components/Reveal';
 import { Button } from '@/components/Button';
 import { ErrorMessage } from '@/components/ErrorMessage';
+import { Heading } from '@/components/Heading';
 import { BackButton } from '@/components/IconButton';
 import Ionicons from '@/components/Ionicons';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors, size } from '@/constants/theme';
 import { getBlocked, unblockUser, type BlockedPerson } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
 import { useApi } from '@/lib/useApi';
 import { attempt } from '@/lib/attempt';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 // Profile → Blocked: the people you blocked, and Unblock. Unblocking doesn't make you friends again.
 export default function Blocked() {
@@ -39,12 +41,8 @@ export default function Blocked() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BackButton />
-        <AppText weight="bold" size={20}>
-          Blocked
-        </AppText>
-      </View>
+      <BackButton />
+      <Heading mobileSize={size.logo}>Blocked</Heading>
       <AppText size={14} color={colors.mutedStrong}>
         People you block can’t add you or message you, and you won’t see their comments or their messages in groups you share. They aren’t told.
       </AppText>
@@ -53,7 +51,7 @@ export default function Blocked() {
       {blocked.error ? (
         <ErrorMessage error={blocked.error} onRetry={blocked.reload} />
       ) : !blocked.data ? (
-        <ActivityIndicator color={colors.forest} style={{ marginTop: 32 }} />
+        <Loading />
       ) : blocked.data.length === 0 ? (
         <View style={{ alignItems: 'center', gap: 8, marginTop: 48 }}>
           <Ionicons name="checkmark-circle-outline" size={40} color={colors.sage} />

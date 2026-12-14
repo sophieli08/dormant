@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, squircle, useColors } from '@/constants/theme';
@@ -7,7 +8,7 @@ import type { HoursRange } from '@/types';
 import { formatHours } from '@/lib/format';
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { CARD_PADDING, CARD_RADIUS } from './shared';
 
 const LABELS: Record<HoursRange, string> = { week: 'This week', month: 'This month', all: 'All time' };
@@ -37,7 +38,7 @@ export function TopicHours({ range, userId }: { range: HoursRange; userId?: stri
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : !data ? (
-        <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+        <Loading section />
       ) : tagged.length === 0 ? (
         <AppText size={14} color={colors.mutedStrong}>
           {data.length === 0 ? 'No study time yet.' : 'No topics yet.'}

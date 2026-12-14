@@ -5,7 +5,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { GroupPostCard } from '@/components/messages/GroupPostCard';
 import { TaggedPostCard } from '@/components/messages/TaggedPostCard';
 import { Squishy } from '@/components/Squishy';
-import { fonts, makeStyles, squircle, textSize, useColors, useDesktopLayout } from '@/constants/theme';
+import { fonts, makeStyles, squircle, textSize, useColors, useDesktopLayout, radius } from '@/constants/theme';
 import { gifsEnabled } from '@/lib/giphy';
 import { clock, relativeDay } from '@/lib/format';
 import type { Message, MessageReaction } from '@/types';
@@ -412,7 +412,7 @@ export const useChatStyles = makeStyles((colors) => ({
   theirs: { backgroundColor: colors.surface },
   unsent: { borderWidth: 1, borderColor: colors.line },
   gif: { backgroundColor: colors.ink(0.06) },
-  quote: { flexDirection: 'row', alignItems: 'flex-start', gap: 4, maxWidth: 260, marginBottom: 3, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12, backgroundColor: colors.ink(0.05) },
+  quote: { flexDirection: 'row', alignItems: 'flex-start', gap: 4, maxWidth: 260, marginBottom: 3, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.input, backgroundColor: colors.ink(0.05) },
   reactions: {
     flexDirection: 'row',
     gap: 6,
@@ -439,7 +439,7 @@ export const useChatStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 24,
+    borderRadius: radius.sheet,
   },
   input: { flex: 1, height: '100%', paddingHorizontal: 6, fontFamily: fonts.regular, fontSize: textSize(16), color: colors.forest },
   send: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },

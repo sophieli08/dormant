@@ -1,12 +1,13 @@
+import { Loading } from '@/components/Loading';
+import { EmptyState } from '@/components/EmptyState';
 import { spotHeading } from '@/lib/format';
 import { slide, useSlideTarget } from '@/lib/slide';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
-import { Button } from '@/components/Button';
 import { DevBadge } from '@/components/DevBadge';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { Heading } from '@/components/Heading';
-import { BackButton, IconButton, goBack } from '@/components/IconButton';
+import { BackButton, IconButton } from '@/components/IconButton';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { Screen } from '@/components/Screen';
 import { SearchBar } from '@/components/SearchBar';
@@ -22,7 +23,7 @@ import type { Conversation, Friend, Group } from '@/types';
 import Ionicons from '@/components/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 const openChat = (friendId: string) => slide('forward', () => router.push({ pathname: '/messages/[id]', params: { id: friendId } }));
 const openGroupChat = (groupId: string) => slide('forward', () => router.push({ pathname: '/messages/group/[id]', params: { id: groupId } }));
@@ -79,7 +80,7 @@ export default function Messages() {
 
   return (
     <Screen scroll desktopWidth="detail" style={{ paddingTop: 8 }} onRefresh={refresh.onRefresh} refreshing={refresh.refreshing}>
-      <BackButton onPress={() => slide('back', () => goBack())} />
+      <BackButton />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Heading mobileSize={size.logo}>Messages</Heading>
         <IconButton icon="create-outline" iconSize={28} label="New message" onPress={() => setPicking(true)} />
@@ -91,7 +92,7 @@ export default function Messages() {
         friends.error ? (
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : !friends.data ? (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
+          <Loading />
         ) : matches.length === 0 && groupMatches.length === 0 ? (
           <AppText size={14} color={colors.mutedStrong}>
             No friends or groups match “{search.trim()}”.
@@ -121,9 +122,9 @@ export default function Messages() {
           {chats.error ? (
             <ErrorMessage error={chats.error} onRetry={chats.reload} />
           ) : !chats.data ? (
-            <ActivityIndicator color={colors.forest} style={{ marginTop: 24 }} />
+            <Loading />
           ) : inbox.length === 0 ? (
-            <EmptyInbox onStart={() => setPicking(true)} />
+            <EmptyState icon="paper-plane-outline" title="No messages yet" body="Message a friend or a group." action={{ title: 'Send message', onPress: () => setPicking(true) }} />
           ) : (
             <View>
               <AppText weight="bold" size={16} style={{ marginBottom: 4 }}>
@@ -283,30 +284,6 @@ function GroupChatRow({ group: g }: { group: Group }) {
   );
 }
 
-// No chats yet: a big paper plane in a circle, and a button to start one.
-function EmptyInbox({ onStart }: { onStart: () => void }) {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name="paper-plane-outline" size={44} color={colors.forest} style={{ marginLeft: -4 }} aria-hidden />
-      </View>
-      <AppText weight="bold" size={20} style={{ textAlign: 'center' }}>
-        Your messages
-      </AppText>
-      <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center', maxWidth: 280 }}>
-        No messages yet.
-      </AppText>
-      <View style={{ marginTop: 8, alignSelf: 'stretch', alignItems: 'center' }}>
-        <View style={{ minWidth: 200 }}>
-          <Button title="Send message" onPress={onStart} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
 function FriendRow({ friend: f, onPress }: { friend: Friend; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
@@ -345,7 +322,7 @@ function FriendPicker({ visible, onClose, onNewGroup }: { visible: boolean; onCl
         {friends.error ? (
           <ErrorMessage error={friends.error} onRetry={friends.reload} />
         ) : !friends.data ? (
-          <ActivityIndicator color={colors.forest} style={{ marginTop: 16 }} />
+          <Loading section />
         ) : friends.data.length === 0 ? (
           <AppText size={14} color={colors.mutedStrong}>
             Add some friends to message them.
@@ -408,16 +385,5 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.line,
     ...squircle(14),
-  },
-  empty: { alignItems: 'center', gap: 8, paddingTop: 48 },
-  emptyIcon: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 2,
-    borderColor: colors.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
   },
 }));

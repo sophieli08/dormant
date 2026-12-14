@@ -1,3 +1,4 @@
+import { Loading } from '@/components/Loading';
 import { AppText } from '@/components/AppText';
 import { ErrorMessage } from '@/components/ErrorMessage';
 import { makeStyles, Palette, squircle, useColors } from '@/constants/theme';
@@ -6,7 +7,7 @@ import { useApi } from '@/lib/useApi';
 import type { MonthSummary } from '@/types';
 import { formatHours, spotHeading } from '@/lib/format';
 import { Fragment, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SessionRow } from './SessionRow';
 import { ChangeBadge, StatsCard } from './shared';
 
@@ -119,7 +120,7 @@ function DaySessions({ day, friend }: { day: string; friend?: { id: string; name
       {error ? (
         <ErrorMessage error={error} onRetry={reload} />
       ) : !data ? (
-        <ActivityIndicator color={colors.forest} style={{ marginVertical: 12 }} />
+        <Loading section />
       ) : data.length === 0 ? (
         <AppText size={13} color={colors.mutedStrong} style={{ marginTop: 10 }}>
           No sessions found for this day.
