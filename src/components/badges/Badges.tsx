@@ -1,9 +1,10 @@
+import { Heading } from '@/components/Heading';
 import { AppText } from '@/components/AppText';
 import { BottomSheet } from '@/components/BottomSheet';
 import { PillButton } from '@/components/PillButton';
 import { Squishy } from '@/components/Squishy';
 import { Medal } from '@/components/badges/Medal';
-import { makeStyles, squircle, useColors } from '@/constants/theme';
+import { makeStyles, squircle, useColors, spacing, size } from '@/constants/theme';
 import { getBadges } from '@/lib/api';
 import { Badge, BadgeDef, badgeDay, badgeDef, progressLabel } from '@/lib/badges';
 import { useApi } from '@/lib/useApi';
@@ -34,11 +35,12 @@ export function Badges({ userId }: { userId?: string }) {
   if (!badges.data || shown.length === 0) return null;
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: spacing.section }}>
+      {/* the same section heading as Sessions below it */}
       <View style={styles.titleRow}>
-        <AppText weight="bold" size={13} color={colors.mutedStrong}>
+        <Heading level={2} mobileSize={size.h2}>
           Badges
-        </AppText>
+        </Heading>
         {mine && (
           <AppText size={13} color={colors.mutedStrong}>
             {earned.length} of {all.length}
@@ -148,7 +150,7 @@ const COLUMN_GAP = 4;
 const CARD_PAD = 8;
 
 const useStyles = makeStyles((colors) => ({
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 4 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   // as many columns as fit, each at least 84pt wide (4 on a phone, more on a computer), evenly spread
   card: {
     ...(Platform.OS === 'web'

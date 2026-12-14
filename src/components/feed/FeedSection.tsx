@@ -113,5 +113,5 @@ export function FeedSection({ own = false, userId, name, version, loading, onLoa
 }
 
 const useStyles = makeStyles((colors) => ({
-  feed: { width: '100%', maxWidth: 600, alignSelf: 'center', gap: spacing.section },
+  feed: { width: '100%', gap: spacing.section }, // as wide as the column it's in, like the cards around it
 }));
