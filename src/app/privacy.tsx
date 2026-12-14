@@ -35,7 +35,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Who sees what',
     body: [
-      'Friends see where you’re studying while a session is running, unless you hide it (Friends tab → Change). For a dorm or personal spot, friends see only the type of place. They see the timelapses you post, your streak and your study hours on the leaderboard.',
+      'Friends see where you’re studying while a session is running, unless you hide it (Friends tab → Change). For a personal spot, friends see the name you gave it but not its photo or location; for your dorm, they see only that you’re in your dorm. They see the timelapses you post, your streak and your study hours on the leaderboard.',
       'Messages and group chats are seen by the people in them. Comments and reactions are seen by anyone who can see the post.',
       'We don’t sell your information, and we don’t show ads.',
     ],

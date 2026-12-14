@@ -166,9 +166,9 @@ export default function Friends() {
               {!visible
                 ? 'They can’t see where you’re studying'
                 : activeApi.data
-                  ? activeApi.data.spot.isPublic
-                    ? `They can see you’re at ${activeApi.data.spot.name}`
-                    : activeApi.data.spot.isDorm ? 'They can see you’re in your dorm' : 'They can see you’re at a personal spot'
+                  ? activeApi.data.spot.isDorm
+                    ? 'They can see you’re in your dorm'
+                    : `They can see you’re at ${activeApi.data.spot.name}`
                   : 'They’ll see where you are when you lock in'}
             </AppText>
           </View>

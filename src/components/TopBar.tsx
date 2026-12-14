@@ -110,8 +110,6 @@ const useStyles = makeStyles((colors) => ({
     height: 68,
     flexShrink: 0,
     backgroundColor: colors.cream,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
   },
   row: {
     flex: 1,
