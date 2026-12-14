@@ -136,3 +136,15 @@ export function listNames(names: string[]) {
   if (names.length <= 3) return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
   return `${names.slice(0, 2).join(', ')} + ${names.length - 2}`;
 }
+
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to']);
+
+/** A spot name in title case: "van pelt 3rd floor" → "Van Pelt 3rd Floor". Words someone already
+ *  capitalized are left alone ("McNeil", "GSR"), and short joining words stay lowercase mid-name. */
+export function titleCaseName(name: string) {
+  return name.trim().replace(/\s+/g, ' ').replace(/[^\s/(-]+/g, (word, at: number) => {
+    if (word !== word.toLowerCase()) return word;
+    if (at > 0 && SMALL_WORDS.has(word)) return word;
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  });
+}

@@ -20,7 +20,7 @@ import { deleteFrames, localTimelapseSessions, openThisVisit } from './webFrames
 import { frameBytes } from './frameBytes';
 import { forgetVideos, storedVideo } from './videoCache';
 import { notice } from './confirm';
-import { sessionDuration } from './format';
+import { sessionDuration, titleCaseName } from './format';
 import { milesBetween } from './spots';
 import { censor } from './censor';
 import { cleanUsername, validateUsername } from './validation';
@@ -233,7 +233,7 @@ export async function addMySpot(spot: {
   building?: string | null; // inside this building or residence hall (placed there, not where you are)
 }): Promise<string> {
   const { data, error } = await supabase.rpc('add_my_spot', {
-    spot_name: spot.name,
+    spot_name: titleCaseName(spot.name),
     lat: spot.here?.latitude ?? null,
     lng: spot.here?.longitude ?? null,
     pitch: spot.pitch,
