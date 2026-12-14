@@ -476,6 +476,7 @@ const FORGOTTEN_AFTER_MS = 12 * 60 * 60 * 1000; // sessions running longer are t
 type SessionRow = {
   id: string;
   user_id: string;
+  profile?: { username?: string | null } | null;
   project: string | null;
   project_tag: string | null;
   topics: { topic: { id: string; name: string; color: string } | null }[] | null;
@@ -495,7 +496,7 @@ type SessionRow = {
 };
 
 const SESSION_COLUMNS =
-  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:session_spots(id, name, is_public, is_dorm, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url)), stops:session_stops(spot_id, studied_from, spot:session_spots(name))';
+  'id, user_id, project, project_tag, caption, started_at, ended_at, paused_seconds, paused_at, mode, focus_minutes, break_minutes, timelapse_frames, spot:session_spots(id, name, is_public, is_dorm, image_url, latitude, longitude), topics:session_topics(topic:topics(id, name, color)), mates:session_mates(user_id, created_at, profile:profiles(id, full_name, avatar_url, username)), stops:session_stops(spot_id, studied_from, spot:session_spots(name))';
 // Your private notes: a separate table friends can't read (so they never see them). Only on
 // queries for your own sessions; on anyone else's the embed would come back empty anyway.
 const MY_SESSION_COLUMNS = `${SESSION_COLUMNS}, note:session_notes(body)`;
@@ -504,6 +505,7 @@ function toSession(row: SessionRow): StudySession {
   return {
     id: row.id,
     userId: row.user_id,
+    username: row.profile?.username,
     spot: {
       id: row.spot?.id ?? '',
       name: row.spot?.name ?? 'a personal spot',
@@ -531,7 +533,7 @@ function toSession(row: SessionRow): StudySession {
     sharedFrames: row.timelapse_frames ?? null,
     mates: [...(row.mates ?? [])]
       .sort((a, b) => a.created_at.localeCompare(b.created_at)) // in the order they were tagged
-      .map((m) => ({ id: m.user_id, name: m.profile?.full_name || 'A friend', avatar: avatarOf(m.profile) })),
+      .map((m) => ({ id: m.user_id, username: m.profile?.username, name: m.profile?.full_name || 'A friend', avatar: avatarOf(m.profile) })),
   };
 }
 
@@ -544,7 +546,7 @@ async function myId() {
 
 /** One session (yours, or a friend's) with its spot. Used by session detail and recap. */
 export async function getSession(id: string): Promise<StudySession> {
-  const { data, error } = await supabase.from('study_sessions').select(MY_SESSION_COLUMNS).eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('study_sessions').select(`${MY_SESSION_COLUMNS}, profile:profiles(username)`).eq('id', id).maybeSingle();
   if (error) throw new Error("Couldn’t load this session. Try again.");
   if (!data) throw new Error('Session not found');
   return toSession(data as unknown as SessionRow);
@@ -1431,6 +1433,7 @@ async function loadFriendsStudying(): Promise<Friend[]> {
     .map((s) => ({
       id: s.user_id,
       name: s.profile?.full_name ?? '',
+      username: s.profile?.username,
       avatar: avatarOf(s.profile),
       studyingAt: s.spot?.name ?? 'a personal spot',
       studyingAtId: s.spot?.is_public ? s.spot.id : undefined,
@@ -1470,6 +1473,7 @@ export async function getFriendActivity(): Promise<FriendActivity[]> {
     const people = both.map((x) => ({
       id: x.user_id,
       name: x.profile?.full_name || 'A friend',
+      username: x.profile?.username,
       avatar: avatarOf(x.profile),
       sessionId: x.id,
       duration: sessionDuration({ startedAt: x.started_at, endedAt: x.ended_at, pausedSeconds: x.paused_seconds }),
@@ -1504,6 +1508,16 @@ type LeaderboardRow = {
   hours: number;
 };
 
+async function usernamesById(ids: string[]) {
+  const names = new Map<string, string>();
+  if (!ids.length) return names;
+  const { data } = await supabase.from('profiles').select('id, username').in('id', [...new Set(ids)]);
+  for (const profile of data ?? []) {
+    if (profile.username) names.set(profile.id, profile.username);
+  }
+  return names;
+}
+
 async function leaderboardRows(): Promise<LeaderboardRow[]> {
   const { data, error } = await supabase.rpc('get_leaderboard');
   if (error) throw new Error("Couldn’t load the leaderboard. Try again.");
@@ -1513,9 +1527,12 @@ async function leaderboardRows(): Promise<LeaderboardRow[]> {
 /** You and your friends with study hours this week (Monday–Sunday, like the rest of the app), most first. */
 export const getLeaderboard = () => shared('leaderboard', loadLeaderboard);
 async function loadLeaderboard(): Promise<LeaderboardEntry[]> {
-  return (await leaderboardRows())
+  const rows = await leaderboardRows();
+  const usernames = await usernamesById(rows.map((p) => p.id));
+  return rows
     .map((p) => ({
       id: p.id,
+      username: usernames.get(p.id),
       name: p.is_you ? 'You' : p.full_name.split(' ')[0] || 'Friend',
       avatar: avatarOf(p),
       hours: Math.round(Number(p.hours) * 60) / 60, // whole minutes, so two people showing the same time tie for the crown
@@ -1771,21 +1788,23 @@ export async function resolveReport(id: string): Promise<void> {
   if (error) throw new Error("Couldn’t update that report. Try again.");
 }
 
-/** One person, for an invite link or QR code: who they are and how you're connected. */
-export async function getPerson(userId: string): Promise<UserSearchResult & { isYou: boolean; school: string | null }> {
-  const me = await myId();
-  const [person, link, schools] = await Promise.all([
-    supabase.from('profiles').select('id, full_name, avatar_url, username, school_id').eq('id', userId).maybeSingle(),
-    supabase
-      .from('friendships')
-      .select('user_id, status')
-      .or(`and(user_id.eq.${me},friend_id.eq.${userId}),and(user_id.eq.${userId},friend_id.eq.${me})`)
-      .maybeSingle(),
-    getSchools().catch(() => null), // which school they go to
+export type PersonProfile = UserSearchResult & { isYou: boolean; school: string | null };
+
+/** Resolve the profile first so friendship checks always use its database ID. */
+export async function getPerson(value: string, by: 'id' | 'username' = 'id'): Promise<PersonProfile> {
+  const [me, person, schools] = await Promise.all([
+    myId(),
+    supabase.from('profiles').select('id, full_name, avatar_url, username, school_id')
+      .eq(by, by === 'username' ? cleanUsername(value) : value).maybeSingle(),
+    getSchools().catch(() => null),
   ]);
-  if (person.error || link.error) throw new Error("Couldn’t load this person. Try again.");
-  if (!person.data) throw new Error('This invite link doesn’t match anyone on dormant');
-  const p = person.data as ProfileRow;
+  if (person.error) throw new Error("Couldn’t load this person. Try again.");
+  if (!person.data) throw new Error('No one on dormant has this profile link.');
+  const p = person.data;
+  const link = await supabase.from('friendships').select('user_id, status')
+    .or(`and(user_id.eq.${me},friend_id.eq.${p.id}),and(user_id.eq.${p.id},friend_id.eq.${me})`)
+    .maybeSingle();
+  if (link.error) throw new Error("Couldn’t load this person. Try again.");
   const status: FriendStatus = !link.data
     ? 'none'
     : link.data.status === 'accepted'
@@ -1793,7 +1812,7 @@ export async function getPerson(userId: string): Promise<UserSearchResult & { is
       : link.data.user_id === me
         ? 'requested'
         : 'incoming';
-  const schoolId = (person.data as { school_id: string | null }).school_id;
+  const schoolId = p.school_id;
   return {
     id: p.id, name: p.full_name, username: p.username ?? null, avatar: avatarOf(p), status, isYou: p.id === me,
     school: (schoolId && schools?.get(schoolId)?.name) || null,
@@ -1816,7 +1835,7 @@ export type FeedCursor = { endedAt: string; id: string };
 const PAGE = 8;
 
 /** One page of the feed. Pass the last page's `next` to get the following one. */
-const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, song:session_songs(apple_id, title, artist, artwork_url, preview_url, apple_url), comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url))`;
+const POST_COLUMNS = `${FRIEND_SESSION_COLUMNS}, timelapse_video, song:session_songs(apple_id, title, artist, artwork_url, preview_url, apple_url), comments:post_comments(count), reactions:post_reactions(user_id, emoji, created_at, profile:profiles(id, full_name, avatar_url, username))`;
 
 /** own: your sessions, all of them. userId: one friend's sessions, all of them (their profile).
  *  Otherwise: your friends' sessions, with or without a timelapse. Newest first, a page at a time. */
@@ -1861,6 +1880,7 @@ async function toPosts(rows: FeedRow[], me: string): Promise<FeedPost[]> {
     author: {
       id: r.user_id,
       name: r.user_id === me ? 'You' : r.profile?.full_name || 'A friend',
+      username: r.profile?.username,
       avatar: avatarOf(r.profile),
       isYou: r.user_id === me,
     },
@@ -1936,6 +1956,7 @@ function toReactions(rows: ReactionRow[], me: string): PostReaction[] {
     .map((r) => ({
       userId: r.user_id,
       name: r.user_id === me ? 'You' : r.profile?.full_name || 'A friend',
+      username: r.profile?.username,
       avatar: avatarOf(r.profile),
       emoji: r.emoji,
       isYou: r.user_id === me,
@@ -1968,7 +1989,7 @@ export async function getPostComments(sessionId: string, postOwnerId: string): P
   const me = await myId();
   const { data, error } = await supabase
     .from('post_comments')
-    .select('id, user_id, body, created_at, parent_id, reply_to_id, profile:profiles(id, full_name, avatar_url), likes:comment_likes(user_id)')
+    .select('id, user_id, body, created_at, parent_id, reply_to_id, profile:profiles(id, full_name, avatar_url, username), likes:comment_likes(user_id)')
     .eq('session_id', sessionId)
     .order('created_at', { ascending: true });
   if (error) throw new Error("Couldn’t load comments. Try again.");
@@ -1981,7 +2002,7 @@ export async function getPostComments(sessionId: string, postOwnerId: string): P
     const likes = c.likes ?? [];
     return {
       id: c.id,
-      author: { id: c.user_id, name: firstName(c), avatar: avatarOf(c.profile) },
+      author: { id: c.user_id, username: c.profile?.username, name: firstName(c), avatar: avatarOf(c.profile) },
       body: c.body,
       ago: timeAgo(c.created_at).replace(' ago', ''),
       isYou: c.user_id === me,
@@ -2036,13 +2057,16 @@ async function loadNotifications(): Promise<Notification[]> {
   const me = await myId();
   const { data, error } = await supabase.rpc('my_notifications', { max_rows: 40 });
   if (error) throw new Error("Couldn’t load notifications. Try again.");
-  return (data as NotificationRow[]).map((r) => ({
+  const rows = data as NotificationRow[];
+  const usernames = await usernamesById(rows.map((r) => r.actor_id));
+  return rows.map((r) => ({
     id: r.id,
     kind: r.kind,
     sessionId: r.session_id,
     commentId: r.comment_id,
     author: {
       id: r.actor_id,
+      username: usernames.get(r.actor_id),
       name: r.actor_name || 'A friend',
       avatar: avatarOf({ id: r.actor_id, full_name: r.actor_name ?? '', avatar_url: r.actor_avatar_url }),
     },
@@ -2516,6 +2540,7 @@ export async function getGroupStudying(group: Group): Promise<GroupStudying[]> {
       return {
         id: r.user_id,
         name: m?.name ?? 'Someone',
+        username: m?.username,
         avatar: m?.avatar ?? DEFAULT_AVATAR,
         spot: r.spot_name ?? 'Somewhere',
         spotId: r.spot_id,
@@ -2531,9 +2556,12 @@ export async function getGroupLeaderboard(groupId: string, range: HoursRange): P
   const { data, error } = await supabase.rpc('group_leaderboard', { group_id: groupId, period: range });
   if (error) throw groupError(error, "Couldn’t load the leaderboard. Try again.");
   type Row = { user_id: string; full_name: string | null; avatar_url: string | null; is_you: boolean; hours: number };
-  return (data as Row[])
+  const rows = data as Row[];
+  const usernames = await usernamesById(rows.map((r) => r.user_id));
+  return rows
     .map((p) => ({
       id: p.user_id,
+      username: usernames.get(p.user_id),
       name: p.is_you ? 'You' : (p.full_name || 'Someone').split(' ')[0],
       avatar: avatarOf({ id: p.user_id, full_name: p.full_name ?? '', avatar_url: p.avatar_url }),
       hours: Math.round(Number(p.hours) * 60) / 60, // whole minutes, so equal times tie for the crown
@@ -2554,10 +2582,12 @@ export async function getGroupHistory(groupId: string, before?: string): Promise
     started_at: string; ended_at: string; paused_seconds: number; topics: Topic[] | null; timelapse: boolean; can_watch: boolean;
   };
   const rows = data as Row[];
+  const usernames = await usernamesById(rows.map((r) => r.user_id));
   const sessions = rows.map((r) => ({
     sessionId: r.session_id,
     person: {
       id: r.user_id,
+      username: usernames.get(r.user_id),
       name: r.user_id === me ? 'You' : r.full_name || 'Someone',
       avatar: avatarOf({ id: r.user_id, full_name: r.full_name ?? '', avatar_url: r.avatar_url }),
       isYou: r.user_id === me,
@@ -2582,7 +2612,7 @@ type GroupMessageRow = Omit<MessageRow, 'sender_id'> & {
 // sender: hinted, because the reactions table also links messages to people
 const GROUP_MESSAGE_COLUMNS =
   'id, sender_id, kind, body, gif, plan_id, session_id, created_at, unsent_at, ' +
-  'sender:profiles!group_messages_sender_id_fkey(id, full_name, avatar_url), ' +
+  'sender:profiles!group_messages_sender_id_fkey(id, full_name, avatar_url, username), ' +
   // reply_to_id itself names the link, so it's always the message this one answers ("group_messages!reply_to_id"
   // can be read the other way round, as the replies to this one: an empty list showed "Someone: Unsent message")
   'reply:reply_to_id(id, kind, body, unsent_at, sender_id, sender:profiles!group_messages_sender_id_fkey(full_name)), ' +
@@ -2604,7 +2634,7 @@ function toGroupMessage(row: GroupMessageRow, me: string): GroupMessage {
   return {
     ...toMessage({ ...row, sender_id: row.sender_id ?? '' }, me),
     sender: row.sender_id
-      ? { id: row.sender_id, name: row.sender_id === me ? 'You' : row.sender?.full_name || 'Someone', avatar: avatarOf(row.sender) }
+      ? { id: row.sender_id, username: row.sender?.username, name: row.sender_id === me ? 'You' : row.sender?.full_name || 'Someone', avatar: avatarOf(row.sender) }
       : null,
     replyTo: reply
       ? {
@@ -2835,6 +2865,7 @@ export async function getSharedTimelapseInfo(sessionId: string): Promise<SharedT
     frames: number | null;
   };
   const r = data as Row;
+  const usernames = await usernamesById([r.user_id]);
   const cover = r.frames
     ? (await signTimelapseLinks([`${r.user_id}/${r.session_id}/${String(Math.ceil(r.frames / 2)).padStart(4, '0')}.jpg`])).urls[0]
     : null;
@@ -2843,6 +2874,7 @@ export async function getSharedTimelapseInfo(sessionId: string): Promise<SharedT
     sessionId: r.session_id,
     author: {
       id: r.user_id,
+      username: usernames.get(r.user_id),
       name: r.user_id === me ? 'You' : r.full_name || 'Someone',
       avatar: avatarOf({ id: r.user_id, full_name: r.full_name ?? '', avatar_url: r.avatar_url }),
       isYou: r.user_id === me,

@@ -27,6 +27,7 @@ export default function MyQR() {
   const styles = useStyles();
   const { user } = useAuth();
   const me = useApi(() => getMyProfile(), [], 'my-profile');
+  const username = me.data?.username;
   const groups = useApi(getMyGroups, [], 'my-groups');
   const shareable = (groups.data ?? []).filter((g) => g.myStatus === 'member' && g.canInvite);
   const [showing, setShowing] = useState<string | null>(null); // a group's id; null = yours
@@ -51,10 +52,14 @@ export default function MyQR() {
 
       {group ? (
         <GroupCode group={group} />
-      ) : user && (
+      ) : me.error ? (
+        <ErrorMessage error={me.error} onRetry={me.reload} />
+      ) : !username || !user ? (
+        <ActivityIndicator color={colors.forest} />
+      ) : (
         <>
           <View style={styles.codeCard}>
-            <PersonLink person={{ id: user.id, name: me.data?.name || user.name, isYou: true }} style={styles.who}>
+            <PersonLink person={{ id: user.id, username, name: me.data?.name || user.name, isYou: true }} style={styles.who}>
               <ProfilePhoto url={me.data?.avatarUrl} size={44} />
               <View style={{ flexShrink: 1 }}>
                 <AppText weight="bold" size={20} numberOfLines={1}>
@@ -69,13 +74,13 @@ export default function MyQR() {
             </PersonLink>
             {/* always dark on white, so cameras read it in dark mode too */}
             <View style={styles.codeBox}>
-              <QRCode value={inviteLink(user.id)} size={220} color="#183C30" backgroundColor="#FFFFFF" />
+              <QRCode value={inviteLink(username)} size={220} color="#183C30" backgroundColor="#FFFFFF" />
             </View>
             <AppText size={14} color={colors.mutedStrong} style={{ textAlign: 'center' }}>
               Friends scan this with their phone’s camera to add you.
             </AppText>
           </View>
-          <Button outline title="Share invite link" icon="share-outline" onPress={() => shareInvite(user.id).catch(() => {})} />
+          <Button outline title="Share invite link" icon="share-outline" onPress={() => shareInvite(username).catch(() => {})} />
         </>
       )}
     </Screen>

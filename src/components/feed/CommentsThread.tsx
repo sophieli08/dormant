@@ -142,7 +142,7 @@ export function CommentsThread({ post, active, onChanged, header, highlight, scr
           else rows.current.delete(c.id);
         }}
         nativeID={`comment-${c.id}`} style={[styles.row, flash && c.id === highlight && styles.flash]}>
-        <PersonAvatar id={c.author.id} name={c.author.name} source={c.author.avatar} isYou={c.isYou} size={isReply ? 26 : 34} plain />
+        <PersonAvatar id={c.author.id} username={c.author.username} name={c.author.name} source={c.author.avatar} isYou={c.isYou} size={isReply ? 26 : 34} plain />
         <Pressable
           onLongPress={() => hold(c)}
           accessibilityHint={c.isYou ? 'Hold to delete' : c.canDelete ? 'Hold to delete or report' : 'Hold to report'}

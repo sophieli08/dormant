@@ -23,7 +23,7 @@ const GROUP_WITHIN = 5 * 60_000; // messages this close together, from the same 
 export const THEIR_AVATAR = 28; // their photo beside the last message of each of their groups
 const BUBBLE_RADIUS = 18;
 
-type Sender = { id: string; name: string; avatar?: ImageSourcePropType };
+type Sender = { id: string; username?: string | null; name: string; avatar?: ImageSourcePropType };
 type Sent = Pick<Message, 'fromMe' | 'kind' | 'at'> & { sender?: { id: string } | null };
 
 export const gap = (a: Pick<Message, 'at'>, b: Pick<Message, 'at'>) => new Date(b.at).getTime() - new Date(a.at).getTime();
@@ -124,7 +124,7 @@ export function Bubble({ message: m, sender, showName = false, group = false, jo
       >
         {!m.fromMe && (
           <View style={{ width: THEIR_AVATAR, alignSelf: 'flex-end' }}>
-            {!joinsAfter && sender?.avatar && <PersonAvatar id={sender.id} source={sender.avatar} name={sender.name} size={THEIR_AVATAR} />}
+            {!joinsAfter && sender?.avatar && <PersonAvatar id={sender.id} username={sender.username} source={sender.avatar} name={sender.name} size={THEIR_AVATAR} />}
           </View>
         )}
         <View style={{ flexShrink: 1, alignItems: m.fromMe ? 'flex-end' : 'flex-start', marginLeft: m.fromMe ? 0 : 4 }}>

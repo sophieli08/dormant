@@ -81,7 +81,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
     <View style={styles.card}>
       {post.author.isYou ? (
         <View style={styles.header}>
-          <PersonAvatar id={post.author.id} name={post.author.name} source={post.author.avatar} size={40} isYou plain />
+          <PersonAvatar id={post.author.id} username={post.author.username} name={post.author.name} source={post.author.avatar} size={40} isYou plain />
           <Pressable
             onPress={() => router.push({ pathname: '/session-detail/[id]', params: { id: s.id } })}
             accessibilityRole="button"
@@ -100,7 +100,7 @@ export function PostCard({ post, localTimelapse, feedActive, commentsBelow }: { 
         </View>
       ) : (
         <View style={styles.header}>
-          <PersonAvatar id={post.author.id} source={post.author.avatar} name={post.author.name} size={40} />
+          <PersonAvatar id={post.author.id} username={post.author.username} source={post.author.avatar} name={post.author.name} size={40} />
           <View style={styles.metadata}>
             <PersonName person={post.author} weight="bold" size={16} numberOfLines={1} />
             <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>

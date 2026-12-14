@@ -183,7 +183,7 @@ function WhoReactedSheet({ visible, list, onClose }: { visible: boolean; list: P
           <Fragment key={person.userId}>
             {i > 0 && <View style={styles.divider} />}
             <View style={styles.person}>
-              <PersonAvatar id={person.userId} name={person.name} source={person.avatar} isYou={person.isYou} size={36} plain />
+              <PersonAvatar id={person.userId} username={person.username} name={person.name} source={person.avatar} isYou={person.isYou} size={36} plain />
               <AppText weight="semibold" size={16} style={{ flex: 1 }} numberOfLines={1}>
                 {person.name}
               </AppText>

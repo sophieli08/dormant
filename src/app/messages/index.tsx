@@ -206,7 +206,7 @@ function ChatRow({ chat: c }: { chat: Conversation }) {
   return (
     <View style={styles.row}>
       {/* the photo opens their profile; the rest of the row opens the chat */}
-      <PersonAvatar id={c.friend.id} source={c.friend.avatar} name={c.friend.name} size={56} />
+      <PersonAvatar id={c.friend.id} username={c.friend.username} source={c.friend.avatar} name={c.friend.name} size={56} />
       <Pressable
         onPress={() => openChat(c.friend.id)}
         accessibilityRole="button"

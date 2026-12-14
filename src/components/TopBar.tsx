@@ -10,6 +10,7 @@ import { useLiveMessages } from '@/lib/live';
 import { useApi } from '@/lib/useApi';
 import { Link, router, usePathname } from 'expo-router';
 import { useWatchNotifications } from '@/lib/notifications';
+import { usernameHref } from '@/lib/profileLink';
 import { useAuth } from '@/lib/auth';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
@@ -86,7 +87,7 @@ export function TopBar() {
         <View style={styles.buttons}>
           <NotificationsButton size={44} />
           <MessagesButton unread={unread.data ?? 0} size={44} />
-          <GlassButton onPress={() => router.navigate('/profile')} label="Your profile" size={46}>
+          <GlassButton onPress={() => router.navigate(profile.data?.username ? usernameHref(profile.data.username) : '/profile')} label="Your profile" size={46}>
             <ProfilePhoto url={profile.data?.avatarUrl} size={38} />
           </GlassButton>
         </View>

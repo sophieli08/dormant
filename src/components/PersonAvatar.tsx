@@ -12,6 +12,7 @@ type Props = {
   id: string;
   source: ImageSourcePropType;
   name: string;
+  username?: string | null;
   size?: number; // the whole thing, glass ring included (same footprint as a plain Avatar of this size)
   online?: boolean; // green dot = studying right now
   isYou?: boolean;
@@ -22,13 +23,13 @@ type Props = {
 };
 
 // Someone's photo in a ring of liquid glass, like your own photo on Home: the glass says "tap me".
-// Opens their profile (their Week / Month / All and recent sessions, person/[id].tsx).
-export function PersonAvatar({ id, source, name, size = 44, online = false, isYou = false, plain = false, onOpen, onPress, label }: Props) {
+// Opens their profile (their Week / Month / All and recent sessions).
+export function PersonAvatar({ id, source, name, username, size = 44, online = false, isYou = false, plain = false, onOpen, onPress, label }: Props) {
   const colors = useColors();
   const ring = Math.max(3, Math.round(size * 0.09)); // glass showing around the photo
   const photo = size - ring * 2;
   const dot = Math.round(size * 0.24);
-  const person = { id, name, isYou };
+  const person = { id, name, username, isYou };
   const recording = useRecording(); // a timelapse is recording: stay on the timer
 
   if (plain) {

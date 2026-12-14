@@ -32,6 +32,7 @@ import {
 import { updateSettings, useSettings } from '@/lib/settings';
 import { useApi } from '@/lib/useApi';
 import { useUsernameCheck } from '@/lib/useUsernameCheck';
+import { usernameHref } from '@/lib/profileLink';
 import { cleanUsername } from '@/lib/validation';
 import type { Profile, ProfileSettings } from '@/types';
 import { formatHours } from '@/lib/format';
@@ -149,13 +150,14 @@ export default function ProfileScreen() {
     setSavingName(true);
     setNameError(undefined);
     await attempt(async () => {
-      if (usernameChanged) {
-        const username = await updateMyUsername(usernameDraft);
-        setChanges((c) => ({ ...c, username }));
-      }
       if (nameChanged) {
         const name = await updateMyName(nameDraft);
         setChanges((c) => ({ ...c, name }));
+      }
+      if (usernameChanged) {
+        const username = await updateMyUsername(usernameDraft);
+        setChanges((c) => ({ ...c, username }));
+        router.replace(usernameHref(username));
       }
       setEditingName(false);
     }, (e) => {

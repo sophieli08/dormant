@@ -43,7 +43,7 @@ export function GroupPostCard({ sessionId }: { sessionId: string | null }) {
   return (
     <Squishy onPress={open} squish={0.97} accessibilityRole="button" accessibilityLabel={`${p.author.name}’s timelapse at ${p.spot}. Watch it.`} style={styles.card}>
       <View style={styles.author}>
-        <PersonAvatar id={p.author.id} name={p.author.name} source={p.author.avatar} size={28} isYou={p.author.isYou} plain />
+        <PersonAvatar id={p.author.id} username={p.author.username} name={p.author.name} source={p.author.avatar} size={28} isYou={p.author.isYou} plain />
         <AppText weight="semibold" size={14} numberOfLines={1} style={{ flex: 1 }}>
           {p.author.name}
         </AppText>

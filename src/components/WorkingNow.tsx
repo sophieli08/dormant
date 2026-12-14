@@ -79,7 +79,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 7, paddingRight: 12 }}>
           <View style={{ flexDirection: 'row' }}>
             {list.slice(0, 3).map((f) => (
-              <PersonAvatar key={f.id} id={f.id} source={f.avatar} name={f.name} size={26} plain onOpen={onOpenProfile} />
+              <PersonAvatar key={f.id} id={f.id} username={f.username} source={f.avatar} name={f.name} size={26} plain onOpen={onOpenProfile} />
             ))}
           </View>
           <Squishy
@@ -111,7 +111,7 @@ export function WorkingNow({ onCamera = false, onOpenProfile }: Props) {
             {list.map((f) => (
               <View key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 {open ? (
-                  <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={36} onOpen={onOpenProfile} plain={onCamera} />
+                  <PersonAvatar id={f.id} username={f.username} source={f.avatar} name={f.name} size={36} onOpen={onOpenProfile} plain={onCamera} />
                 ) : (
                   <Avatar source={f.avatar} size={36} name={f.name} id={f.id} />
                 )}

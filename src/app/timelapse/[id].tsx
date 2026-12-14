@@ -37,7 +37,7 @@ export default function WatchTimelapse() {
         <Heading mobileSize={28}>
           {s?.userId && name ? (
             <>
-              <PersonName person={{ id: s.userId, name, isYou: s.userId === user?.id }} weight="bold" size={desktop ? desktopLayout.heading : 28}>
+              <PersonName person={{ id: s.userId, username: s.username, name, isYou: s.userId === user?.id }} weight="bold" size={desktop ? desktopLayout.heading : 28}>
                 {s.userId === user?.id ? 'Your' : `${name.split(' ')[0]}’s`}
               </PersonName>{' timelapse'}
             </>
@@ -45,7 +45,7 @@ export default function WatchTimelapse() {
         </Heading>
         {s?.userId && !name && (
           <PersonName
-            person={{ id: s.userId, name: s.userId === user?.id ? 'You' : 'the session owner', isYou: s.userId === user?.id }}
+            person={{ id: s.userId, username: s.username, name: s.userId === user?.id ? 'You' : 'the session owner', isYou: s.userId === user?.id }}
             size={14}
             weight="semibold"
           >

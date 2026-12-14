@@ -91,7 +91,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 ### Friends (`src/app/(tabs)/friends.tsx`)
 - **Studying now, friend activity, and the week's leaderboard.** The leaderboard shows the top 5 on the tab and opens in full (`leaderboard.tsx`). #1 wears a crown.
   - **Friend activity** (`getFriendActivity`): one row per finished session. Two friends share a row ("bryan & Evan completed a study session") only when one tagged the other on sessions at the same time. Being at the same spot at the same time isn't enough, so nobody is guessed to have studied together A shared row gives each person's own time ("Ryan 3 hr · Carol 2 hr", or "2 hr each") and a Watch button for each timelapse ("Watch Ryan's", "Watch Carol's"). Before Dec 5 it merged anyone at the same spot, and showed only the first person's time and timelapse.
-- **Add friends** (`add-friends.tsx`): search by username, requests in and out, your QR code (`my-qr.tsx`) and invite link (`add-friend/[id].tsx`).
+- **Add friends** (`add-friends.tsx`): search by username, requests in and out, your QR code (`my-qr.tsx`) and invite link (`/profile/username`).
   - **People at Penn:** everyone on dormant is at Penn, so below your friends (folded to 5, "See all N") is everyone you could add, to scroll through like Instagram's suggestions. People you share the most friends with come first ("Friends with Bryan & Evan"), then by name, 30 at a time. The next page loads as you near the end. Tapping Add turns the button into Requested in place, and paging accounts for that, so nobody is skipped. The team (`amDeveloper`) doesn't see it: they're friends with everyone automatically, so it would always be empty.
 
 ### Groups (`src/app/group/[id].tsx`, `src/components/groups/`)
@@ -108,7 +108,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **Group invites in Messages** too, above the chats, with Join / Decline (joining opens the chat).
 - **Live for everyone in the group** (`src/lib/groupLive.ts`): sessions starting and ending, and "Seen by", arrive over the group's own channel, not only for friends.
 
-### A friend's profile (`src/app/person/[id].tsx`)
+### A friend's profile (`src/app/profile/[username].tsx`)
 - Tap any friend's photo or name anywhere in the app to open it.
 - It shows their own Week / Month / All time, hours by topic, mutual friends, and whether they're studying now.
 - Their sessions are a feed, the same cards as your own Sessions feed: timelapses that play (with reactions and comments) and the sessions without one, newest first, with Show more (`FeedSection` with `userId`, `getFeed(…, userId)`).
@@ -120,7 +120,7 @@ Design: [Figma: Spark Final Project](https://www.figma.com/design/8wCWWuTEAoTrIy
 - **A chat** looks like iMessage: bubbles with tails, GIFs from GIPHY, old plan invites as plain lines, cards for timelapses you were tagged in ("Alex tagged you in their timelapse": the cover, spot and who was there; tap to open the post, `TaggedPostCard.tsx`), "typing…", "Seen", unsend and delete-for-me.
 - **The keyboard** stays up after you send.
 
-### Profile (`src/app/profile.tsx`)
+### Profile (`src/components/profile/MyProfile.tsx`)
 - **You:** photo (drag and zoom in a circle before saving), name and username.
 - **Your stats.**
 - **Settings:**

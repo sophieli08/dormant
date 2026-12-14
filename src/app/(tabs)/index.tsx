@@ -23,6 +23,7 @@ import { Squishy } from '@/components/Squishy';
 import { StatCard } from '@/components/StatCard';
 import { BRYAN_ACCOUNT_ID, desktopLayout, makeStyles, screenPadding, size, spacing, useColors } from '@/constants/theme';
 import { freeUpPostedTimelapses, getActiveSession, getFriendsStudying, getHomeStats, getMyProfile, getSpots, getUnreadChats } from '@/lib/api';
+import { usernameHref } from '@/lib/profileLink';
 import { useAuth } from '@/lib/auth';
 import { greeting } from '@/lib/daytime';
 import { formatHours } from '@/lib/format';
@@ -158,7 +159,7 @@ export default function Home() {
           <NotificationsButton size={52} />
           <MessagesButton unread={unread.data ?? 0} size={52} />
           {/* your photo in a ring of liquid glass: squishes when tapped */}
-          <GlassButton onPress={() => router.push('/profile')} label="Your profile" size={58}>
+          <GlassButton onPress={() => router.push(profile.data?.username ? usernameHref(profile.data.username) : '/profile')} label="Your profile" size={58}>
             <ProfilePhoto url={profile.data?.avatarUrl} size={48} />
           </GlassButton>
         </View>
@@ -247,7 +248,7 @@ export default function Home() {
               <View style={styles.friendsRow}>
                 {friends.data?.slice(0, MAX_AVATARS).map((f) => (
                   <View key={f.id} style={{ width: avatarSize, alignItems: 'center', gap: 4 }}>
-                    <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={avatarSize} online />
+                    <PersonAvatar id={f.id} username={f.username} source={f.avatar} name={f.name} size={avatarSize} online />
                     <AppText size={12} color={colors.mutedStrong} numberOfLines={1} style={{ maxWidth: avatarSize + 6 }}>
                       {f.name.split(' ')[0] || 'A friend'}
                     </AppText>

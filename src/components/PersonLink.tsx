@@ -1,14 +1,16 @@
 import { AppText } from '@/components/AppText';
 import { DevBadge } from '@/components/DevBadge';
+import { usernameHref } from '@/lib/profileLink';
 import { useRecording } from '@/lib/recording';
 import { Link, type Href } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-type Person = { id: string; name: string; isYou?: boolean };
+type Person = { id: string; name: string; username?: string | null; isYou?: boolean };
 type ProfileLinkProps = { person: Person; onOpen?: () => void };
 
-export function profileHref({ id, isYou }: Pick<Person, 'id' | 'isYou'>): Href {
+export function profileHref({ id, username, isYou }: Pick<Person, 'id' | 'username' | 'isYou'>): Href {
+  if (username) return usernameHref(username);
   return isYou ? '/profile' : { pathname: '/person/[id]', params: { id } };
 }
 

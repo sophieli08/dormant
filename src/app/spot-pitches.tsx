@@ -138,7 +138,7 @@ function PitchCard({ pitch, onDone }: { pitch: SpotPitch; onDone: () => void }) 
   return (
     <View style={styles.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <PersonAvatar id={pitch.by.id} name={pitch.by.name} source={pitch.by.avatar} size={36} plain />
+        <PersonAvatar id={pitch.by.id} username={pitch.by.username} name={pitch.by.name} source={pitch.by.avatar} size={36} plain />
         <View style={{ flex: 1, minWidth: 0 }}>
           <AppText weight="semibold" size={17} numberOfLines={1}>
             {pitch.name}

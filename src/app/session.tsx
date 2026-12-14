@@ -548,7 +548,7 @@ function HereCard({ friends, total, placeName }: { friends: Friend[]; total: num
         >
           {shown.map((f, i) => (
             <View key={f.id} style={[styles.faceSmall, { left: i * 22, zIndex: 2 - i }]}>
-              <PersonAvatar id={f.id} name={f.name} source={f.avatar} size={26} plain />
+              <PersonAvatar id={f.id} username={f.username} name={f.name} source={f.avatar} size={26} plain />
             </View>
           ))}
         </View>

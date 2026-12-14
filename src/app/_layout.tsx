@@ -24,6 +24,7 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { useFonts } from 'expo-font';
+import * as Linking from 'expo-linking';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -35,7 +36,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     // the iOS app's saved small things (storageShim.native.ts) load with the settings
-    Promise.all([loadSettings(), hydrateStorage()]).finally(() => setSettingsReady(true));
+    Promise.all([loadSettings(), hydrateStorage(), Linking.getInitialURL().catch(() => null)])
+      .then(([, , url]) => rememberProfileOrInvite(url))
+      .finally(() => setSettingsReady(true));
   }, []);
 
   useEffect(() => {
@@ -160,12 +163,16 @@ const AFTER_LOGIN = 'dormant.afterLogin';
 const AFTER_LOGIN_FOR_MS = 24 * 60 * 60 * 1000; // a link from yesterday shouldn't pop up next week
 watchKeyboard(); // iPhone: the page fits above the on-screen keyboard (keyboard.ts)
 
-// (The iOS app opens links with Expo Router's deep linking instead; there's no page address to read.)
-if (Platform.OS === 'web' && typeof window !== 'undefined' && /^\/(join|add-friend)\/[^/]+\/?$/.test(window.location.pathname)) {
+function rememberProfileOrInvite(url: string | null) {
+  if (!url) return;
   try {
-    localStorage.setItem(AFTER_LOGIN, JSON.stringify({ path: window.location.pathname, at: Date.now() }));
+    const path = new URL(url).pathname;
+    if (/^\/(join|add-friend|profile|person)\/[^/]+\/?$/.test(path)) {
+      localStorage.setItem(AFTER_LOGIN, JSON.stringify({ path, at: Date.now() }));
+    }
   } catch {}
 }
+
 function takeAfterLogin(): string | null {
   try {
     const saved = JSON.parse(localStorage.getItem(AFTER_LOGIN) ?? 'null') as { path: string; at: number } | null;
@@ -196,6 +203,11 @@ function RootStack() {
 
   // logged in (with a username): go where the invite link pointed, if you came from one
   const pathname = usePathname();
+  useEffect(() => {
+    if (user) return;
+    const links = Linking.addEventListener('url', ({ url }) => rememberProfileOrInvite(url));
+    return () => links.remove();
+  }, [user]);
   const ready = !!user && !!profile.data?.username;
   useEffect(() => {
     if (!ready) return;
@@ -262,7 +274,8 @@ function RootStack() {
           <Stack.Screen name="lock-in" />
           <Stack.Screen name="session" options={{ gestureEnabled: false }} />
           <Stack.Screen name="session-detail/[id]" />
-          <Stack.Screen name="profile" />
+          <Stack.Screen name="profile/index" />
+          <Stack.Screen name="profile/[username]" />
           <Stack.Screen name="add-friends" />
           <Stack.Screen name="session-history" />
           <Stack.Screen name="leaderboard" />

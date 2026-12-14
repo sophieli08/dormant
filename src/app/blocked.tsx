@@ -66,7 +66,7 @@ export default function Blocked() {
         <View style={styles.card}>
           {blocked.data.map((p, i) => (
             <View key={p.id} style={[styles.row, i > 0 && styles.divider]}>
-              <PersonAvatar id={p.id} name={p.name} source={p.avatar} size={40} plain />
+              <PersonAvatar id={p.id} username={p.username} name={p.name} source={p.avatar} size={40} plain />
               <View style={{ flex: 1 }}>
                 <AppText weight="semibold" size={16} numberOfLines={1}>{p.name}</AppText>
                 {p.username && <AppText size={13} color={colors.mutedStrong}>@{p.username}</AppText>}

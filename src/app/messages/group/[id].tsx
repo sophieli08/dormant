@@ -320,7 +320,7 @@ export default function GroupChat() {
           )}
           {typers.length > 0 && (
             <View style={styles.typingRow}>
-              {firstTyper ? <PersonAvatar id={firstTyper.id} source={firstTyper.avatar} name={firstTyper.name} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
+              {firstTyper ? <PersonAvatar id={firstTyper.id} username={firstTyper.username} source={firstTyper.avatar} name={firstTyper.name} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
               <TypingDots label={`${listNames(typingNames)} ${typingNames.length === 1 ? 'is' : 'are'} typing`} />
             </View>
           )}

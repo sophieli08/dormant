@@ -21,7 +21,7 @@ export function MutualFriends({ friends }: { friends: Friend[] | null | undefine
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
         {friends.map((f) => (
           <View key={f.id} style={styles.person}>
-            <PersonAvatar id={f.id} source={f.avatar} name={f.name} size={56} />
+            <PersonAvatar id={f.id} username={f.username} source={f.avatar} name={f.name} size={56} />
             <PersonName person={f} size={12} numberOfLines={1} style={styles.name}>
               {f.name.split(' ')[0]}
             </PersonName>

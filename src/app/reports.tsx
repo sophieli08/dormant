@@ -85,9 +85,9 @@ export default function Reports() {
             </AppText>
             {r.reported && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <PersonAvatar id={r.reported.id} name={r.reported.name} source={r.reported.avatar} size={36} plain />
+                <PersonAvatar id={r.reported.id} username={r.reported.username} name={r.reported.name} source={r.reported.avatar} size={36} plain />
                 <View style={{ flex: 1 }}>
-                  <PersonName person={{ id: r.reported.id, name: r.reported.name, isYou: false }} weight="bold" size={16} />
+                  <PersonName person={r.reported} weight="bold" size={16} />
                   {r.reported.username && <AppText size={13} color={colors.mutedStrong}>@{r.reported.username}</AppText>}
                 </View>
               </View>

@@ -71,7 +71,7 @@ export function Faces({ mates }: { mates: SessionMate[] }) {
     <View style={{ width: 30 + 18 * (shown.length - 1), height: 34 }}>
       {shown.map((m, i) => (
         <View key={m.id} style={[styles.face, { left: i * 18, zIndex: 3 - i }]}>
-          <PersonAvatar id={m.id} name={m.name} source={m.avatar} size={26} plain />
+          <PersonAvatar id={m.id} username={m.username} name={m.name} source={m.avatar} size={26} plain />
         </View>
       ))}
     </View>

@@ -49,6 +49,7 @@ export type StudyMode = 'open' | 'focus';
 export type StudySession = {
   id: string;
   userId: string;
+  username?: string | null;
   spot: Pick<Spot, 'id' | 'name' | 'image' | 'isDorm'> & { isPublic: boolean } & Partial<Pick<Spot, 'latitude' | 'longitude'>>; // where it is: ends it when you leave (StillStudying.tsx)
   topics: Topic[];              // what you worked on (your own reusable labels); [] = none picked
   stops?: SessionStop[];        // moved during the session: each place, in order ([] or missing = all at spot)
@@ -71,7 +72,7 @@ export type StudySession = {
 export type SessionStop = { spotId: string; name: string; studiedFrom: number };
 
 // A friend tagged on a session: you were working together (20261204000055_studying_together.sql)
-export type SessionMate = { id: string; name: string; avatar: ImageSourcePropType; isYou?: boolean };
+export type SessionMate = { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; isYou?: boolean };
 
 // One of your topics: a reusable label for what you work on ("CIS 1200", "Lunch", "Dormant")
 export type Topic = { id: string; name: string; color: string };
@@ -116,7 +117,7 @@ export type AllTimeSummary = {
 export type FriendActivity = {
   id: string;                   // the session's id
   // 1 person, or 2 who tagged each other: each with their own session, time and timelapse
-  people: { id: string; name: string; avatar: ImageSourcePropType; sessionId: string; duration: string; timelapse: boolean }[];
+  people: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; sessionId: string; duration: string; timelapse: boolean }[];
   timelapse: boolean;           // any of them shared a timelapse of it
   action: string;               // "completed a study session"
   detail: string;               // "3h 10m @ Biotech Commons · Designing Dormant", "Ryan 3h · Carol 2h @ …"
@@ -145,6 +146,7 @@ export type ProfileStats = { totalHours: number; streakDays: number; friends: nu
 
 export type LeaderboardEntry = {
   id: string;
+  username?: string | null;
   name: string;                 // first name, or "You"
   avatar: ImageSourcePropType;
   hours: number;                // study hours this week
@@ -185,7 +187,7 @@ export type FriendRequest = {
 // A finished session in the friends' feed or your Sessions feed.
 export type FeedPost = {
   session: StudySession;
-  author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  author: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; isYou: boolean };
   cover: string | null;         // a photo from the middle of the timelapse (a link that works for an hour)
   video: string | null;         // the shared timelapse video, if it's one (a link that works for an hour)
   linksUntil: number;           // when cover and video links stop working (ms): load fresh ones after
@@ -197,7 +199,7 @@ export type FeedPost = {
 
 export type PostComment = {
   id: string;
-  author: { id: string; name: string; avatar: ImageSourcePropType };
+  author: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType };
   body: string;
   ago: string;                  // "20m"
   isYou: boolean;
@@ -210,7 +212,7 @@ export type PostComment = {
 };
 
 // An emoji someone put on a timelapse post (Slack-style: several each, one of every kind; double tap = ❤️)
-export type PostReaction = { userId: string; name: string; avatar: ImageSourcePropType; emoji: string; isYou: boolean };
+export type PostReaction = { userId: string; username?: string | null; name: string; avatar: ImageSourcePropType; emoji: string; isYou: boolean };
 
 // The Notifications page (the bell on Home)
 export type NotificationKind =
@@ -233,7 +235,7 @@ export type Notification = {
   kind: NotificationKind;
   sessionId: string | null;     // the post it's about (null for friend requests)
   commentId: string | null;
-  author: { id: string; name: string; avatar: ImageSourcePropType }; // who did it
+  author: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType }; // who did it
   body: string | null;          // the comment (theirs, or yours they liked)
   emoji: string | null;         // reactions
   ago: string;                  // "20m ago"
@@ -317,12 +319,12 @@ export type Group = {
 };
 
 // Someone in the group studying right now
-export type GroupStudying = { id: string; name: string; avatar: ImageSourcePropType; spot: string; spotId: string; minutes: number; isYou: boolean };
+export type GroupStudying = { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; spot: string; spotId: string; minutes: number; isYou: boolean };
 
 // One finished session in a group's history
 export type GroupSession = {
   sessionId: string;
-  person: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  person: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; isYou: boolean };
   spot: string;
   duration: string;              // "1h 20m"
   topics: Topic[];
@@ -350,7 +352,7 @@ export type MessageReaction = { userId: string; name: string; emoji: string; isY
 // A timelapse you can watch: yours, a friend's, or one shared into one of your groups
 export type SharedTimelapse = {
   sessionId: string;
-  author: { id: string; name: string; avatar: ImageSourcePropType; isYou: boolean };
+  author: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; isYou: boolean };
   spot: string;
   duration: string;
   startedAt: string;
@@ -362,7 +364,7 @@ export type SharedTimelapse = {
 // A group chat message: who sent it, for the name and photo beside theirs
 // (null sender: Monday's recap), what it replies to, and its reactions.
 export type GroupMessage = Message & {
-  sender: { id: string; name: string; avatar: ImageSourcePropType } | null;
+  sender: { id: string; username?: string | null; name: string; avatar: ImageSourcePropType } | null;
   replyTo: { id: string; senderName: string; preview: string } | null;
   reactions: MessageReaction[];
 };

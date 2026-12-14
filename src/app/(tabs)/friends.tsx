@@ -298,7 +298,7 @@ function FriendRow({ friend }: { friend: Friend }) {
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <PersonAvatar id={friend.id} source={friend.avatar} name={friend.name} size={44} />
+      <PersonAvatar id={friend.id} username={friend.username} source={friend.avatar} name={friend.name} size={44} />
       <View style={{ flex: 1 }}>
         <PersonName person={friend} weight="bold" size={16} numberOfLines={1} />
         <FriendSpotLink friend={friend} size={13} color={colors.mutedStrong} numberOfLines={1} />
@@ -317,7 +317,7 @@ function ActivityRow({ item }: { item: FriendActivity }) {
   const styles = useStyles();
   return (
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
-      <PersonAvatar id={item.people[0].id} source={item.people[0].avatar} name={item.people[0].name} size={40} />
+      <PersonAvatar id={item.people[0].id} username={item.people[0].username} source={item.people[0].avatar} name={item.people[0].name} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText size={14}>
           {item.people.map((person, i) => (

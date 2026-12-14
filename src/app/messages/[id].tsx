@@ -173,11 +173,11 @@ export default function Chat() {
       <View style={styles.header}>
         <BackButton fallback="/messages" />
         {person.data && (
-          <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={40} />
+          <PersonAvatar id={id} username={person.data.username} source={person.data.avatar} name={person.data.name} size={40} />
         )}
         {person.data && (
           <Pressable
-            onPress={() => openProfile(id)}
+            onPress={() => openProfile(id, person.data?.username)}
             accessibilityRole="link"
             accessibilityLabel={`Open ${person.data.name}’s profile`}
             style={({ pressed }) => [styles.headerPerson, pressed && { opacity: 0.6 }]}
@@ -245,7 +245,7 @@ export default function Chat() {
                   {showTime && <TimePill at={m.at} />}
                   <Bubble
                     message={m}
-                    sender={person.data ? { id, name: person.data.name, avatar: person.data.avatar } : undefined}
+                    sender={person.data}
                     joinsBefore={joinsBefore}
                     joinsAfter={joinsAfter || (!m.fromMe && !after && theyreTyping)}
                     slideIn={knownIds !== null && !knownIds.has(m.id)}
@@ -266,7 +266,7 @@ export default function Chat() {
         )}
         {theyreTyping && (
           <View style={styles.typingRow}>
-            {person.data ? <PersonAvatar id={id} source={person.data.avatar} name={person.data.name} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
+            {person.data ? <PersonAvatar id={id} username={person.data.username} source={person.data.avatar} name={person.data.name} size={THEIR_AVATAR} /> : <View style={{ width: THEIR_AVATAR }} />}
             <TypingDots label={`${first || 'They'} is typing`} />
           </View>
         )}
@@ -314,7 +314,7 @@ export default function Chat() {
   );
 }
 
-const openProfile = (id: string) => router.push(profileHref({ id, isYou: false }));
+const openProfile = (id: string, username?: string | null) => router.push(profileHref({ id, username }));
 
 // The top of the chat: who it's with, big, and a way to their profile. In a new chat it's all there is.
 function ChatIntro({ id, name, username, avatar }: { id: string; name: string; username: string | null; avatar: ImageSourcePropType }) {
@@ -322,7 +322,7 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
   const styles = useChatStyles();
   return (
     <View style={styles.intro}>
-      <PersonAvatar id={id} source={avatar} name={name} size={96} />
+      <PersonAvatar id={id} username={username} source={avatar} name={name} size={96} />
       <AppText weight="bold" size={20} style={{ marginTop: 10, textAlign: 'center' }}>
         {name}
         <DevBadge id={id} size={18} />
@@ -332,7 +332,7 @@ function ChatIntro({ id, name, username, avatar }: { id: string; name: string; u
           @{username} · Friends on dormant
         </AppText>
       )}
-      <Squishy onPress={() => openProfile(id)} squish={0.94} accessibilityRole="link" accessibilityLabel={`View ${name}’s profile`} style={styles.viewProfile}>
+      <Squishy onPress={() => openProfile(id, username)} squish={0.94} accessibilityRole="link" accessibilityLabel={`View ${name}’s profile`} style={styles.viewProfile}>
         <AppText weight="semibold" size={14}>
           View profile
         </AppText>

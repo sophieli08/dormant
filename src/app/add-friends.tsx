@@ -24,7 +24,6 @@ import {
   searchUsers,
   sendFriendRequest,
 } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { shareInvite } from '@/lib/invite';
 import { useApi } from '@/lib/useApi';
@@ -37,7 +36,7 @@ import { ActivityIndicator, ImageSourcePropType, Pressable, TextInput, View } fr
 import { attempt as attemptTo } from '@/lib/attempt'; // `attempt` here is the retry count
 
 // One row: a search result, a request, or a friend
-type Person = { id: string; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
+type Person = { id: string; username?: string | null; name: string; avatar: ImageSourcePropType; detail: string; status: FriendStatus };
 
 const CARD_RADIUS = 20;
 const FRIENDS_SHOWN = 5; // "Your friends" starts folded, so People at your school is close
@@ -80,6 +79,7 @@ export default function AddFriends() {
     (await getFriends()).map((f) => ({
       id: f.id,
       name: f.name,
+      username: f.username,
       avatar: f.avatar,
       status: 'friends',
       detail: [at(f.username), f.studyingAt ? `studying at ${f.studyingAt}` : ''].filter(Boolean).join(' · '),
@@ -93,13 +93,16 @@ export default function AddFriends() {
   const me = useApi(() => getMyProfile()); // to ask for a username if you don't have one
   const [busyId, setBusyId] = useState<string>(); // the row whose button is working
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const { user } = useAuth();
 
   async function invite() {
-    if (!user) return;
     setActionError(undefined);
     await attemptTo(async () => {
-      await shareInvite(user.id);
+      const username = me.data?.username ?? (await getMyProfile()).username;
+      if (!username) {
+        setActionError(new Error('Pick a username to share your profile.'));
+        return;
+      }
+      await shareInvite(username);
     }, () => {
       setActionError(new Error('Couldn’t open sharing. Try again.'));
     });
@@ -413,7 +416,7 @@ function PeopleList({ people, actions }: { people: Person[]; actions: (p: Person
       {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
       <View style={styles.row}>
         {/* tap the photo to see their page (their profile if you're friends, otherwise Add friend) */}
-        <PersonAvatar id={p.id} source={p.avatar} name={p.name} size={44} />
+        <PersonAvatar id={p.id} username={p.username} source={p.avatar} name={p.name} size={44} />
         <View style={{ flex: 1 }}>
           <PersonName person={p} weight="bold" size={16} numberOfLines={1} />
           {!!p.detail && (

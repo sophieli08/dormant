@@ -485,7 +485,7 @@ export default function GroupPage() {
                 <Fragment key={s.id}>
                   {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
                   <View style={styles.row}>
-                    <PersonAvatar id={s.id} source={s.avatar} name={s.name} size={44} isYou={s.isYou} online />
+                    <PersonAvatar id={s.id} username={s.username} source={s.avatar} name={s.name} size={44} isYou={s.isYou} online />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <PersonName person={s} weight="bold" size={16} numberOfLines={1} />
                       <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
@@ -531,7 +531,7 @@ export default function GroupPage() {
                 <Fragment key={m.id}>
                   {i > 0 && <View style={[styles.divider, { marginLeft: 58 }]} />}
                   <View style={styles.row}>
-                    <PersonAvatar id={m.id} source={m.avatar} name={m.name} size={44} />
+                    <PersonAvatar id={m.id} username={m.username} source={m.avatar} name={m.name} size={44} />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <PersonName person={m} weight="bold" size={16} numberOfLines={1} />
                       <AppText size={13} color={colors.mutedStrong} numberOfLines={1}>
@@ -755,7 +755,7 @@ function HistoryRow({ session: s }: { session: GroupSession }) {
   const first = s.person.isYou ? 'You' : s.person.name.split(' ')[0];
   return (
     <View style={[styles.row, { alignItems: 'flex-start' }]}>
-      <PersonAvatar id={s.person.id} source={s.person.avatar} name={s.person.name} size={40} isYou={s.person.isYou} />
+      <PersonAvatar id={s.person.id} username={s.person.username} source={s.person.avatar} name={s.person.name} size={40} isYou={s.person.isYou} />
       <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
         <AppText size={14}>
           <PersonName person={s.person} weight="bold" size={14}>{first}</PersonName> studied{' '}
@@ -816,7 +816,7 @@ function MemberRow({ person: m, canAddFriend, onFriend, onMore, onRemove }: Memb
 
   return (
     <View style={[styles.row, m.status === 'invited' && { opacity: 0.7 }]}>
-      <PersonAvatar id={m.id} source={m.avatar} name={m.name} size={44} isYou={m.isYou} />
+      <PersonAvatar id={m.id} username={m.username} source={m.avatar} name={m.name} size={44} isYou={m.isYou} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <PersonName person={m} weight="bold" size={16} numberOfLines={1} />
         {!!sub && (

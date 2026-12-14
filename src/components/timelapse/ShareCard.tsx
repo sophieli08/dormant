@@ -297,7 +297,7 @@ function SendToFriendsSheet({ sessionId, visible, onClose }: { sessionId: string
                   style={({ pressed }) => [styles.friendRow, pressed && { opacity: 0.6 }]}
                 >
                   <View pointerEvents="none">
-                    <PersonAvatar id={f.id} name={f.name} source={f.avatar} size={44} plain />
+                    <PersonAvatar id={f.id} username={f.username} name={f.name} source={f.avatar} size={44} plain />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <AppText weight="semibold" size={16} numberOfLines={1}>{f.name}</AppText>

@@ -63,7 +63,7 @@ export function NotificationRow({ note }: { note: Notification }) {
       return;
     }
     if (isFriendNote(note) || !note.sessionId) {
-      router.push(profileHref({ id: note.author.id, isYou: false }));
+      router.push(profileHref(note.author));
       return;
     }
     const params = note.commentId ? { id: note.sessionId, comment: note.commentId } : { id: note.sessionId };
@@ -146,7 +146,7 @@ export function NotificationRow({ note }: { note: Notification }) {
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
     >
       <View>
-        <PersonAvatar id={note.author.id} source={note.author.avatar} name={note.author.name} size={44} />
+        <PersonAvatar id={note.author.id} username={note.author.username} source={note.author.avatar} name={note.author.name} size={44} />
         {/* a small badge on the picture: a heart for likes, the emoji for reactions */}
         {(note.kind === 'comment_like' || note.kind === 'reaction' || note.kind === 'tagged' || note.kind === 'group_invite' || request) && (
           <View style={styles.kindBadge}>
